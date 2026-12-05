@@ -27,6 +27,10 @@ constexpr std::size_t kRelocationSize = 12;
 constexpr std::size_t kMemberRecordSize = 32;
 constexpr std::size_t kMaxMembers = 4096;
 constexpr std::uint32_t kMaxSections = 1024;
+// Types nested inline deeper than this have no size. The runtime recurses
+// without a limit (MA 0x72870); the retail files nest two deep, and a
+// limit keeps a malformed chain of inline types from exhausting the stack.
+constexpr std::size_t kMaxInlineDepth = 256;
 
 struct MemberTypeInfo {
     std::string_view name;
@@ -175,8 +179,11 @@ std::optional<Gr2File> Gr2File::parse(std::span<const std::byte> bytes, std::str
     // MA 0x76760 Granny::granny_file::fn_76760: an empty section (expanded
     // size 0) gets no memory; an uncompressed one is read into a buffer of
     // its expanded size. The runtime links an Oodle0 decoder; no retail file
-    // uses compression. The buffer may not be larger than the file: an
-    // uncompressed section's data is in it.
+    // uses compression. The buffers together may not be larger than the
+    // file: uncompressed sections' data are in it (OpenMA's bound on what a
+    // file can make it allocate; the retail sections fill at most 94% of
+    // their files).
+    std::uint64_t expandedTotal = 0;
     for (std::uint32_t s = 0; s < h.sectionCount; ++s) {
         const Gr2Section& sec = file.m_sections[s];
         if (sec.expandedSize == 0)
@@ -187,7 +194,8 @@ std::optional<Gr2File> Gr2File::parse(std::span<const std::byte> bytes, std::str
             return std::nullopt;
         }
         const std::uint32_t copied = std::min(sec.dataSize, sec.expandedSize);
-        if (!rangeOk(sec.dataOffset, copied, data.size()) || sec.expandedSize > data.size()) {
+        expandedTotal += sec.expandedSize;
+        if (!rangeOk(sec.dataOffset, copied, data.size()) || expandedTotal > data.size()) {
             fail(error, std::format("gr2: section {} data ({} bytes at {:#x}) outside the file", s,
                                     sec.expandedSize, sec.dataOffset));
             return std::nullopt;
@@ -241,9 +249,11 @@ std::optional<Gr2File> Gr2File::parse(std::span<const std::byte> bytes, std::str
         std::ranges::stable_sort(relocs, {}, &Relocation::offset);
         // The runtime applies relocations in order, so a later one patching
         // the same place wins.
-        for (std::size_t i = relocs.size(); i-- > 1;)
-            if (relocs[i - 1].offset == relocs[i].offset)
-                relocs.erase(relocs.begin() + static_cast<std::ptrdiff_t>(i - 1));
+        std::size_t kept = 0;
+        for (std::size_t i = 0; i < relocs.size(); ++i)
+            if (i + 1 == relocs.size() || relocs[i + 1].offset != relocs[i].offset)
+                relocs[kept++] = relocs[i];
+        relocs.resize(kept);
     }
 
     if (!file.contains(h.rootObject, 1) || !file.contains(h.rootType, kMemberRecordSize)) {
@@ -382,11 +392,23 @@ std::optional<std::uint32_t> Gr2File::memberSize(const Gr2Member& member) const 
     return memberSize(member, memo);
 }
 
+bool Gr2File::memberSizes(std::span<const Gr2Member> members, std::vector<std::uint32_t>& out) const {
+    SizeMemo memo;
+    out.clear();
+    for (const Gr2Member& m : members) {
+        const auto size = memberSize(m, memo);
+        if (!size)
+            return false;
+        out.push_back(*size);
+    }
+    return true;
+}
+
 // MA 0x72870 Granny::granny_file_info::fn_72870: the sum of the member sizes.
 std::optional<std::uint32_t> Gr2File::typeSize(Gr2Ref type, SizeMemo& memo) const {
     if (const auto it = memo.done.find(type); it != memo.done.end())
         return it->second;
-    if (!memo.open.insert(type).second)
+    if (memo.open.size() >= kMaxInlineDepth || !memo.open.insert(type).second)
         return std::nullopt;
     std::optional<std::uint32_t> result;
     std::vector<Gr2Member> ms;
@@ -430,16 +452,23 @@ std::optional<std::uint32_t> Gr2File::memberSize(const Gr2Member& member, SizeMe
 
 std::vector<Gr2Field> fields(const Gr2File& file, const Gr2Object& object, std::string* error) {
     std::vector<Gr2Member> ms;
+    std::vector<std::uint32_t> sizes;
     std::vector<Gr2Field> out;
     if (!file.members(object.type, ms, error))
         return out;
+    if (!file.memberSizes(ms, sizes)) {
+        if (error)
+            *error = std::format("gr2: size of a member of the type at {}:{:#x} unknown", object.type.section,
+                                 object.type.offset);
+        return out;
+    }
     std::uint64_t offset = 0;
-    for (const auto& m : ms) {
-        out.push_back({m, object.at + static_cast<std::uint32_t>(offset)});
-        const auto size = file.memberSize(m);
-        if (!size || (offset += *size) > 0xFFFFFFFFu) {
+    for (std::size_t i = 0; i < ms.size(); ++i) {
+        out.push_back({ms[i], object.at + static_cast<std::uint32_t>(offset)});
+        if ((offset += sizes[i]) > 0xFFFFFFFFu) {
             if (error)
-                *error = std::format("gr2: size of member '{}' unknown", m.name);
+                *error = std::format("gr2: object of the type at {}:{:#x} larger than 4 GiB",
+                                     object.type.section, object.type.offset);
             out.clear();
             return out;
         }

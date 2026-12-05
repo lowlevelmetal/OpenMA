@@ -133,8 +133,9 @@ public:
     // Parses the header, the section table and the relocation tables, and
     // copies the section data. Fails on a bad magic, a byte-swapped (big
     // endian) file, a header format other than 0, a revision other than 6, a
-    // compressed section or any table or relocation outside the file. A CRC
-    // mismatch is not an error (the runtime never checks it): see crcMatches().
+    // compressed section, sections larger together than the file, or any
+    // table or relocation outside the file. A CRC mismatch is not an error
+    // (the runtime never checks it): see crcMatches().
     static std::optional<Gr2File> parse(std::span<const std::byte> bytes, std::string* error = nullptr);
 
     const Gr2Header& header() const { return m_header; }
@@ -174,8 +175,12 @@ public:
     // and 0x72a70: an inline member counts its type's size once, whatever its
     // array width; others count unit size times max(array width, 1)).
     // Nothing for an unreadable or self-containing type.
+    // Nothing, too, for types nested inline more than 256 deep.
     std::optional<std::uint32_t> typeSize(Gr2Ref type) const;
     std::optional<std::uint32_t> memberSize(const Gr2Member& member) const;
+    // The sizes of one type's members, computed together so that a type
+    // several of them share is sized once. False when one has no size.
+    bool memberSizes(std::span<const Gr2Member> members, std::vector<std::uint32_t>& out) const;
 
 private:
     struct SizeMemo;

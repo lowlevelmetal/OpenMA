@@ -207,6 +207,73 @@ TEST(Gr2File, ATypeContainingItselfHasNoSize) {
     EXPECT_FALSE(readFileInfo(*file));
 }
 
+// A chain of types each holding the next inline: 256 levels have a size,
+// deeper ones none (instead of recursing until the stack runs out).
+TEST(Gr2File, TypesNestedTooDeepHaveNoSize) {
+    using M = Gr2Builder::Member;
+    auto chain = [](int depth) {
+        Gr2Builder b;
+        std::uint32_t t = b.type({M{MemberType::Int32, "Leaf", {}, 0}});
+        for (int i = 1; i < depth; ++i)
+            t = b.type({M{MemberType::Inline, "Next", t, 0}});
+        const std::uint32_t obj = b.alloc(8);
+        return b.build(t, obj);
+    };
+    const auto ok = Gr2File::parse(chain(256));
+    ASSERT_TRUE(ok);
+    EXPECT_EQ(ok->typeSize(ok->rootType()), 4u);
+    const auto deep = Gr2File::parse(chain(5000));
+    ASSERT_TRUE(deep);
+    EXPECT_FALSE(deep->typeSize(deep->rootType()));
+    std::string error;
+    EXPECT_TRUE(fields(*deep, {deep->rootObject(), deep->rootType()}, &error).empty());
+    EXPECT_FALSE(error.empty());
+    EXPECT_FALSE(readFileInfo(*deep));
+}
+
+// Sections claiming more memory together than the file has are refused, so
+// a small file cannot make the reader allocate gigabytes.
+TEST(Gr2File, SectionsLargerThanTheFileAreRefused) {
+    Gr2Builder b;
+    using M = Gr2Builder::Member;
+    const std::uint32_t root = b.type({M{MemberType::Int32, "X", {}, 0}});
+    const std::uint32_t obj = b.alloc(8);
+    auto bytes = b.build(root, obj, kGr2TypeTag, 63);
+    ASSERT_TRUE(Gr2File::parse(bytes));
+    const auto total = static_cast<std::uint32_t>(bytes.size());
+    for (std::size_t s = 1; s < 64; ++s) {
+        const std::uint32_t zero = 0;
+        std::memcpy(bytes.data() + 0x58 + 44 * s + 0x04, &zero, 4);  // data offset
+        std::memcpy(bytes.data() + 0x58 + 44 * s + 0x08, &total, 4); // data size
+        std::memcpy(bytes.data() + 0x58 + 44 * s + 0x0C, &total, 4); // expanded size
+    }
+    std::string error;
+    EXPECT_FALSE(Gr2File::parse(bytes, &error));
+    EXPECT_NE(error.find("outside the file"), std::string::npos) << error;
+}
+
+// Relocations patching the same place: the last one in the table wins,
+// however they are interleaved.
+TEST(Gr2File, TheLastRelocationOfAPlaceWins) {
+    Gr2Builder b;
+    using M = Gr2Builder::Member;
+    const std::uint32_t root = b.type({M{MemberType::String, "A", {}, 0}, M{MemberType::String, "B", {}, 0}});
+    const std::uint32_t obj = b.alloc(8);
+    const std::uint32_t s1 = b.string("one");
+    const std::uint32_t s2 = b.string("two");
+    const std::uint32_t s3 = b.string("three");
+    b.pointer(obj, s1);
+    b.pointer(obj + 4, s3);
+    b.pointer(obj, s2);
+    b.pointer(obj + 4, s1);
+    b.pointer(obj + 4, s2);
+    const auto file = Gr2File::parse(b.build(root, obj));
+    ASSERT_TRUE(file);
+    EXPECT_EQ(file->relocationCount(), 4u); // the type's two names, and one per place
+    EXPECT_EQ(file->string(file->rootObject()), "two");
+    EXPECT_EQ(file->string(file->rootObject() + 4), "two");
+}
+
 TEST(Gr2File, HugeArrayCountsAreRefused) {
     Gr2Builder b;
     using M = Gr2Builder::Member;
