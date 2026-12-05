@@ -30,9 +30,10 @@ Missing table, original functions or areas nothing ports yet.
 | Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 69 | 54 | 0 | 9 | 2 | 0 | 4 | 2 |
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 73 | 2 | 7 | 1 | 0 | 2 | 3 |
 | The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 104 | 0 | 8 | 0 | 0 | 4 | 3 |
+| The Moe physics: kinematic bodies, motion states, impacts; MoeSubObject, MoeDamageRange | [E16](E16-physics.md) | engine | 73 | 65 | 0 | 6 | 0 | 0 | 2 | 0 |
 | Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 1 |
 | Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 97 | 93 | 2 | 0 | 0 | 0 | 2 | 1 |
-| All | | | 986 | 734 | 14 | 87 | 69 | 5 | 77 | 111 |
+| All | | | 1059 | 799 | 14 | 93 | 69 | 5 | 79 | 111 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
