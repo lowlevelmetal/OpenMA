@@ -78,6 +78,8 @@ protected:
     Sphere m_bounds; // +0x04 world bounding sphere
 };
 
+// SphereVolume and OBBVolume share their scalar deleting destructor, MA
+// 0x001fa810 (unnamed), which runs the base destructor 0x001fb430.
 class SphereVolume final : public BoundingVolume {
 public:
     // MA 0x001fa8d0 SphereVolume::SphereVolumeDefault: the local sphere at the

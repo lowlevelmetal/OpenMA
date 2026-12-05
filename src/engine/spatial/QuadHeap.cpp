@@ -323,6 +323,11 @@ int QuadHeap::memoryUsageRec(int index, int level) const {
     return bytes;
 }
 
+// The statistics vector's STLport code is std::vector's: MA 0x00203ab0,
+// 0x00203af0 (deallocate, destructor), 0x002047e0, 0x00204830, 0x00204880,
+// 0x00204e90, 0x00204ec0 (fill and copy helpers), 0x00205080, 0x00205300,
+// 0x00205500 (insert, fill insert, resize) and the unwind handler 0x00205214.
+
 // MA 0x00205560 QuadHeap::CollectStats
 void QuadHeap::collectStats(std::vector<LevelStats>& out) const {
     out.clear();

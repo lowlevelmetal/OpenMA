@@ -70,6 +70,7 @@ int SphereVolume::intersect(const BoundingVolume& other, int precise, std::vecto
     if (!spheresOverlap(m_bounds, other.bounds()))
         return 0;
     if (contacts) {
+        // MA 0x001fab00 (unnamed): vector<VolumeContact>::push_back.
         const Vec3& mine = m_bounds.center;
         const Vec3& theirs = other.bounds().center;
         if (!flip)

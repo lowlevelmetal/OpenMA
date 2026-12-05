@@ -178,7 +178,9 @@ void LQTSDS::boundingCircleXZ(const std::vector<Vec3>& points, Circle& out) {
     if (points.empty())
         return;
     const int n = static_cast<int>(points.size());
-    // The original copies the XZ pairs into a vector of its own as it sums.
+    // The original copies the XZ pairs into a vector of its own as it sums
+    // (its STLport code, MA 0x00203a50, 0x00203a80, 0x00203b60 and the unwind
+    // handler 0x00203ccf, is std::vector's).
     std::vector<Vec2> flat;
     float sumX = 0.0f;
     float sumZ = 0.0f;
