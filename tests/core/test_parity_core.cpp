@@ -1,8 +1,8 @@
 // Parity checks of core against the retail executable: the constants the
 // ported math, random and timer code uses must be the ones the XBE stores at
 // the cited addresses. The XBE is read as data only (its section table maps
-// an address to a file offset); the test needs OPENMA_GAME_DATA to be a
-// folder of the disc's files and skips otherwise.
+// an address to a file offset), from the source OPENMA_GAME_DATA names (the
+// disc image or a folder of its files); the test skips without one.
 #include "TestData.h"
 #include "core/Random.h"
 #include "core/Scalar.h"
@@ -14,9 +14,6 @@
 #include <bit>
 #include <cstdint>
 #include <cstring>
-#include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <optional>
 #include <vector>
 
@@ -27,14 +24,16 @@ namespace {
 // The unpatched XBE: default.bak when the folder has one (a media-patched
 // default.xbe keeps the original under that name), else default.xbe.
 std::vector<std::uint8_t> readXbe() {
-    const test::GameDataLocation* data = test::gameData();
-    if (!data || data->isImage)
+    const vfs::Vfs* disc = test::gameData();
+    const vfs::GameSource* source = test::gameSource();
+    if (!disc || !source || source->identityFile.empty())
         return {};
-    std::filesystem::path p = data->path / "default.bak";
-    if (!std::filesystem::exists(p))
-        p = data->path / "default.xbe";
-    std::ifstream in(p, std::ios::binary);
-    return {std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+    const auto bytes = disc->readAll(source->identityFile);
+    if (!bytes)
+        return {};
+    std::vector<std::uint8_t> out(bytes->size());
+    std::memcpy(out.data(), bytes->data(), bytes->size());
+    return out;
 }
 
 std::uint32_t le32(const std::vector<std::uint8_t>& b, std::size_t at) {
@@ -90,8 +89,7 @@ double f64(const std::vector<std::uint8_t>& xbe, std::uint32_t va) {
 #define MA_REQUIRE_XBE(xbe)                                                                                   \
     MA_REQUIRE_GAME_DATA();                                                                                  \
     const std::vector<std::uint8_t> xbe = readXbe();                                                         \
-    if (xbe.empty())                                                                                         \
-        GTEST_SKIP() << "the XBE is read from a folder of the disc's files (a disc image needs the vfs module)"
+    ASSERT_FALSE(xbe.empty()) << "the game source's executable could not be read"
 
 // MA 0x001f5870-0x001f5dc0 the math module's constants.
 TEST(ParityCore, MathConstantsMatchTheXbe) {
