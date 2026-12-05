@@ -1,6 +1,7 @@
 #include "fmt/Material.h"
 
 #include "core/StringUtil.h"
+#include "core/X87.h"
 #include "fmt/EnginePath.h"
 
 #include <algorithm>
@@ -32,19 +33,10 @@ Rgb8 rgbOf(int r, int g, int b) {
     return Rgb8{static_cast<std::uint8_t>(r), static_cast<std::uint8_t>(g), static_cast<std::uint8_t>(b)};
 }
 
-// The C runtime's _ftol (MA 0x1d0a50, replaced): truncation to a 64-bit
-// integer, of which the callers keep the low 32 bits; NaN and values out of
-// range give the integer indefinite 0x8000000000000000.
-std::uint32_t ftolLow32(double x) {
-    if (!(x > -9223372036854775808.0 && x < 9223372036854775808.0))
-        return 0;
-    return static_cast<std::uint32_t>(static_cast<std::uint64_t>(static_cast<std::int64_t>(x)));
-}
-
 // MA 0x44db0 / 0x444b0: the blend level as a TFACTOR, ftol(level * 255.0)
 // in every byte.
 std::uint32_t levelFactor(float level) {
-    const std::uint32_t v = ftolLow32(static_cast<double>(level) * 255.0);
+    const std::uint32_t v = ftolU32(static_cast<double>(level) * 255.0);
     const std::uint32_t b = v & 0xff;
     return ((v << 8 | b) << 8 | b) << 8 | b;
 }

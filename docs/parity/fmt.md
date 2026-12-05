@@ -42,8 +42,8 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | `src/fmt/EnginePath.{h,cpp}` | 39 + 86 | M | `Path::Split` (F), the tools' relative-path join (O) |
 | `src/fmt/Geometry.{h,cpp}` | 108 + 255 | F | `.geomVert`, `.geomFace` |
 | `src/fmt/Mesh.{h,cpp}` | 42 + 46 | F | `.mesh` |
-| `src/fmt/Material.{h,cpp}` | 182 + 449 | F | `.mat` |
-| `src/fmt/SceneFile.{h,cpp}` | 233 + 595 | F | `.node`, `.bv` |
+| `src/fmt/Material.{h,cpp}` | 187 + 447 | F | `.mat` |
+| `src/fmt/SceneFile.{h,cpp}` | 239 + 605 | F | `.node`, `.bv` |
 | `src/fmt/MovieDesc.{h,cpp}` | 93 + 202 | F | `.mgv` |
 | `src/fmt/RoadFile.{h,cpp}` | 69 + 148 | F | `.road` |
 | `src/fmt/PathGraph.{h,cpp}` | 62 + 100 | F | `.map` |
@@ -143,7 +143,7 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | `fmt::MaterialDesc::animFrames` | the frame loop of `0x43050` | deviation | lists at most 4096 names (`kMaxListedAnimFrames`; retail asks for 64 at most); the original tries every number up to `animMaxFrameNum` |
 | `fmt::textureAlphaBits` | `0x3efa0` | verified | linear formats count 0 |
 | `fmt::applyPostLoad` | `0x3fd20`, `0x43640`, `0x444a0` | verified | |
-| `ftolLow32` (Material.cpp, SceneFile.cpp) | `0x1d0a50 _ftol` (C runtime, replaced) | inferred | truncation; NaN and overflow give the integer indefinite |
+| `ma::ftolU32` (core/X87.h, shared with the other modules) | `0x1d0a50 _ftol` (C runtime, replaced) | inferred | truncation; NaN and overflow give the integer indefinite |
 | `fmt::materialTypeName` | | openma | |
 | `fmt::readNodeFile` | `0x50ae0 SceneNodeFactory::LoadNodeFile` | deviation | bytes in, the `.bv` bytes from the caller; `child` files left pending |
 | `fmt::loadNodeTree` | `0x50ae0`, recursively through `0x4cef0` | deviation | files through a `NodeSource`; child files nested deeper than 64, or naming a file being loaded above them, fail (the original recurses without limit); a `.bv` that exists but does not open fails the file as in the original (review fix: it was ignored) |

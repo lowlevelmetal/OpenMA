@@ -2,6 +2,7 @@
 
 #include "core/Crc32.h"
 #include "core/StringUtil.h"
+#include "core/X87.h"
 #include "fmt/EnginePath.h"
 #include "fmt/Scan.h"
 
@@ -23,14 +24,6 @@ bool fail(std::string* error, std::string message) {
     if (error)
         *error = std::move(message);
     return false;
-}
-
-// The C runtime's _ftol (MA 0x1d0a50, replaced), low 32 bits of the 64-bit
-// truncation.
-std::uint32_t ftolLow32(double x) {
-    if (!(x > -9223372036854775808.0 && x < 9223372036854775808.0))
-        return 0;
-    return static_cast<std::uint32_t>(static_cast<std::uint64_t>(static_cast<std::int64_t>(x)));
 }
 
 Rgb8 rgbOf(int r, int g, int b) {
@@ -344,7 +337,7 @@ private:
                     alpha = 0x80;
             }
             const auto scaled = [](std::uint8_t v, float k) {
-                return static_cast<std::uint8_t>(ftolLow32(static_cast<double>(v) * static_cast<double>(k)));
+                return static_cast<std::uint8_t>(ftolU32(static_cast<double>(v) * static_cast<double>(k)));
             };
             lm.minColor = Rgb8{scaled(c.r, 0.5f), scaled(c.g, 0.5f), scaled(c.b, 0.5f)};
             lm.maxColor = Rgb8{scaled(lm.minColor.r, 0.75f), scaled(lm.minColor.g, 0.75f),
