@@ -106,7 +106,7 @@ the renderer computes feeds back into a game frame.
 | `NoSortStrategy` | `0x000561b0`, slot 0 `0x00011b30` (ICF, nothing) | verified | "No sorting" |
 | `FrontToBackSort` | `0x00056230`, slot 0 `0x0005afe0`, `0x0005aef0`, `0x0005a2a0` | verified | "Front to back"; `a < b` on the distance |
 | `BackToFrontSort` | `0x000562b0`, slot 0 `0x0005b000`, `0x0005af40`, `0x0005a320` | verified | "Back to front"; the difference stored as a float, Math::Abs below 0.001 (the double 0x2eca58) compares the node addresses (`seta`: the higher first), else `a > b` (`test ah,0x41; jz`); node addresses are the allocator's, as in the original |
-| `ByMeshSort` | `0x00056330`, slot 0 `0x0005b020`, `0x0005af90`, `0x0005a3d0`, `0x00059600` | verified | "By mesh"; the count (`setl`), the key (`setc`), the distance (`test ah,5; jnp`) |
+| `ByMeshSort` | `0x00056330`, slot 0 `0x0005b020`, `0x0005af90`, `0x0005a3d0`, `0x00059600` | verified | "By mesh"; the count (`setl`), the key (`setc`), the distance (`test ah,5; jnp`); the key is the first mesh's address, so items of equal count order by where the allocator put their meshes, as in the original (OpenMA's addresses are not the console's) |
 | `stlport::sort` and its helpers | `0x0005aef0`/`0x0005af40`/`0x0005af90`, `0x0005ab30`/`0x0005ac30`/`0x0005ae40`, `0x0005a770`/`0x0005a7c0`/`0x0005a810`, `0x0005a470`/`0x0005a4d0`/`0x0005a530`, `0x0005a860`/`0x0005a920`/`0x0005aa20`, `0x0005a590`/`0x0005a630`/`0x0005a6d0`; E10's range: `0x000596e0`, `0x00059740`, `0x000597d0`, `0x000598e0`, `0x00059aa0`, `0x00059af0`, `0x00059b40`, `0x00059b90`, `0x00059c50`, `0x00059d60`, `0x00059850`, `0x00059930`, `0x000599f0`, `0x00059e60`, `0x00059ef0`, `0x00059fe0`, `0x00059650`, `0x0005a0c0`, `0x0005a160`, `0x0005a200` | verified | depth limit 2 floor(log2 n); median of (first, middle, last - 1) copied as the pivot; unguarded partition; partial_sort (make_heap, the pops, sort_heap) at depth 0; partitions down to 16 elements, then insertion sort of the first 16 and unguarded insertion of the rest. Checked against an independent reference on keys with ties and on a median-of-three killer input (the heapsort path) |
 
 ### Object3D
@@ -155,7 +155,7 @@ the renderer computes feeds back into a game frame.
 | `SceneQuery::initRayFiltered` | `0x00051fb0 SceneQuery::InitRayFiltered` | verified | the same with the filter |
 | `SceneCollisionQuery::SceneCollisionQuery` | `0x000516a0` (named SceneRayQuery::SceneRayQuery) | verified | sds, root, 256 reserved |
 | `SceneCollisionQuery::testSpheres` | `0x00051740` | deviation | bits 3 and 4 on both; the world SphereVolumes' slot 4 (precise 0); a recorded hit: +4/+8 the request's A and the node, +0x10/+0x14 B, the direction A - B (`0x000300e0`) when contacts are wanted; returns 1. The fields the original leaves as its stack had them (+0, +0xc, +0x18, the direction without contacts) are zero |
-| `SceneCollisionQuery::testVolumes` | `0x00051820` | verified | bit 2, bit 10 clear, bit 4 on both; the static contact vector (0x3683bc) cleared when wanted; the volumes' slot 4 (precise for types above 1); one hit per contact: +0xc 0, +0x18 the contact's volume, its direction |
+| `SceneCollisionQuery::testVolumes` | `0x00051820` | deviation | bit 2, bit 10 clear, bit 4 on both; the static contact vector (0x3683bc) cleared when wanted; the volumes' slot 4 (precise for types above 1); one hit per contact: +0xc 0, +0x18 the contact's volume, its direction. As in testSpheres, the record's +0x00 is never written by the original (its stack as it was); it is zero here |
 | `SceneCollisionQuery::testTrees` | `0x000519e0` | verified | spheres first; a side with children (no bit 12, not forced) descends: its own volume (bit 10 clear, bit 4) first as a leaf, then each active child; A before B; two leaves test the volumes; without findAll the first hit returns |
 | `SceneCollisionQuery::queryPair` | `0x00051bb0` | verified | type 0 spheres (recorded), 1-2 the trees, else 0 |
 | `SceneCollisionQuery::queryNearby` | `0x00051c00` | deviation | bits 3 and 4; the database's QueryHandle (slot 7) of +0xf8; the request copied, each candidate as B; the sum. OpenMA returns 0 for a node without a handle (the original dereferences it) |
@@ -187,6 +187,28 @@ the renderer computes feeds back into a game frame.
 
 ## Summary
 
-verified 68, fixed 0, deviation 9, inferred 2, open 0, openma 1 (80 rows;
+verified 67, fixed 0, deviation 10, inferred 2, open 0, openma 1 (80 rows;
 several rows cover more than one function); 8 rows owned elsewhere,
 replaced or reassigned; missing 3.
+
+Review (E08 reviewer): every function of `local/re/port/units/E08.tsv` is
+cited in `src/` except `0x0005b040` (reassigned to E10 above; the check is
+`local/work/E08/coverage.py`). A second reading against the assembly of the
+four functions of the x87 review list (CullAndSubmit, IsLightAboveAngle,
+RenderView, RenderQueue::Flush) and of RenderShadows, IsShadowVisible,
+GetClampedLightDir, ShadowHelper_4f420 and RenderProjectedShadows,
+RenderShadowVolumes, RenderShadowCasters, the visible volumes
+(`0x0004f300`), CollectVisible, FindShadowLight, DebugDrawNode, the constructor and
+InitShadowResources, RenderQueue::Submit, AddItem and FlushSortedAlpha, the
+front-to-back introsort loop and the back-to-front and by-mesh comparisons,
+Object3D's IntersectMeshes, its per-mesh test, ComputeBoundsFromMeshes,
+ShadowVolumeSide, RenderShadowVolume, IsTransparent, PostLoad, RemoveMesh,
+QueryType3, LoadMeshes, the constructor and destructor and
+RenderProjectedShadow, Vector3::LengthSquared, and the query objects' Run,
+RunAll, the insertion by distance, InitRay, InitRayFiltered, the sphere,
+volume and tree tests and the nearby query found the port as described
+(float stores, the unrounded intermediates, the ordered comparisons and
+their NaN outcomes, the slots and the constants 0.7f, 0.2f, 1.5f, 16.0f,
+pi/2, 0.001 as a double and the vtables 0x2ebdf8, 0x2ebe14, 0x2ebfb0 and
+0x2ebfe0, all 48 of Object3D's slots). Only testVolumes' verdict changed:
+it leaves the record's +0x00 unwritten as testSpheres does.
