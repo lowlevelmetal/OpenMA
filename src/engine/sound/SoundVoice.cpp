@@ -15,7 +15,8 @@ namespace ma::engine {
 
 namespace {
 
-// The sound statistics' stopwatches (B01's statics, MA 0x367510 + 0x30 * i):
+// The sound statistics' stopwatches (B01's statics: index 0 at MA 0x367510,
+// indices 1-4 at 0x367548 + 0x30 * (i - 1)):
 // BindResource times the second, Release the third, SetPosition the fourth,
 // SetVelocity the fifth.
 Stopwatch& stopwatch(int index) {
