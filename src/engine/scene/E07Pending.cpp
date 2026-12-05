@@ -1,25 +1,11 @@
 // Unit E07's pending stubs (engine/scene/E07Pending.h). Calls through a
 // vtable cite the implementation the game uses (mgD3DRenderer,
-// mgD3DDirectionalLight, LQTSDS, SphereVolume) and say which slot.
+// mgD3DDirectionalLight) and say which slot.
 #include "engine/scene/E07Pending.h"
 
 #include "core/Pending.h"
 
 namespace ma::engine::pending {
-
-// --- E01 -------------------------------------------------------------------------
-
-MemHeap* memCreateHeap(std::uint32_t maxSize, const char* name, std::uint32_t flags) {
-    (void)maxSize;
-    (void)name;
-    (void)flags;
-    MA_PENDING(0x0001e220, "Mem::CreateHeap");
-    return nullptr;
-}
-
-void frameHashTableGet() {
-    MA_PENDING(0x00021f40, "FrameHashTable::Get");
-}
 
 // --- E03/E05 -----------------------------------------------------------------------
 
@@ -167,11 +153,11 @@ void sceneRendererSetHelper(SceneRenderer* renderer, void* helper) {
 bool setFloatAt20(SceneRenderer* renderer, float value) {
     (void)renderer;
     (void)value;
-    MA_PENDING(0x0021b390, "FUN_0021b390 (setter of +0x20)");
+    MA_PENDING(0x0021b390, "SceneRenderer +0x20 setter (an /OPT:ICF body)");
     return false;
 }
 
-void sceneRendererRenderView(SceneRenderer* renderer, SceneNode* root, Sds* sds, SceneNode* camera) {
+void sceneRendererRenderView(SceneRenderer* renderer, SceneNode* root, SDS* sds, SceneNode* camera) {
     (void)renderer;
     (void)root;
     (void)sds;
@@ -179,14 +165,14 @@ void sceneRendererRenderView(SceneRenderer* renderer, SceneNode* root, Sds* sds,
     MA_PENDING(0x00050080, "SceneRenderer::RenderView");
 }
 
-SceneCollisionQuery* sceneCollisionQueryCreate(Sds* sds, SceneNode* root) {
+SceneCollisionQuery* sceneCollisionQueryCreate(SDS* sds, SceneNode* root) {
     (void)sds;
     (void)root;
     MA_PENDING(0x000516a0, "SceneRayQuery::SceneRayQuery (SceneMgr +0x18)");
     return nullptr;
 }
 
-SceneRayQuery* sceneRayQueryCreate(Sds* sds, SceneNode* root) {
+SceneRayQuery* sceneRayQueryCreate(SDS* sds, SceneNode* root) {
     (void)sds;
     (void)root;
     MA_PENDING(0x00051e00, "SceneSphereQuery::SceneSphereQuery (SceneMgr +0x1c)");
@@ -342,157 +328,12 @@ bool lightNodeCreateLight(SceneNode* light) {
     return false;
 }
 
-// --- E18 -----------------------------------------------------------------------------
+// --- core -----------------------------------------------------------------------------
 
-void sphereVolumeConstructDefault(NodeSphereVolume& volume) {
-    (void)volume;
-    MA_PENDING(0x001fa8d0, "SphereVolume::SphereVolumeDefault");
-}
-
-void sphereVolumeMerge(NodeSphereVolume& volume, const NodeSphereVolume& other) {
-    (void)volume;
-    (void)other;
-    MA_PENDING(0x001fa7a0, "SphereVolume merge (Sphere::Merge)");
-}
-
-void sphereSet(BoundingSphere& sphere, const Vec3& center, float radius) {
-    (void)sphere;
-    (void)center;
-    (void)radius;
-    MA_PENDING(0x001fac70, "Sphere::Set");
-}
-
-std::int32_t raySphereIntersect(const Vec3 (&ray)[2], const BoundingSphere& sphere, float* t, Vec3* normal) {
-    (void)ray;
-    (void)sphere;
-    (void)t;
-    (void)normal;
-    MA_PENDING(0x001f8f00, "FUN_001f8f00 (ray against sphere)");
-    return 0;
-}
-
-std::int32_t frustumClassifySphere(const Frustum& frustum, const BoundingSphere& sphere) {
-    (void)frustum;
-    (void)sphere;
-    MA_PENDING(0x001f9490, "Frustum::ClassifySphere");
-    return 0;
-}
-
-Volume* sphereVolumeCreate(const BoundingSphere& sphere) {
-    (void)sphere;
-    MA_PENDING(0x001fa7c0, "SphereVolume::SphereVolume");
-    return nullptr;
-}
-
-Volume* obbVolumeCreate(const Obb& box) {
-    (void)box;
-    MA_PENDING(0x001fb320, "OBBVolume::OBBVolume");
-    return nullptr;
-}
-
-Volume* compoundVolumeCreate() {
-    MA_PENDING(0x001f8a80, "CompoundVolume::CompoundVolume");
-    return nullptr;
-}
-
-void compoundVolumeAdd(Volume* compound, Volume* part) {
-    (void)compound;
-    (void)part;
-    MA_PENDING(0x001f8bd0, "CompoundVolume::Add");
-}
-
-Volume* compoundVolumePart(Volume* compound, std::int32_t index) {
-    (void)compound;
-    (void)index;
-    MA_PENDING(0x001f8830, "FUN_001f8830 (CompoundVolume part)");
-    return nullptr;
-}
-
-std::int32_t compoundVolumePartCount(Volume* compound) {
-    (void)compound;
-    MA_PENDING(0x001f8a80, "CompoundVolume part count (+0x14..+0x18)");
-    return 0;
-}
-
-void volumeDestroy(Volume* volume) {
-    (void)volume;
-    MA_PENDING(0x001fa810, "Volume slot 0 (scalar deleting destructor)");
-}
-
-Volume* volumeClone(Volume* volume, std::int32_t arg) {
-    (void)volume;
-    (void)arg;
-    MA_PENDING(0x001fa830, "Volume slot 1 (Clone)");
-    return nullptr;
-}
-
-void volumeTransform(Volume* volume, const Mat44& world) {
-    (void)volume;
-    (void)world;
-    MA_PENDING(0x001fa740, "Volume slot 2 (Transform)");
-}
-
-BoundingSphere volumeSphere(Volume* volume) {
-    (void)volume;
-    MA_PENDING(0x001fa7c0, "Volume bounding sphere (+0x04)");
-    return {};
-}
-
-VolumeKind volumeKind(Volume* volume) {
-    (void)volume;
-    MA_PENDING(0x001fae00, "Volume slot 3 (kind)");
-    return VolumeKind::Sphere;
-}
-
-std::int32_t volumeIntersect(Volume* volume, const Vec3 (&ray)[2], float* t, Vec3* point) {
-    (void)volume;
-    (void)ray;
-    (void)t;
-    (void)point;
-    MA_PENDING(0x001fa780, "Volume slot 5 (Intersect)");
-    return 0;
-}
-
-void obbVolumeCorners(Volume* obb, Vec3 (&corners)[8]) {
+void obbVolumeCorners(const OBBVolume& obb, Vec3 (&corners)[8]) {
     (void)obb;
     (void)corners;
-    MA_PENDING(0x001f71e0, "FUN_001f71e0 (OBB corners)");
-}
-
-Sds* dummySdsCreate() {
-    MA_PENDING(0x002032e0, "DummySDS::DummySDS");
-    return nullptr;
-}
-
-void sdsDestroy(Sds* sds) {
-    (void)sds;
-    MA_PENDING(0x00203900, "Sds slot 0 (scalar deleting destructor)");
-}
-
-SdsHandle sdsInsert(Sds* sds, SceneNode* node, const Vec3& center, float radius, std::uint32_t flags) {
-    (void)sds;
-    (void)node;
-    (void)center;
-    (void)radius;
-    (void)flags;
-    MA_PENDING(0x00203920, "Sds slot 1 (LQTSDS::Insert)");
-    return nullptr;
-}
-
-bool sdsRemove(Sds* sds, SdsHandle handle) {
-    (void)sds;
-    (void)handle;
-    MA_PENDING(0x00203590, "Sds slot 2 (LQTSDS::Remove)");
-    return false;
-}
-
-bool sdsUpdate(Sds* sds, SdsHandle handle, const Vec3& center, float radius) {
-    (void)sds;
-    (void)handle;
-    (void)center;
-    (void)radius;
-    MA_PENDING(0x002039e0, "Sds slot 3 (LQTSDS::Update)");
-    return false;
+    MA_PENDING(0x001f71e0, "OBB corner points (box vtable slot 0)");
 }
 
 } // namespace ma::engine::pending

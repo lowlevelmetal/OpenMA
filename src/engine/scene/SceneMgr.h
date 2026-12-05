@@ -17,6 +17,7 @@
 // every query returns them; dynamic ones by their bounding sphere) and, if it
 // is a camera, registered as a view.
 
+#include "core/Math.h"
 #include "engine/scene/SceneTypes.h"
 #include "engine/scene/Subject.h"
 
@@ -33,6 +34,7 @@ class FileManager;
 namespace ma::engine {
 
 class RootNode;
+class SDS;
 class SceneMgr;
 class SceneNode;
 class SceneNodeFactory;
@@ -73,7 +75,7 @@ public:
 
     // MA 0x0004be50 SceneMgr::Init: everything the scene needs, filed in
     // `sds`; false (and shut down) when a part fails, or when already done.
-    bool init(Sds* sds);
+    bool init(SDS* sds);
     // MA 0x0004c060 SceneMgr::InitWithDummySDS: a list-based spatial
     // database of its own (the front end's 3D widgets).
     bool initWithDummySds();
@@ -155,13 +157,13 @@ public:
     // MA 0x000501b0 (SceneRenderer::RenderViews, which the name table calls
     // SceneMgr::RenderViews): each active camera of the list drawn by the
     // scene renderer, then the renderer's world matrix back to identity.
-    static bool renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, Sds* sds,
+    static bool renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, SDS* sds,
                             const std::list<SceneNode*>& cameras);
 
     bool initialised() const { return m_initialised; }
     bool rendered() const { return m_rendered; }
     mgD3DRenderer* renderer() const { return m_renderer; }
-    Sds* sds() const { return m_sds; }
+    SDS* sds() const { return m_sds; }
     AnimationMgr* animationMgr() const { return m_animationMgr; }
     SceneRenderer* sceneRenderer() const { return m_sceneRenderer; }
     SceneMgrObserver* observer() const { return m_observer.get(); }
@@ -177,7 +179,7 @@ private:
     bool m_rendered = false;                                       // +0x01
     std::unique_ptr<std::map<std::uint32_t, std::uint32_t>> m_map; // +0x04 (no reader found)
     mgD3DRenderer* m_renderer = nullptr;                           // +0x08
-    Sds* m_sds = nullptr;                                          // +0x0c
+    SDS* m_sds = nullptr;                                          // +0x0c
     bool m_ownsSds = false;                                        // +0x10
     AnimationMgr* m_animationMgr = nullptr;                        // +0x14
     SceneCollisionQuery* m_collisionQuery = nullptr;               // +0x18

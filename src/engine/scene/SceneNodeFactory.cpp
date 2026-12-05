@@ -1,6 +1,7 @@
 #include "engine/scene/SceneNodeFactory.h"
 
 #include "core/StringUtil.h"
+#include "engine/core/FrameHashTable.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/SceneNode.h"
 #include "fmt/IniFile.h"
@@ -158,11 +159,11 @@ bool SceneNodeFactory::loadNodeFile(std::string_view path, SceneNode** out) {
         cwd->push(folder);
 
     fmt::IniFile ini;
-    pending::frameHashTableGet();
+    FrameHashTable::get();
     const std::uint32_t openFlags = m_fileFlags == 1 ? 0x89u : 0x09u;
     vfs::StreamIO stream;
     const bool opened = stream.open(m_files, name + extension, openFlags);
-    pending::frameHashTableGet();
+    FrameHashTable::get();
     if (opened) {
         parseStream(ini, stream);
         const float version = ini.getFileVersion();
@@ -174,14 +175,14 @@ bool SceneNodeFactory::loadNodeFile(std::string_view path, SceneNode** out) {
                 loaded = createAndLoad(ini, version, nullptr, out);
             } else {
                 fmt::IniFile bv;
-                pending::frameHashTableGet();
+                FrameHashTable::get();
                 vfs::StreamIO bvStream;
                 const bool bvOpened = bvStream.open(m_files, bvName, 0x89);
-                pending::frameHashTableGet();
+                FrameHashTable::get();
                 if (bvOpened) {
-                    pending::frameHashTableGet();
+                    FrameHashTable::get();
                     parseStream(bv, bvStream);
-                    pending::frameHashTableGet();
+                    FrameHashTable::get();
                     loaded = createAndLoad(ini, version, &bv, out);
                 }
             }
@@ -195,9 +196,9 @@ bool SceneNodeFactory::loadNodeFile(std::string_view path, SceneNode** out) {
 // MA 0x00050da0 SceneNodeFactory::LoadNodeFileWithFlags
 bool SceneNodeFactory::loadNodeFileWithFlags(std::string_view path, SceneNode** out, std::uint32_t flags) {
     m_fileFlags = flags;
-    pending::frameHashTableGet();
+    FrameHashTable::get();
     const bool loaded = loadNodeFile(path, out);
-    pending::frameHashTableGet();
+    FrameHashTable::get();
     return loaded;
 }
 

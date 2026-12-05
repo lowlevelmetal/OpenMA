@@ -1,7 +1,7 @@
 #include "engine/spatial/LooseQuadTree.h"
 
 #include "core/X87.h"
-#include "engine/spatial/E18Pending.h"
+#include "engine/core/Memory.h"
 #include "engine/spatial/SDS.h"
 
 #include <bit>
@@ -22,9 +22,8 @@ LooseQuadTree::~LooseQuadTree() = default;
 
 // MA 0x00205640 LooseQuadTree::operator new
 std::unique_ptr<LooseQuadTree> LooseQuadTree::create(const Vec2& origin, float side, int levels) {
-    static void* heap = nullptr; // MA 0x517be4
-    if (!heap)
-        heap = e18pending::memCreateHeap(0x7fffffff, "SDS\\LooseQuadTree");
+    static mem::Heap* heap = nullptr; // MA 0x517be4
+    mem::createHeapOnce(heap, 0x7fffffff, "SDS\\LooseQuadTree");
     return std::make_unique<LooseQuadTree>(origin, side, levels);
 }
 

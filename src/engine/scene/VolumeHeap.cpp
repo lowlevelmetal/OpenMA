@@ -1,6 +1,6 @@
 #include "engine/scene/VolumeHeap.h"
 
-#include "engine/scene/E07Pending.h"
+#include "engine/core/Memory.h"
 
 #include <new>
 
@@ -10,16 +10,15 @@ namespace {
 
 // The "Math\Volume" heap (MA 0x004f7fc8). The original also keeps the heap
 // of the last allocation (MA 0x004f7fc4) for operator_new_heap.
-MemHeap* g_volumeHeap = nullptr;
+mem::Heap* g_volumeHeap = nullptr;
 
 } // namespace
 
 // MA 0x0004c750
 void* volumeOperatorNew(std::size_t size) {
-    if (g_volumeHeap == nullptr)
-        g_volumeHeap = pending::memCreateHeap(0x7fffffff, "Math\\Volume", 0x1000);
-    // OpenMA: the heap's memory is the C++ allocator's (unit E01 keeps the
-    // heap's statistics).
+    mem::createHeapOnce(g_volumeHeap, 0x7fffffff, "Math\\Volume", mem::kHeapUsePools);
+    // OpenMA: the memory is the C++ allocator's; the heap is an accounting
+    // category (engine/core/Memory.h).
     return ::operator new(size);
 }
 

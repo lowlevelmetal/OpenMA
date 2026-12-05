@@ -24,7 +24,7 @@ class IniFile;
 
 namespace ma::engine {
 
-class LQTHandle;
+struct LQTHandle; // the spatial database's entry (engine/spatial/SDS.h)
 class MoePathGraph;
 
 // The distance between two nodes' positions as MoeAStar::DistanceCost (MA

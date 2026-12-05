@@ -13,33 +13,36 @@ Maps: `local/re/maps/scene.md` 1-4, `vtables.md` 7.1, `census.md` 4.10.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/engine/scene/SceneNode.h/.cpp` | 404 / 1044 | M | SceneNodeBase and SceneNode (P); the frame-rate blend (O) |
+| `src/engine/scene/SceneNode.h/.cpp` | 413 / 1040 | M | SceneNodeBase and SceneNode (P); the frame-rate blend (O) |
 | `src/engine/scene/RootNode.h/.cpp` | 42 / 40 | P | RootNode |
-| `src/engine/scene/SceneNodeFactory.h/.cpp` | 75 / 202 | P | SceneNodeFactory, `.node` loading |
-| `src/engine/scene/SceneMgr.h/.cpp` | 195 / 377 | P | SceneMgr, SceneMgrObserver, SceneRenderer::RenderViews (0x501b0) |
+| `src/engine/scene/SceneNodeFactory.h/.cpp` | 75 / 205 | P | SceneNodeFactory, `.node` loading |
+| `src/engine/scene/SceneMgr.h/.cpp` | 197 / 381 | P | SceneMgr, SceneMgrObserver, SceneRenderer::RenderViews (0x501b0) |
 | `src/engine/scene/Subject.h/.cpp` | 69 / 29 | P | Subject, SceneObserver |
-| `src/engine/scene/VolumeHeap.h/.cpp` | 20 / 30 | P | Volume::operator new (0x4c750) |
+| `src/engine/scene/VolumeHeap.h/.cpp` | 20 / 29 | P | Volume::operator new (0x4c750) |
 | `src/engine/scene/SceneQuery.h` | 58 | P | the query and result records the node slots read and fill |
-| `src/engine/scene/SceneTypes.h` | 76 | O | forward declarations and data stand-ins of other units' classes |
-| `src/engine/scene/E07Pending.h/.cpp` | 181 / 498 | O | the pending stubs (PLAN 4.7) |
+| `src/engine/scene/SceneTypes.h` | 41 | O | forward declarations and a data stand-in of other units' classes |
+| `src/engine/scene/E07Pending.h/.cpp` | 133 / 339 | O | the pending stubs (PLAN 4.7) |
 | `src/engine/scene/Blend.h/.cpp` | 27 / 160 | O | blendTransform, isJump (adapted from OpenMM2) for drawing between game frames |
-| `tests/engine/scene/*` | 1017 | O | unit tests; `test_retail_scene_nodes.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/engine/scene/*` | 1163 | O | unit tests; `test_retail_scene_nodes.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x4b5c0-0x4c6c3, 0x4c750-0x4c7a2, 0x4c7d0-0x4ea35,
 0x501b0-0x50a14, 0x50a80-0x50f42, 0x51ff0-0x520a7, 0x203110-0x203207; and
 0x4de80/0x4def0 (see below).
 
 Most of what the scene does goes through other units' classes: the volumes,
-the spheres, the frustum and the spatial database (E18), the scene renderer,
-the query objects and Object3D (E08), the node types and the animation
-manager (E10), the renderer and its lights (E03/E05), the render-state merge
-(E05), the memory heaps (E01). Until they land, those calls go through
-`E07Pending.cpp` and return neutral values: a node gets no volume from its
-`.bv` line, the spatial database gives no handle, SceneMgr::Init fails at
-`AnimationMgr::InitGranny` (and shuts down cleanly), the ray tests never hit,
-and a `.node` file loads only when all its sections are `NODE` (22 of
-Mission01's 381 trees). The ported code calls them where and in the order the
-original does; the unit that ports a target replaces its stub.
+the spheres, the frustum and the spatial database (E18, `engine/spatial`),
+the memory heaps and the per-frame table (E01, `engine/core`), the scene
+renderer, the query objects and Object3D (E08), the node types and the
+animation manager (E10), the renderer and its lights (E03/E05), the
+render-state merge (E05). E01's and E18's landed with wave 1 and are called
+directly: the nodes embed E18's `SphereVolume` as their world sphere, own
+their `BoundingVolume`, test rays and frusta with E18's tests and are filed
+in E18's `SDS`. The others' calls still go through `E07Pending.cpp` and
+return neutral values: SceneMgr::Init fails at `AnimationMgr::InitGranny`
+(and shuts down cleanly), and a `.node` file loads only when all its sections
+are `NODE` (22 of Mission01's 381 trees). The ported code calls them where
+and in the order the original does; the unit that ports a target replaces its
+stub.
 
 Two functions the plan classed as STL (`range-inherited from 0x4de40`) are
 SceneNode's virtual slot 3 and are ported here: `0x0004de80
@@ -52,10 +55,10 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `SceneNode::SceneNode` | `0x0004e440 SceneNode::SceneNode` | verified | type 2, flags 0x653f, `Transform::SetIdentityEuler`, scale and world scale 1, world identity; the two render states (E05's constructor) and the embedded SphereVolume (E18's) pending |
+| `SceneNode::SceneNode` | `0x0004e440 SceneNode::SceneNode` | verified | type 2, flags 0x653f, `Transform::SetIdentityEuler`, scale and world scale 1, world identity; the two render states (E05's constructor, pending); the embedded world sphere is E18's `SphereVolume` (`0x001fa8d0` SphereVolumeDefault) |
 | `SceneNodeBase::~SceneNodeBase` | `0x0004e110`, `0x0004e160` (deleting) | verified | the children are not freed |
 | `SceneNode::~SceneNode` | `0x0004e180`, `0x0004e2d0` (deleting), `0x0004e260` (the Subject's thunk) | verified | Destroyed (2) to the observers, then the volume freed; no detach, no children freed |
-| `SceneNode::operator new` | `0x0004b5c0 SceneNode::operator new` | deviation | the "SceneMgr\SceneNode" heap is created on first use (E01, pending); the memory is the C++ allocator's |
+| `SceneNode::operator new` | `0x0004b5c0 SceneNode::operator new` | deviation | the "SceneMgr\SceneNode" heap is created on first use with flag 0x1000 (E01's `mem::createHeap`); the memory is the C++ allocator's |
 | `SceneNodeBase::addChild` | `0x0004c640 SceneNodeBase::AddChild` | verified | detach from the old parent, slot 5, then the parent |
 | `SceneNodeBase::detach` | `0x0004c670 SceneNodeBase::Detach` | verified | |
 | `SceneNodeBase::unlink` | `0x0004de80 SceneNode::UnlinkKeepChildren` | deviation | the children go to the former parent in order; without a parent the original dereferences null with children present, OpenMA keeps them |
@@ -73,12 +76,12 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `SceneNode::loadExtra`, `postLoad` | `0x002134c0`, `0x00011690` (ICF) | verified | true |
 | `SceneNode::loadBoundingVolume` | `0x0004cff0 SceneNode::LoadBoundingVolume` | verified | "[name]" section; collidable sets bits 2 and 3, volumecoverschildren bit 12; retail-checked (45 nodes made not collidable, 38 covering their children) |
 | `SceneNode::parseBoundingVolume` | `0x0004db60 SceneNode::ParseBoundingVolume` | deviation | strtok(", \t") kind, `_stricmp` sphere/obb, a compound volume from the second line; the original scans past the string when the kind ends the line (OpenMA scans nothing) and leaks the volumes made before a bad line (OpenMA frees them) |
-| `SceneNode::parseSphere` | `0x0004d110 Volume::ParseSphere` | verified | `" %f, %f, %f, %f"` = 4, then SphereVolume (E18, pending) from Volume::operator new |
-| `SceneNode::parseObb` | `0x0004d9c0 Volume::ParseOBB` | verified | 15 floats straight into an OBB (centre, half extents, axis rows), then OBBVolume (E18, pending) |
+| `SceneNode::parseSphere` | `0x0004d110 Volume::ParseSphere` | verified | `" %f, %f, %f, %f"` = 4, then E18's SphereVolume (`0x001fa7c0`) from Volume::operator new |
+| `SceneNode::parseObb` | `0x0004d9c0 Volume::ParseOBB` | verified | 15 floats straight into an OBB (centre, half extents, axis rows), then E18's OBBVolume (`0x001fb320`) |
 | `SceneNode::setPosition`, `setRotation`, `setScale`, `setRenderState` | `0x0004c7d0`, `0x0004c800`, `0x0004c850`, `0x0004c8d0` | verified | bit 15 for position and rotation; bit 13 from `Vector3::NearlyEqual(1,1,1, 0.0002f)`; MarkDirty |
 | `SceneNode::setPositionChecked` etc. | `0x0004e220`, `0x0004e250`, `0x0004e240`, `0x0004e230` | verified | slots 30-33: slots 12-15, true |
 | `SceneNode::childCount`, `childBegin`, `childNext` | `0x0004cc70`, `0x0004d2e0`, `0x0004d2f0` | verified | the iterator is an index (the original keeps a pointer) |
-| `SceneNode::testFrustum`, `cullTest` | `0x0004e270`, `0x0004c580` | verified | 2 without bounds; Frustum::ClassifySphere (E18, pending) |
+| `SceneNode::testFrustum`, `cullTest` | `0x0004e270`, `0x0004c580` | verified | 2 without bounds; E18's Frustum::ClassifySphere (`0x001f9490`) |
 | `SceneNode::find`, `findRecursive`, `findByHash` | `0x0004d310`, `0x0004cc80`, `0x0004d3a0` | verified | the query lower-cased except for the hash; substring (strstr against the unlowered name), exact without case, CRC-32 without case |
 | `SceneNode::findAll`, `collectMatches` | `0x0004e3e0`, `0x0004e2f0` | verified | exact compares with case here; the hash mode matches nothing; pre-order |
 | `SceneNode::clearBoundingVolume` | `0x0004cda0` | verified | bit 10 set, bit 11 cleared |
@@ -86,20 +89,20 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `SceneNode::rayIntersect` | `0x0004d620` | verified | InitRay (E08, pending), Intersect, *hit = result +8, *length = result +0xc |
 | `SceneNode::intersect` | `0x0004d890 SceneNode::Intersect` | verified | collidables-only gate (bits 3 and 4), dispatch, children (active) with the query shortened to the nearest hit unless +0x20 is 0 or bit 12 covers them for types below 3; result +4 = this on a hit |
 | `SceneNode::dispatchQuery` | `0x0004d410` | verified | a node without bit 2 under a collidables query: no hit, its sphere decides the descent; else slots 43-46 by type, nothing for other types |
-| `SceneNode::queryType0` … `queryType3` | `0x0004d4e0`, `0x0004c4c0` (jumps to slot 43), `0x0004d550`, `0x0004d5c0` | verified | the ray/sphere test (E18 `0x001f8f00`, pending); a hit counts unless at or beyond the length (ordered) from outside |
+| `SceneNode::queryType0` … `queryType3` | `0x0004d4e0`, `0x0004c4c0` (jumps to slot 43), `0x0004d550`, `0x0004d5c0` | verified | E18's ray/sphere test (`0x001f8f00`) on the world sphere, the volume's slot 5 for type 2 (its detail, result +0x34, is the surface normal at the hit); a hit counts unless at or beyond the length (ordered) from outside |
 | `SceneNode::testQuerySphere`, `testQueryVolume` | `0x0004cde0`, `0x0004ce40` | verified | as above; the volume's slot 5 with the detail point when asked |
 | `SceneNode::setShadowType`, `shadowType`, `findShadowType` | `0x0004c400`, `0x00105c20` (ICF), `0x0004c460` | verified | to all children; 0; the first non-zero of the active descendants |
 | `SceneNode::updateTransforms` | `0x0004c910 SceneNode::UpdateTransforms` | verified | the stats counters 0x3683a4/0x3683a0/0x36839c; bits 5, 6, 15 cleared; recompute = bit 5 or force; Moved (3) for a dynamic root child |
 | `SceneNode::updateChildren` | `0x0004c2b0` | verified | force or any child's result |
 | `SceneNode::computeWorldMatrix` | `0x0004c9d0 SceneNode::ComputeWorldMatrix` | verified | x87: the world scale products are stored as floats (`fstps`); the fast path (Transform bit 1 and unit scale) through `Matrix4::TransformPoint`, the general one `Matrix4::ScaleRows` and `operator*=`; a root parent is skipped; the render state merge is E05's (pending) |
-| `SceneNode::updateBounds` | `0x0004d1f0 SceneNode::UpdateBounds` | verified | the volume's Transform and sphere, or Sphere::Set(world position, 0.0002f); merged with the active children with bit 4 (E18, pending) |
+| `SceneNode::updateBounds` | `0x0004d1f0 SceneNode::UpdateBounds` | verified | the volume's Transform and sphere, or Sphere::Set(world position, 0.0002f); merged with the active children with bit 4 (E18's `0x001fa7a0`) |
 | `SceneNode::worldTransform`, `inverseWorldMatrix`, the accessors | `0x0004c220`, `0x0004c250`, `0x0004c200`, `0x0004c210`, `0x0004c240`, `0x0004c290`, `0x0004c2a0`, `0x0004c900`, `0x0004c160`, `0x0004c170` | verified | |
 | `SceneNode::setName` | `0x0004e740` | verified | name and CRC-32 without case |
 | `SceneNode::setVisible`, `setCollidable` | `0x0004c180`, `0x0004c1c0` | verified | bit 0 (and 1), bit 2 (and 3) when the second argument is 1 |
 | `SceneNode::setChildrenBoundsFlag`, `setCastShadow`, `setDynamic` | `0x0004c310`, `0x0004c390`, `0x0004c4d0` | verified | active descendants, all descendants, active descendants |
 | `SceneNode::markDirty` | `0x0004c540 SceneNode::MarkDirty` | verified | bit 5, then bit 6 up to the first ancestor with 5 or 6 |
 | `SceneNode::lacksOwnBounds` | `0x0004c0d0` | verified | |
-| `SceneNode::expandAabb` | `0x0004d680 Volume::ExpandAABB` | verified | x87: sphere low corners compared unrounded and stored rounded, high corners rounded before the comparison (`fstps`); OBB corners (core's `0x001f71e0`, pending); compound parts recursively |
+| `SceneNode::expandAabb` | `0x0004d680 Volume::ExpandAABB` | verified | x87: sphere low corners compared unrounded and stored rounded, high corners rounded before the comparison (`fstps`); OBB corners (core's `0x001f71e0`, pending); compound parts recursively (E18's `0x001f8830`) |
 | `SceneNode::accumulateAabb` | `0x0004dae0 SceneNode::AccumulateAABB` | verified | bits 10 clear, 4 and 2 set |
 | `SceneNode::computeWorldObb` | `0x0004dd10 SceneNode::ComputeWorldOBB` | verified | x87: dz rounded before halving, centre components rounded; `OBB::SetAxisAligned` |
 | `SceneNode::drawWorld`, `finishGameFrame`, `keepPreviousWorld` | | openma | PLAN 4.11: the world matrix before the first change of the game frame (SceneMgr::update ends a game frame), blended with OpenMM2's blendTransform; a first matrix and a jump drawn as they are; nothing in the game reads it. Open for the frame driver (G01): the game frame is ended by SceneMgr::update, which does not run while the game is paused (PLAN 4.4) and runs twice when two scene managers update in one game frame (the front end's own, `initWithDummySds`); a paused frame must still call `finishGameFrame` (or be drawn at alpha 1), otherwise the nodes moved in the last update are drawn swinging between the two matrices |
@@ -125,7 +128,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `createDirectionalLight`, `createPointLight`, `createSpotLight`, `createFakeLight` | `0x000503f0`, `0x000504a0`, `0x00050550`, `0x00050600` | deviation | the node and its slot 49 (E10, pending); the original calls slot 49 on a null node when the allocation fails, OpenMA skips it |
 | `createByTypeName` | `0x000506b0` | verified | next section; `type " %s"`, 3DOBJECT when missing; `_stricmp` against NODE, 3DOBJECT, ANIMNODE, FACING, SWITCHBASIC, SWITCH, SWITCHLOD, LIGHT (+ `light_type` point, spot, fake) |
 | `createAndLoad` | `0x00050a80` | verified | Load (slot 11) with the factory; DestroyTree on failure |
-| `loadNodeFile` | `0x00050ae0 SceneNodeFactory::LoadNodeFile` | fixed | Path::Split, PushDir, StreamIO flags 9 (0x89 with factory flag 1), IniFile::Parse (always true), the version rounded to float (`fst`) and refused only below 2.0f (ordered; `jp` passes NaN, which the port first refused), `<name>.bv` through File::Exists and flags 0x89, PopDir; FrameHashTable::Get (E01) pending; retail-checked on Mission01's 381 files (22 whole trees match `fmt::loadNodeTree`, 359 stop at a pending class) |
+| `loadNodeFile` | `0x00050ae0 SceneNodeFactory::LoadNodeFile` | fixed | Path::Split, PushDir, StreamIO flags 9 (0x89 with factory flag 1), IniFile::Parse (always true), the version rounded to float (`fst`) and refused only below 2.0f (ordered; `jp` passes NaN, which the port first refused), `<name>.bv` through File::Exists and flags 0x89, PopDir; FrameHashTable::Get (E01's) around the opens; retail-checked on Mission01's 381 files (22 whole trees match `fmt::loadNodeTree`, 359 stop at a pending class) |
 | `loadNodeFileWithFlags` | `0x00050da0` | verified | |
 | `parseStream` | `0x001ff000 IniFile::Parse` (fmt's) | verified | GetSize and one Read, the result unchecked |
 
@@ -151,7 +154,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `SceneMgrObserver` | `0x00052060`, `0x00052010`, `0x00052080` | verified | Added, Removed, Moved |
 | `SceneObserver` | `0x00051ff0` (its body `0x0018d8c0`) | verified | |
 | `Subject` | `0x00203180`, `0x002031b0`, `0x002031e0`, `0x00035d90` (ICF), `0x002031c0`, `0x00203110` | verified | list order; Detach removes every entry; NotifyAll reads the next entry first |
-| `volumeOperatorNew` | `0x0004c750` (named SceneNode::SetBoundingVolumeFromSphere) | deviation | Volume::operator new: the "Math\Volume" heap created on first use (E01, pending); the memory is the C++ allocator's |
+| `volumeOperatorNew` | `0x0004c750` (named SceneNode::SetBoundingVolumeFromSphere) | deviation | Volume::operator new: the "Math\Volume" heap created on first use with flag 0x1000 (E01's `mem::createHeap`); E18's volumes (`BoundingVolume::operator new`, the clones included) allocate through it; the memory is the C++ allocator's |
 
 ### Owned elsewhere, not code, or reassigned
 
@@ -169,8 +172,8 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E07Pending.cpp`) | the volumes, spheres, frustum, spatial database (E18); SceneRenderer, the queries, Object3D (E08); the node types, AnimationMgr (E10); the renderer and its light (E03/E05); MaterialRenderState (E05); the heaps (E01); the sprite batch (E06/G01) | the owning units; each replaces its stubs |
-| `NodeSphereVolume`, `BoundingSphere`, `MaterialRenderState` in `SceneTypes.h` | data stand-ins for E18's SphereVolume/Sphere and E05's MaterialRenderState | replaced by those classes when E18 and E05 land |
+| the pending stubs (`E07Pending.cpp`) | SceneRenderer, the queries, Object3D (E08), including the SceneRenderer's +0x20 setter (`0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach); the node types, AnimationMgr (E10); the renderer and its light (E03/E05); MaterialRenderState (E05); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`) | the owning units; each replaces its stubs |
+| `MaterialRenderState` in `SceneTypes.h` | a data stand-in for E05's MaterialRenderState | replaced by that class when E05 lands |
 | `dumpState` | the field dump of PLAN 4.5 | core's StateWriter (not there yet) |
 
 ## Summary

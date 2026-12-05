@@ -5,6 +5,7 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneNodeFactory.h"
 #include "engine/scene/SceneQuery.h"
+#include "engine/spatial/DummySDS.h"
 
 #include <algorithm>
 
@@ -57,7 +58,7 @@ SceneMgr::~SceneMgr() {
 }
 
 // MA 0x0004be50 SceneMgr::Init
-bool SceneMgr::init(Sds* sds) {
+bool SceneMgr::init(SDS* sds) {
     if (m_initialised)
         return false;
     m_initialised = true;
@@ -87,7 +88,7 @@ bool SceneMgr::init(Sds* sds) {
 // MA 0x0004c060 SceneMgr::InitWithDummySDS
 bool SceneMgr::initWithDummySds() {
     m_ownsSds = true;
-    return init(pending::dummySdsCreate());
+    return init(new DummySDS()); // MA 0x002032e0 DummySDS::DummySDS
 }
 
 // MA 0x0004bd00 SceneMgr::Shutdown. The original also frees what an
@@ -115,8 +116,10 @@ bool SceneMgr::shutdown() {
     if (m_sceneRenderer != nullptr)
         pending::sceneRendererDestroy(m_sceneRenderer);
     m_sceneRenderer = nullptr;
-    if (m_ownsSds && m_sds != nullptr)
-        pending::sdsDestroy(m_sds);
+    if (m_ownsSds && m_sds != nullptr) {
+        delete m_sds; // slot 0, the scalar deleting destructor
+        m_sds = nullptr;
+    }
     // MA 0x000117e0: the factory's destructor does nothing.
     m_factory.reset();
     if (m_animationMgr != nullptr)
@@ -185,7 +188,7 @@ void SceneMgr::render() {
 
 // MA 0x000501b0 (SceneRenderer::RenderViews). The renderer is the
 // SceneRenderer's +0, the one SceneMgr gave it (MA 0x0004f8e0).
-bool SceneMgr::renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, Sds* sds,
+bool SceneMgr::renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, SDS* sds,
                            const std::list<SceneNode*>& cameras) {
     for (SceneNode* camera : cameras) {
         if (pending::cameraNodeIsActive(camera))
@@ -205,8 +208,8 @@ bool SceneMgr::addNode(SceneNode* node) {
     const std::uint32_t sdsFlags = (node->flags() & node_flags::kDynamic) == 0 ? 2u : 0u;
     // A radius of 512 or more is reported (the report, MA 0x0002fbb0, is
     // compiled out).
-    const BoundingSphere& sphere = node->worldSphere();
-    const SdsHandle handle = pending::sdsInsert(m_sds, node, sphere.center, sphere.radius, sdsFlags);
+    const Sphere& sphere = node->worldSphere();
+    SdsHandle* handle = m_sds->insert(node, sphere.center, sphere.radius, sdsFlags); // slot 1
     if (handle == nullptr)
         return false;
     node->setSdsHandle(handle);
@@ -218,7 +221,7 @@ bool SceneMgr::removeNode(SceneNode* node) {
     void* camera = nullptr;
     if (node->getInterface(3, &camera))
         unregisterCamera(node);
-    const bool removed = pending::sdsRemove(m_sds, node->sdsHandle());
+    const bool removed = m_sds->remove(node->sdsHandle()); // slot 2
     if (removed)
         node->setSdsHandle(nullptr);
     return removed;
@@ -226,8 +229,8 @@ bool SceneMgr::removeNode(SceneNode* node) {
 
 // MA 0x0004b860 SceneMgr::UpdateNodeInSDS
 bool SceneMgr::updateNodeInSds(SceneNode* node) {
-    const BoundingSphere& sphere = node->worldSphere();
-    pending::sdsUpdate(m_sds, node->sdsHandle(), sphere.center, sphere.radius);
+    const Sphere& sphere = node->worldSphere();
+    m_sds->update(node->sdsHandle(), sphere.center, sphere.radius); // slot 3
     return true;
 }
 

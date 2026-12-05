@@ -13,7 +13,7 @@ range is the input module's (`input::Rumble`, [input](input.md)).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/engine/core/Memory.h/.cpp` | 255 / 866 | P | 0x0001d700-0x0001ef9f: heaps, statistics, mgAlloc / mgFree, block counts and dumps, the frame turnover, the free-memory sample |
+| `src/engine/core/Memory.h/.cpp` | 262 / 874 | P | 0x0001d700-0x0001ef9f: heaps, statistics, mgAlloc / mgFree, block counts and dumps, the frame turnover, the free-memory sample |
 | `src/engine/core/MemPool.h/.cpp` | 83 / 139 | P | 0x00027ad0-0x00027d4f |
 | `src/engine/core/Debug.h/.cpp` | 49 / 85 | P | 0x00027a40-0x00027acf, 0x0001efa0-0x0001efe4 |
 | `src/engine/core/RuntimeObj.h/.cpp` | 47 / 21 | P | the RT family's first four slots |
@@ -78,6 +78,7 @@ other 26 here as ported elsewhere or padding).
 | `mem::isValidHeap` | `0x0001d800 Mem::IsValidHeap` | verified | |
 | `mem::findHeap` | `0x0001dd10`, `0x0001d8a0` | verified | strtok on `\` over a 128-byte copy; each element among the in-use children of the previous heap (strcmp, case-sensitive); `""` is the root |
 | `mem::createHeap` | `0x0001e220 Mem::CreateHeap`, `0x0001d830`, `0x0001d860` | verified | order of the checks: table, path non-empty and not ending in `\`, `*out = 0`, corrupt descriptor (0x80010009), the whole path exists (0x80010005, with `*out` left null), then each missing element made as its parent's newest child with the given limit (0x80010003 when the table is full) |
+| `mem::createHeapOnce` | | openma | what the class allocators inline (SceneNode `0x0004b5c0`, Volume `0x0004c750`, MoeAIState `0x001891c0`, the spatial database's): CreateHeap while the heap pointer is null, then the flags ORed in; the original ORs without a null check |
 | `mem::destroyHeap` | `0x0001e1c0`, `0x0001d9b0`, `0x0001d910` | verified | refused (0x80010006) while the child subtree (and the children's later siblings) has bytes or instances; one instance less; then the first child chain and the heap released. Other children keep pointing at the freed descriptor, as in the original (descriptors are a fixed table, so nothing dangles) |
 | `mem::bytesInUse`, `heapTotal`, `setHeapFlags`, `heapAlignment`, `heapPath` | `0x0001ddb0`, `0x0001ddf0 Mem::GetHeapTotal`, `0x0001de30`, `0x0001de70 Mem::GetHeapAlignment`, `0x0001dec0` + `0x0001da10` | verified | setHeapFlags ORs only a value that includes the zero-fill bit 2; alignment `8 << bits 4-7`; the path is every name from the root, each followed by `\` |
 | `mem::addUsage`, `removeUsage` | `0x0001df10 Mem::AddUsage`, `0x0001dfa0 Mem::RemoveUsage`, `0x0001d700`, `0x0001d760` (moe range) | verified | the heap's bytes and instances, then the totals walk over the heap and its ancestors (subtree bytes, instances, peak; This Loop bytes and count, or freed), then the heap's peak; the heap's own This Loop counts are added a second time after the walk (checked in the assembly: the heap itself counts every charge twice). False for a bad heap |
@@ -230,5 +231,5 @@ accounting calls `mem::alloc` / `mem::free`.
 
 ## Summary
 
-68 rows: verified 54, fixed 0, deviation 9, inferred 2, open 0, openma 3.
+69 rows: verified 54, fixed 0, deviation 9, inferred 2, open 0, openma 4.
 Ported elsewhere: 6 rows (28 functions). Missing: 2 rows.

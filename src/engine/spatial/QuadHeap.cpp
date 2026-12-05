@@ -1,7 +1,7 @@
 #include "engine/spatial/QuadHeap.h"
 
 #include "core/X87.h"
-#include "engine/spatial/E18Pending.h"
+#include "engine/core/Memory.h"
 #include "engine/spatial/SDS.h"
 
 #include <algorithm>
@@ -13,14 +13,6 @@ namespace {
 
 // 0.33333334f (0x3eaaaaab), MA 0x2eea64.
 constexpr float kOneThird = std::bit_cast<float>(0x3eaaaaabu);
-
-// The heaps the original allocates the quadtree on (MA 0x517bdc
-// "SDS\QuadHeap", 0x517be8 "SDS\QuadHeapElem"), created on first use. The
-// port's heaps are accounting categories only (boot map section 7).
-void ensureHeap(void*& heap, const char* path) {
-    if (!heap)
-        heap = e18pending::memCreateHeap(0x7fffffff, path);
-}
 
 // The Morton increments GatherLevelStats inlines: the next x (even bits)
 // and the next z (odd bits) of a code d inside a level, the other
@@ -71,9 +63,11 @@ QuadHeap::QuadHeap(int levels) : m_levels(levels) {
         count += levelCells;
     }
     m_cellCount = count;
-    // MA 0x00206330 QuadHeap::AllocCells
-    static void* elemHeap = nullptr;
-    ensureHeap(elemHeap, "SDS\\QuadHeapElem");
+    // MA 0x00206330 QuadHeap::AllocCells, on the "SDS\QuadHeapElem" heap
+    // (MA 0x517be8), created on first use. The port's heaps are accounting
+    // categories only (boot map section 7).
+    static mem::Heap* elemHeap = nullptr;
+    mem::createHeapOnce(elemHeap, 0x7fffffff, "SDS\\QuadHeapElem");
     m_cells = std::make_unique<QuadHeapCell[]>(static_cast<std::size_t>(count));
     m_morton = buildMortonTable();
 }
@@ -81,10 +75,11 @@ QuadHeap::QuadHeap(int levels) : m_levels(levels) {
 // MA 0x00204560 QuadHeap::~QuadHeap
 QuadHeap::~QuadHeap() = default;
 
-// MA 0x002047a0 QuadHeap::operator new
+// MA 0x002047a0 QuadHeap::operator new: on the "SDS\QuadHeap" heap (MA
+// 0x517bdc).
 std::unique_ptr<QuadHeap> QuadHeap::create(int levels) {
-    static void* heap = nullptr;
-    ensureHeap(heap, "SDS\\QuadHeap");
+    static mem::Heap* heap = nullptr;
+    mem::createHeapOnce(heap, 0x7fffffff, "SDS\\QuadHeap");
     return std::make_unique<QuadHeap>(levels);
 }
 

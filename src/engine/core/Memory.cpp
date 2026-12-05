@@ -511,6 +511,14 @@ std::uint32_t createHeap(std::uint32_t maxSize, std::string_view path, Heap** ou
     return kOk;
 }
 
+void createHeapOnce(Heap*& heap, std::uint32_t maxSize, std::string_view path, std::uint32_t flags) {
+    if (heap != nullptr)
+        return;
+    createHeap(maxSize, path, &heap);
+    if (heap != nullptr)
+        heap->flags |= flags;
+}
+
 // MA 0x0001e1c0
 std::uint32_t destroyHeap(Heap* heap) {
     if (!isValidHeap(heap))

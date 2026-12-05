@@ -31,7 +31,7 @@ public:
     // MA 0x00050e20 RootNode::UpdateChildren (not the virtual slot):
     // updateTransforms(force) of each active child. The spatial database
     // argument is not used.
-    void updateRootChildren(bool force, Sds* sds);
+    void updateRootChildren(bool force, SDS* sds);
 
     SceneObserver* observer() const { return m_observer; }
 

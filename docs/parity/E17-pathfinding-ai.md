@@ -12,14 +12,14 @@ brains (G11) and its 26 states (G12, G42) derive from these.
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/engine/ai/MoePathNode.h/.cpp` | 125 / 206 | P | `MoePathNode` (vtable 0x320694, 0x34 bytes), `MoePathQuadrant` (vtable 0x32070c, 0x8c bytes), `pathDistance` |
-| `src/engine/ai/MoePathGraph.h/.cpp` | 147 / 321 | P | `MoePathGraph` (vtable 0x320648, 0x3c bytes): load, save, links, nearest node, the query scratch vector of slot 376 |
+| `src/engine/ai/MoePathGraph.h/.cpp` | 147 / 319 | P | `MoePathGraph` (vtable 0x320648, 0x3c bytes): load, save, links, nearest node, the query scratch vector of slot 376 |
 | `src/engine/ai/MoeAStar.h/.cpp` | 127 / 231 | P | `MoeAStar` (vtable 0x3204ac, 0x60 bytes): Search, the open list's heap, the records |
 | `src/engine/ai/MoePath.h/.cpp` | 45 / 37 | P | `MoePath` (0x20 bytes) |
 | `src/engine/ai/MoeAIStateMachine.h/.cpp` | 144 / 208 | P | `MoeAIStateMachine` (vtable 0x3206a0), `MoeAIState` (0x3206b4), `MoeAIBrainRoot` (0x32065c) |
-| `src/engine/ai/E17Pending.h/.cpp` | 76 / 74 | O | the pending stubs into E01, E18 and fmt |
+| `src/engine/ai/E17Pending.h/.cpp` | 37 / 28 | O | the pending stubs into fmt (the INI file's path load and writer) |
 | `src/engine/ai/RegisterE17.cpp`, `E17.regunit` | 15 / 1 | O | the registration: slot 376's static initialiser |
 | `src/core/Random.h/.cpp` (`crtRand()`) | | P | the shared `rand()` stream, added to core with this unit (see core.md) |
-| `tests/engine/ai/*` | 1043 | O | unit tests; `test_retail_pathfinding.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/engine/ai/*` | 1062 | O | unit tests; `test_retail_pathfinding.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x1891c0-0x189212, 0x215420-0x2164ea,
 0x219dd0-0x21b02d, 0x21b1d0-0x21c690 (80 functions: the plan's 78 and
@@ -97,23 +97,23 @@ Search, and MemoryUsage's result at the end of Load.
 | `MoePathQuadrant::linkEntries` | `0x0021c510` | verified | through `nodeById` |
 | `MoePathQuadrant::removeEntry` | `0x0021c3e0` | verified | |
 | `MoePathQuadrant::memoryUsage` | `0x0021c3c0` | verified | 0x8c + 4 per entry and entry id (not the links) |
-| `MoePathGraph::MoePathGraph` | `0x0021af80 MoePathGraph::MoePathGraph` | verified | the id hash's 100 buckets are an `unordered_map` (only looked up); the "Pathfinding" heap (64 MiB) through pending `Mem::FindHeap`/`CreateHeap` (E01); the graph count 0x5254b0 |
-| `MoePathGraph::~MoePathGraph` | `0x0021ae30` (scalar deleting), `0x0021abf0` | verified | the last graph destroys the heap (pending, E01) |
+| `MoePathGraph::MoePathGraph` | `0x0021af80 MoePathGraph::MoePathGraph` | verified | the id hash's 100 buckets are an `unordered_map` (only looked up); the "Pathfinding" heap (64 MiB) through E01's `mem::findHeap`/`createHeap`; the graph count 0x5254b0 |
+| `MoePathGraph::~MoePathGraph` | `0x0021ae30` (scalar deleting), `0x0021abf0` | verified | the last graph destroys the heap (E01's `mem::destroyHeap`) |
 | `MoePathGraph::reset` (slot 1) | `0x0021ab00` | verified | |
-| `MoePathGraph::load` (slot 2), `finishLoad` | `0x0021ae50 MoePathGraph::Load` | verified | clear, a new spatial database (4096, depth 7, at the origin; pending, E18), IniFile::Load (pending: fmt has no path load), ReadQuadrants then ReadNodes; then the largest id (`computeMaxId`, 0x00219e10), the memory sum computed and dropped, the node list emptied (the tools' flag 0x5254b4 is never set in retail) and the id hash emptied; any failure clears again |
+| `MoePathGraph::load` (slot 2), `finishLoad` | `0x0021ae50 MoePathGraph::Load` | verified | clear, a new spatial database (E18's LQTSDS, `0x00203620`/`0x00203820`: 4096, depth 7, at the origin), IniFile::Load (pending: fmt has no path load), ReadQuadrants then ReadNodes; then the largest id (`computeMaxId`, 0x00219e10), the memory sum computed and dropped, the node list emptied (the tools' flag 0x5254b4 is never set in retail) and the id hash emptied; any failure clears again |
 | `MoePathGraph::loadBytes` | | openma | Load with the file's bytes in hand |
 | `MoePathGraph::save` (slot 3) | `0x00219e70 MoePathGraph::Save` | verified | the writer (`IniFile::AddSection`, `AddLine`, `Save`) is pending (fmt); after a load the node list is empty, so the original saves no nodes |
 | `MoePathGraph::clear` | `0x0021a720` | deviation | the original deletes what its spatial database holds (QueryAll, slot 8) with a bare operator delete, then the quadrants and the database; OpenMA's graph owns its nodes and frees them. No behaviour depends on it |
 | `MoePathGraph::addNode` | `0x0021a890` | verified | id `++maxId` for a node without one; inserted with radius 10 (`0x41200000`); the database made first when missing |
-| `MoePathGraph::removeNode` | `0x0021a070` | verified | out of the database, the listed nodes' links and the quadrants' entries; deleted only when listed |
+| `MoePathGraph::removeNode` | `0x0021a070` | verified | out of the database (slot 2), the listed nodes' links and the quadrants' entries; deleted only when listed. OpenMA skips the database for a node it refused (no handle), which the original would hand Remove as null |
 | `MoePathGraph::forEachNode` | `0x00219fb0` | verified | |
 | `MoePathGraph::nodeById` | `0x0021a130` | verified | |
 | `MoePathGraph::nodeOrQuadrantById` | `0x0021a340` | verified | else `quadrantById` (0x00219dd0) |
 | `MoePathGraph::quadrantById` | `0x00219dd0` | verified | the first quadrant of the list (+0x10) with the id; a test links quadrants to quadrants and a node to a quadrant |
 | `MoePathGraph::computeMaxId` | `0x00219e10` | verified | +0x38 from 0, the listed nodes (+4) then the quadrants (+0x10), signed `<`; Load calls it before it empties the node list, so a node added after a load is numbered after the largest id (a test checks it) |
-| `MoePathGraph::findNearestNode` | `0x0021a170 MoePathGraph::FindNearestNode` | verified | arguments: position (by value), type (0 any), radius; start at 100000 (`0x47c35000`); x87 above. Null without a database (while E18 is pending, always) |
+| `MoePathGraph::findNearestNode` | `0x0021a170 MoePathGraph::FindNearestNode` | verified | arguments: position (by value), type (0 any), radius; start at 100000 (`0x47c35000`); x87 above. The candidates from E18's QuerySphere (slot 5); null without a database |
 | `MoePathGraph::setTypeOfOwnedNodes` | `0x0021a2e0` | verified | MACorporal::UpdatePathBlockers (0x000e85c0) passes its UID, its position, 100 and type 0 |
-| `MoePathGraph::memoryUsage` | `0x00219ff0` | verified | 4 per quadrant, not per node, as the original |
+| `MoePathGraph::memoryUsage` | `0x00219ff0` | verified | the database's (slot 9); 4 per quadrant, not per node, as the original |
 | `MoePathGraph::readQuadrants` | `0x0021a990 MoePathGraph::ReadQuadrants` | verified | read before the nodes, so a quadrant's entries never resolve in a load (the original's order). An empty count value (scanned as -1) reads no quadrant; the original's count is then an uninitialised local (never in the data) |
 | `MoePathGraph::readNodes` (with the hash insert `0x0021ab80`) | `0x0021aca0 MoePathGraph::ReadNodes`, `0x0021ab80` | verified | each node added, then entered by id (a repeated id: the last wins), then every listed node linked. An empty count value reads no node; the original scans the count into its argument's slot, which then still holds the IniFile's address (never in the data) |
 | `MoePathGraph::constructQueryScratch` | `0x00237da0 StaticInit_Object_5254b8` (slot 376) | verified | the vector 0x5254b8 FindNearestNode and 0x21a2e0 fill |
@@ -148,7 +148,7 @@ Search, and MemoryUsage's result at the end of Load.
 | `MoeAIStateMachine::addSubState` | `0x0021c140` (named MoeAIState::AddSubState) | verified | |
 | `MoeAIState::MoeAIState` | `0x0021bd20 MoeAIState::MoeAIState` | verified | priority 1, done, key 0 |
 | `MoeAIState::~MoeAIState` | `0x0021c190` (scalar deleting), `0x0021bda0` | verified | |
-| `MoeAIState::operator new` | `0x001891c0` (named MoeAIState::SetPool) | deviation | allocated by C++; the "Moe\AIState" heap is made through pending `Mem::CreateHeap` (E01) |
+| `MoeAIState::operator new` | `0x001891c0` (named MoeAIState::SetPool) | deviation | allocated by C++; the "Moe\AIState" heap is made with flag 0x1000 through E01's `mem::createHeap` (`mem::createHeapOnce`) |
 | `MoeAIState::onEnter` (slot 5) | `0x0021b9f0` | verified | sequence restart through slot 2 |
 | `MoeAIState::onUpdate` (slot 6) | `0x0021c280 MoeAIState::OnUpdate` | verified | think, directly |
 | `MoeAIState::onExit` (slot 7) | `0x00011b40` (the shared `ret 8`) | verified | |
@@ -175,8 +175,8 @@ MoePath::Advance; `0x0021a2e0` MoePathGraph::SetTypeOfOwnedNodes;
 ## Tests
 
 `tests/engine/ai/test_path_graph.cpp` (synthetic .map files: loading,
-links, quadrants, Contains at a rounding edge, add/remove, the pending
-callees' neutral results), `test_astar.cpp` (the heap's pop order on ties,
+links, quadrants, Contains at a rounding edge, add/remove, the nodes found
+through E18's loose quadtree, the writer's pending neutral result), `test_astar.cpp` (the heap's pop order on ties,
 DistanceCost's rounding, paths, blocked nodes, callbacks, 20 random graphs (200 pairs)
 against a reference Dijkstra, the expansion budget and MoePath),
 `test_ai_state.cpp` (selection with the shared rand stream, the switch
@@ -193,10 +193,9 @@ the AI's 2 ms budget 19 of the 133 reachable searches stop partway.
 | MA | What | Needs |
 | --- | --- | --- |
 | `0x001ff510 IniFile::Load`, `0x001ff340 AddSection`, `0x001ff420 AddLine`, `0x001febe0 Save` | the INI file's path load and writer | fmt (and the file layer for the load); `loadBytes` serves until then |
-| `0x00203620`, `0x00203820`, the LQTSDS slots 0, 1, 2, 5, 9 | the spatial database | E18; without it FindNearestNode and SetTypeOfOwnedNodes find nothing |
-| `0x0001dd10`, `0x0001e220`, `0x0001e1c0` | the named heaps | E01 |
 
 ## Summary
 
 verified 68, fixed 0, deviation 5, inferred 2, open 0, openma 7 (82 rows; several
-rows cover more than one function); missing 3.
+rows cover more than one function); missing 1. The spatial database (E18) and
+the named heaps (E01) are called directly since wave 1's integration.

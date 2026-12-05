@@ -15,15 +15,15 @@ LQTSDS with LooseQuadTree and QuadHeap).
 | `src/engine/spatial/Sphere.h/.cpp` | 43 / 55 | P | `Sphere::Set`, `Merge`, `TransformCenter` 0x001fac70-0x001facf2 |
 | `src/engine/spatial/Intersect.h/.cpp` | 130 / 547 | P | the tests 0x001f8d40-0x001fa740 |
 | `src/engine/spatial/Circle.h/.cpp` | 46 / 61 | P | `Circle::Classify` 0x0021ee90, the 2D ray test 0x0021ef00 |
-| `src/engine/spatial/Frustum.h/.cpp` | 57 / 69 | P | 0x001f9440, 0x001f9490, 0x0021ed50 |
-| `src/engine/spatial/BoundingVolume.h/.cpp` | 202 / 306 | P | the volume classes (vtables 0x2eba88, 0x31a620, 0x31a638, 0x31a650) |
+| `src/engine/spatial/Frustum.h/.cpp` | 58 / 73 | P | 0x001f9440, 0x001f9490, 0x0021ed50 |
+| `src/engine/spatial/BoundingVolume.h/.cpp` | 211 / 304 | P | the volume classes (vtables 0x2eba88, 0x31a620, 0x31a638, 0x31a650) |
 | `src/engine/spatial/SDS.h` | 68 | P | the interface (vtable 0x31aa04), the handles |
 | `src/engine/spatial/DummySDS.h/.cpp` | 63 / 103 | P | DummySDS (vtable 0x31aa30) |
-| `src/engine/spatial/LQTSDS.h/.cpp` | 86 / 206 | P | LQTSDS (vtable 0x31aaa0), its handles, `SDS::BoundingCircleXZ` |
-| `src/engine/spatial/LooseQuadTree.h/.cpp` | 70 / 101 | P | LooseQuadTree |
-| `src/engine/spatial/QuadHeap.h/.cpp` | 160 / 400 | P | QuadHeap, QuadHeapCell, the level statistics |
-| `src/engine/spatial/E18Pending.h/.cpp` | 25 / 22 | O | the unit's `MA_PENDING` stubs |
-| `tests/engine/spatial/*` | 801 | O | unit tests on synthetic shapes and layouts (no retail data needed) |
+| `src/engine/spatial/LQTSDS.h/.cpp` | 86 / 205 | P | LQTSDS (vtable 0x31aaa0), its handles, `SDS::BoundingCircleXZ` |
+| `src/engine/spatial/LooseQuadTree.h/.cpp` | 70 / 100 | P | LooseQuadTree |
+| `src/engine/spatial/QuadHeap.h/.cpp` | 160 / 395 | P | QuadHeap, QuadHeapCell, the level statistics |
+| `src/engine/spatial/E18Pending.h/.cpp` | 17 / 15 | O | the unit's `MA_PENDING` stubs |
+| `tests/engine/spatial/*` | 815 | O | unit tests on synthetic shapes and layouts (no retail data needed) |
 
 Classes: `BoundingVolume` (vtable 0x2eba88, 6 slots; the analysis called
 it "Sphere": it is the volumes' abstract base, its slot 0 the base's scalar
@@ -83,7 +83,7 @@ FastLength3 callers `0x001fb2d0`, `0x001fb320` and the `_ftol` callers
 | `BoundingVolume::mergeBounds` | `0x001fa7a0` (unnamed) | verified | Sphere::Merge of the world spheres (SceneNode::UpdateBounds, mgFX) |
 | `SphereVolume::SphereVolume()` | `0x001fa8d0 SphereVolume::SphereVolumeDefault` | verified | 0.0002f at the origin |
 | `SphereVolume::SphereVolume(const Sphere&)` | `0x001fa7c0 SphereVolume::SphereVolume` | verified | |
-| `SphereVolume::clone` | `0x001fa830` (unnamed) | verified | the "Math\Volume" heap (0x4f7fc8, flag 0x1000) through the pending Mem::CreateHeap |
+| `SphereVolume::clone` | `0x001fa830` (unnamed) | verified | the inlined Volume::operator new (the class operator new below) |
 | `SphereVolume::transform` | `0x001fa740` (unnamed) | verified | no scale on the radius |
 | `SphereVolume::kind` | `0x00105c20` (shared return 0) | verified | |
 | `SphereVolume::intersect` | `0x001fab50` (unnamed) | verified | kind > 0 hands over with flip toggled; contact {other - this, other} or flipped {this - other, this}; `precise` unused |
@@ -106,7 +106,7 @@ FastLength3 callers `0x001fb2d0`, `0x001fb320` and the `_ftol` callers
 | `CompoundVolume::kind` | `0x001f8680` (unnamed; listed under core) | verified | |
 | `CompoundVolume::intersect` | `0x001f8740` (unnamed; listed under core) | verified | |
 | `CompoundVolume::intersectRay` | `0x001f8790` (unnamed; listed under core) | verified | *t = 1e38 first; best: none yet, 2 over 1, or same kind and nearer |
-| `e18pending::memCreateHeap` | `0x0001e220 Mem::CreateHeap` (E01) | openma | pending stub |
+| `BoundingVolume::operator new`, `operator delete` | `0x0004c750 Volume::operator new` (unit E07's `volumeOperatorNew`, inlined by the clones `0x001fa830`, `0x001fb440`, `0x001f8c30`) | verified | the "Math\Volume" heap (0x4f7fc8) made on first use with flag 0x1000 (E01's `mem::createHeap`); the memory is the C++ allocator's |
 | `e18pending::vec2Normalize` | `0x00196aa0` (unnamed, G09) | openma | pending stub |
 
 ### The spatial database
@@ -128,8 +128,8 @@ FastLength3 callers `0x001fb2d0`, `0x001fb320` and the `_ftol` callers
 | `DummySDS::m_handles` | | openma | the handles are owned by the database and freed with it; the original leaves handles never removed allocated |
 | `LQTSDS::LQTSDS` | `0x00203820 LQTSDS::LQTSDS` | verified | (origin, side, levels); root radius float(SqrtClamped(float(side² + side²))), centre origin + side * 0.5f |
 | `LQTSDS::~LQTSDS` | `0x00203660 LQTSDS::~LQTSDS`, `0x00203900 LQTSDS::`scalar deleting dtor'` | verified | the tree's cells free the handles still filed |
-| `LQTSDS::create` | `0x00203620 LQTSDS::operator new` | verified | "SDS\SDSLooseQuadTree" (0x517bd8) through the pending Mem::CreateHeap |
-| `LQTSDS::insert` (with `newHandle`) | `0x00203920 LQTSDS::Insert`, `0x002034f0 LQTHandle::operator new` | verified | radius == 0 → 1e-6f (0x358637bd); the handle keeps (x, z, radius); flag 2 places it with the side; a failed filing frees the handle. The MemPool (0x1c bytes, 256 per block; E01's `MemPool` 0x00027c60, 0x00027cc0, 0x00027b30, 0x00027ba0) is the system allocator here (boot map section 7: pools are not emulated); the "SDS\SDSLQTHandle" heap goes through the pending Mem::CreateHeap |
+| `LQTSDS::create` | `0x00203620 LQTSDS::operator new` | verified | "SDS\SDSLooseQuadTree" (0x517bd8) through E01's `mem::createHeap`, no flags |
+| `LQTSDS::insert` (with `newHandle`) | `0x00203920 LQTSDS::Insert`, `0x002034f0 LQTHandle::operator new` | verified | radius == 0 → 1e-6f (0x358637bd); the handle keeps (x, z, radius); flag 2 places it with the side; a failed filing frees the handle. The MemPool (0x1c bytes, 256 per block; E01's `MemPool` 0x00027c60, 0x00027cc0, 0x00027b30, 0x00027ba0) is the system allocator here (boot map section 7: pools are not emulated); the "SDS\SDSLQTHandle" heap goes through E01's `mem::createHeap` |
 | `LQTSDS::remove` | `0x00203590 LQTSDS::Remove` | verified | frees the handle only when it was unfiled |
 | `LQTSDS::update` | `0x002039e0 LQTSDS::Update` | verified | (x, z, radius) recorded first; a static handle leaves the root |
 | `LQTSDS::queryFrustum` | `0x00203fc0 LQTSDS::QueryFrustum` | verified | corners (0x0021ed50), BoundingCircleXZ, the circle query with no exclusion |
@@ -198,11 +198,12 @@ Core-owned helpers this unit calls that core has not ported:
 | MA | What | Needs |
 | --- | --- | --- |
 | `0x00196aa0` (G09) | the 2D normalize QueryRay calls | G09; until then `LQTSDS::queryRay` runs with length 0 (the ray walk itself is tested through `QuadHeap::queryRayRec`) |
-| `0x0001e220 Mem::CreateHeap` (E01) | the named heaps created on first allocation | E01's heap API; the port allocates with the system allocator |
 
 ## Summary
 
-verified 93, fixed 1, deviation 0, inferred 0, open 0, openma 3 (rows;
+verified 94, fixed 1, deviation 0, inferred 0, open 0, openma 2 (rows;
 several rows cover more than one function); 15 STLport functions and one
 inlined push_back replaced by std::vector; 7 functions ported by core;
-missing 2 (other units' functions this unit calls through pending stubs).
+missing 1 (another unit's function this unit calls through a pending stub).
+E01's heaps (`mem::createHeap`) are called directly since wave 1's
+integration.

@@ -2,7 +2,7 @@
 
 #include "core/Scalar.h"
 #include "core/X87.h"
-#include "engine/spatial/E18Pending.h"
+#include "engine/scene/VolumeHeap.h"
 #include "engine/spatial/Intersect.h"
 
 #include <array>
@@ -11,15 +11,6 @@
 namespace ma::engine {
 
 namespace {
-
-// MA 0x4f7fc8: the "Math\Volume" heap the clones are allocated on, created
-// with the small-block pools (flag 0x1000) on the first clone. The port's
-// heaps are accounting categories only (boot map section 7).
-void ensureVolumeHeap() {
-    static void* heap = nullptr;
-    if (!heap)
-        heap = e18pending::memCreateHeap(0x7fffffff, "Math\\Volume");
-}
 
 // The world sphere of a box: its centre and float(Math::FastLength3 of the
 // half extents).
@@ -30,6 +21,16 @@ Sphere boxSphere(const Obb& box) {
 }
 
 } // namespace
+
+// MA 0x0004c750 Volume::operator new (inlined by the clones, MA 0x001fa830
+// and the others): the "Math\Volume" heap (MA 0x004f7fc8), unit E07's port.
+void* BoundingVolume::operator new(std::size_t size) {
+    return volumeOperatorNew(size);
+}
+
+void BoundingVolume::operator delete(void* p) noexcept {
+    volumeOperatorDelete(p);
+}
 
 // MA 0x001fa7a0 (unnamed)
 bool BoundingVolume::mergeBounds(const BoundingVolume& other) {
@@ -52,7 +53,6 @@ SphereVolume::SphereVolume(const Sphere& local) : m_local(local) {
 
 // MA 0x001fa830 (unnamed): SphereVolume slot 1
 std::unique_ptr<BoundingVolume> SphereVolume::clone() const {
-    ensureVolumeHeap();
     return std::make_unique<SphereVolume>(m_local);
 }
 
@@ -96,7 +96,6 @@ OBBVolume::OBBVolume(const Obb& box) : m_world(box), m_local(box) {
 
 // MA 0x001fb440 (unnamed): OBBVolume slot 1
 std::unique_ptr<BoundingVolume> OBBVolume::clone() const {
-    ensureVolumeHeap();
     return std::make_unique<OBBVolume>(m_local);
 }
 
@@ -247,7 +246,6 @@ void CompoundVolume::updateBounds() {
 
 // MA 0x001f8c30 (unnamed): CompoundVolume slot 1
 std::unique_ptr<BoundingVolume> CompoundVolume::clone() const {
-    ensureVolumeHeap();
     auto copy = std::make_unique<CompoundVolume>();
     for (const auto& p : m_parts) {
         copy->m_parts.push_back(p->clone());

@@ -6,8 +6,8 @@
 // the "Math\Volume" heap, created on first use with the flag 0x1000. The
 // game's volume factories (MA 0x00110750, 0x00110840, 0x0013b4d0) and the
 // .bv parsers (SceneNode::ParseBoundingVolume and its helpers, which inline
-// it) allocate through it. Unit E18's Volume::operator new and delete call
-// these.
+// it) allocate through it, and so do the clones (MA 0x001fa830 and the
+// others). Unit E18's BoundingVolume::operator new and delete call these.
 
 #include <cstddef>
 

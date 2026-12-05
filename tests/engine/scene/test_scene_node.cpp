@@ -3,12 +3,15 @@
 // rule it checks.
 #include "core/Math.h"
 #include "core/Pending.h"
+#include "engine/core/Memory.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneQuery.h"
 #include "engine/scene/Subject.h"
 #include "engine/scene/VolumeHeap.h"
+#include "engine/spatial/BoundingVolume.h"
+#include "engine/spatial/DummySDS.h"
 
 #include <gtest/gtest.h>
 
@@ -423,7 +426,7 @@ TEST(SceneNodeClone, CloneTreeCopiesEveryNode) {
 namespace {
 
 // A node whose query slots answer as told (the base tests go through the
-// spatial code of unit E18, still pending).
+// spatial code of unit E18, tested below).
 struct QueryNode final : SceneNode {
     bool hit = false;
     bool descend = false;
@@ -486,7 +489,8 @@ TEST(SceneNodeQuery, IntersectWalksTheChildrenWithTheNearestHit) {
     top->setFlags(top->flags() & ~(kVolumeCoversChildren | kCollidableChildren));
     EXPECT_FALSE(top->intersect(query, result));
     // A node that is not collidable itself is only a way to its children:
-    // its sphere test (pending) decides, here no.
+    // its sphere test decides, here no (the default sphere, radius 0.0002f,
+    // is too small for the ray test).
     top->setFlags(top->flags() | kCollidableChildren);
     top->setFlags(top->flags() & ~kCollidable);
     top->asked = 0;
@@ -551,26 +555,79 @@ TEST(SceneManager, InitFailsCleanlyWhileItsPartsArePending) {
     EXPECT_FALSE(mgr.unregisterCamera(nullptr));
 }
 
-// MA 0x00052010 SceneObserver::Notify, 0x0004bb20 AddNode
+// MA 0x00052010 SceneObserver::Notify, 0x0004bb20 AddNode, 0x0004ba00
+// RemoveNode, 0x0004b860 UpdateNodeInSDS: the nodes go into unit E18's
+// spatial database (slots 1-3). Init keeps the database it is given before
+// it fails on the animation manager (unit E10, pending), as the original
+// stores it first.
 TEST(SceneManager, TheObserverFilesAddedNodes) {
+    DummySDS sds;
     SceneMgr mgr(nullptr);
+    EXPECT_FALSE(mgr.init(&sds));
+    ASSERT_EQ(mgr.sds(), &sds);
     SceneMgrObserver observer(&mgr);
     SceneNode node;
-    // The spatial database (unit E18) is pending: the insert gives no handle.
-    EXPECT_FALSE(observer.notify(&node, static_cast<std::int32_t>(SceneEvent::Added)));
-    EXPECT_TRUE(pending::wasReported(0x00203920));
+    EXPECT_TRUE(observer.notify(&node, static_cast<std::int32_t>(SceneEvent::Added)));
+    ASSERT_NE(node.sdsHandle(), nullptr);
+    EXPECT_EQ(node.sdsHandle()->object, &node);
+    std::vector<void*> filed;
+    EXPECT_EQ(sds.queryAll(filed), 1);
+    EXPECT_EQ(filed, std::vector<void*>{&node});
     EXPECT_TRUE(observer.notify(&node, static_cast<std::int32_t>(SceneEvent::Moved)));
+    EXPECT_TRUE(observer.notify(&node, static_cast<std::int32_t>(SceneEvent::Removed)));
+    EXPECT_EQ(node.sdsHandle(), nullptr);
+    filed.clear();
+    EXPECT_EQ(sds.queryAll(filed), 0);
     EXPECT_FALSE(observer.notify(&node, static_cast<std::int32_t>(SceneEvent::Destroyed)));
 }
 
-// MA 0x0004c750 Volume::operator new: the "Math\Volume" heap is asked for
-// once (unit E01's Mem::CreateHeap, pending).
+// MA 0x0004c750 Volume::operator new: the "Math\Volume" heap (unit E01's
+// Mem::CreateHeap) is made once, with the small-block flag; unit E18's
+// volumes are allocated through it.
 TEST(SceneVolumeHeap, AllocatesFromTheVolumeHeap) {
     void* a = volumeOperatorNew(0x24);
     void* b = volumeOperatorNew(0x94);
     EXPECT_NE(a, nullptr);
     EXPECT_NE(b, nullptr);
-    EXPECT_TRUE(pending::wasReported(0x0001e220));
+    mem::Heap* heap = nullptr;
+    ASSERT_TRUE(mem::findHeap("Math\\Volume", &heap));
+    EXPECT_NE(heap->flags & mem::kHeapUsePools, 0u);
     volumeOperatorDelete(a);
     volumeOperatorDelete(b);
+    auto volume = std::make_unique<SphereVolume>();
+    EXPECT_EQ(volume->bounds().radius, kVolumeMinRadius);
+}
+
+// MA 0x0004d1f0 UpdateBounds, 0x0004d4e0 QueryType0, 0x0004d550 QueryType2,
+// 0x0004cde0 TestQuerySphere, 0x0004ce40 TestQueryVolume through unit E18's
+// volumes: the world sphere follows the volume, a ray from 10 units out
+// meets the radius-2 sphere at 8 and a query shorter than that misses.
+TEST(SceneNodeQuery, TheBoundsAndTheVolumeAnswerTheRay) {
+    SceneNode* node = makeNode("n");
+    node->setBoundingVolume(std::make_unique<SphereVolume>(Sphere{Vec3{0, 0, 0}, 2.0f}), false);
+    node->setPosition({0, 0, 5});
+    node->updateTransforms(true);
+    EXPECT_EQ(node->worldSphere().center, (Vec3{0, 0, 5}));
+    EXPECT_EQ(node->worldSphere().radius, 2.0f);
+    SceneQuery query;
+    query.type = 2;
+    query.origin = {-10, 0, 5};
+    query.dir = {1, 0, 0};
+    query.length = 100;
+    query.wantDetails = true;
+    SceneQueryResult result;
+    bool descend = false;
+    EXPECT_TRUE(node->queryType2(query, result, &descend));
+    EXPECT_TRUE(descend);
+    EXPECT_EQ(result.leaf, node);
+    EXPECT_EQ(result.distance, 8.0f);
+    EXPECT_EQ(result.point, (Vec3{-1, 0, 0})) << "the volume's detail: the normal at the hit";
+    result = {};
+    EXPECT_TRUE(node->queryType0(query, result, &descend));
+    EXPECT_EQ(result.distance, 8.0f);
+    query.length = 5;
+    result = {};
+    EXPECT_FALSE(node->queryType0(query, result, &descend));
+    EXPECT_FALSE(descend);
+    node->destroyTree();
 }

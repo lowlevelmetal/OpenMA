@@ -28,7 +28,7 @@ bool RootNode::removeChildRaw(SceneNode* child) {
 }
 
 // MA 0x00050e20 RootNode::UpdateChildren
-void RootNode::updateRootChildren(bool force, Sds* sds) {
+void RootNode::updateRootChildren(bool force, SDS* sds) {
     (void)sds;
     ChildIterator it = 0;
     childBegin(it, kActiveChildren);

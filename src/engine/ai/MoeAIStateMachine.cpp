@@ -1,7 +1,7 @@
 #include "engine/ai/MoeAIStateMachine.h"
 
 #include "core/Random.h"
-#include "engine/ai/E17Pending.h"
+#include "engine/core/Memory.h"
 
 #include <new>
 #include <utility>
@@ -10,8 +10,8 @@ namespace ma::engine {
 namespace {
 
 // MA 0x00525ea0: the "Moe\AIState" heap, made on the first state's
-// allocation (E01's; null while that is pending).
-void* s_stateHeap = nullptr;
+// allocation.
+mem::Heap* s_stateHeap = nullptr;
 
 // The priority value SelectBestSubState starts from (0x3e8).
 constexpr std::int32_t kNoPriority = 1000;
@@ -150,10 +150,10 @@ MoeAIState::~MoeAIState() = default;
 
 // MA 0x001891c0 MoeAIState::operator new
 void* MoeAIState::operator new(std::size_t size) {
-    // The original also sets the heap's flag 0x1000 and keeps it as the
-    // current pool (0x00525e9c), which nothing in E17 reads.
-    if (s_stateHeap == nullptr)
-        pendingE17::Mem_CreateHeap(0x7fffffff, "Moe\\AIState", &s_stateHeap);
+    // The original also keeps the heap as the current pool (0x00525e9c),
+    // which nothing in E17 reads. OpenMA: the memory is the C++ allocator's;
+    // the heap is an accounting category (engine/core/Memory.h).
+    mem::createHeapOnce(s_stateHeap, 0x7fffffff, "Moe\\AIState", mem::kHeapUsePools);
     return ::operator new(size);
 }
 

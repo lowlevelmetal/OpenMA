@@ -26,9 +26,12 @@
 #include "core/Math.h"
 #include "engine/scene/SceneTypes.h"
 #include "engine/scene/Subject.h"
+#include "engine/spatial/BoundingVolume.h"
+#include "engine/spatial/SDS.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -39,6 +42,7 @@ class IniFile;
 
 namespace ma::engine {
 
+struct Frustum;
 class SceneNode;
 class SceneNodeFactory;
 struct SceneQuery;
@@ -190,7 +194,8 @@ public:
     // nullptr at the end.
     virtual SceneNode* childNext(ChildIterator& it, std::int32_t mode) const;
     // slot 19 MA 0x0004e270 SceneNode::TestFrustum: Frustum::ClassifySphere of
-    // the world bounding sphere.
+    // the world bounding sphere (a Containment: 0 outside, 1 intersects, 2
+    // inside).
     virtual std::int32_t testFrustum(const Frustum& frustum);
     // slot 20 MA 0x0004c580 SceneNode::CullTest: 2 (inside) without bounds
     // (bit 4), else testFrustum.
@@ -244,7 +249,7 @@ public:
     // slot 40 MA 0x0004cff0 SceneNode::LoadBoundingVolume
     virtual bool loadBoundingVolume(fmt::IniFile& bv);
     // slot 41 MA 0x0004db60 SceneNode::ParseBoundingVolume
-    virtual Volume* parseBoundingVolume(fmt::IniFile& bv);
+    virtual std::unique_ptr<BoundingVolume> parseBoundingVolume(fmt::IniFile& bv);
     // slot 42 MA 0x00011690 (an /OPT:ICF body): nothing to do after loading.
     virtual bool postLoad() { return true; }
     // slots 43-46 MA 0x0004d4e0, 0x0004c4c0, 0x0004d550, 0x0004d5c0: the
@@ -304,7 +309,7 @@ public:
     // MA 0x0004cd30 SceneNode::SetBoundingVolume: takes the volume (freeing
     // the old one), sets bits 10 and 11, MarkDirty, and bit 4 of the active
     // descendants to !childrenHaveNoBounds.
-    bool setBoundingVolume(Volume* volume, bool childrenHaveNoBounds);
+    bool setBoundingVolume(std::unique_ptr<BoundingVolume> volume, bool childrenHaveNoBounds);
     // MA 0x0004cc80 SceneNode::FindRecursive
     SceneNode* findRecursive(std::string_view name, FindMode mode, std::uint32_t hash,
                              std::int32_t childMode);
@@ -324,15 +329,15 @@ public:
     void accumulateAabb(Vec3& min, Vec3& max);
     // MA 0x0004d680 Volume::ExpandAABB: grows min/max by one volume (a
     // sphere's box, an OBB's corners, each part of a compound).
-    static void expandAabb(Volume* volume, Vec3& min, Vec3& max);
+    static void expandAabb(const BoundingVolume& volume, Vec3& min, Vec3& max);
     // MA 0x0004dd10 SceneNode::ComputeWorldOBB: the axis-aligned box around
     // accumulateAabb from the world position, as an oriented box.
     Obb computeWorldObb();
     // MA 0x0004d110 Volume::ParseSphere: "cx, cy, cz, r".
-    static Volume* parseSphere(fmt::IniFile& ini, std::string_view text);
+    static std::unique_ptr<BoundingVolume> parseSphere(fmt::IniFile& ini, std::string_view text);
     // MA 0x0004d9c0 Volume::ParseOBB: "cx, cy, cz, ex, ey, ez" and the
     // three axis rows.
-    static Volume* parseObb(fmt::IniFile& ini, std::string_view text);
+    static std::unique_ptr<BoundingVolume> parseObb(fmt::IniFile& ini, std::string_view text);
     // MA 0x0004c0d0: true unless the node has bounds (bit 4) of its own
     // volume (bit 10 clear).
     bool lacksOwnBounds() const;
@@ -343,11 +348,11 @@ public:
     std::uint32_t nameHash() const { return m_nameHash; }
     std::uint32_t flags() const { return m_flags; }
     void setFlags(std::uint32_t flags) { m_flags = flags; }
-    Volume* volume() const { return m_volume; }
-    const NodeSphereVolume& boundsVolume() const { return m_bounds; }
-    const BoundingSphere& worldSphere() const { return m_bounds.world; }
-    SdsHandle sdsHandle() const { return m_sdsHandle; }
-    void setSdsHandle(SdsHandle handle) { m_sdsHandle = handle; }
+    BoundingVolume* volume() const { return m_volume.get(); }
+    const SphereVolume& boundsVolume() const { return m_bounds; }
+    const Sphere& worldSphere() const { return m_bounds.bounds(); }
+    SdsHandle* sdsHandle() const { return m_sdsHandle; }
+    void setSdsHandle(SdsHandle* handle) { m_sdsHandle = handle; }
     const Vec3& worldScale() const { return m_worldScale; }
     const Mat44& world() const { return m_world; }
 
@@ -390,9 +395,9 @@ protected:
     std::uint32_t m_flags = node_flags::kInitial;                         // +0xac
     MaterialRenderState m_renderState;                                    // +0xb0
     MaterialRenderState m_accumRenderState;                               // +0xc0
-    Volume* m_volume = nullptr;                                           // +0xd0
-    NodeSphereVolume m_bounds;                                            // +0xd4 (world sphere at +0xd8)
-    SdsHandle m_sdsHandle = nullptr;                                      // +0xf8
+    std::unique_ptr<BoundingVolume> m_volume;                             // +0xd0
+    SphereVolume m_bounds;                                                // +0xd4 (world sphere at +0xd8)
+    SdsHandle* m_sdsHandle = nullptr;                                     // +0xf8
     Vec3 m_worldScale{1.0f, 1.0f, 1.0f};                                  // +0xfc
     Mat44 m_world;                                                        // +0x110
     void* m_owner = nullptr;                                              // +0x150

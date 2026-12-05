@@ -15,6 +15,7 @@
 #include "core/Vector.h"
 #include "engine/spatial/Sphere.h"
 
+#include <cstddef>
 #include <memory>
 #include <vector>
 
@@ -44,8 +45,13 @@ public:
     // vtable).
     virtual ~BoundingVolume() = default;
 
-    // slot 1 (+0x04): a new volume of the same shape from the local shape
-    // (allocated on the "Math\Volume" heap in the original).
+    // MA 0x0004c750 Volume::operator new: every volume is allocated on the
+    // "Math\Volume" heap, created on first use with the flag 0x1000
+    // (engine/scene/VolumeHeap.h).
+    static void* operator new(std::size_t size);
+    static void operator delete(void* p) noexcept;
+
+    // slot 1 (+0x04): a new volume of the same shape from the local shape.
     virtual std::unique_ptr<BoundingVolume> clone() const = 0;
     // slot 2 (+0x08): places the local shape with the node's world matrix
     // and refreshes the world bounding sphere.
@@ -67,8 +73,11 @@ public:
     // (Sphere::Merge). Returns true.
     bool mergeBounds(const BoundingVolume& other);
 
-    // The world bounding sphere.
+    // The world bounding sphere. The scene nodes write the one of the
+    // SphereVolume they embed directly (SceneNode::UpdateBounds, MA
+    // 0x0004d1f0).
     const Sphere& bounds() const { return m_bounds; }
+    Sphere& bounds() { return m_bounds; }
 
 protected:
     BoundingVolume() = default;

@@ -2,10 +2,13 @@
 
 #include "core/Crc32.h"
 #include "core/StringUtil.h"
+#include "engine/core/Memory.h"
 #include "engine/scene/Blend.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/SceneNodeFactory.h"
 #include "engine/scene/SceneQuery.h"
+#include "engine/spatial/Frustum.h"
+#include "engine/spatial/Intersect.h"
 #include "fmt/IniFile.h"
 #include "fmt/Scan.h"
 
@@ -19,7 +22,7 @@ namespace {
 
 // The "SceneMgr\SceneNode" heap (MA 0x003683ac). The original also keeps
 // the heap of the last allocation (MA 0x003683a8) for operator_new_heap.
-MemHeap* g_sceneNodeHeap = nullptr;
+mem::Heap* g_sceneNodeHeap = nullptr;
 
 // The scene statistics (MA 0x0036839c..0x003683a4).
 SceneNode::Stats g_stats;
@@ -29,11 +32,13 @@ SceneNode::Stats g_stats;
 std::uint32_t g_gameFrame = 1;
 
 // The ray of a query record (+0x04 origin, +0x10 direction), which the
-// original passes by address.
-struct QueryRay {
-    Vec3 ray[2];
-    explicit QueryRay(const SceneQuery& query) : ray{query.origin, query.dir} {}
-};
+// original passes by address as a Ray.
+Ray queryRay(const SceneQuery& query) {
+    Ray ray;
+    ray.origin = query.origin;
+    ray.dir = query.dir;
+    return ray;
+}
 
 // The test of the query helpers after a hit at distance t (MA 0x0004cde0 and
 // its copies): the hit counts unless it lies at or beyond the query's length
@@ -117,27 +122,25 @@ bool SceneNodeBase::removeChildRaw(SceneNode* child) {
 
 // --- SceneNode: construction ------------------------------------------------------
 
-// MA 0x0004e440 SceneNode::SceneNode
+// MA 0x0004e440 SceneNode::SceneNode (the world sphere's volume is made by
+// MA 0x001fa8d0 SphereVolume::SphereVolumeDefault)
 SceneNode::SceneNode() {
     m_rotation.setIdentityEuler();
     pending::materialRenderStateConstruct(m_renderState);
     pending::materialRenderStateConstruct(m_accumRenderState);
-    pending::sphereVolumeConstructDefault(m_bounds);
 }
 
 // MA 0x0004e180 SceneNode::~SceneNode
 SceneNode::~SceneNode() {
     notifyObservers(static_cast<std::int32_t>(SceneEvent::Destroyed));
-    if (m_volume != nullptr)
-        pending::volumeDestroy(m_volume);
+    m_volume.reset(); // its slot 0, the scalar deleting destructor
 }
 
 // MA 0x0004b5c0 SceneNode::operator new
 void* SceneNode::operator new(std::size_t size) {
-    if (g_sceneNodeHeap == nullptr)
-        g_sceneNodeHeap = pending::memCreateHeap(0x7fffffff, "SceneMgr\\SceneNode", 0x1000);
-    // OpenMA: the heap's memory is the C++ allocator's (unit E01 keeps the
-    // heap's statistics).
+    mem::createHeapOnce(g_sceneNodeHeap, 0x7fffffff, "SceneMgr\\SceneNode", mem::kHeapUsePools);
+    // OpenMA: the memory is the C++ allocator's; the heap is an accounting
+    // category (engine/core/Memory.h).
     return ::operator new(size);
 }
 
@@ -215,8 +218,8 @@ bool SceneNode::copyFrom(const SceneNode& other) {
     m_flags = other.m_flags;
     m_nameHash = other.m_nameHash;
     m_renderState = other.m_renderState;
-    Volume* volume = other.m_volume == nullptr ? nullptr : pending::volumeClone(other.m_volume, 0);
-    setBoundingVolume(volume, false);
+    // The volume's slot 1, the copy.
+    setBoundingVolume(other.m_volume == nullptr ? nullptr : other.m_volume->clone(), false);
     m_owner = other.m_owner;
     m_flags |= kLocalDirty;
     return true;
@@ -339,8 +342,8 @@ bool SceneNode::loadBoundingVolume(fmt::IniFile& bv) {
         bool covers = false;
         if (bv.getBool("volumecoverschildren", covers))
             m_flags = (m_flags & ~kVolumeCoversChildren) | (covers ? kVolumeCoversChildren : 0u);
-        if (Volume* volume = parseBoundingVolume(bv))
-            setBoundingVolume(volume, false);
+        if (std::unique_ptr<BoundingVolume> volume = parseBoundingVolume(bv))
+            setBoundingVolume(std::move(volume), false);
     }
     return true;
 }
@@ -348,18 +351,12 @@ bool SceneNode::loadBoundingVolume(fmt::IniFile& bv) {
 // MA 0x0004db60 SceneNode::ParseBoundingVolume: each "bv = <kind>, ..." line
 // of the section; two or more make a compound volume. A line that does not
 // parse gives no volume at all.
-Volume* SceneNode::parseBoundingVolume(fmt::IniFile& bv) {
-    Volume* compound = nullptr;
-    Volume* volume = nullptr;
+std::unique_ptr<BoundingVolume> SceneNode::parseBoundingVolume(fmt::IniFile& bv) {
+    std::unique_ptr<CompoundVolume> compound;
+    std::unique_ptr<BoundingVolume> volume;
     // OpenMA: the volumes made before a bad line are freed (the original
     // leaks them).
-    auto failed = [&]() -> Volume* {
-        if (compound != nullptr)
-            pending::volumeDestroy(compound);
-        else if (volume != nullptr)
-            pending::volumeDestroy(volume);
-        return nullptr;
-    };
+    auto failed = [] { return std::unique_ptr<BoundingVolume>(); };
     std::optional<std::string_view> line = bv.findKey("bv");
     if (!line)
         return nullptr;
@@ -374,7 +371,7 @@ Volume* SceneNode::parseBoundingVolume(fmt::IniFile& bv) {
         const std::string_view kind = value.substr(start, end == std::string_view::npos ? end : end - start);
         const std::string_view rest =
             end == std::string_view::npos ? std::string_view{} : value.substr(end + 1);
-        Volume* part = nullptr;
+        std::unique_ptr<BoundingVolume> part;
         if (str::iequals(kind, "sphere"))
             part = parseSphere(bv, rest);
         else if (str::iequals(kind, "obb"))
@@ -383,29 +380,31 @@ Volume* SceneNode::parseBoundingVolume(fmt::IniFile& bv) {
             return failed();
         if (part == nullptr)
             return failed();
-        volume = part;
+        volume = std::move(part);
         line = bv.nextKey("bv");
         if (line && compound == nullptr)
-            compound = pending::compoundVolumeCreate();
+            compound = std::make_unique<CompoundVolume>(); // MA 0x001f8a80
         if (compound != nullptr)
-            pending::compoundVolumeAdd(compound, volume);
+            compound->add(std::move(volume)); // MA 0x001f8bd0 CompoundVolume::Add
     }
-    return compound != nullptr ? compound : volume;
+    if (compound != nullptr)
+        return compound;
+    return volume;
 }
 
 // MA 0x0004d110 Volume::ParseSphere
-Volume* SceneNode::parseSphere(fmt::IniFile& ini, std::string_view text) {
+std::unique_ptr<BoundingVolume> SceneNode::parseSphere(fmt::IniFile& ini, std::string_view text) {
     (void)ini; // the original's error report (MA 0x00011a10) is compiled out
-    BoundingSphere sphere;
+    Sphere sphere;
     if (fmt::scan(text, " %f, %f, %f, %f", &sphere.center.x, &sphere.center.y, &sphere.center.z,
                   &sphere.radius) != 4)
         return nullptr;
-    return pending::sphereVolumeCreate(sphere);
+    return std::make_unique<SphereVolume>(sphere); // MA 0x001fa7c0 SphereVolume::SphereVolume
 }
 
 // MA 0x0004d9c0 Volume::ParseOBB: the centre, the half extents, then the
 // three axis rows, straight into an OBB.
-Volume* SceneNode::parseObb(fmt::IniFile& ini, std::string_view text) {
+std::unique_ptr<BoundingVolume> SceneNode::parseObb(fmt::IniFile& ini, std::string_view text) {
     (void)ini;
     Obb box;
     if (fmt::scan(text, " %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f, %f", &box.center.x,
@@ -413,7 +412,7 @@ Volume* SceneNode::parseObb(fmt::IniFile& ini, std::string_view text) {
                   &box.axis[0].y, &box.axis[0].z, &box.axis[1].x, &box.axis[1].y, &box.axis[1].z,
                   &box.axis[2].x, &box.axis[2].y, &box.axis[2].z) != 15)
         return nullptr;
-    return pending::obbVolumeCreate(box);
+    return std::make_unique<OBBVolume>(box); // MA 0x001fb320 OBBVolume::OBBVolume
 }
 
 // --- SceneNode: transform ----------------------------------------------------------
@@ -566,12 +565,10 @@ bool SceneNode::updateBounds() {
     if ((m_flags & kHasBounds) == 0)
         return true;
     if ((m_flags & kNoVolume) == 0) {
-        pending::volumeTransform(m_volume, m_world);
-        m_bounds.world = pending::volumeSphere(m_volume);
+        m_volume->transform(m_world); // slot 2
+        m_bounds.bounds() = m_volume->bounds();
     } else {
-        BoundingSphere sphere;
-        pending::sphereSet(sphere, worldPosition(), 0.0002f);
-        m_bounds.world = sphere;
+        m_bounds.bounds().set(worldPosition(), 0.0002f); // MA 0x001fac70 Sphere::Set
     }
     if (!m_children.empty()) {
         ChildIterator it = 0;
@@ -579,7 +576,7 @@ bool SceneNode::updateBounds() {
         for (SceneNode* child = childNext(it, kActiveChildren); child != nullptr;
              child = childNext(it, kActiveChildren)) {
             if ((child->m_flags & kHasBounds) != 0)
-                pending::sphereVolumeMerge(m_bounds, child->m_bounds);
+                m_bounds.mergeBounds(child->m_bounds); // MA 0x001fa7a0
         }
     }
     return true;
@@ -683,12 +680,10 @@ bool SceneNode::lacksOwnBounds() const {
 // --- SceneNode: volumes ----------------------------------------------------------------
 
 // MA 0x0004cd30 SceneNode::SetBoundingVolume
-bool SceneNode::setBoundingVolume(Volume* volume, bool childrenHaveNoBounds) {
-    if (volume != m_volume) {
-        if (m_volume != nullptr)
-            pending::volumeDestroy(m_volume);
-        m_volume = volume;
-    }
+bool SceneNode::setBoundingVolume(std::unique_ptr<BoundingVolume> volume, bool childrenHaveNoBounds) {
+    // A different volume replaces the old one, which is deleted.
+    if (volume != m_volume)
+        m_volume = std::move(volume);
     const std::uint32_t noVolume = m_volume == nullptr ? 1u : 0u;
     m_flags = ((noVolume | 2u) << 10) | (m_flags & ~kNoVolume);
     markDirty();
@@ -698,19 +693,17 @@ bool SceneNode::setBoundingVolume(Volume* volume, bool childrenHaveNoBounds) {
 
 // MA 0x0004cda0 SceneNode::ClearBoundingVolume
 void SceneNode::clearBoundingVolume() {
-    if (m_volume != nullptr)
-        pending::volumeDestroy(m_volume);
+    m_volume.reset();
     m_flags = (m_flags & ~kVolumeSet) | kNoVolume;
-    m_volume = nullptr;
     markDirty();
 }
 
 // MA 0x0004d680 Volume::ExpandAABB (a SceneNode method in the original that
 // does not use its object).
-void SceneNode::expandAabb(Volume* volume, Vec3& min, Vec3& max) {
-    switch (pending::volumeKind(volume)) {
+void SceneNode::expandAabb(const BoundingVolume& volume, Vec3& min, Vec3& max) {
+    switch (volume.kind()) {
     case VolumeKind::Sphere: {
-        const BoundingSphere s = pending::volumeSphere(volume);
+        const Sphere& s = volume.bounds();
         // The low corner is compared unrounded and stored rounded; the high
         // corner is rounded before the comparison.
         for (int i = 0; i < 3; ++i) {
@@ -727,7 +720,7 @@ void SceneNode::expandAabb(Volume* volume, Vec3& min, Vec3& max) {
     }
     case VolumeKind::Obb: {
         Vec3 corners[8];
-        pending::obbVolumeCorners(volume, corners);
+        pending::obbVolumeCorners(static_cast<const OBBVolume&>(volume), corners);
         for (const Vec3& c : corners) {
             for (int i = 0; i < 3; ++i)
                 if (c[i] < min[i])
@@ -739,9 +732,10 @@ void SceneNode::expandAabb(Volume* volume, Vec3& min, Vec3& max) {
         break;
     }
     case VolumeKind::Compound: {
-        const std::int32_t count = pending::compoundVolumePartCount(volume);
-        for (std::int32_t i = 0; i < count; ++i)
-            expandAabb(pending::compoundVolumePart(volume, i), min, max);
+        const auto& compound = static_cast<const CompoundVolume&>(volume);
+        const int count = compound.partCount();
+        for (int i = 0; i < count; ++i)
+            expandAabb(*compound.part(i), min, max); // MA 0x001f8830
         break;
     }
     }
@@ -750,7 +744,7 @@ void SceneNode::expandAabb(Volume* volume, Vec3& min, Vec3& max) {
 // MA 0x0004dae0 SceneNode::AccumulateAABB
 void SceneNode::accumulateAabb(Vec3& min, Vec3& max) {
     if ((m_flags & kNoVolume) == 0 && (m_flags & kHasBounds) != 0 && (m_flags & kCollidable) != 0)
-        expandAabb(m_volume, min, max);
+        expandAabb(*m_volume, min, max);
     ChildIterator it = 0;
     childBegin(it, kActiveChildren);
     for (SceneNode* child = childNext(it, kActiveChildren); child != nullptr;
@@ -858,7 +852,7 @@ std::int32_t SceneNode::collectMatches(std::string_view name, std::vector<SceneN
 
 // MA 0x0004e270 SceneNode::TestFrustum
 std::int32_t SceneNode::testFrustum(const Frustum& frustum) {
-    return pending::frustumClassifySphere(frustum, m_bounds.world);
+    return static_cast<std::int32_t>(classifySphere(m_bounds.bounds(), frustum));
 }
 
 // MA 0x0004c580 SceneNode::CullTest
@@ -871,7 +865,7 @@ std::int32_t SceneNode::cullTest(const Frustum& frustum) {
 // MA 0x0004cde0 SceneNode::TestQuerySphere
 bool SceneNode::testQuerySphere(const SceneQuery& query, bool fillResult, SceneQueryResult* result) {
     float t = 0.0f;
-    const std::int32_t kind = pending::raySphereIntersect(QueryRay(query).ray, m_bounds.world, &t, nullptr);
+    const std::int32_t kind = raySphere(queryRay(query), m_bounds.bounds(), &t, nullptr);
     if (kind == 0 || !hitCounts(query.length, t, kind))
         return false;
     if (fillResult) {
@@ -888,7 +882,7 @@ bool SceneNode::testQueryVolume(const SceneQuery& query, bool fillResult, SceneQ
     Vec3 point;
     Vec3* detail = query.wantDetails && fillResult ? &point : nullptr;
     float t = 0.0f;
-    const std::int32_t kind = pending::volumeIntersect(m_volume, QueryRay(query).ray, &t, detail);
+    const std::int32_t kind = m_volume->intersectRay(queryRay(query), &t, detail); // slot 5
     if (kind == 0 || !hitCounts(query.length, t, kind))
         return false;
     if (fillResult) {
@@ -929,7 +923,7 @@ bool SceneNode::dispatchQuery(const SceneQuery& query, SceneQueryResult& result,
 // MA 0x0004d4e0 SceneNode::QueryType0: the bounding sphere is the hit.
 bool SceneNode::queryType0(const SceneQuery& query, SceneQueryResult& result, bool* descend) {
     float t = 0.0f;
-    const std::int32_t kind = pending::raySphereIntersect(QueryRay(query).ray, m_bounds.world, &t, nullptr);
+    const std::int32_t kind = raySphere(queryRay(query), m_bounds.bounds(), &t, nullptr);
     if (kind == 0 || !hitCounts(query.length, t, kind)) {
         *descend = false;
         return false;
@@ -949,7 +943,7 @@ bool SceneNode::queryType1(const SceneQuery& query, SceneQueryResult& result, bo
 // in, the volume is the hit.
 bool SceneNode::queryType2(const SceneQuery& query, SceneQueryResult& result, bool* descend) {
     float t = 0.0f;
-    const std::int32_t kind = pending::raySphereIntersect(QueryRay(query).ray, m_bounds.world, &t, nullptr);
+    const std::int32_t kind = raySphere(queryRay(query), m_bounds.bounds(), &t, nullptr);
     const bool inside = kind != 0 && hitCounts(query.length, t, kind);
     *descend = inside;
     if (!inside)
@@ -962,7 +956,7 @@ bool SceneNode::queryType2(const SceneQuery& query, SceneQueryResult& result, bo
 bool SceneNode::queryType3(const SceneQuery& query, SceneQueryResult& result, bool* descend) {
     (void)result;
     float t = 0.0f;
-    const std::int32_t kind = pending::raySphereIntersect(QueryRay(query).ray, m_bounds.world, &t, nullptr);
+    const std::int32_t kind = raySphere(queryRay(query), m_bounds.bounds(), &t, nullptr);
     *descend = kind != 0 && hitCounts(query.length, t, kind);
     return false;
 }

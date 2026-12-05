@@ -6,13 +6,6 @@
 
 namespace ma::engine::e18pending {
 
-void* memCreateHeap(std::uint32_t maxBytes, std::string_view path) {
-    MA_PENDING(0x0001e220, "Mem::CreateHeap");
-    (void)maxBytes;
-    (void)path;
-    return nullptr;
-}
-
 X87 vec2Normalize(Vec2& v) {
     MA_PENDING(0x00196aa0, "Vector2::Normalize");
     (void)v;

@@ -124,6 +124,13 @@ bool findHeap(std::string_view path, Heap** out);
 // (the whole path exists: `out` is then null, not the heap) and
 // kErrorNoDescriptor (the table is full).
 std::uint32_t createHeap(std::uint32_t maxSize, std::string_view path, Heap** out);
+// OpenMA: what the class allocators inline (SceneNode::operator new MA
+// 0x0004b5c0, Volume::operator new MA 0x0004c750, MoeAIState::operator new
+// MA 0x001891c0, the spatial database's): while `heap` is null, CreateHeap
+// of the path into it, then `flags` ORed into its flags. The original ORs
+// without a check; here a heap CreateHeap did not give (the path existed)
+// stays null and is asked for again next time.
+void createHeapOnce(Heap*& heap, std::uint32_t maxSize, std::string_view path, std::uint32_t flags = 0);
 // MA 0x0001e1c0: releases a heap whose subtree has nothing charged
 // (kErrorInUse otherwise; kErrorInvalid for a bad heap). The release
 // (MA 0x0001d910) frees the heap's first child chain and the heap itself;

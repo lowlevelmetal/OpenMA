@@ -17,6 +17,8 @@
 #include "core/Vector.h"
 #include "core/X87.h"
 #include "engine/ai/MoePathNode.h"
+#include "engine/core/Memory.h"
+#include "engine/spatial/LQTSDS.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -31,8 +33,6 @@ class IniFile;
 }
 
 namespace ma::engine {
-
-class LQTSDS;
 
 class MoePathGraph {
 public:
@@ -106,7 +106,7 @@ public:
 
     const std::vector<MoePathNode*>& nodes() const { return m_nodes; }
     const std::vector<std::unique_ptr<MoePathQuadrant>>& quadrants() const { return m_quadrants; }
-    LQTSDS* spatialDatabase() const { return m_sds; }
+    LQTSDS* spatialDatabase() const { return m_sds.get(); }
     std::int32_t maxId() const { return m_maxId; }
     void setMaxId(std::int32_t id) { m_maxId = id; }
     // OpenMA: every node added and not deleted, in the order added (the
@@ -137,9 +137,9 @@ private:
 
     std::vector<MoePathNode*> m_nodes;                         // +0x04
     std::vector<std::unique_ptr<MoePathQuadrant>> m_quadrants; // +0x10
-    LQTSDS* m_sds = nullptr;                                   // +0x1c
+    std::unique_ptr<LQTSDS> m_sds;                             // +0x1c
     std::unordered_map<std::int32_t, MoePathNode*> m_byId;     // +0x20 hash_map, 100 buckets
-    void* m_heap = nullptr;                                    // +0x34 the "Pathfinding" heap (E01)
+    mem::Heap* m_heap = nullptr;                               // +0x34 the "Pathfinding" heap
     std::int32_t m_maxId = 0;                                  // +0x38
     std::vector<std::unique_ptr<MoePathNode>> m_storage;       // OpenMA: the nodes owned
 };

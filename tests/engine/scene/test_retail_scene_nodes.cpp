@@ -6,6 +6,7 @@
 #include "core/StringUtil.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneNodeFactory.h"
+#include "engine/spatial/BoundingVolume.h"
 #include "fmt/IniFile.h"
 #include "fmt/SceneFile.h"
 #include "vfs/FileManager.h"
@@ -88,16 +89,39 @@ bool onlyNodes(const fmt::NodeDesc& root) {
     return only;
 }
 
+// The volume a .bv line describes, against the one the node made (unit
+// E18's classes, the local shape as the line gave it).
+void expectVolume(const BoundingVolume& volume, const fmt::BoundingVolumeDesc& desc,
+                  const std::string& name) {
+    if (desc.kind == fmt::BoundingVolumeDesc::Kind::Sphere) {
+        ASSERT_EQ(volume.kind(), VolumeKind::Sphere) << name;
+        const Sphere& s = static_cast<const SphereVolume&>(volume).local();
+        EXPECT_EQ(s.center, (Vec3{desc.center[0], desc.center[1], desc.center[2]})) << name;
+        EXPECT_EQ(s.radius, desc.radius) << name;
+    } else {
+        ASSERT_EQ(volume.kind(), VolumeKind::Obb) << name;
+        const Obb& b = static_cast<const OBBVolume&>(volume).local();
+        EXPECT_EQ(b.center, (Vec3{desc.center[0], desc.center[1], desc.center[2]})) << name;
+        EXPECT_EQ(b.extent, (Vec3{desc.halfExtents[0], desc.halfExtents[1], desc.halfExtents[2]})) << name;
+        for (int i = 0; i < 3; ++i) {
+            const auto& a = desc.axes[static_cast<std::size_t>(i)];
+            EXPECT_EQ(b.axis[i], (Vec3{a[0], a[1], a[2]})) << name;
+        }
+    }
+}
+
 } // namespace
 
 // MA 0x0004e780 SceneNode::LoadTransform and MA 0x0004cff0
-// SceneNode::LoadBoundingVolume on every node section of every Mission01
-// .node file, against the fmt reader's description of the same section.
+// SceneNode::LoadBoundingVolume (with MA 0x0004db60 ParseBoundingVolume
+// making unit E18's volumes) on every node section of every Mission01 .node
+// file, against the fmt reader's description of the same section.
 TEST(RetailSceneNodes, EveryMission01NodeLoadsItsTransformAndBoundsFlags) {
     MA_REQUIRE_GAME_DATA();
     const Members members = missionMembers();
     ASSERT_FALSE(members.nodeFiles.empty());
     int files = 0, nodes = 0, rotated = 0, withBounds = 0, nonCollidable = 0, covering = 0;
+    int single = 0, compound = 0;
     for (const std::string& path : members.nodeFiles) {
         SCOPED_TRACE(path);
         const auto bytes = members.read(path);
@@ -161,6 +185,23 @@ TEST(RetailSceneNodes, EveryMission01NodeLoadsItsTransformAndBoundsFlags) {
                 const bool covers = d.bounds->volumeCoversChildren.value_or(false);
                 covering += covers ? 1 : 0;
                 EXPECT_EQ((f & kVolumeCoversChildren) != 0, covers) << d.name;
+                const auto& volumes = d.bounds->volumes;
+                if (d.bounds->volumeError || volumes.empty()) {
+                    EXPECT_EQ(bounded.volume(), nullptr) << d.name;
+                } else if (volumes.size() == 1) {
+                    ++single;
+                    ASSERT_NE(bounded.volume(), nullptr) << d.name;
+                    expectVolume(*bounded.volume(), volumes[0], d.name);
+                } else {
+                    ++compound;
+                    ASSERT_NE(bounded.volume(), nullptr) << d.name;
+                    ASSERT_EQ(bounded.volume()->kind(), VolumeKind::Compound) << d.name;
+                    const auto& parts = static_cast<const CompoundVolume&>(*bounded.volume());
+                    ASSERT_EQ(parts.partCount(), static_cast<int>(volumes.size())) << d.name;
+                    for (std::size_t i = 0; i < volumes.size(); ++i)
+                        expectVolume(*parts.part(static_cast<int>(i)), volumes[i], d.name);
+                }
+                EXPECT_EQ((f & kNoVolume) != 0, bounded.volume() == nullptr) << d.name;
             } else {
                 EXPECT_EQ(f, kInitial) << d.name;
             }
@@ -175,7 +216,10 @@ TEST(RetailSceneNodes, EveryMission01NodeLoadsItsTransformAndBoundsFlags) {
     EXPECT_EQ(covering, 38);
     EXPECT_GT(rotated, 0);
     EXPECT_GT(withBounds, 0);
+    EXPECT_GT(single, 0);
     RecordProperty("files", files);
+    RecordProperty("singleVolumes", single);
+    RecordProperty("compoundVolumes", compound);
     RecordProperty("nodes", nodes);
     RecordProperty("nonCollidable", nonCollidable);
     RecordProperty("covering", covering);

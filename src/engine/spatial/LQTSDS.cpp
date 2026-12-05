@@ -2,6 +2,7 @@
 
 #include "core/Scalar.h"
 #include "core/X87.h"
+#include "engine/core/Memory.h"
 #include "engine/spatial/E18Pending.h"
 #include "engine/spatial/Frustum.h"
 
@@ -24,9 +25,8 @@ float nonZeroRadius(float radius) {
 // on the first insert. The port allocates them with the system allocator
 // (boot map section 7: pools are not emulated).
 LQTHandle* newHandle() {
-    static void* heap = nullptr;
-    if (!heap)
-        heap = e18pending::memCreateHeap(0x7fffffff, "SDS\\SDSLQTHandle");
+    static mem::Heap* heap = nullptr;
+    mem::createHeapOnce(heap, 0x7fffffff, "SDS\\SDSLQTHandle");
     return new LQTHandle;
 }
 
@@ -58,9 +58,8 @@ LQTSDS::~LQTSDS() = default;
 
 // MA 0x00203620 LQTSDS::operator new
 std::unique_ptr<LQTSDS> LQTSDS::create(const Vec3& origin, float side, int levels) {
-    static void* heap = nullptr; // MA 0x517bd8
-    if (!heap)
-        heap = e18pending::memCreateHeap(0x7fffffff, "SDS\\SDSLooseQuadTree");
+    static mem::Heap* heap = nullptr; // MA 0x517bd8
+    mem::createHeapOnce(heap, 0x7fffffff, "SDS\\SDSLooseQuadTree");
     return std::make_unique<LQTSDS>(origin, side, levels);
 }
 

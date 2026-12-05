@@ -14,18 +14,18 @@ the sub-object modifiers of the game derive from.
 | --- | --- | --- | --- |
 | `src/engine/moe/MoeInterfaces.h` | 63 | P | the property interface (vtable 0x2eda14) and the message receiver (0x2ed8d4) every entity carries at +0x20 and +0x24 |
 | `src/engine/moe/MoeTreeNode.h/.cpp` | 86 / 121 | P | MoeTreeNode (vtable 0x2ed8e8): flags, tree and list links, Unlink, AttachTo, MoveChildrenToParent, Detach |
-| `src/engine/moe/MoeEntity.h/.cpp` | 315 / 349 | P | MoeEntity (0x74 bytes, 21 slots), the traversals |
-| `src/engine/moe/MoeEntityLibrary.h/.cpp` | 299 / 628 | M | MoeEntityLibrary (0x70 bytes, 8 slots + 4 at +0x4); the stream instantiation; OpenMA: the stand-ins for classes not ported yet, the freeing of entities outside the tree |
+| `src/engine/moe/MoeEntity.h/.cpp` | 318 / 363 | P | MoeEntity (0x74 bytes, 21 slots), the traversals |
+| `src/engine/moe/MoeEntityLibrary.h/.cpp` | 299 / 638 | M | MoeEntityLibrary (0x70 bytes, 8 slots + 4 at +0x4); the stream instantiation; OpenMA: the stand-ins for classes not ported yet, the freeing of entities outside the tree |
 | `src/engine/moe/MoeEntitySet.h/.cpp` | 100 / 146 | P | MoeEntitySet (0x80 bytes), MoeGroupSet (0x74 bytes) |
 | `src/engine/moe/MoeEntityReference.h/.cpp` | 65 / 80 | P | MoeEntityReference (0x7c bytes) |
 | `src/engine/moe/MoeEntityModifier.h/.cpp` | 210 / 297 | P | MoeEntityModifier (0x94 bytes, 25 slots), MoeEntitySubModifier (0xc4 bytes, 29 slots), the respond helpers |
 | `src/engine/moe/MoeMsg.h/.cpp` | 121 / 106 | P | MoeMsg (vtable 0x2eda08), MoeMsgQueue (the static 0x3685e0) |
 | `src/engine/moe/MoeSystem.h/.cpp` | 126 / 187 | P | MoeSystem (vtable 0x2ed610, 9 slots), MoeProfiler |
 | `src/engine/moe/AppBase.h/.cpp` | 36 / 39 | P | AppBase (vtable 0x2ed634, 5 slots) |
-| `src/engine/moe/E15Pending.h/.cpp` | 21 / 20 | O | the stubs of E15's calls into code not ported yet |
+| `src/engine/moe/E15Pending.h/.cpp` | 14 / 12 | O | the stubs of E15's calls into code not ported yet |
 | `src/engine/moe/RegisterE15.cpp`, `E15.regunit` | 28 / 1 | P | the six classes' factories and the message queue's static initialiser (slot 42) |
 | `src/engine/core/GameTimer.h/.cpp` | 20 / 10 | O | the process's `Timer` (the globals 0x3643e0-0x364620 of `Timer::Tick`), whose `gameTimeMs` (0x364608) the runtime reads |
-| `tests/engine/moe/*` | 1229 | O | unit tests; `test_retail_moe.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/engine/moe/*` | 1241 | O | unit tests; `test_retail_moe.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x11990-0x11997, 0x6b860-0x6c291,
 0x6c460-0x6c63a, 0x6c6b0-0x6c76f, 0x6c790-0x6cc6b, 0x6cca0-0x6cf42,
@@ -171,12 +171,12 @@ declared (two MA classes draw their helper in it).
 | `MoeMsgQueue::get`, `constructGlobal` | `0x0006b900 MoeMsgQueue::Get`, `0x00234620 StaticInit_Object_3685e0` (slot 42) | verified | constructed again on a relaunch |
 | `MoeMsgQueue::post`, `popFront`, `clear` | `0x0006f230 Post`, `0x0006f1d0 PopFront`, `0x0006f270 Clear` | verified | std::deque for the STLport deque |
 | `MoeMsgQueue::dispatchOne`, `dispatchAll` | `0x0006f2f0 DispatchOne`, `0x0006f420 DispatchAll` | verified | type read first; valid messages to receivers answering IsExecuteEnabled; the hook +0x30 for engine types; deleted; type 1 reported |
-| `MoeProfiler::get`, `create`, `destroy`, `markPass`, `begin`, `end` | `0x0006ef70`, `0x0006eec0`, `0x0006eea0`, `0x0006ef00 MoeProfiler::MarkPass`, `0x00011b30` | verified | assembly read: the label "Moe.ExePass-%d" goes nowhere; FrameHashTable::Get through a stub |
+| `MoeProfiler::get`, `create`, `destroy`, `markPass`, `begin`, `end` | `0x0006ef70`, `0x0006eec0`, `0x0006eea0`, `0x0006ef00 MoeProfiler::MarkPass`, `0x00011b30` | verified | assembly read: the label "Moe.ExePass-%d" goes nowhere; FrameHashTable::Get (E01's) around it |
 | `MoeSystem::MoeSystem`, `~MoeSystem` | `0x0006b860`, `0x0006b880`, `0x0006ba60` | verified | |
 | `MoeSystem::handleMessage`, `isExecuteEnabled`, `init` | `0x00011b30`, `0x00011690` (slots 0, 1, 3) | verified | |
 | `MoeSystem::shutdown`, `createLibrary`, `library` | `0x0006b8e0 Shutdown`, `0x0006b9f0 Init`, `0x0006b910 GetLibrary` | verified | |
 | `MoeSystem::execute` | `0x0006ba80 MoeSystem::Execute` | verified | assembly read: (dtMs as the pass's context, unused, filter); pass, DispatchAll, FlushPendingDeletes. OpenMA: no root, no pass (the original would dereference null) |
-| `MoeSystem::reset` | `0x0006b9b0` (named MoeSystem::Reset) | verified | the FrameHashTable's destruction through a stub |
+| `MoeSystem::reset` | `0x0006b9b0` (named MoeSystem::Reset) | verified | the FrameHashTable's destruction (`0x00021e20`, E01's `FrameHashTable::destroy`) |
 | `MoeSystem::loadRoot` | `0x0006b970 MoeSystem::LoadRoot` | verified | +0x1c off for the load, on after |
 | `MoeSystem::executeEntityCB`, `executeEnabledFilter`, `initEntityCB` | `0x0006b920`, `0x0006b9e0`, `0x0006bae0` | verified | assembly read (0x6bae0): template, pre-hook, phase 1 PreActivate && Activate, SetExecuteEnabled(result), post-hook; depth 0x368614 |
 | `MoeSystem::setFileManager` | | openma | the file manager LoadRoot uses (the original's singleton) |
@@ -197,20 +197,19 @@ declared (two MA classes draw their helper in it).
 | `0x00073fe0`, `0x00074487`, `0x000756e5` | bodies inside the Granny runtime 0x71990-0x7ab6f | the model module (listed under E15 by proximity) |
 | `0x0016dee0`, `0x00124670` | MoeEntitySubModifier's slots 2 and 10 (owned by G29 and G13: an ICF forward to Validate and a no-op) | MoeEntity's bodies |
 
-## Calls into other units (stubs in E15Pending.cpp)
+## Calls into other units
 
 | MA | Owner | Called by |
 | --- | --- | --- |
-| `0x00021f40 FrameHashTable::Get` | E01 | MoeProfiler::markPass, MoeSystem::initEntityCB (result unused) |
-| `0x00021e20` (unnamed; OpenMA: FrameHashTable::Destroy) | vfs foundation, not ported | MoeSystem::reset |
-| `0x00026840 FileManager::Destroy` | vfs foundation (no singleton) | AppBase::shutdown |
+| `0x00021f40 FrameHashTable::Get` | E01 (`engine/core/FrameHashTable.h`), called directly | MoeProfiler::markPass, MoeSystem::initEntityCB (result unused) |
+| `0x00021e20` (unnamed; OpenMA: FrameHashTable::Destroy) | E01 (`FrameHashTable::destroy`; the plan lists it under vfs), called directly | MoeSystem::reset |
+| `0x00026840 FileManager::Destroy` | vfs foundation (no singleton); a stub in E15Pending.cpp | AppBase::shutdown |
 
 ## Missing
 
 | MA | What | Needs |
 | --- | --- | --- |
 | the game classes of the retail streams | entities of classes not ported yet load as MoeEntity stand-ins | the game units (G02 onwards) |
-| `0x00021f40`, `0x00021e20` | the FrameHashTable singleton | E01 (and its destruction in vfs's list) |
 | `0x00026840 FileManager::Destroy` | the file manager singleton | an engine-level owner of the file manager (G01's App) |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter`, which core does not have yet |
 
@@ -239,4 +238,4 @@ members; and the header-only read.
 
 116 rows: verified 104, fixed 0, deviation 8, inferred 0, open 0, openma 4
 (many rows cover several functions); not ported 8 rows (editor, STL and EH
-fragments, nofunc bodies elsewhere, two ICF slots of other units); missing 4.
+fragments, nofunc bodies elsewhere, two ICF slots of other units); missing 3.

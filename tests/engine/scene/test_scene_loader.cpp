@@ -120,9 +120,14 @@ TEST(SceneLoader, LoadsANodeTreeWithAChildFileAndBounds) {
     EXPECT_EQ(inner->flags() & kUnitScale, 0u);
     EXPECT_EQ(inner->flags() & (kCollidable | kCollidableChildren), 0u);
     EXPECT_NE(inner->flags() & kVolumeCoversChildren, 0u);
-    // The volume's class (unit E18) is pending: no volume yet.
-    EXPECT_EQ(inner->volume(), nullptr);
-    EXPECT_TRUE(pending::wasReported(0x001fa7c0));
+    // One sphere line: a SphereVolume (unit E18) of the .bv's sphere.
+    ASSERT_NE(inner->volume(), nullptr);
+    ASSERT_EQ(inner->volume()->kind(), VolumeKind::Sphere);
+    const auto& sphere = static_cast<const SphereVolume&>(*inner->volume());
+    EXPECT_EQ(sphere.local().center, (Vec3{0, 0, 0}));
+    EXPECT_EQ(sphere.local().radius, 1.0f);
+    EXPECT_EQ(inner->flags() & kNoVolume, 0u);
+    EXPECT_NE(inner->flags() & kVolumeSet, 0u);
     // The part's file has no .bv.
     EXPECT_EQ(part->flags() & (kCollidable | kCollidableChildren), kCollidable | kCollidableChildren);
     // World matrices: the rotation turns the inner node's offset.
@@ -131,6 +136,11 @@ TEST(SceneLoader, LoadsANodeTreeWithAChildFileAndBounds) {
     EXPECT_NEAR(world.x, 1.0f + 5.0f, 1e-5f);
     EXPECT_NEAR(world.y, 2.0f, 1e-5f);
     EXPECT_NEAR(world.z, 3.0f, 1e-5f);
+    // UpdateBounds: the volume's world sphere at the node's position (a
+    // SphereVolume keeps its radius), merged into the parent's.
+    EXPECT_EQ(inner->worldSphere().center, world);
+    EXPECT_EQ(inner->worldSphere().radius, 1.0f);
+    EXPECT_GE(root->worldSphere().radius, 1.0f);
     root->destroyTree();
 }
 
@@ -193,18 +203,33 @@ TEST(SceneLoader, NanVersionNamesTheNodeByItsSection) {
 }
 
 // MA 0x0004db60 SceneNode::ParseBoundingVolume: an unknown kind or a short
-// line gives no volume (the parts' classes are pending, so a good line gives
-// none either; the constructors are asked for).
-TEST(SceneLoader, BoundingVolumeLinesThatDoNotParse) {
+// line gives no volume; one good line gives its volume (MA 0x0004d9c0
+// Volume::ParseOBB into an OBBVolume), two or more a CompoundVolume of the
+// parts in order, and a bad line among them no volume at all.
+TEST(SceneLoader, BoundingVolumeLines) {
     fmt::IniFile bv;
-    bv.parse(ini("[A]\nbv = cube, 1, 2, 3\n[B]\nbv = obb, 1, 2, 3\n[C]\nbv = obb, 0, 0, 0, 1, 1, 1, 1, 0, 0, "
-                 "0, 1, 0, 0, 0, 1\n"));
+    bv.parse(
+        ini("[A]\nbv = cube, 1, 2, 3\n[B]\nbv = obb, 1, 2, 3\n[C]\nbv = obb, 0, 0, 0, 1, 2, 3, 1, 0, 0, "
+            "0, 1, 0, 0, 0, 1\n[D]\nbv = sphere, 1, 2, 3, 4\nbv = obb, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 1, 0, "
+            "0, 0, 1\n[E]\nbv = sphere, 1, 2, 3, 4\nbv = sphere, 1, 2\n"));
     SceneNode node;
     ASSERT_TRUE(bv.findSection("[A]"));
     EXPECT_EQ(node.parseBoundingVolume(bv), nullptr);
     ASSERT_TRUE(bv.findSection("[B]"));
     EXPECT_EQ(node.parseBoundingVolume(bv), nullptr);
     ASSERT_TRUE(bv.findSection("[C]"));
+    const auto obb = node.parseBoundingVolume(bv);
+    ASSERT_NE(obb, nullptr);
+    ASSERT_EQ(obb->kind(), VolumeKind::Obb);
+    EXPECT_EQ(static_cast<const OBBVolume&>(*obb).local().extent, (Vec3{1, 2, 3}));
+    ASSERT_TRUE(bv.findSection("[D]"));
+    const auto compound = node.parseBoundingVolume(bv);
+    ASSERT_NE(compound, nullptr);
+    ASSERT_EQ(compound->kind(), VolumeKind::Compound);
+    const auto& parts = static_cast<const CompoundVolume&>(*compound);
+    ASSERT_EQ(parts.partCount(), 2);
+    EXPECT_EQ(parts.part(0)->kind(), VolumeKind::Sphere);
+    EXPECT_EQ(parts.part(1)->kind(), VolumeKind::Obb);
+    ASSERT_TRUE(bv.findSection("[E]"));
     EXPECT_EQ(node.parseBoundingVolume(bv), nullptr);
-    EXPECT_TRUE(pending::wasReported(0x001fb320));
 }

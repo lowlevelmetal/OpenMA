@@ -1,6 +1,6 @@
 #include "engine/moe/MoeSystem.h"
 
-#include "engine/moe/E15Pending.h"
+#include "engine/core/FrameHashTable.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeMsg.h"
@@ -46,10 +46,10 @@ void MoeProfiler::destroy() {
 
 // MA 0x0006ef00 MoeProfiler::MarkPass. The label goes nowhere in retail.
 void MoeProfiler::markPass(int pass) {
-    e15_pending::FrameHashTable_Get();
+    FrameHashTable::get();
     const std::string label = std::format("Moe.ExePass-{}", pass + 1);
     (void)label;
-    e15_pending::FrameHashTable_Get();
+    FrameHashTable::get();
 }
 
 // MA 0x00011b30 (no-op)
@@ -105,7 +105,7 @@ bool MoeSystem::reset() {
     m_library->clear(false);
     MoeMsgQueue::get().clear();
     MoeProfiler::destroy();
-    e15_pending::FrameHashTable_Destroy();
+    FrameHashTable::destroy();
     return true;
 }
 
@@ -150,7 +150,7 @@ bool MoeSystem::initEntityCB(MoeEntity& entity, int phase) {
     if (g_initBefore && !g_initBefore(entity, phase))
         return false;
     if (++g_initDepth == 1)
-        e15_pending::FrameHashTable_Get();
+        FrameHashTable::get();
     bool ok = true;
     if (phase != 0) {
         if (!entity.preActivate() || !entity.activate())
@@ -159,7 +159,7 @@ bool MoeSystem::initEntityCB(MoeEntity& entity, int phase) {
         ok = false;
     }
     if (g_initDepth == 1)
-        e15_pending::FrameHashTable_Get();
+        FrameHashTable::get();
     --g_initDepth;
     entity.setExecuteEnabled(ok);
     if (g_initAfter && !g_initAfter(entity, phase))

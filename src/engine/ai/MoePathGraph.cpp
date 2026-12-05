@@ -43,8 +43,8 @@ void MoePathGraph::constructQueryScratch() {
 
 // MA 0x0021af80 MoePathGraph::MoePathGraph
 MoePathGraph::MoePathGraph() {
-    if (!pendingE17::Mem_FindHeap("Pathfinding", &m_heap))
-        pendingE17::Mem_CreateHeap(0x4000000, "Pathfinding", &m_heap);
+    if (!mem::findHeap("Pathfinding", &m_heap))
+        mem::createHeap(0x4000000, "Pathfinding", &m_heap);
     ++s_graphCount;
 }
 
@@ -53,16 +53,14 @@ MoePathGraph::MoePathGraph() {
 MoePathGraph::~MoePathGraph() {
     clear();
     --s_graphCount;
-    if (s_graphCount == 0 && pendingE17::Mem_FindHeap("Pathfinding", nullptr))
-        pendingE17::Mem_DestroyHeap(m_heap);
+    if (s_graphCount == 0 && mem::findHeap("Pathfinding", nullptr))
+        mem::destroyHeap(m_heap);
 }
 
-// The `new LQTSDS(origin, 4096, 7)` of Load, Reset and AddNode: null when
-// the allocation gives nothing.
+// The `new LQTSDS(origin, 4096, 7)` of Load, Reset and AddNode (MA
+// 0x00203620 LQTSDS::operator new, 0x00203820 LQTSDS::LQTSDS).
 void MoePathGraph::makeSpatialDatabase() {
-    void* memory = pendingE17::LQTSDS_operatorNew(0x24);
-    m_sds = memory != nullptr ? pendingE17::LQTSDS_LQTSDS(memory, Vec3(0.0f, 0.0f, 0.0f), kSdsSize, kSdsDepth)
-                              : nullptr;
+    m_sds = LQTSDS::create(Vec3(0.0f, 0.0f, 0.0f), kSdsSize, kSdsDepth);
 }
 
 // MA 0x0021ab00 (MoePathGraph vtable slot 1)
@@ -129,9 +127,7 @@ void MoePathGraph::clear() {
     // storage stands in for it.
     m_storage.clear();
     m_quadrants.clear();
-    if (m_sds != nullptr)
-        pendingE17::LQTSDS_delete(m_sds);
-    m_sds = nullptr;
+    m_sds.reset(); // slot 0, MA 0x00203900 LQTSDS::`scalar deleting dtor'
     m_nodes.clear();
     m_byId.clear();
     m_maxId = 0;
@@ -148,7 +144,7 @@ MoePathNode* MoePathGraph::addNode(std::unique_ptr<MoePathNode> owned) {
         makeSpatialDatabase();
     if (m_sds != nullptr) {
         const Vec3 position = node->m_position;
-        node->m_sdsHandle = pendingE17::LQTSDS_Insert(m_sds, node, position, kNodeRadius, 0);
+        node->m_sdsHandle = static_cast<LQTHandle*>(m_sds->insert(node, position, kNodeRadius, 0));
     }
     return node;
 }
@@ -161,8 +157,10 @@ void MoePathGraph::destroyNode(MoePathNode* node) {
 
 // MA 0x0021a070
 void MoePathGraph::removeNode(MoePathNode* node) {
-    if (m_sds != nullptr)
-        pendingE17::LQTSDS_Remove(m_sds, node->m_sdsHandle);
+    // OpenMA: a node the database refused has no handle (the original
+    // would hand Remove a null one).
+    if (m_sds != nullptr && node->m_sdsHandle != nullptr)
+        m_sds->remove(node->m_sdsHandle);
     const std::size_t nodeCount = m_nodes.size();
     for (std::size_t i = 0; i < nodeCount; ++i)
         m_nodes[i]->removeNeighbour(node);
@@ -223,7 +221,7 @@ MoePathNode* MoePathGraph::findNearestNode(const Vec3& position, std::int32_t ty
         return nullptr;
     std::vector<void*>& found = queryScratch();
     found.clear();
-    pendingE17::LQTSDS_QuerySphere(m_sds, position, radius, found);
+    m_sds->querySphere(position, radius, found);
     MoePathNode* best = nullptr;
     float bestDistance = kFarAway;
     for (void* object : found) {
@@ -253,7 +251,7 @@ void MoePathGraph::setTypeOfOwnedNodes(std::int32_t ownerUid, const Vec3& positi
         return;
     std::vector<void*>& found = queryScratch();
     found.clear();
-    pendingE17::LQTSDS_QuerySphere(m_sds, position, radius, found);
+    m_sds->querySphere(position, radius, found);
     for (void* object : found) {
         auto* node = static_cast<MoePathNode*>(object);
         if (node != nullptr && node->m_ownerUid == ownerUid)
@@ -265,7 +263,7 @@ void MoePathGraph::setTypeOfOwnedNodes(std::int32_t ownerUid, const Vec3& positi
 std::int32_t MoePathGraph::memoryUsage() const {
     std::int32_t total = 0x3c;
     if (m_sds != nullptr)
-        total = pendingE17::LQTSDS_GetMemoryUsage(m_sds) + 0x3c;
+        total = m_sds->memoryUsage() + 0x3c;
     for (const auto& quadrant : m_quadrants)
         if (quadrant != nullptr)
             total += quadrant->memoryUsage();

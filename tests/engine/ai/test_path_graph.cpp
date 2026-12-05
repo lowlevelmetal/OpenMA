@@ -5,6 +5,7 @@
 #include "engine/ai/MoePathGraph.h"
 #include "engine/ai/MoePathNode.h"
 #include "engine/bootstrap/Registry.h"
+#include "engine/spatial/LQTSDS.h"
 #include "fmt/IniFile.h"
 
 #include <gtest/gtest.h>
@@ -213,7 +214,10 @@ TEST(ParityPathGraph, AddsAndRemovesNodes) {
     a->addNeighbour(c);
     c->addNeighbour(b);
     EXPECT_EQ(a->m_neighbours.size(), 2u);
-    EXPECT_EQ(graph.memoryUsage(), 0x3c + (0x34 + 8) + 0x34 + (0x34 + 4));
+    // 0x3c, the loose quadtree's (unit E18), and the nodes'.
+    ASSERT_NE(graph.spatialDatabase(), nullptr);
+    EXPECT_EQ(graph.memoryUsage(),
+              0x3c + graph.spatialDatabase()->memoryUsage() + (0x34 + 8) + 0x34 + (0x34 + 4));
 
     int visited = 0;
     graph.forEachNode(
@@ -258,18 +262,33 @@ TEST(ParityPathGraph, CopyFromAppendsTheLinks) {
     EXPECT_EQ(b.m_neighbours, (std::vector<MoePathNode*>{&d, &c}));
 }
 
-// Without E18's spatial database (pending) a graph has none: nothing is
-// found near a point; without fmt's INI writer saving fails.
-TEST(ParityPathGraph, PendingCalleesLeaveNeutralResults) {
+// MA 0x0021a170 FindNearestNode and 0x0021a2e0 through unit E18's loose
+// quadtree (MA 0x00203620/0x00203820, slots 1, 2, 5, 9): the nodes a load
+// files are found near a point even though the node list is emptied, and
+// leave the database when removed. Without fmt's INI writer saving fails.
+TEST(ParityPathGraph, LoadedNodesAreFoundThroughTheSpatialDatabase) {
     MoePathGraph graph;
-    ASSERT_TRUE(graph.loadBytes(mapFile("Nodes: = 1\r\nQuadrants: = 0", " = 1 1 0 0 0 0 0", "")));
-    EXPECT_EQ(graph.spatialDatabase(), nullptr);
-    EXPECT_EQ(graph.findNearestNode(Vec3(0, 0, 0), 0, 100.0f), nullptr);
-    graph.setTypeOfOwnedNodes(0, Vec3(0, 0, 0), 100.0f, 0);
-    EXPECT_EQ(graph.allNodes()[0]->m_type, 1);
+    ASSERT_TRUE(graph.loadBytes(
+        mapFile("Nodes: = 2\r\nQuadrants: = 0", " = 1 1 0 0 0 0 0\r\n = 2 2 0 50 0 0 0 7", "")));
+    ASSERT_NE(graph.spatialDatabase(), nullptr);
+    EXPECT_TRUE(graph.nodes().empty());
+    const MoePathNode* first = byId(graph, 1);
+    const MoePathNode* second = byId(graph, 2);
+    ASSERT_NE(first, nullptr);
+    ASSERT_NE(second, nullptr);
+    EXPECT_NE(first->m_sdsHandle, nullptr);
+    EXPECT_EQ(graph.findNearestNode(Vec3(0, 0, 0), 0, 100.0f), first);
+    EXPECT_EQ(graph.findNearestNode(Vec3(40, 0, 0), 0, 100.0f), second);
+    EXPECT_EQ(graph.findNearestNode(Vec3(0, 0, 0), 2, 100.0f), second);
+    EXPECT_EQ(graph.findNearestNode(Vec3(0, 0, 0), 2, 20.0f), nullptr) << "nearest of the type, out of reach";
+    EXPECT_EQ(graph.findNearestNode(Vec3(0, 0, 0), 3, 100.0f), nullptr);
+    EXPECT_GT(graph.memoryUsage(), 0x3c);
+    // Only the owner's nodes change type.
+    graph.setTypeOfOwnedNodes(7, Vec3(0, 0, 0), 100.0f, 0);
+    EXPECT_EQ(first->m_type, 1);
+    EXPECT_EQ(second->m_type, 0);
     EXPECT_FALSE(graph.save("D:\\x.map"));
     EXPECT_FALSE(graph.load("D:\\Pathfinding\\x.map"));
-    EXPECT_TRUE(pending::wasReported(0x00203620));
     EXPECT_TRUE(pending::wasReported(0x001ff510));
 }
 
