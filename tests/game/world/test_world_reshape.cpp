@@ -154,3 +154,14 @@ TEST_F(WorldReshape, MpMissionTableStartsEmpty) {
     // Without a file manager nothing loads.
     EXPECT_EQ(w.loadMpMissionTable(), 0);
 }
+
+// The error screen returns at once without records or without pads; the
+// allowed-mech helpers give 0 without a mission header.
+TEST_F(WorldReshape, ScreenHelpersWithoutData) {
+    EXPECT_TRUE(World::showEntityInitErrors({}, "t:\\Mission01.txt"));
+    World::setInputLayer(nullptr);
+    EXPECT_TRUE(World::showEntityInitErrors({EntityInitError{"MAMech", "", 1, 2}}, "t:\\Mission01.txt"));
+    EXPECT_EQ(World::firstAllowedMech(0), 0u);
+    EXPECT_EQ(World::adjacentAllowedMech(0, true, 0), 0u);
+    EXPECT_EQ(World::adjacentAllowedMech(5, false, -1), 0u);
+}

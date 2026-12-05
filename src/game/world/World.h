@@ -128,6 +128,15 @@ protected:
     ~HudHook() = default;
 };
 
+// A record of the load log's failed entities (the log object +0x148, 16
+// bytes each: the class name, the error text, the template UID, the UID).
+struct EntityInitError {
+    std::string className;      // +0x00
+    std::string message;        // +0x04
+    std::uint32_t templateUid = 0; // +0x08
+    std::uint32_t uid = 0;      // +0x0c
+};
+
 // An entry of the multiplayer mission table (World+0x34, 0x28 bytes each),
 // made from a row of \Multiplay\MissionEntryTable.ini.
 struct MpMissionEntry {
@@ -299,6 +308,22 @@ public:
     // player's vehicle in a network game, the mission statistics' "it" record
     // is reset and the vehicle's UID recorded (MissionObjectives::Update).
     bool trackItPlayerStats();
+    // MA 0x000ddca0 (named World::ShowEntityInitErrors; ECX is the load log,
+    // MA 0x000ddc10's object, which passes its records and file name here): a
+    // modal screen listing the entities that failed to initialise, a page at
+    // a time (Start: the next page, then into the game; A: the previous
+    // page; Back: abort). Returns false when aborted (the original closes the
+    // log and exit(2)s; OpenMA leaves the quitting to the caller). Without an
+    // input layer it returns at once (OpenMA).
+    static bool showEntityInitErrors(const std::vector<EntityInitError>& errors, std::string_view logFile);
+    // MA 0x000c8440 (unnamed; OpenMA: FirstAllowedMech(profile)) and MA
+    // 0x000c8560 (unnamed; OpenMA: AdjacentAllowedMech(current, forward,
+    // profile)), with MA 0x000c7d30: the mission header's allowed mechs
+    // (MARoot +0x98), without the two locked mechs 0x6e2e and 0x7b92 unless
+    // the profile (0 or 1; negative: none) has them unlocked (+0x95).
+    static std::uint32_t firstAllowedMech(int profile);
+    static std::uint32_t adjacentAllowedMech(std::uint32_t current, bool forward, int profile);
+
     // MA 0x000c7db0 (named maybe_MAGame::PickRandomPlayer; ECX is the World):
     // in a network game on the host, a random player that can be "it" (CRT
     // rand() % player count, retried) is announced through the net hook.

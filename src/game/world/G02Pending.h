@@ -140,8 +140,6 @@ int TextWriter_LineHeight(engine::TextWriter* writer);
 // MA 0x0007b2f0 (draw a line) and 0x0007b280 (draw formatted): the text is
 // formatted by the caller here.
 void TextWriter_Draw(engine::TextWriter* writer, int x, int y, const float (&scale)[4], std::u16string_view text);
-// MA 0x0007b3e0 (E06): the font manager's reset before the error screen.
-void FontManager_Reset7b3e0();
 // MA 0x000111d0 SpriteBatch::Get (G01) + MA 0x00047a20 Sprite2DMgr::DrawRect
 // (E06): a filled rectangle in the 640x480 space.
 void Sprite2D_DrawRect(int x, int y, int w, int h, const std::uint8_t (&rgba)[4]);
@@ -201,8 +199,6 @@ BlobCasterLook BlobCaster_Look(engine::SceneNode* node);
 X87 Terrain_GetWorldSizeX();
 X87 Terrain_GetWorldSizeZ();
 X87 Terrain_GetHeight(const Vec3& position);
-// MA 0x00065eb0 (E13), called as the error screen closes.
-void Terrain_65eb0();
 
 // --- E16 physics -------------------------------------------------------------------------
 // MoePhysicsBody fields (MA 0x00217d90 MoePhysicsBody::MoePhysicsBody):
@@ -393,6 +389,14 @@ void MACamera_Retarget(MoeEntity* camera);
 void MACameraThird_ResetUserPitch(MoeEntity* camera);
 // MA 0x000dd9f0 (G15): the load log's close.
 void LoadLog_Close();
+// MA 0x0007b280 (E06): a formatted line; the text is formatted here.
+void TextWriter_DrawFormatted(engine::TextWriter* writer, int x, int y, const float (&scale)[4],
+                              std::u16string_view text);
+// The text colours of the error screen (0x34ffe0, 0x34fff0, 0x350050: four
+// floats each; E06's data).
+void TextWriter_SetColorTable(engine::TextWriter* writer, std::uint32_t table);
+// MA 0x0007b5f0 on a font: its line height.
+int Font_LineHeight(engine::mgFont* font);
 
 // --- G18 weather ------------------------------------------------------------------------------------
 // MA 0x000d4ee0 MAEnvironment::Get: whether there is one with blob shadows

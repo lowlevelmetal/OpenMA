@@ -163,10 +163,6 @@ void TextWriter_Draw(engine::TextWriter* /*writer*/, int /*x*/, int /*y*/, const
     MA_PENDING(0x0007b2f0, "TextWriter draw");
 }
 
-void FontManager_Reset7b3e0() {
-    MA_PENDING(0x0007b3e0, "E06 0x7b3e0");
-}
-
 void Sprite2D_DrawRect(int /*x*/, int /*y*/, int /*w*/, int /*h*/, const std::uint8_t (&)[4]) {
     MA_PENDING(0x00047a20, "Sprite2DMgr::DrawRect");
 }
@@ -264,10 +260,6 @@ X87 Terrain_GetWorldSizeZ() {
 X87 Terrain_GetHeight(const Vec3& /*position*/) {
     MA_PENDING(0x000628a0, "Terrain::GetHeight");
     return {};
-}
-
-void Terrain_65eb0() {
-    MA_PENDING(0x00065eb0, "E13 0x65eb0");
 }
 
 Vec3 MoePhysicsBody_Position(engine::MoePhysicsBody* /*body*/) {
@@ -795,6 +787,19 @@ void MACameraThird_ResetUserPitch(MoeEntity* /*camera*/) {
 
 void LoadLog_Close() {
     MA_PENDING(0x000dd9f0, "G15 0xdd9f0");
+}
+
+void TextWriter_DrawFormatted(engine::TextWriter* /*writer*/, int /*x*/, int /*y*/, const float (&)[4], std::u16string_view /*text*/) {
+    MA_PENDING(0x0007b280, "TextWriter formatted draw");
+}
+
+void TextWriter_SetColorTable(engine::TextWriter* /*writer*/, std::uint32_t /*table*/) {
+    MA_PENDING(0x0007b3f0, "TextWriter::SetColor (the colour tables)");
+}
+
+int Font_LineHeight(engine::mgFont* /*font*/) {
+    MA_PENDING(0x0007b5f0, "TextWriter line height (of a font)");
+    return {};
 }
 
 bool MAEnvironment_HasShadowCasters() {
