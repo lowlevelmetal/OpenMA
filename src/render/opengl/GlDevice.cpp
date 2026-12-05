@@ -347,6 +347,8 @@ private:
     std::array<GLuint, kMaxTextureStages> m_boundSampler{};
     std::uint32_t m_activeUnit = ~0u;
 
+    std::vector<std::byte> m_blockScratch; // a draw's uniform blocks, reused
+
     bool m_captureRequested = false;
     bool m_captureReady = false;
     Image m_capture;
@@ -1516,7 +1518,8 @@ void GlDevice::submit(const DrawCall& call) {
     const std::size_t userSize = shader ? std::max<std::size_t>(userBytes, static_cast<std::size_t>(shader->userBlockSize)) : 0;
     const std::size_t fixedOff = (sizeof(dc) + align - 1) / align * align;
     const std::size_t userOff = fixedOff + (sizeof(fixed) + align - 1) / align * align;
-    std::vector<std::byte> block(userOff + userSize);
+    std::vector<std::byte>& block = m_blockScratch;
+    block.assign(userOff + userSize, std::byte{});
     std::memcpy(block.data(), &dc, sizeof(dc));
     std::memcpy(block.data() + fixedOff, &fixed, sizeof(fixed));
     if (userBytes)

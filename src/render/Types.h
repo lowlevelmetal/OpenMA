@@ -670,9 +670,11 @@ inline constexpr std::uint32_t kMaxUserConstantBytes = 4096;
 // the maFixed block, the ma_* helpers and the vertex inputs maIn*). Varyings
 // are matched by name. Texture stage n is `maTex<n>`, a sampler2D or
 // samplerCube as `textures` says (fragment stage). A vertex shader drawn as
-// points (PointList or FillMode::Point) writes gl_PointSize. Vulkan compiles
-// to SPIR-V with glslang, OpenGL compiles GLSL 3.30; identical descriptions
-// share one compiled program.
+// points (PointList or FillMode::Point) writes gl_PointSize. gl_FragCoord
+// and the screen-space derivatives run down the image in the scene and
+// render target passes on both backends; in the overlay pass OpenGL's run
+// up. Vulkan compiles to SPIR-V with glslang, OpenGL compiles GLSL 3.30;
+// identical descriptions share one compiled program.
 struct ShaderDesc {
     std::string vertexSource;
     std::string fragmentSource;
