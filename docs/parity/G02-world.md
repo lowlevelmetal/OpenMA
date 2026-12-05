@@ -98,7 +98,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `Game::loadLevelFile` | `0x000ce460 Game::LoadLevelFile` | verified | template library = the global one, Clear(false), LoadRoot; MARoot's mission fields to GameOptions (G03/G27 pending) and the path. Retail test. |
 | `Game::loadMissionHeader` | `0x000ce2c0 Game::LoadMissionHeader` | verified | the header library with the first-entity-only flag; the root kept (+0x78); the same copies plus 0xe5290 and the allowed mechs (twice, as the original). Retail test. |
 | `Game::initLevel` | `0x000cccd0 Game::InitLevel` | verified | content cache on (vfs has none: pending), BeginLevelScene, MTBs, loadouts, the activation pass (InitEntityCB phase 1 with ExecuteEnabledFilter, 0x387aed around it), sub-objects, roads (G13 pending), the three requests cleared, BlobShadow::Init, the allocation serial, content cache off and cleared. Retail test. |
-| `Game::restartLevel` | `0x000ce5d0 Game::RestartLevel` | verified | gameobj.md 10 as the code has it: a failed reload ends without the camera re-init. |
+| `Game::restartLevel` | `0x000ce5d0 Game::RestartLevel` | verified | gameobj.md 10 as the code has it: a failed reload ends without the camera re-init. OpenMA skips the carried entity's reinsertion when the new level's player has no vehicle (the original faults). Retail test (level change). |
 | `Game::requestLevelChange` | `0x000ce8f0 Game::RequestLevelChange` | verified |  |
 | `Game::spawnPlayerVehicle` | `0x000cd6b0 Game::SpawnPlayerVehicle` | verified | gameobj.md 4.5; the rumble stop through the app's input layer. OpenMA returns null when the spawn fails (the original faults). |
 | `Game::applyPlayerWeaponLoadout` | `0x000cc590 Game::ApplyPlayerWeaponLoadout` | verified |  |
