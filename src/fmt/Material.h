@@ -156,7 +156,12 @@ struct MaterialDesc {
 
     // ANIMATED: the frame textures the loader tries, "<base name> 01<ext>" ..
     // "<base name> NN<ext>" (sprintf "%s %02d%s", the base's folder dropped);
-    // frames that do not load are skipped.
+    // frames that do not load are skipped. animFrame(i) names frame i (1 to
+    // animMaxFrameNum, the loop the runtime repeats); animFrames() lists them,
+    // OpenMA: at most kMaxListedAnimFrames (retail files ask for 64 at most;
+    // a corrupt count would otherwise allocate without bound).
+    static constexpr std::int32_t kMaxListedAnimFrames = 4096;
+    std::string animFrame(std::int32_t i) const;
     std::vector<std::string> animFrames() const;
 };
 

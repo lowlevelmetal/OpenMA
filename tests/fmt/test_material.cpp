@@ -279,6 +279,12 @@ TEST(Material, AnimatedDefaultsAndFrames) {
     EXPECT_EQ(m->animRateMax, 0.7f);
     EXPECT_EQ(m->animRandomStart, 500.0f);
     EXPECT_EQ(m->animFrames(), (std::vector<std::string>{"leaves 01.tif", "leaves 02.tif", "leaves 03.tif"}));
+    EXPECT_EQ(m->animFrame(123), "leaves 123.tif");
+    // OpenMA: a corrupt frame count lists a bounded number of names.
+    m = load(head + "animMaxFrameNum = 2000000000\r\n");
+    ASSERT_TRUE(m);
+    EXPECT_EQ(m->animMaxFrameNum, 2000000000);
+    EXPECT_EQ(m->animFrames().size(), static_cast<std::size_t>(MaterialDesc::kMaxListedAnimFrames));
     // Only a minimum: the maximum stays 1.
     m = load(head + "animRate = .5\r\n");
     ASSERT_TRUE(m);

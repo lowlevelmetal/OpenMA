@@ -16,12 +16,14 @@ section:
 2. `[attachments]`: `nPoints` (`" %d"`), then for each point `NextKey("point")`
    and `NextKey("vector")`, each scanned (`" %f, %f, %f"`) only when the
    cursor line has that key; neither result is checked (a line that does not
-   scan keeps the previous values). Each pair becomes a ray.
+   scan keeps the previous values). Each pair becomes a ray, `nPoints` of
+   them whatever the file holds. OpenMA refuses an `nPoints` above the
+   file's line count, which no file can fill.
 3. `[model]` (`RoadDef::ReadModelPath` `0x11e890`): `model`, blanks skipped
    (`strspn(" \t")`); the original reads through a null pointer when the key
    is missing. The model path is `["Rainy_"] + the .road's folder + model`:
-   `Rainy_` when the road's environment rains (world.md 6.4). `RWmodel` is
-   not read.
+   `Rainy_` when the road's environment rains (world.md 6.4); an empty value
+   gives an empty path. `RWmodel` is not read.
 4. `[boundary]`: `point1`, `point2` (`"%f, %f, %f"`): the local box.
 5. `[Roads]` (`RoadDef::ParseRoadsSection` `0x11faa0`): `nPoints` (`"%d"`),
    then per point, **line after line**: `NextKey("point")` (scanned

@@ -57,12 +57,14 @@ struct RoadFile {
     std::string roadsErrorText;
 
     // MA 0x11e890 RoadDef::ReadModelPath: "Rainy_" (when the road's
-    // environment rains) + the .road's folder + the model value.
+    // environment rains) + the .road's folder + the model value; empty when
+    // the value is.
     std::string modelPath(std::string_view roadPath, bool rainy = false) const;
 };
 
-// MA 0x11ff30 RoadDef::Load. Fails only when the [model] section has no
-// model key (the original would read through a null pointer there).
+// MA 0x11ff30 RoadDef::Load. Fails when the [model] section has no model key
+// (the original would read through a null pointer there) and, OpenMA, when
+// [attachments] nPoints is larger than the file's line count.
 std::optional<RoadFile> readRoadFile(IniFile& ini, std::string* error = nullptr);
 std::optional<RoadFile> readRoadFile(std::span<const std::byte> file, std::string* error = nullptr);
 

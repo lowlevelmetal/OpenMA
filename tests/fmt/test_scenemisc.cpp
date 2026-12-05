@@ -202,6 +202,29 @@ TEST(RoadFile, AnErrorInRoadsDropsEveryPoint) {
     EXPECT_FALSE(readRoadFile(bytesOf(bad)));
 }
 
+// MA 0x11ff30: the original pushes nPoints rays whatever the file holds (the
+// last ray repeats); OpenMA refuses a count above the file's line count.
+// MA 0x11e890: a model value of blanks gives an empty path.
+TEST(RoadFile, AttachmentCountsAndEmptyModels) {
+    std::string text = kRoad;
+    text.replace(text.find("nPoints\t  = 1"), 14, "nPoints\t  = 2");
+    auto road = readRoadFile(bytesOf(text));
+    ASSERT_TRUE(road);
+    ASSERT_EQ(road->attachments.size(), 2u);
+    EXPECT_EQ(road->attachments[1].point, road->attachments[0].point);
+    text = kRoad;
+    text.replace(text.find("nPoints\t  = 1"), 14, "nPoints\t  = 2000000000");
+    std::string error;
+    EXPECT_FALSE(readRoadFile(bytesOf(text), &error));
+    EXPECT_NE(error.find("nPoints"), std::string::npos) << error;
+    text = kRoad;
+    text.replace(text.find("Models\\Rural_End\\Rural_End0_rw.node"), 35, " \t");
+    road = readRoadFile(bytesOf(text));
+    ASSERT_TRUE(road);
+    EXPECT_EQ(road->model, "");
+    EXPECT_EQ(road->modelPath("roads\\rural\\end.road", true), "");
+}
+
 namespace {
 
 const std::string kMap =

@@ -118,6 +118,9 @@ public:
     };
     std::vector<Line> lines() const;
     std::size_t sectionCount() const { return m_sections.size() - 1; } // without the sentinel
+    // OpenMA: the number of records (lines and the sentinel), which bounds
+    // what a well-formed file can list (readers check counts against it).
+    std::size_t lineCount() const { return m_lines.size(); }
 
 private:
     static constexpr std::int32_t kNone = -1;

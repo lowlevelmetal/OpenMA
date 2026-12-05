@@ -128,7 +128,9 @@ Opacity sets mask 0x40. `normal` is `bits & ~0x18 | 0x404`, `alpha` `bits &
   random stream. The frames are `"%s %02d%s"` of the base's file name and
   extension without its folder (`leaves.tif` gives `leaves 01.tif` ..
   `leaves 64.tif`), loaded from 1 to `animMaxFrameNum`; frames that do not
-  load are skipped.
+  load are skipped. `MaterialDesc::animFrame(i)` names frame `i`;
+  `animFrames()` lists at most 4096 of them (OpenMA bound; retail files ask
+  for 64 at most).
 
 ### PostLoad
 

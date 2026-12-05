@@ -88,6 +88,9 @@ bool parseRoads(IniFile& ini, std::vector<RoadNode>& nodes, std::string& why) {
 } // namespace
 
 std::string RoadFile::modelPath(std::string_view roadPath, bool rainy) const {
+    // MA 0x11e890: an empty value (blanks only) gives an empty path.
+    if (model.empty())
+        return {};
     return std::format("{}{}{}", rainy ? "Rainy_" : "", directoryOf(roadPath), model);
 }
 
@@ -107,6 +110,15 @@ std::optional<RoadFile> readRoadFile(IniFile& ini, std::string* error) {
     ini.findSection("[attachments]");
     std::int32_t count = 0;
     ini.scan("nPoints", " %d", &count);
+    // OpenMA: a count above the file's line count is refused. The original
+    // pushes that many rays whatever the file holds (the rays past the last
+    // point line repeat it), so a corrupt count would allocate without bound.
+    if (count > 0 && static_cast<std::size_t>(count) > ini.lineCount()) {
+        if (error)
+            *error = std::format("road: [attachments] nPoints {} with {} lines in the file", count,
+                                 ini.lineCount());
+        return std::nullopt;
+    }
     RoadAttachment ray; // the original's locals: a line that does not scan keeps the last values
     for (std::int32_t i = 0; i < count; ++i) {
         ini.nextKey(std::string_view("point"));

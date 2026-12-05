@@ -3,6 +3,7 @@
 #include "core/StringUtil.h"
 #include "fmt/EnginePath.h"
 
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <cstdio>
@@ -318,14 +319,19 @@ bool MaterialRenderState::setAlpha(float alpha) {
     return false;
 }
 
+std::string MaterialDesc::animFrame(std::int32_t i) const {
+    // MA 0x43050: Path::Split(base, no folder, name, no drive, extension).
+    const SplitPath parts = splitPath(base);
+    return std::format("{} {:02}{}", parts.name, i, parts.ext);
+}
+
 std::vector<std::string> MaterialDesc::animFrames() const {
     std::vector<std::string> out;
     if (type != MaterialType::Animated)
         return out;
-    // MA 0x43050: Path::Split(base, no folder, name, no drive, extension).
-    const SplitPath parts = splitPath(base);
-    for (std::int32_t i = 1; i <= animMaxFrameNum; ++i)
-        out.push_back(std::format("{} {:02}{}", parts.name, i, parts.ext));
+    const std::int32_t last = std::min(animMaxFrameNum, kMaxListedAnimFrames);
+    for (std::int32_t i = 1; i <= last; ++i)
+        out.push_back(animFrame(i));
     return out;
 }
 
