@@ -10,6 +10,7 @@
 #include "model/FileInfo.h"
 #include "model/Transform.h"
 
+#include <array>
 #include <cstdint>
 #include <vector>
 
@@ -58,5 +59,14 @@ private:
     float m_fillThreshold;
     std::uint32_t m_traversal = 0;
 };
+
+// MA 0x52340 GetBoneTransformMatrix (SceneMgr's side of the pose, kept here
+// for its port): how the game applies a bone's sample to the scene node
+// bound to it. `position` is the bone's local position; `rotation` a
+// row-major 4x4 matrix for row vectors: the transpose of
+// quaternionToMatrix3x3 of the bone's orientation, no translation (row 3 is
+// 0, 0, 0, 1). Scale/shear and the transform flags are ignored. False when
+// the bone is out of range (MA 0x77590 logs it).
+bool getBoneTransformMatrix(int bone, const LocalPose& pose, Vec3& position, std::array<float, 16>& rotation);
 
 } // namespace ma::model

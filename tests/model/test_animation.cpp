@@ -244,6 +244,26 @@ TEST(LocalPose, BlendsNormalisesAndFills) {
     EXPECT_FALSE(pose.endAccumulation(0, 4, &rest));
 }
 
+// MA 0x52340: position as is, the rotation transposed for row vectors.
+TEST(LocalPose, BoneTransformMatrixForTheScene) {
+    LocalPose pose(1);
+    Transform* t = pose.transform(0);
+    ASSERT_TRUE(t);
+    t->position = {1, 2, 3};
+    t->orientation = axisAngle(0, 0, 1, 90);
+    t->scaleShear = {2, 0, 0, 0, 2, 0, 0, 0, 2}; // ignored
+    Vec3 position{};
+    std::array<float, 16> m{};
+    ASSERT_TRUE(getBoneTransformMatrix(0, pose, position, m));
+    EXPECT_EQ(position, (Vec3{1, 2, 3}));
+    const Mat3 g = quaternionToMatrix3x3(t->orientation);
+    EXPECT_EQ(m, (std::array<float, 16>{g[0], g[3], g[6], 0, g[1], g[4], g[7], 0, g[2], g[5], g[8], 0, 0, 0,
+                                        0, 1}));
+    // +X as a row vector goes to +Y.
+    EXPECT_NEAR(m[1], 1.0f, 1e-7f);
+    EXPECT_FALSE(getBoneTransformMatrix(1, pose, position, m));
+}
+
 TEST(ModelInstance, PlaysSamplesAndUnbinds) {
     const auto f = test::makeTestFile();
     const auto info = loadFileInfo(f.bytes);

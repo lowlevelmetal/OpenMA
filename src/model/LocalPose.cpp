@@ -143,4 +143,17 @@ bool LocalPose::endAccumulation(int first, int count, const Skeleton* rest) {
     return true;
 }
 
+// MA 0x52340 GetBoneTransformMatrix.
+bool getBoneTransformMatrix(int bone, const LocalPose& pose, Vec3& position,
+                            std::array<float, 16>& rotation) {
+    const Transform* t = pose.transform(bone);
+    if (!t)
+        return false;
+    position = t->position;
+    const Mat3 m = quaternionToMatrix3x3(t->orientation);
+    rotation = {m[0], m[3], m[6], 0.0f, m[1], m[4], m[7], 0.0f,
+                m[2], m[5], m[8], 0.0f, 0.0f, 0.0f, 0.0f, 1.0f};
+    return true;
+}
+
 } // namespace ma::model
