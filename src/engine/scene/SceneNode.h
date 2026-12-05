@@ -352,14 +352,15 @@ public:
     const Mat44& world() const { return m_world; }
 
     // OpenMA (frame rate): the world matrix to draw at `alpha` between the
-    // previous game frame (0) and the current one (1). A node whose matrix
-    // did not change in the current game frame, or moved further than a jump
-    // (OpenMM2's isJump), is drawn as it is.
+    // end of the previous game frame (0) and of the last one (1). A node whose
+    // matrix did not change in the last game frame, or moved further than a
+    // jump (OpenMM2's isJump), is drawn as it is.
     Mat44 drawWorld(float alpha) const;
-    // OpenMA: the game frame the scene update is in (SceneMgr::update counts
-    // it); the first world-matrix change of a node in a game frame keeps the
-    // previous matrix for drawWorld.
-    static void beginGameFrame();
+    // OpenMA: a game frame's scene update is done (the end of
+    // SceneMgr::update); the world-matrix changes from now on are the next
+    // game frame's. A node's first change in a game frame keeps its matrix as
+    // it was for drawWorld.
+    static void finishGameFrame();
     static std::uint32_t gameFrame();
     const Mat44& previousWorld() const { return m_previousWorld; }
 

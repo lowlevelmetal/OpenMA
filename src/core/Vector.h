@@ -52,6 +52,8 @@ struct Vec3 {
     constexpr Vec3 operator+(const Vec3& o) const { return {x + o.x, y + o.y, z + o.z}; }
     constexpr Vec3 operator-(const Vec3& o) const { return {x - o.x, y - o.y, z - o.z}; }
     constexpr Vec3 operator-() const { return {-x, -y, -z}; }
+    // MA 0x0004c6a0 (a Vector3 scale the plan gives unit E07): each component
+    // times s, rounded once.
     constexpr Vec3 operator*(float s) const { return {x * s, y * s, z * s}; }
     constexpr Vec3& operator+=(const Vec3& o) { return *this = *this + o; }
     constexpr Vec3& operator-=(const Vec3& o) { return *this = *this - o; }

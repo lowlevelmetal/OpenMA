@@ -139,7 +139,7 @@ void sphereSet(BoundingSphere& sphere, const Vec3& center, float radius);
 std::int32_t raySphereIntersect(const Vec3 (&ray)[2], const BoundingSphere& sphere, float* t, Vec3* normal);
 // MA 0x001f9490 Frustum::ClassifySphere
 std::int32_t frustumClassifySphere(const Frustum& frustum, const BoundingSphere& sphere);
-// Volume::operator new (MA 0x0004c750, this unit's: volumeAllocate in
+// Volume::operator new (MA 0x0004c750, this unit's: volumeOperatorNew in
 // engine/scene/VolumeHeap.h) and the constructors: MA 0x001fa7c0
 // SphereVolume::SphereVolume, MA 0x001fb320 OBBVolume::OBBVolume, MA
 // 0x001f8a80 CompoundVolume::CompoundVolume. nullptr while pending.

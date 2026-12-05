@@ -8,6 +8,7 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneQuery.h"
 #include "engine/scene/Subject.h"
+#include "engine/scene/VolumeHeap.h"
 
 #include <gtest/gtest.h>
 
@@ -498,24 +499,32 @@ TEST(SceneNodeQuery, IntersectWalksTheChildrenWithTheNearestHit) {
 // frame's world matrix into the current one.
 TEST(SceneNodeFrameRate, DrawWorldBlendsWithinAGameFrame) {
     SceneNode* node = makeNode("n");
-    SceneNode::beginGameFrame();
     node->updateTransforms(true);
+    SceneNode::finishGameFrame();
     // A first matrix is not blended.
     expectMatrixEq(node->drawWorld(0.5f), node->world());
-    SceneNode::beginGameFrame();
     node->setPosition({2, 0, 0});
     node->updateTransforms(false);
+    SceneNode::finishGameFrame();
     const Mat44 half = node->drawWorld(0.5f);
     EXPECT_FLOAT_EQ(half.m[3][0], 1.0f);
     expectMatrixEq(node->drawWorld(1.0f), node->world());
     expectMatrixEq(node->drawWorld(0.0f), node->previousWorld());
+    // A second change in the same game frame keeps the matrix the frame
+    // started with.
+    node->setPosition({4, 0, 0});
+    node->updateTransforms(false);
+    node->setPosition({6, 0, 0});
+    node->updateTransforms(false);
+    SceneNode::finishGameFrame();
+    EXPECT_EQ(node->previousWorld().m[3][0], 2.0f);
     // A game frame without a change draws the matrix as it is.
-    SceneNode::beginGameFrame();
+    SceneNode::finishGameFrame();
     expectMatrixEq(node->drawWorld(0.5f), node->world());
     // A jump is drawn where it lands.
-    SceneNode::beginGameFrame();
     node->setPosition({500, 0, 0});
     node->updateTransforms(false);
+    SceneNode::finishGameFrame();
     expectMatrixEq(node->drawWorld(0.5f), node->world());
     node->destroyTree();
 }
@@ -552,4 +561,16 @@ TEST(SceneManager, TheObserverFilesAddedNodes) {
     EXPECT_TRUE(pending::wasReported(0x00203920));
     EXPECT_TRUE(observer.notify(&node, static_cast<std::int32_t>(SceneEvent::Moved)));
     EXPECT_FALSE(observer.notify(&node, static_cast<std::int32_t>(SceneEvent::Destroyed)));
+}
+
+// MA 0x0004c750 Volume::operator new: the "Math\Volume" heap is asked for
+// once (unit E01's Mem::CreateHeap, pending).
+TEST(SceneVolumeHeap, AllocatesFromTheVolumeHeap) {
+    void* a = volumeOperatorNew(0x24);
+    void* b = volumeOperatorNew(0x94);
+    EXPECT_NE(a, nullptr);
+    EXPECT_NE(b, nullptr);
+    EXPECT_TRUE(pending::wasReported(0x0001e220));
+    volumeOperatorDelete(a);
+    volumeOperatorDelete(b);
 }

@@ -165,13 +165,14 @@ bool SceneMgr::addToScene(SceneNode* node, std::uint32_t unused, bool dynamic) {
 bool SceneMgr::update(std::uint32_t dtMs) {
     m_rendered = true;
     resetStats();
-    // OpenMA (frame rate): a new game frame for the nodes' previous matrices.
-    SceneNode::beginGameFrame();
     if (m_updateMode != kFrozen) {
         if (!animationMgrUpdate(m_animationMgr, dtMs))
             return false;
         m_root->updateRootChildren(m_updateMode == kForceAll, m_sds);
     }
+    // OpenMA (frame rate): what moved in this game frame is drawn blended
+    // from where it was until the next one.
+    SceneNode::finishGameFrame();
     return true;
 }
 

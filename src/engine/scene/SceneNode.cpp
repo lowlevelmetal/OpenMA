@@ -24,8 +24,8 @@ MemHeap* g_sceneNodeHeap = nullptr;
 // The scene statistics (MA 0x0036839c..0x003683a4).
 SceneNode::Stats g_stats;
 
-// OpenMA (frame rate): the game frame number (1 at start, so that a new
-// node's 0 never matches).
+// OpenMA (frame rate): the game frame whose world-matrix changes are being
+// made (SceneNode::finishGameFrame counts them).
 std::uint32_t g_gameFrame = 1;
 
 // The ray of a query record (+0x04 origin, +0x10 direction), which the
@@ -1017,7 +1017,7 @@ SceneNode::Stats& SceneNode::stats() {
     return g_stats;
 }
 
-void SceneNode::beginGameFrame() {
+void SceneNode::finishGameFrame() {
     ++g_gameFrame;
 }
 
@@ -1036,7 +1036,7 @@ void SceneNode::keepPreviousWorld() {
 }
 
 Mat44 SceneNode::drawWorld(float alpha) const {
-    if (m_previousFrame != g_gameFrame || !m_previousValid || isJump(m_previousWorld, m_world))
+    if (m_previousFrame + 1 != g_gameFrame || !m_previousValid || isJump(m_previousWorld, m_world))
         return m_world;
     return blendTransform(m_previousWorld, m_world, alpha);
 }
