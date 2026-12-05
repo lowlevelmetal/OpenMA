@@ -27,7 +27,8 @@ Also covered: `tests/xgfx/` (class O) and `tools/rendertest/XgfxCases.cpp`
 `OPENMA_DEBUG_XGFX_SHADERS` shader dump.
 
 No embedded program or definition is in the repository: `EmbeddedShaders`
-reads them from the user's `default.bak` (else `default.xbe`) at their
+reads them from the user's `default.bak` (else `default.xbe`), read from the
+game source through the vfs module (the disc image or a folder), at their
 addresses, checked by header and count; the tests and rendertest build their
 own programs from the instruction layout.
 

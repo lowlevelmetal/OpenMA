@@ -9,11 +9,9 @@
 // section count and section header address, and each section's virtual
 // address and size and file offset and size, as publicly documented for the
 // XBE format) and nothing else: no signature, certificate key or protection
-// is looked at.
-//
-// TODO(vfs): read default.bak/default.xbe from the mounted game source once
-// the vfs module exists (disc images included); for now a folder of the
-// disc's files is read directly.
+// is looked at. Callers read the executable from the game source through the
+// vfs module (vfs::GameSource::identityFile: default.bak when the disc has
+// it, else default.xbe), the disc image included, and parse its bytes.
 
 #include <cstddef>
 #include <cstdint>
@@ -40,12 +38,6 @@ public:
     // whose file data lies outside the image.
     static std::optional<XbeImage> parse(std::vector<std::byte> bytes, std::string* error = nullptr);
     static std::optional<XbeImage> load(const std::filesystem::path& path, std::string* error = nullptr);
-
-    // The original executable in a folder holding the disc's files:
-    // default.bak when present (the unpatched original kept next to a
-    // media-patched default.xbe), else default.xbe; names are matched
-    // without regard to case, as the Xbox does.
-    static std::optional<std::filesystem::path> findGameXbe(const std::filesystem::path& folder);
 
     std::uint32_t baseAddress() const { return m_base; }
     const std::vector<XbeSection>& sections() const { return m_sections; }

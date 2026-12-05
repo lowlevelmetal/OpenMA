@@ -18,31 +18,31 @@
 
 #include <format>
 #include <optional>
+#include <utility>
 
 using namespace ma;
 using namespace ma::xgfx;
 
 namespace {
 
+// The game source's unpatched executable (default.bak when the disc has it).
 const XbeImage* gameXbe() {
     static const std::optional<XbeImage> xbe = []() -> std::optional<XbeImage> {
-        const auto* gd = ma::test::gameData();
-        if (!gd || gd->isImage)
+        const auto* disc = ma::test::gameData();
+        const auto* source = ma::test::gameSource();
+        if (!disc || !source || source->identityFile.empty())
             return std::nullopt;
-        const auto path = XbeImage::findGameXbe(gd->path);
-        if (!path)
+        auto bytes = disc->readAll(source->identityFile);
+        if (!bytes)
             return std::nullopt;
-        return XbeImage::load(*path);
+        return XbeImage::parse(std::move(*bytes));
     }();
     return xbe ? &*xbe : nullptr;
 }
 
 #define REQUIRE_XBE()                                                                                        \
     MA_REQUIRE_GAME_DATA();                                                                                  \
-    if (!gameXbe())                                                                                          \
-        GTEST_SKIP()                                                                                         \
-            << "needs OPENMA_GAME_DATA to be a folder holding default.bak or default.xbe (disc images "      \
-               "need the vfs module)";
+    ASSERT_TRUE(gameXbe()) << "the game source's executable does not read"
 
 FixedPixelKey diffuseOnly() {
     FixedPixelKey pk;

@@ -4,7 +4,6 @@
 #include "core/StringUtil.h"
 
 #include <format>
-#include <system_error>
 
 namespace ma::xgfx {
 
@@ -79,23 +78,6 @@ std::optional<XbeImage> XbeImage::load(const std::filesystem::path& path, std::s
         return std::nullopt;
     }
     return parse(std::move(*bytes), error);
-}
-
-std::optional<std::filesystem::path> XbeImage::findGameXbe(const std::filesystem::path& folder) {
-    // Iterated with error codes throughout (a range-for's increment throws).
-    std::error_code ec;
-    std::optional<std::filesystem::path> xbe;
-    for (std::filesystem::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
-        std::error_code fileEc;
-        if (!it->is_regular_file(fileEc))
-            continue;
-        const std::string name = str::fromPath(it->path().filename());
-        if (str::iequals(name, "default.bak"))
-            return it->path();
-        if (str::iequals(name, "default.xbe"))
-            xbe = it->path();
-    }
-    return xbe;
 }
 
 std::span<const std::byte> XbeImage::read(std::uint32_t va, std::size_t size) const {

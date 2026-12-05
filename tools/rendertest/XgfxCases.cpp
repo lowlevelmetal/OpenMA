@@ -3,12 +3,14 @@
 // scaled to the 320x240 scene) and probes pixels against values computed on
 // the CPU: Direct3D's lighting, texture stage and fog formulas, the NV2A
 // vertex program reference (nv2a::execute) and the register combiner
-// reference (combiners::evaluate). With OPENMA_GAME_DATA naming a folder of
-// the disc's files, the vertex program and combiner cases also draw with the
-// game's own embedded programs, read from its executable.
+// reference (combiners::evaluate). With OPENMA_GAME_DATA naming the game
+// source (the disc image or a folder of its files), the vertex program and
+// combiner cases also draw with the game's own embedded programs, read from
+// its executable through the vfs module.
 
 #include "ConformanceContext.h"
 #include "core/StringUtil.h"
+#include "vfs/GameSource.h"
 #include "xgfx/Combiners.h"
 #include "xgfx/EmbeddedShaders.h"
 #include "xgfx/Swizzle.h"
@@ -165,10 +167,14 @@ std::optional<XbeImage> gameXbe() {
     const char* env = std::getenv("OPENMA_GAME_DATA");
     if (!env || !*env)
         return std::nullopt;
-    const auto path = XbeImage::findGameXbe(str::toPath(env));
-    if (!path)
+    auto source = vfs::probeGameSource(str::toPath(env));
+    if (!source || !source->identified() || source->identityFile.empty())
         return std::nullopt;
-    return XbeImage::load(*path);
+    const auto files = vfs::openGameSource(*source);
+    const auto file = files ? files->open(source->identityFile) : nullptr;
+    if (!file)
+        return std::nullopt;
+    return XbeImage::parse(file->readAll());
 }
 
 // --- Fixed-function lighting reference ----------------------------------------------
