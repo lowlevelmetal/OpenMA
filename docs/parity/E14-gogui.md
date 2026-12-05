@@ -17,7 +17,7 @@ every MAComponent class, and `GoGuiRootComponent`, the root of every form).
 | `src/engine/gogui/GoGuiComponent.h/.cpp` | 220 / 254 | P | 0x00069380-0x00069d8c, 0x00069dd0-0x0006a238, 0x0006aa10-0x0006af0c, vtable 0x2ed330 |
 | `src/engine/gogui/GoGuiRootComponent.h/.cpp` | 66 / 68 | P | 0x0006af10-0x0006af65, 0x0006b050-0x0006b16a, 0x0006b260-0x0006b4be, 0x0006b5b0-0x0006b854, vtable 0x2ed460 |
 | `src/engine/gogui/RegisterE14.cpp`, `E14.regunit` | 22 / 1 | P | 0x002345c0-0x00234612 |
-| `tests/engine/gogui/test_gogui_{component,form,dispatch,manager}.cpp`, `GoGuiTestSupport.h` | 1289 | O | unit tests |
+| `tests/engine/gogui/test_gogui_{component,form,dispatch,manager}.cpp`, `GoGuiTestSupport.h` | 1293 | O | unit tests |
 | `tests/engine/gogui/test_retail_gogui.cpp` | 180 | O | every retail `.ggf` into components, gated on `OPENMA_GAME_DATA` |
 
 Original address ranges (units.json): 0x681d0-0x69842, 0x699ee-0x6a239,

@@ -13,7 +13,7 @@ LQTSDS with LooseQuadTree and QuadHeap).
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/engine/spatial/Sphere.h/.cpp` | 43 / 55 | P | `Sphere::Set`, `Merge`, `TransformCenter` 0x001fac70-0x001facf2 |
-| `src/engine/spatial/Intersect.h/.cpp` | 130 / 541 | P | the tests 0x001f8d40-0x001fa740 |
+| `src/engine/spatial/Intersect.h/.cpp` | 127 / 541 | P | the tests 0x001f8d40-0x001fa740 |
 | `src/engine/spatial/Circle.h/.cpp` | 46 / 61 | P | `Circle::Classify` 0x0021ee90, the 2D ray test 0x0021ef00 |
 | `src/engine/spatial/Frustum.h/.cpp` | 58 / 73 | P | 0x001f9440, 0x001f9490, 0x0021ed50 |
 | `src/engine/spatial/BoundingVolume.h/.cpp` | 211 / 304 | P | the volume classes (vtables 0x2eba88, 0x31a620, 0x31a638, 0x31a650) |

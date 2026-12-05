@@ -18,12 +18,12 @@ Maps: `local/re/maps/scene.md` 4.6, 5, 6, 9, 10; `render.md` 4, 9;
 | --- | --- | --- | --- |
 | `src/engine/core/StlSort.h` | 243 | P | STLport 4's `std::sort` (introsort) as the executable's instances run it |
 | `src/engine/scene/RenderItem.h/.cpp` | 134 / 28 | M | RenderItem, CameraItem, AnimationControl (P); the drawn frame's alpha (O) |
-| `src/engine/scene/RenderQueue.h/.cpp` | 152 / 257 | P | RenderQueue, the four strategies |
-| `src/engine/scene/SceneRenderer.h/.cpp` | 213 / 597 | P | SceneRenderer, SceneShadowHandler |
-| `src/engine/scene/Object3D.h/.cpp` | 170 / 618 | P | Object3D |
+| `src/engine/scene/RenderQueue.h/.cpp` | 152 / 258 | P | RenderQueue, the four strategies |
+| `src/engine/scene/SceneRenderer.h/.cpp` | 213 / 626 | P | SceneRenderer, SceneShadowHandler |
+| `src/engine/scene/Object3D.h/.cpp` | 170 / 619 | P | Object3D |
 | `src/engine/scene/SceneQueries.h/.cpp` | 108 / 278 | P | SceneCollisionQuery, SceneRayQuery, SceneQuery's initialisers |
-| `src/engine/scene/E08Pending.h/.cpp` | 176 / 425 | O | the pending stubs (PLAN 4.7) |
-| `tests/engine/core/test_stl_sort.cpp`, `tests/engine/scene/test_{render_queue,scene_renderer,object3d,scene_queries,retail_render_queue}.cpp`, `RenderTestNodes.h` | 1573 | O | unit tests; `test_retail_render_queue.cpp` is gated on `OPENMA_GAME_DATA` |
+| `src/engine/scene/E08Pending.h/.cpp` | 136 / 308 | O | the pending stubs (PLAN 4.7) |
+| `tests/engine/core/test_stl_sort.cpp`, `tests/engine/scene/test_{render_queue,scene_renderer,object3d,scene_queries,retail_render_queue}.cpp`, `RenderTestNodes.h` | 1589 | O | unit tests; `test_retail_render_queue.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Unit E07's files it changed: `SceneQuery.h` (the collision records, the
 triangle of a mesh hit, the initialisers), `SceneTypes.h` (the other units'

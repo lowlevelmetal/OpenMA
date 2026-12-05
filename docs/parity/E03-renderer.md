@@ -30,8 +30,8 @@ two D3DX matrix builders 0x276c5d / 0x276cf1 the camera calls.
 | `src/engine/render/D3DXMath.h/.cpp` | 23 / 59 | P | D3DXMatrixPerspectiveFovLH, D3DXMatrixOrthoLH as the XBE computes them |
 | `src/engine/render/VectorOps.h/.cpp` | 26 / 39 | P | the out-of-line vector helpers of the renderer's translation unit |
 | `src/engine/render/mgVertexShader.h/.cpp` | 156 / 245 | P | the vertex shaders, their cache, the FVF flag helpers |
-| `src/engine/render/VertexShaderRef.h/.cpp` | 112 / 134 | P | VertexShaderRef, the overlay quad shader, the shader heap |
-| `src/engine/render/D3DLightMgr.h/.cpp` | 80 / 137 | P | the light manager |
+| `src/engine/render/VertexShaderRef.h/.cpp` | 119 / 134 | P | VertexShaderRef, the overlay quad shader, the shader heap |
+| `src/engine/render/D3DLightMgr.h/.cpp` | 82 / 137 | P | the light manager |
 | `src/engine/render/MipLevelDebug.h/.cpp` | 58 / 119 | P | the mip-level view |
 | `src/engine/render/mgMaterialBase.h`, `mgTexture.h/.cpp` | 68, 49 / 25 | P | the abstract material and texture; 0x3e7e0 |
 | `src/engine/render/MaterialRenderState.h/.cpp` | 48 / 42 | P | Equals, SetBlend, SetAlpha (the struct moved here from E07's stand-in) |
@@ -39,7 +39,7 @@ two D3DX matrix builders 0x276c5d / 0x276cf1 the camera calls.
 | `src/engine/render/D3D.h/.cpp`, `EmbeddedPrograms.h/.cpp` | 25 / 17, 31 / 76 | O | the Xbox's global device as an xgfx::Device; the game's embedded vertex programs read from the user's XBE |
 | `src/engine/render/E03Pending.h/.cpp` | 185 / 423 | O | the pending stubs (PLAN 4.7) |
 | `src/engine/render/RegisterE03.cpp`, `E03.regunit` | 13, 1 | O | the unit's registration (nothing to register) |
-| `tests/engine/render/*` | 827 | O | unit tests; `test_retail_render_device.cpp` is gated on `OPENMA_GAME_DATA` and a usable backend |
+| `tests/engine/render/*` | 841 | O | unit tests; `test_retail_render_device.cpp` is gated on `OPENMA_GAME_DATA` and a usable backend |
 
 How the port draws: the original called Direct3D 8 through the Xbox's
 global device; the port's device is an `xgfx::Device` (the D3D8-shaped

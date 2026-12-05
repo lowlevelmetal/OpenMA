@@ -23,7 +23,7 @@ Maps: `local/re/maps/scene.md` 1-4, `vtables.md` 7.1, `census.md` 4.10.
 | `src/engine/scene/SceneTypes.h` | 48 | O | forward declarations of other units' classes (MaterialRenderState comes from E03's header) |
 | `src/engine/scene/E07Pending.h/.cpp` | 74 / 154 | O | the pending stubs (PLAN 4.7) |
 | `src/engine/scene/Blend.h/.cpp` | 27 / 160 | O | blendTransform, isJump (adapted from OpenMM2) for drawing between game frames |
-| `tests/engine/scene/*` | 1163 | O | unit tests; `test_retail_scene_nodes.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/engine/scene/test_scene_{loader,node}.cpp`, `test_retail_scene_nodes.cpp` | 1166 | O | unit tests; `test_retail_scene_nodes.cpp` is gated on `OPENMA_GAME_DATA` (the other tests in the directory are E08's) |
 
 Original address ranges: 0x4b5c0-0x4c6c3, 0x4c750-0x4c7a2, 0x4c7d0-0x4ea35,
 0x501b0-0x50a14, 0x50a80-0x50f42, 0x51ff0-0x520a7, 0x203110-0x203207; and

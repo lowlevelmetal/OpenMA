@@ -14,8 +14,8 @@ subobj.md 8).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/engine/physics/MoeMotionState.h/.cpp` | 47 / 37 | P | MoeMotionState 0x0021b0b0-0x0021b1c7 |
-| `src/engine/physics/MoeImpactInfo.h/.cpp` | 38 / 26 | P | MoeImpactInfo::InitFromBody 0x0021b030 |
+| `src/engine/physics/MoeMotionState.h/.cpp` | 56 / 37 | P | MoeMotionState 0x0021b0b0-0x0021b1c7 |
+| `src/engine/physics/MoeImpactInfo.h/.cpp` | 40 / 26 | P | MoeImpactInfo::InitFromBody 0x0021b030 |
 | `src/engine/physics/MoePhysics.h/.cpp` | 73 / 143 | P | the helpers that read no body: 0x002170c0-0x002175c0, 0x00217d30, 0x00218080, 0x002180b0 |
 | `src/engine/physics/MoePhysicsBody.h/.cpp` | 321 / 851 | P | MoePhysicsBody 0x000f10f0, 0x00216e70-0x00219dca |
 | `src/engine/physics/MoeSubObject.h/.cpp` | 61 / 63 | P | MoeSubObject 0x002164f0-0x002169a9 |

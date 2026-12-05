@@ -16,7 +16,7 @@ rate).
 | --- | --- | --- | --- |
 | `src/engine/bootstrap/StaticInitTable.h/.cpp` (generated) | 56 / 401 | F | the initialiser table 0x33c850-0x33ce3c: every slot's stub and kind; for the class registrations the class, its parent, the descriptor (RuntimeClass) or class info (MoeClassInfo) and the id global |
 | `src/engine/bootstrap/Registry.h/.cpp` | 123 / 141 | M | the class registrations in slot order (0x0001d670, 0x0006d060 as the stubs call them), the class lists' order, the static initialisers in slot order (`_cinit`); factories and checks (O) |
-| `src/engine/bootstrap/StaticObjects.h/.cpp` | 73 / 257 | P | B01's 51 stubs: the clock readings, the stopwatches and MT19937 streams it constructs, and where the others' objects live |
+| `src/engine/bootstrap/StaticObjects.h/.cpp` | 76 / 257 | P | B01's 51 stubs: the clock readings, the stopwatches and MT19937 streams it constructs, and where the others' objects live |
 | `src/engine/bootstrap/RegisterB01.cpp`, `B01.regunit` | 13 / 1 | O | B01's registration function |
 | `src/game/bootstrap/RegisterAll.h/.cpp` | 25 / 11 | P | `_cinit`: reset, every unit's registration, the static initialisers |
 | `src/engine/core/GameClock.h/.cpp` | 117 / 60 | O | game frames on the NTSC cadence, catch-up, the late rule, alpha, the Original mode, pause |

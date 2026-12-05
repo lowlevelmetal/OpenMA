@@ -18,7 +18,7 @@ the sub-object modifiers of the game derive from.
 | `src/engine/moe/MoeEntityLibrary.h/.cpp` | 299 / 638 | M | MoeEntityLibrary (0x70 bytes, 8 slots + 4 at +0x4); the stream instantiation; OpenMA: the stand-ins for classes not ported yet, the freeing of entities outside the tree |
 | `src/engine/moe/MoeEntitySet.h/.cpp` | 100 / 146 | P | MoeEntitySet (0x80 bytes), MoeGroupSet (0x74 bytes) |
 | `src/engine/moe/MoeEntityReference.h/.cpp` | 65 / 80 | P | MoeEntityReference (0x7c bytes) |
-| `src/engine/moe/MoeEntityModifier.h/.cpp` | 210 / 297 | P | MoeEntityModifier (0x94 bytes, 25 slots), MoeEntitySubModifier (0xc4 bytes, 29 slots), the respond helpers |
+| `src/engine/moe/MoeEntityModifier.h/.cpp` | 214 / 297 | P | MoeEntityModifier (0x94 bytes, 25 slots), MoeEntitySubModifier (0xc4 bytes, 29 slots), the respond helpers |
 | `src/engine/moe/MoeMsg.h/.cpp` | 121 / 106 | P | MoeMsg (vtable 0x2eda08), MoeMsgQueue (the static 0x3685e0) |
 | `src/engine/moe/MoeSystem.h/.cpp` | 126 / 187 | P | MoeSystem (vtable 0x2ed610, 9 slots), MoeProfiler |
 | `src/engine/moe/AppBase.h/.cpp` | 36 / 39 | P | AppBase (vtable 0x2ed634, 5 slots) |
