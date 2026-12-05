@@ -50,7 +50,7 @@ Without a device (unit tests) the calls are skipped and the state cache
 counts what it would have written. The game's embedded vertex programs
 (census 4.12) are read from the user's executable at run time
 (`EmbeddedPrograms.h`); `embeddedVertexProgram(0x00345bf0)` stands where
-the original passes `&DAT_00345bf0`.
+the original passes the address 0x00345bf0.
 
 Other units' classes the renderer uses (the texture, material and mesh
 managers and objects of units E04 and E05, and E05's lights) are reached
@@ -179,10 +179,10 @@ fence; the pacing is the application's GameClock's.
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `D3DLightMgr` constructor, destructor | `0x00036130`, `0x00035b60`, `0x00035ae0`, `0x00035c42`, `0x00035c80` | verified | the indices 0-63 pushed in order (a deque used at its back: std::vector); the heap "GraphRend\D3DLightMgr"; the destructor deletes the lights when there are any |
+| `D3DLightMgr` constructor, destructor | `0x00036130`, `0x00035b60`, `0x00035ae0`, `0x00035c42`, `0x00035c80` | verified | the indices 0-63 pushed in order (a deque used at its back: std::vector; 0x35c42 is 0x35b60's catch block, which frees the nodes and rethrows); the heap "GraphRend\D3DLightMgr"; the destructor deletes the lights when there are any |
 | `allocIndex`, `createAmbientLight`, `createDirectionalLight`, `createPointLight`, `createSpotLight`, `addLight` | `0x00035dc0`, `0x00035d00`, `0x00035e20`, `0x00035ee0`, `0x00035fa0`, `0x00035d90` (ICF, shared with Subject::Attach) | verified | the last free index first; the ambient light takes none; the lights are E05's (pending, null) (test `IndicesAreHandedOutLastFirst`) |
 | `freeLight`, `deleteAll`, `findEnabledDirectional`, `findEnabledAmbient` | `0x00036060`, `0x00035a80`, `0x00035a00`, `0x00035a40` | verified | the index of a directional, point or spot light goes back; the light deleted; the finders return the first enabled light of type 2 or 1 |
-| `MipLevelDebug` | `0x00039450`, `0x00039640`, `0x00039550`, `0x000393f0` | verified | assembly read: the eight R5G6B5 level colours (and two more), the BASE material with the level texture and the state mask | 1, bits (bits & ~2) | 1; the LOD bias log2(256 / min(width, height)) of the mesh material's first texture through the material's +0xa0 (0xe50f0, pending) (test `BiasColoursAndLevels`) |
+| `MipLevelDebug` | `0x00039450`, `0x00039640`, `0x00039550`, `0x000393f0` | verified | assembly read: the eight R5G6B5 level colours (and two more), the BASE material with the level texture and the state mask | 1, bits (bits & ~2) | 1; the LOD bias log2(min(width, height) / 256) (negative below 256; 1 when a side is not a power of two) of the mesh material's first texture through the material's +0xa0 (0xe50f0, pending) (test `BiasColoursAndLevels`) |
 | `MipLevelDebug::createTexture` | `0x00039490` | deviation | assembly read: the original writes each 16-bit texel as a dword (the high half zero, overwritten by the next), the last one two bytes past the level; OpenMA writes 16 bits |
 | `mgMaterialBase`, `MaterialTextureBinding` | `0x0003c370`, `0x0003c380`, `0x00033720` | verified | slot meanings from mgMaterial and its subclasses (1 type, 2 Clone, 3 CopyFrom, 4/5 render state, 6-9 colours, 10/11 textures, 12-14 reference count, 15 SetTexture); 0x33720 is the binding's constructor (no texture, flag set) |
 | `mgTexture`, `levelsDownTo4x4` | `0x0003e760`, `0x0003e770`, `0x0003e7e0` | verified | slot meanings from mgD3DTexture; 0x3e7e0: for power-of-two sizes the mip levels down to 4x4 (log2 of the smaller side - 1), 0 below 4, 1 for other sizes |
@@ -200,8 +200,9 @@ fence; the pacing is the application's GameClock's.
 ## Not functions
 
 `0x000339ab`, `0x000354e7`, `0x00036799` (padding between functions:
-`nop`s), `0x00033a60` (inside 0x33a00) and `0x00038000` (inside 0x37f10) are
-listed in the unit but are no code of their own.
+`nop`s; listed among the unit's bodies without a Ghidra function),
+`0x00033a60` (inside 0x33a00) and `0x00038000` (inside 0x37f10; both in the
+unit's function list) are no code of their own.
 
 ## Reassigned
 
@@ -231,8 +232,11 @@ owners replace them):
 ## Summary
 
 verified 86, fixed 0, deviation 2, inferred 2, open 0, openma 4 (94 rows;
-most rows cover several functions). Of the unit's 240 entries, 233
-functions are ported, 5 are no code of their own (padding and mis-decodes,
-above) and 2 are reassigned; 15 STLport functions among them (vector,
-deque, hash map and string internals) are replaced by std containers; the
-D3DX projection builders the camera calls are reproduced from the XBE.
+most rows cover several functions). The unit lists 240 functions and 6
+bodies without a Ghidra function (246 entries): 239 are ported and cited in
+the code (236 functions and the bodies 0x33990, 0x33a00 and 0x37f10), 5 are
+no code of their own (padding and mis-decodes, above) and 2 are reassigned
+(the reassignments still have to be made in the port plan's segments). 15
+STLport functions among the ported ones (vector, deque, hash map and string
+internals) are replaced by std containers; the D3DX projection builders the
+camera calls are reproduced from the XBE.

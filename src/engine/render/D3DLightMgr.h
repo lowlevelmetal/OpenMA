@@ -31,7 +31,9 @@ public:
     static constexpr std::int32_t kLightIndices = 0x40;
 
     // MA 0x00036130 D3DLightMgr::D3DLightMgr(device): the indices 0..63 in
-    // that order (MA 0x00035b60 and 0x00035ae0 make the deque).
+    // that order (MA 0x00035b60 and 0x00035ae0 make the deque; MA 0x00035c42
+    // is the catch block of 0x00035b60 that frees its nodes and rethrows,
+    // which std::vector needs no counterpart of).
     explicit D3DLightMgr(xgfx::Device* device);
     // MA 0x00035c80: deleteAll when there are lights, then the deque (MA
     // 0x00035c70) and the list.
