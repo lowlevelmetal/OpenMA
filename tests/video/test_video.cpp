@@ -325,7 +325,7 @@ TEST(FloatDct, TablesEqualTheCRuntimes) {
     for (int n = 8; n <= 2048; n *= 2) {
         const auto tab = detail::splitRadixCosTable(n);
         ASSERT_EQ(tab.size(), static_cast<std::size_t>(n / 4 + 1));
-        const double freq = 2 * M_PI / n;
+        const double freq = 2 * std::numbers::pi / n;
         for (int i = 0; i < n / 4; ++i)
             EXPECT_EQ(std::bit_cast<std::uint32_t>(tab[static_cast<std::size_t>(i)]),
                       std::bit_cast<std::uint32_t>(static_cast<float>(std::cos(i * freq))))
@@ -337,7 +337,7 @@ TEST(FloatDct, TablesEqualTheCRuntimes) {
         ASSERT_TRUE(dct.init(half, 1.0f / static_cast<float>(2 * half)));
         const int len = dct.length();
         const auto exp = dct.dctTable();
-        const double freq = M_PI / (len * 2);
+        const double freq = std::numbers::pi / (len * 2);
         for (int i = 0; i < len; ++i)
             EXPECT_EQ(exp[static_cast<std::size_t>(i)], static_cast<float>(std::cos(i * freq) * 1));
         for (int i = 0; i < len / 2; ++i)
@@ -345,7 +345,7 @@ TEST(FloatDct, TablesEqualTheCRuntimes) {
                       static_cast<float>(0.5 / std::sin((2 * i + 1) * freq)));
         const auto rdft = dct.rdftTable();
         const int len4 = len / 4;
-        const double f = 2 * M_PI / len;
+        const double f = 2 * std::numbers::pi / len;
         for (int i = 0; i < len4; ++i) {
             EXPECT_EQ(rdft[static_cast<std::size_t>(8 + i)], static_cast<float>(std::cos(i * f)));
             EXPECT_EQ(rdft[static_cast<std::size_t>(8 + len4 + i)],
