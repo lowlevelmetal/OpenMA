@@ -472,6 +472,14 @@ TEST(YuvFrame, ConvertsToRgba) {
     EXPECT_EQ(odd.chromaHeight, 2);
     yuvToRgba(odd, rgba);
     EXPECT_EQ(rgba.size(), 5u * 3u * 4u);
+    // Chroma planes too small for the picture are not read past their end.
+    YuvFrame bad = odd;
+    bad.chromaWidth = 1;
+    bad.chromaHeight = 1;
+    bad.u.resize(1);
+    bad.v.resize(1);
+    yuvToRgba(bad, rgba);
+    EXPECT_EQ(rgba.size(), 5u * 3u * 4u);
 }
 
 // --- 5.1 mix ---------------------------------------------------------------------------

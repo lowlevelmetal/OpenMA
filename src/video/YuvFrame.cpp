@@ -53,7 +53,10 @@ void yuvToRgba(const YuvFrame& f, std::vector<std::uint8_t>& rgba) {
     const auto w = static_cast<std::size_t>(std::max(f.width, 0));
     const auto h = static_cast<std::size_t>(std::max(f.height, 0));
     rgba.resize(w * h * 4);
-    if (w == 0 || h == 0 || f.chromaWidth <= 0 || f.chromaHeight <= 0 || f.y.size() < w * h)
+    // The chroma planes must cover the picture (a frame put together by
+    // hand may say otherwise): rows and columns are read up to (size - 1) / 2.
+    if (w == 0 || h == 0 || f.chromaWidth < (f.width + 1) / 2 || f.chromaHeight < (f.height + 1) / 2 ||
+        f.y.size() < w * h)
         return;
     const std::size_t chromaSize =
         static_cast<std::size_t>(f.chromaWidth) * static_cast<std::size_t>(f.chromaHeight);
