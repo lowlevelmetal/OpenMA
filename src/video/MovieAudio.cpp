@@ -139,11 +139,19 @@ void MovieAudio::setMixBins(int track, std::span<const Speaker> bins) {
         m_tracks[static_cast<std::size_t>(track)].bins.assign(bins.begin(), bins.end());
 }
 
+// MA 0x002ccae0 (Bink's DirectSound voice update) with the volume callback
+// at 0x002cd030: the volume, clamped to 32767, indexes a 128-entry table of
+// 20 log10(i / 127) dB by volume * 127 / 32767 (an integer division).
+float binkVolumeGain(int binkVolume) {
+    const int volume = std::clamp(binkVolume, 0, 32767);
+    const int step = volume * 127 / 32767; // step 0, -100 dB: silence
+    return static_cast<float>(step) / 127.0f;
+}
+
 void MovieAudio::setVolume(int track, int binkVolume) {
     std::scoped_lock lock(m_mutex);
     if (track >= 0 && track < trackCount())
-        m_tracks[static_cast<std::size_t>(track)].gain =
-            static_cast<float>(std::max(binkVolume, 0)) / static_cast<float>(kBinkVolumeUnity);
+        m_tracks[static_cast<std::size_t>(track)].gain = binkVolumeGain(binkVolume);
 }
 
 // Decodes the audio of the next Bink frame into the tracks' FIFOs. False

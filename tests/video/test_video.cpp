@@ -507,6 +507,22 @@ TEST(MovieAudio, MixesMonoToEveryBinWithGain) {
     EXPECT_EQ(out[7], -0.25f);
 }
 
+// MA 0x002ccae0 (Bink's DirectSound voice update): volumes clamp at 32767
+// and fall to 128 steps of 1/127 in amplitude.
+TEST(MovieAudio, AppliesBinksVolumeSteps) {
+    EXPECT_EQ(binkVolumeGain(kBinkVolumeUnity), 1.0f);
+    EXPECT_EQ(binkVolumeGain(32767), 1.0f); // the game's 0xffff, halved
+    EXPECT_EQ(binkVolumeGain(65536), 1.0f); // no louder than recorded
+    EXPECT_EQ(binkVolumeGain(0), 0.0f);
+    EXPECT_EQ(binkVolumeGain(-5), 0.0f);
+    EXPECT_EQ(binkVolumeGain(258), 0.0f); // 258 * 127 / 32767 = 0
+    EXPECT_EQ(binkVolumeGain(259), 1.0f / 127.0f);
+    // 0xc000 halved: the centre and back tracks without digital output
+    // (MA 0x00206eb0), 95/127 rather than 3/4.
+    EXPECT_EQ(binkVolumeGain(0xc000 >> 1), 95.0f / 127.0f);
+    EXPECT_EQ(binkVolumeGain(16384), 63.0f / 127.0f);
+}
+
 // --- Movie -------------------------------------------------------------------------------
 
 TEST(Movie, PlaysBySeconds) {

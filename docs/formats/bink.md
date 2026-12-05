@@ -125,7 +125,9 @@ From the movie glue (gameobj map 13; MA 0x00206550-0x00207a50):
 - `BinkMovie::Open` (MA 0x00207630) opens the file with Bink's flags for the
   texture format, `BINKPRELOADALL` (0x2000) for `preload`, the no-skip flag
   (0x80000) for `noskipframes` and a frame rate override (0x1000) when the
-  descriptor gives `FrameRate` or `Rate`. A 29.97 fps movie on a 50 Hz
+  descriptor gives `FrameRate` (a frame time of 1 / fps, in float) or
+  `Rate` (ms x 0.001): `BinkSetFrameRate(ftol(1000.0 / frameTime), 1000)`,
+  truncated. No retail `.mgv` gives either. A 29.97 fps movie on a 50 Hz
   display decodes a frame on every update.
 - `BinkMovie::SetupAudioTracks` (MA 0x00206eb0) selects the tracks and
   their speakers by `AudioType`:
@@ -140,9 +142,18 @@ From the movie glue (gameobj map 13; MA 0x00206550-0x00207a50):
   | `none` | none | |
 
   Without digital (AC-3) output it also sets the volumes of tracks 1 to 3
-  to 0xc000 (75 %), 0 and 0xc000 for 5.1 (0, 0xc000 for 4.1; 0xc000 for
+  to 0xc000 (3/4 of the scale), 0 and 0xc000 for 5.1 (0, 0xc000 for 4.1; 0xc000 for
   4.0); `SetVolume` (MA 0x00206c40) scales a track's volume by the master
   volume and halves it for `BinkSetVolume`, whose unity is 32768.
+  `BinkSetSoundTrack` keeps at most 8 track ids; `BinkSetMixBins` and
+  `BinkSetVolume` take a track id (the game passes 0 to 3, its ids).
+- Bink's DirectSound output (library code: the volume callback at
+  0x002cd030 and the voice update 0x002ccae0) clamps a volume to 32767,
+  cuts it to step = volume x 127 / 32767 (an integer division) and sets
+  the voice to 20 log10(step / 127) dB from a 128-entry table in
+  `BINKDATA` (step 0: -100 dB). The game's 0xc000 tracks therefore play at
+  95/127 (-2.52 dB), not 3/4. A track given no mix bins goes to all six
+  speakers at 0 dB; the game gives every track its bins.
 - `BinkMovie::Update` (MA 0x00206d90) decodes when Bink's clock says the
   next frame is due, copies the picture into the movie's texture (`YUV2`
   for the cut-scenes, `X8R8G8B8` for the background and the mech profiles),
@@ -165,8 +176,8 @@ From the movie glue (gameobj map 13; MA 0x00206550-0x00207a50):
 - `Movie`: frames by time (or one by one), seeking from the keyframe,
   looping, the frame-rate override, the picture as YUV or RGBA.
 - `MovieAudio`: the selected tracks as a stream the audio thread pulls,
-  mixed to 5.1 by each track's mix bins and volume, timed and seekable with
-  the video. Each packet plays only the samples it announces (inferred:
+  mixed to 5.1 by each track's mix bins and volume (Bink's 128 volume
+  steps), timed and seekable with the video. Each packet plays only the samples it announces (inferred:
   the announced samples add up to the pictures' duration, the rest of the
   last block is padding), looping restarts the decoders, and a mono track
   routed to two speakers feeds both (inferred).
@@ -211,6 +222,15 @@ runtime of the FFmpeg compared against) for every size Bink audio uses.
   on the caller's clock (the sound's or the wall's) and never skips a
   picture.
 - Whether Bink restarts the sound decoders when a movie loops (no looping
-  movie has sound) and how it seeks the sound on `BinkGoto`.
+  movie has sound) and how it seeks the sound on `BinkGoto`. What is read
+  of `BinkGoto` (MA 0x002cc800, library code): it clamps the target to
+  frames 1 to count, and decodes forward with `BinkDoFrame` and
+  `BinkNextFrame` from the keyframe at or before the target (frame 1 in
+  every retail movie), or on from the current frame when that lies between
+  them, as `Movie::gotoFrame` does. With sound, when the keyframe lies
+  less than ceil(fps) frames (about a second) before the target, it starts
+  that second early instead, with one of its flags cleared until the
+  keyframe (inferred: the pictures are not decoded there, only the sound,
+  which is stored ahead of them).
 - The RDFT codec (only the demo files on the disc use it), revision `b`
   and Bink 2.

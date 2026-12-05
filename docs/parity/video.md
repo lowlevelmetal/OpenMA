@@ -66,19 +66,19 @@ RAD's documented semantics where they are known.
 | `video::Movie::open` | 0x002cb720 BinkOpen, 0x002ca170 BinkSetSoundTrack, 0x002ca150 BinkSetFrameRate | openma | tracks by id, frame-rate override, `preload` reads the file into memory (BINKPRELOADALL) |
 | `video::Movie::frameDue`, `advance`, `syncTo` | 0x002cb180 BinkWait | openma | the caller's clock (sound or wall); every due frame decoded, none skipped |
 | `video::Movie::decodeNext` | 0x002caa40 BinkDoFrame + 0x002cc660 BinkNextFrame | openma | a frame that fails keeps the previous picture; wraps when looping |
-| `video::Movie::gotoFrame` | 0x002cc800 BinkGoto | openma | decodes from the keyframe (or on from the current frame), restarts the sound there; frames count from 0 (Bink's from 1) |
+| `video::Movie::gotoFrame` | 0x002cc800 BinkGoto | openma | decodes from the keyframe (or on from the current frame), as BinkGoto does (read; its sound pre-roll is not reproduced, docs/formats/bink.md), restarts the sound there; frames count from 0 (Bink's from 1) |
 | `video::Movie::setPaused` | 0x002cb390 BinkPause | openma | also pauses the sound stream |
 | `video::Movie::picture`, `pictureRgba` | 0x002ca390 BinkCopyToBuffer | openma | YUV planes, or RGBA through `yuvToRgba` |
 | `video::Movie::~Movie` | 0x002cc9b0 BinkClose | openma | |
 | `video::yuvToRgba` | 0x002ca390 BinkCopyToBuffer (X8R8G8B8), NV2A YUY2 textures | openma | BT.601 in the frame's range, bilinear chroma; the original's exact conversions are open |
 | `video::MovieAudio::open` | 0x002ca170 BinkSetSoundTrack, 0x002c9dc0 BinkSetSoundSystem | openma | tracks of one rate; a missing or RDFT track fails (the movie plays silent) |
-| `video::MovieAudio::setMixBins` | 0x002cb4e0 BinkSetMixBins | openma | DSMIXBIN numbering (Speaker) |
-| `video::MovieAudio::setVolume` | 0x002cb490 BinkSetVolume | openma | 32768 = unity (inferred from RAD's documentation) |
+| `video::MovieAudio::setMixBins` | 0x002cb4e0 BinkSetMixBins | openma | DSMIXBIN numbering (Speaker); a track by its position in the opened ids (Bink: by id, equal for the game's 0 to 3). Default front left and right, where Bink's voice update (0x002ccae0) routes a track given no bins to all six at 0 dB: the game sets every track's (0x00206eb0) |
+| `video::binkVolumeGain`, `video::MovieAudio::setVolume` | 0x002cb490 BinkSetVolume, 0x002cd030 (Bink's volume callback), 0x002ccae0 (Bink's DirectSound voice update) | fixed | was linear (volume / 32768, louder above it); now as the library does: clamped to 32767, step = volume * 127 / 32767 (integer), attenuation 20 log10(step / 127) dB from a 128-entry table (step 0: -100 dB), applied as the amplitude step / 127 (the table's 0.01 dB rounding is left out, under 0.005 dB) |
 | `video::MovieAudio::read`, `readTracks`, `position`, `finished` | 0x002cd5a0 BinkOpenDirectSound (Bink's DirectSound voices) | openma | pulled by the audio thread; each packet trimmed to the samples it announces (inferred from the data); 5.1 by mix bins |
 | `video::MovieAudio::seek`, `setLooping`, `setPaused` | 0x002cc800 BinkGoto, 0x002cb390 BinkPause | openma | seek: from the Bink frame whose announced samples reach the time, decoders reset (inferred); looping resets the decoders (inferred) |
 | `video::movie51MixBins` | 0x00206eb0 BinkMovie::SetupAudioTracks | verified | the 5.1 case: tracks 0 to 3 to {front left, front right}, {centre}, {LFE}, {back left, back right}, as it passes them to BinkSetMixBins |
 | `video::mixTo51`, `interleave51` | (DirectSound mix bins) | openma | a mono track feeds each of its bins, a stereo one its bins alternately (inferred) |
-| `video::MovieOptions`, `MovieAudio` defaults | 0x00206a30 BinkMovie::BinkMovie | openma | track volumes start at unity as the glue's (0xffff, halved by SetVolume) |
+| `video::MovieOptions`, `MovieAudio` defaults | 0x00206a30 BinkMovie::BinkMovie | openma | track volumes start at unity as the glue's (0xffff, halved by SetVolume to 32767, Bink's step 127, 0 dB) |
 
 ## Missing
 
@@ -116,4 +116,4 @@ files in `XDemos\` use it), revision `b`, Bink 2.
 | `tools/bikplay/main.cpp` | 439 | O |
 | `tests/video/test_video.cpp`, `test_video_retail.cpp`, `SyntheticBink.h` | 612, 587, 145 | O |
 
-Summary: 10 inferred, 15 openma, 1 verified; 4 missing.
+Summary: 10 inferred, 14 openma, 1 verified, 1 fixed; 4 missing.

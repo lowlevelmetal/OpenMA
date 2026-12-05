@@ -27,8 +27,19 @@ enum class Speaker : std::uint8_t { FrontLeft, FrontRight, Center, LowFrequency,
 inline constexpr int kSpeakerCount = 6;
 
 // Bink's volume scale (BinkSetVolume): 0 is silent, 32768 the track as
-// recorded (inferred from RAD's documentation of the call).
+// recorded (RAD's documentation of the call). The game passes at most
+// 32767 (MA 0x00206c40 BinkMovie::SetVolume halves 0xffff).
 inline constexpr int kBinkVolumeUnity = 32768;
+
+// The gain Bink's DirectSound output gives a track volume: the volume is
+// clamped to 32767 (so nothing is louder than recorded) and cut to one of
+// 128 steps, step = volume * 127 / 32767 rounded down, which Bink hands
+// DirectSound as an attenuation of 20 log10(step / 127) dB (to the 0.01 dB;
+// step 0 is -100 dB, silence). The gain returned is step / 127: that
+// attenuation without its rounding to 0.01 dB (under 0.005 dB). MA
+// 0x002ccae0, Bink's DirectSound voice update (its volume table is in
+// BINKDATA), and Bink's volume callback at 0x002cd030 (library code).
+float binkVolumeGain(int binkVolume);
 
 // The mix bins the game gives the four tracks of its 5.1 movies (AudioType
 // "5.1" in a .mgv): track 0 (stereo) to front left and right, track 1
@@ -78,12 +89,16 @@ public:
     // 5.1 movies).
     int totalChannels() const;
 
-    // The speakers a track feeds (BinkSetMixBins). Every track starts on
-    // movie51MixBins() of its position when there are four tracks, else on
-    // front left and right (a mono track on both; inferred: the Xbox's
-    // default mix bins of a voice).
+    // The speakers a track feeds (BinkSetMixBins; `track` is the track's
+    // position in the ids open() was given, which for the game's 0, 1, 2, 3
+    // is also the id Bink takes). Every track starts on movie51MixBins() of
+    // its position when there are four tracks, else on front left and right
+    // (a mono track on both). OpenMA's default: Bink's own, for a track
+    // given no mix bins, is all six speakers at full volume (MA 0x002ccae0);
+    // the game sets every track's (0x00206eb0).
     void setMixBins(int track, std::span<const Speaker> bins);
-    // A track's volume on Bink's scale (BinkSetVolume; kBinkVolumeUnity).
+    // A track's volume on Bink's scale (BinkSetVolume, kBinkVolumeUnity),
+    // applied as binkVolumeGain() does. Tracks start at unity.
     void setVolume(int track, int binkVolume);
 
     // Reads up to `frames` sample frames mixed to 5.1 (6 floats each, by
