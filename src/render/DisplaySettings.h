@@ -45,10 +45,11 @@ struct DisplaySettings {
     platform::DisplayMode fullscreenMode; // exclusive fullscreen mode; 0x0 = desktop
     VsyncMode vsync = VsyncMode::On;
     // fps limit, 0 = unlimited. The default is the original's rate: with its
-    // vsync on (the default; MA 0x00012060 App::InitRenderer) it presents with
-    // the interval 0x80000002 (0x000370b0
+    // vsync on (set in MA 0x00012aa0 App::App, read by 0x00012060
+    // App::InitRenderer) it presents with the interval 0x80000002 (0x000370b0
     // mgD3DDevice::BuildPresentParameters), every second vertical blank of a
-    // 60 Hz television: 30 pictures a second.
+    // 60 Hz television: 30 pictures a second (inferred from the XDK's
+    // meaning of the interval; 25 on a 50 Hz PAL television).
     int frameCap = 30;
     // 1, 2, 4, 8. 1 is the original's: no multisampling unless started with
     // its development switch -aa (App::InitRenderer).

@@ -43,10 +43,12 @@ inline constexpr int kMaxVolume = 0xffff;
 // SoundMgr::SetMasterVolume for types 0, 2, 1) before any sound plays. They
 // replace SoundMgr's own 0xc000 / 0xffff / 0x8000 (0x0002f9d0
 // SoundMgr::SoundMgr), which are therefore never heard. 0xcf3c and 0xe79d
-// are 17/21 and 19/21 of full scale truncated (0x000a2f40 MAMenuVolume::Update
-// converts a slider position p/(n-1) to ftol(p/(n-1) * 65535.0f)), so the
-// Volume menu's sliders have 22 positions (inferred: the count is in the
-// menu's form, not decoded).
+// are positions 17 and 19 of the Volume menu's 22-position sliders: each
+// slider has NumValues 22 in the retail form (Menus\Volume\Volume.ggf, read
+// by 0x000a9c10 MAComponentSlider::LoadProperties), a position p is the
+// value p / 21.0f (0x000a88a0) and 0x000a2f40 MAMenuVolume::Update sets
+// ftol(value * 65535.0f); the menu places a volume back on the nearest
+// position, ftol(volume / 65535 * 21 + 0.5) (0x000a8990).
 inline constexpr int kDefaultSfxVolume = 0xcf3c;    // 81%
 inline constexpr int kDefaultSpeechVolume = 0xcf3c; // 81%
 inline constexpr int kDefaultMusicVolume = 0xe79d;  // 90%
@@ -66,9 +68,13 @@ std::string formatVolumePercent(int volume);
 enum class SpeakerSetup : std::uint8_t { Stereo, Surround51, Headphones };
 
 // The voice-over and text language. The original takes it from the
-// console's language and region (MA 0x00201190 GetGameLanguage); the disc
-// has English, French and German voice banks (\Audio\SFX_<language>.d1Bank;
-// Japanese text but no Japanese voices), so OpenMA offers those three.
+// console's language and region (MA 0x00201190 GetGameLanguage, which
+// returns 1 English, 2 Japanese, 3 German, 4 French, the names of
+// 0x00201200 GetLanguageName): English on every North American console
+// whatever its language, German or French on a European one set to them.
+// The disc has English, French and German voice banks
+// (\Audio\SFX_<language>.d1Bank; Japanese text but no Japanese voices), so
+// OpenMA offers those three. The enum's values are OpenMA's, not those codes.
 enum class Language : std::uint8_t { English, French, German };
 // The language's directory name in the game's files (\Sound\Voice\<name>\,
 // Text\<name>\, SFX_<name>.d1Bank).
@@ -83,8 +89,7 @@ struct Audio {
     // the television).
     int masterVolume = kMaxVolume;
     SpeakerSetup speakers = SpeakerSetup::Stereo;
-    // Inferred: the original's choice on a North American console (any
-    // console set to English).
+    // English: GetGameLanguage's answer on a North American console.
     Language language = Language::English;
     std::string device; // the output device's name; empty = the system's default
 
@@ -126,12 +131,14 @@ struct Game {
     //          the player's controller (0x000d3720); YES in a new profile;
     //   +0x11d vibration: the second barrel (0x000f0a10
     //          MAMech::IsVibrationEnabled reads it); +0x128 (footstep
-    //          vibration) is written from the same barrel, so one switch
-    //          here sets both;
+    //          vibration, no reader found) is written from the same
+    //          barrel, so one switch here sets both;
     //   +0x120 thumbstick layout and +0x124 button layout: 0 (Controller
     //          Configuration, 0x000a32b0);
     //   +0x134 difficulty: 1, REGULAR (0x00098230
     //          MAPlayerDifficultySelect::Open).
+    // The values of ThumbstickLayout, ButtonLayout and Difficulty are the
+    // profile's.
     bool invertY = true;
     bool vibration = true;
     ThumbstickLayout thumbsticks = ThumbstickLayout::Normal;
