@@ -125,8 +125,9 @@ bool MAMech_isDown(const engine::MoeEntity* mech);
 // MAMech +0x4bc (constructor MA 0x000f3cd0): the mech type (0x16 is exempt
 // from the network kill credit).
 std::int32_t MAMech_type(const engine::MoeEntity* mech);
-// MATank +0x881 (constructor MA 0x001399e0).
-bool MATank_field881(const engine::MoeEntity* tank);
+// MATank +0x8a5 (constructor MA 0x001399e0): a byte; a ramming mech plays
+// "Bld-Metal Hits" on a tank only while it is 0.
+bool MATank_field8a5(const engine::MoeEntity* tank);
 
 // --- G07: the damage and destroyed messages, the MA physics body -------------------------
 // MA 0x00188670 MADamageMsg::MADamageMsg(receiver, sender), the impact info

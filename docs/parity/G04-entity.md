@@ -154,7 +154,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | `MACorporal::handleMessage` | `0x000e8c40 MACorporal::OnMessage`, `0x00130940` (a copy) | verified | |
 | `MACorporal::onDamageMessage` | `0x000e5e40 MACorporal::OnDamageMessage` | verified | ApplyDamage(msg, alive before, alive after) |
 | `MACorporal::preDamage` | `0x000e6ee0 MACorporal::PreDamage` | verified | x87: ftol(rate * frameDt) (float times double) for the wrecks, which skip the threshold; ftol(msg +0x64) for a mech; OpenMA applies nothing for a null sender (a crash in the original) |
-| `MACorporal::applyDamage` | `0x000e7080 MACorporal::ApplyDamage` | verified | "Bld-Metal Hits" at most every 500 ms (0x387e34 ramming, 0x387e30 shots) |
+| `MACorporal::applyDamage` | `0x000e7080 MACorporal::ApplyDamage` | fixed | "Bld-Metal Hits" at most every 500 ms (0x387e34 ramming, 0x387e30 shots); the rammed tank's byte is MATank +0x8a5 (the first port read +0x881, found in review) |
 | `MACorporal::onDestroyedMessage` | `0x000e7310 MACorporal::OnDestroyedMessage` | verified | x87: the topple direction's components rounded, then Vector3::Normalize; the swap when the delay is not > 0 (NaN swaps) |
 | `MACorporal::spawnEffect` | `0x000e77f0 MACorporal::SpawnEffect` | verified | +0x22c of whatever class (pending) |
 | `MACorporal::spawnDestructionEffect` | `0x000e7290` (slot 32) | verified | |
@@ -241,7 +241,7 @@ physics info and the flag word built key by key over 0x8008c424.
 
 ## Summary
 
-92 rows: verified 84, fixed 1, deviation 6, inferred 1, open 0, openma 0
+92 rows: verified 83, fixed 2, deviation 6, inferred 1, open 0, openma 0
 (many rows cover several functions; the 135 functions of the unit's list
 are all cited); replaced 1 row (nine STL helpers); missing 1 row (the
 editor's nine attribute functions, outside the unit's list).
