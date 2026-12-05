@@ -40,12 +40,14 @@ semantics only.
 | MA | What porting it needs |
 | --- | --- |
 | `0x000370b0` 16-bit mode (R5G6B5 + D16 back buffer) | a 16-bit scene target option and a D16 depth format |
-| `0x00037490` DeviceWrapper::Present vsync (TWO_OR_IMMEDIATE, one-frame fence) | presentation pacing in `xgfx`/app (part 2) |
-| texture stage states (COLOROP/ALPHAOP programs, TEXCOORDINDEX, texture transforms), D3DMATERIAL8 and up to 64 lights | generated fixed-function shaders in `xgfx` (part 2), on `Device::createShader` |
-| vertex programs (`0x00345cb0`, `0x00346140` and the data's XCode files) | NV2A program translation to GLSL in `xgfx` (part 2) |
-| DETAIL_BLENDED pixel shaders (`0x00345d78`..`0x00346048`) | register-combiner translation (part 2) |
-| `0x00264160` SetRenderTarget with the main depth buffer and a smaller colour target | `xgfx` keeps its own D24S8 textures (the RHI's targets need equal sizes) |
-| gamma ramp (SetGammaRamp) | the composite pass |
+| `0x00037490` DeviceWrapper::Present vsync (TWO_OR_IMMEDIATE, one-frame fence) | presentation pacing in the app (the RHI's vsync and frame cap); `xgfx`'s fences complete with the frame |
+
+Provided since by `xgfx` (docs/parity/xgfx.md): the texture stage
+states, D3DMATERIAL8 and the lights (generated fixed-function shaders), the
+14 embedded vertex programs (NV2A translation), the DETAIL_BLENDED pixel
+shaders (register combiners), render targets with the main depth buffer (a
+private depth texture of the target's size, a deviation) and the gamma ramp
+(a pass at Present).
 
 ## Summary
 
