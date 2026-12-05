@@ -38,7 +38,7 @@ TEST(CommandLine, RejectsBadInput) {
     EXPECT_FALSE(parse({"--backend", "d3d"}).error.empty());
     EXPECT_FALSE(parse({"--width", "-3"}).error.empty());
     EXPECT_FALSE(parse({"--frames"}).error.empty());
-    EXPECT_FALSE(parse({"-nomovie"}).error.empty()); // MM2's options are not OpenMA's
+    EXPECT_FALSE(parse({"--no-such-option"}).error.empty());
 }
 
 TEST(GameData, AcceptsAFolderOfTheDiscsFiles) {
