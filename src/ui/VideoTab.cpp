@@ -240,8 +240,12 @@ void drawVideoTab(TabContext& t, VideoTabState& state) {
                 t.changeDisplay([cap](DisplaySettings& d) { d.frameCap = cap; });
             },
             0,
+            // The original steps its game by each frame's time in whole milliseconds (MA 0x0001f280
+            // Timer::Tick), so it keeps its speed at other rates but not every detail (particle emission and,
+            // through the random stream it shares, some AI choices depend on the frame time).
             "The most pictures a second. The original shows one every second refresh of a 60 Hz television "
-            "(30 a second); the others are OpenMA's. The game runs the same at any rate.");
+            "(30 a second); the others are OpenMA's. The game keeps its speed at any rate, but only 30 "
+            "matches the original's timing exactly.");
     }
     list.toggle(
         "showfps", "Frame rate counter", [&s] { return s.showFps; },
