@@ -4,7 +4,9 @@
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneNodeFactory.h"
+#include "engine/scene/SceneQueries.h"
 #include "engine/scene/SceneQuery.h"
+#include "engine/scene/SceneRenderer.h"
 #include "engine/spatial/DummySDS.h"
 
 #include <algorithm>
@@ -70,11 +72,11 @@ bool SceneMgr::init(SDS* sds) {
         m_factory->setFileManager(m_files);
         if (pending::rendererCreateDirectionalLight(m_renderer, &m_globalLight)) {
             pending::lightEnable(m_globalLight, true);
-            m_sceneRenderer = pending::sceneRendererCreate(this, m_renderer);
+            m_sceneRenderer = new SceneRenderer(this, m_renderer); // MA 0x0004f8e0 in a 0x50-byte block
             if (m_sceneRenderer != nullptr) {
                 m_root = new RootNode(m_observer.get());
-                m_collisionQuery = pending::sceneCollisionQueryCreate(m_sds, m_root);
-                m_rayQuery = pending::sceneRayQueryCreate(m_sds, m_root);
+                m_collisionQuery = new SceneCollisionQuery(m_sds, m_root); // MA 0x000516a0
+                m_rayQuery = new SceneRayQuery(m_sds, m_root);             // MA 0x00051e00
                 void* batch = pending::spriteBatchGet();
                 pending::spriteBatchAttach(batch, m_renderer);
                 return true;
@@ -107,14 +109,12 @@ bool SceneMgr::shutdown() {
         m_root->destroyTree();
     m_root = nullptr;
     pending::animationMgrShutdownGranny(m_animationMgr);
-    if (m_collisionQuery != nullptr)
-        pending::sceneCollisionQueryDestroy(m_collisionQuery);
+    // The query objects' destructor is their vector's (MA 0x0004bb10).
+    delete m_collisionQuery;
     m_collisionQuery = nullptr;
-    if (m_rayQuery != nullptr)
-        pending::sceneRayQueryDestroy(m_rayQuery);
+    delete m_rayQuery;
     m_rayQuery = nullptr;
-    if (m_sceneRenderer != nullptr)
-        pending::sceneRendererDestroy(m_sceneRenderer);
+    delete m_sceneRenderer; // MA 0x0004f9b0 SceneRenderer::~SceneRenderer
     m_sceneRenderer = nullptr;
     if (m_ownsSds && m_sds != nullptr) {
         delete m_sds; // slot 0, the scalar deleting destructor
@@ -192,7 +192,7 @@ bool SceneMgr::renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer
                            const std::list<SceneNode*>& cameras) {
     for (SceneNode* camera : cameras) {
         if (pending::cameraNodeIsActive(camera))
-            pending::sceneRendererRenderView(sceneRenderer, root, sds, camera);
+            sceneRenderer->renderView(root, sds, camera); // MA 0x00050080
     }
     pending::rendererSetWorldMatrix(renderer, Mat44::identity());
     return true;
@@ -257,42 +257,42 @@ void SceneMgr::resetStats() {
 
 // MA 0x0004b6f0 SceneMgr::SetShadowsEnabled
 void SceneMgr::setShadowsEnabled(bool enabled) {
-    pending::sceneRendererSetShadowsEnabled(m_sceneRenderer, enabled);
+    m_sceneRenderer->setShadowsEnabled(enabled); // MA 0x0004ebc0
 }
 
 // MA 0x0004b700 SceneMgr::AreShadowsActive
 bool SceneMgr::areShadowsActive() {
-    return pending::sceneRendererAreShadowsActive(m_sceneRenderer);
+    return m_sceneRenderer->areShadowsActive(); // MA 0x0004f030
 }
 
 // MA 0x0004b710 SceneMgr::SetShadowMode
 bool SceneMgr::setShadowMode(std::int32_t mode, bool flag) {
-    return pending::sceneRendererSetShadowMode(m_sceneRenderer, mode, flag);
+    return m_sceneRenderer->setShadowMode(mode, flag); // MA 0x0004ebd0
 }
 
 // MA 0x0004b720 SceneMgr::SetShadowDistances
 bool SceneMgr::setShadowDistances(float a, float b) {
-    return pending::sceneRendererSetShadowDistances(m_sceneRenderer, a, b);
+    return m_sceneRenderer->setShadowDistances(a, b); // MA 0x0004ec10
 }
 
 // MA 0x0004b730 SceneMgr::SetShadowColor
 bool SceneMgr::setShadowColor(const std::uint8_t* rgba) {
-    return pending::sceneRendererSetShadowColor(m_sceneRenderer, rgba);
+    return m_sceneRenderer->setShadowColor(rgba); // MA 0x0004f050
 }
 
 // MA 0x0004b740 SceneMgr::SetShadowAngle (low-confidence name)
 bool SceneMgr::setShadowAngle(float radians) {
-    return pending::setFloatAt20(m_sceneRenderer, radians);
+    return m_sceneRenderer->setMaxShadowAngle(radians); // MA 0x0021b390 (an /OPT:ICF setter of +0x20)
 }
 
 // MA 0x0004b7e0 SceneMgr::SetLightmapPassEnabled
 void SceneMgr::setLightmapPassEnabled(bool enabled) {
-    pending::sceneRendererSetLightmapPassEnabled(m_sceneRenderer, enabled);
+    m_sceneRenderer->setLightmapPassEnabled(enabled); // MA 0x0004ec30
 }
 
 // MA 0x0004b830 SceneMgr::SetSceneRendererHelper
 void SceneMgr::setSceneRendererHelper(void* helper) {
-    pending::sceneRendererSetHelper(m_sceneRenderer, helper);
+    m_sceneRenderer->setShadowHandler(static_cast<SceneShadowHandler*>(helper)); // MA 0x0004ec40
 }
 
 // MA 0x0004b750 SceneMgr::SetGlobalLightColor
@@ -331,33 +331,45 @@ void SceneMgr::getGlobalParams(float* a, float* b) {
 // --- SceneMgr: queries ----------------------------------------------------------------------
 
 // MA 0x0004b7a0 SceneMgr::CollisionQueryA
+std::int32_t SceneMgr::collisionNearby(const SceneCollisionRequest& request,
+                                       std::vector<SceneCollisionHit>& hits) {
+    return m_collisionQuery->queryNearby(request, hits); // MA 0x00051c00
+}
+
 std::int32_t SceneMgr::queryA(void* a, void* b) {
-    return pending::sceneCollisionQueryRunA(m_collisionQuery, a, b);
+    return collisionNearby(*static_cast<const SceneCollisionRequest*>(a),
+                           *static_cast<std::vector<SceneCollisionHit>*>(b));
 }
 
 // MA 0x0004b7b0 SceneMgr::CollisionQueryB
-void SceneMgr::queryB(void* a, void* b) {
-    pending::sceneCollisionQueryRunB(m_collisionQuery, a, b);
+std::int32_t SceneMgr::collisionPair(const SceneCollisionRequest& request,
+                                     std::vector<SceneCollisionHit>& hits) {
+    return m_collisionQuery->queryPair(request, hits); // MA 0x00051bb0
+}
+
+std::int32_t SceneMgr::queryB(void* a, void* b) {
+    return collisionPair(*static_cast<const SceneCollisionRequest*>(a),
+                         *static_cast<std::vector<SceneCollisionHit>*>(b));
 }
 
 // MA 0x0004b7c0 SceneMgr::RayQuery
 bool SceneMgr::rayQuery(const SceneQuery& query, SceneQueryResult& result) {
-    return pending::sceneRayQueryRun(m_rayQuery, query, result);
+    return m_rayQuery->run(query, result); // MA 0x00051cf0
 }
 
 // MA 0x0004b7d0 SceneMgr::SphereQuery
 bool SceneMgr::sphereQuery(const SceneQuery& query, std::list<SceneQueryResult>& results) {
-    return pending::sceneRayQueryRunAll(m_rayQuery, query, results);
+    return m_rayQuery->runAll(query, results); // MA 0x00051ec0
 }
 
 // MA 0x0004b890 SceneMgr::RayPick
 void SceneMgr::rayPick(const Vec3 (&ray)[2], SceneNode** node, SceneNode** leaf, SceneNode* exclude,
                        float length) {
     SceneQuery query;
-    pending::sceneQueryInitRay(query, ray, length);
+    query.initRay(ray, length); // MA 0x00051f70
     query.exclude = exclude;
     SceneQueryResult result;
-    if (pending::sceneRayQueryRun(m_rayQuery, query, result)) {
+    if (m_rayQuery->run(query, result)) {
         if (node != nullptr)
             *node = result.node;
         if (leaf != nullptr)
@@ -370,9 +382,9 @@ void SceneMgr::rayPick(const Vec3 (&ray)[2], SceneNode** node, SceneNode** leaf,
 bool SceneMgr::collectSegmentNodes(const Vec3 (&ray)[2], float length,
                                    std::list<std::pair<SceneNode*, float>>& out) {
     SceneQuery query;
-    pending::sceneQueryInitRay(query, ray, length);
+    query.initRay(ray, length); // MA 0x00051f70
     std::list<SceneQueryResult> hits;
-    const bool any = pending::sceneRayQueryRunAll(m_rayQuery, query, hits);
+    const bool any = m_rayQuery->runAll(query, hits);
     for (const SceneQueryResult& hit : hits)
         out.emplace_back(hit.node, hit.distance);
     return any;

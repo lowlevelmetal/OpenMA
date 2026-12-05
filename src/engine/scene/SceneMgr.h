@@ -26,6 +26,7 @@
 #include <map>
 #include <memory>
 #include <string_view>
+#include <vector>
 
 namespace ma::vfs {
 class FileManager;
@@ -38,6 +39,8 @@ class SDS;
 class SceneMgr;
 class SceneNode;
 class SceneNodeFactory;
+struct SceneCollisionHit;
+struct SceneCollisionRequest;
 struct SceneQuery;
 struct SceneQueryResult;
 
@@ -101,7 +104,8 @@ public:
     // 0x0004b710 SetShadowMode, 0x0004b720 SetShadowDistances, 0x0004b730
     // SetShadowColor, 0x0004b740 (the SceneRenderer's +0x20, an angle in
     // radians from its caller), 0x0004b7e0 SetLightmapPassEnabled, 0x0004b830
-    // SetSceneRendererHelper: the scene renderer's settings.
+    // SetSceneRendererHelper (the helper: a SceneShadowHandler the scene
+    // renderer then owns): the scene renderer's settings.
     void setShadowsEnabled(bool enabled);
     bool areShadowsActive();
     bool setShadowMode(std::int32_t mode, bool flag);
@@ -124,9 +128,14 @@ public:
     static void getGlobalParams(float* a, float* b);
 
     // MA 0x0004b7a0, 0x0004b7b0: the collision query object's two entry
-    // points (+0x18), arguments as the callers give them.
+    // points (+0x18): a node against the nodes filed near it, a node against
+    // another (engine/scene/SceneQueries.h). Returns the number of hits.
+    std::int32_t collisionNearby(const SceneCollisionRequest& request, std::vector<SceneCollisionHit>& hits);
+    std::int32_t collisionPair(const SceneCollisionRequest& request, std::vector<SceneCollisionHit>& hits);
+    // The same with the arguments untyped, as the analysis's callers give
+    // them: a SceneCollisionRequest and a std::vector<SceneCollisionHit>.
     std::int32_t queryA(void* a, void* b);
-    void queryB(void* a, void* b);
+    std::int32_t queryB(void* a, void* b);
     // MA 0x0004b7c0 SceneMgr::RayQuery and MA 0x0004b7d0 (every hit): the
     // ray query object's (+0x1c).
     bool rayQuery(const SceneQuery& query, SceneQueryResult& result);

@@ -165,10 +165,11 @@ TEST(SceneLoader, RefusesWhatTheOriginalRefuses) {
         EXPECT_FALSE(factory.loadNodeFile(name, &node)) << name;
         EXPECT_EQ(node, nullptr) << name;
     }
-    // No type: 3DOBJECT, whose class (unit E08) is pending.
-    SceneNode* node = nullptr;
+    // No type: 3DOBJECT (unit E08's Object3D), whose LoadMeshes (MA
+    // 0x000554d0) fails without its num_meshes key.
+    SceneNode* node = reinterpret_cast<SceneNode*>(1);
     EXPECT_FALSE(factory.loadNodeFile("e.node", &node));
-    EXPECT_TRUE(pending::wasReported(0x00054eb0));
+    EXPECT_EQ(node, nullptr);
 }
 
 // MA 0x0004e780 SceneNode::LoadTransform: version 1 takes the name key.
