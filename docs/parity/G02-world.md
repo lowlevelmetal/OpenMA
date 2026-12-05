@@ -125,7 +125,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `BlobShadow::gatherCasters` | `0x000cde00` (unnamed) | verified | assembly read (float stores and the half-distance centre, radius 0.625f * distance). |
 | `BlobShadow::collectCasters` | `0x000cdd60` (unnamed) | verified |  |
 | `BlobShadow::drawSpots` | `0x000ce1a0` (unnamed) | verified |  |
-| `BlobShadow::buildRecords` | `0x000cdf20` (unnamed) | verified | assembly read: the inverse sizes as floats, the height test on the unrounded difference then the rounded one, the fade t in x87, sizes stored as floats, colours by `_ftol2` of `(to - from) * t + from`, alpha `_ftol2((1 - t) * 96)`, near alpha 0x60. |
+| `BlobShadow::buildRecords` | `0x000cdf20` (unnamed) | fixed | assembly read: the inverse sizes as floats, the height test on the unrounded difference then the rounded one, the fade t in x87, sizes stored as floats, colours by `_ftol2` of `(to - from) * t + from`, alpha `_ftol2((1 - t) * 96)`, near alpha 0x60. The near look is taken when the height is at most the minimum, ordered (`test ah,0x41; jp`): a NaN takes the blend; the port had the opposite NaN polarity until the review. |
 | `BlobShadow::constructQueryScratch` | `0x00235240 StaticInit_Object_387c08`, `0x000cd1e0` | verified | slot 139: 512 null entries. |
 | `BlobShadow::constructRecords` | `0x00235260 StaticInit_Object_387c14`, `0x000cd290` | verified | slot 140: 512 zero records. |
 | `std::vector<BlobShadowRecord>` | `0x000ccdd0`, `0x000cce20`, `0x000ccfc0`, `0x000cd040`, `0x000cd0c0`, `0x000cd100`, `0x000cd190`, `0x000cd500`, `0x000cd691` (its unwind funclet) | verified | STLport's vector of the 0x1c-byte records and of pointers; std::vector. |

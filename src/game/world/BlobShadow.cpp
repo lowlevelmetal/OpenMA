@@ -208,8 +208,9 @@ void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters,
         record.v = static_cast<float>(kOne - static_cast<X87>(world.z) * invZ);
         const float minHeight = pending::BlobCaster_MinHeight(node);
         const pending::BlobCasterLook look = pending::BlobCaster_Look(node);
-        if (!(hf > minHeight)) {
-            // At or below the minimum height (ordered): the near look.
+        if (hf <= minHeight) {
+            // At or below the minimum height (ordered: a NaN height or
+            // minimum takes the blend, as the original's test does).
             record.sizeU = static_cast<float>(static_cast<X87>(invX) * look.nearSize);
             record.rgba[0] = look.nearRgb[0];
             record.rgba[1] = look.nearRgb[1];
