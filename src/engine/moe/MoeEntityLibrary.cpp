@@ -4,6 +4,7 @@
 #include "core/StringUtil.h"
 #include "core/Timer.h"
 #include "engine/bootstrap/Registry.h"
+#include "engine/bootstrap/StaticObjects.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntitySet.h"
 #include "moe/ClassRegistry.h"
@@ -40,8 +41,10 @@ double g_activationTemplateSeconds = 0.0;
 double g_activationActivateSeconds = 0.0;
 double g_activationEnableSeconds = 0.0;
 
+// MA 0x000241c0 mgTimer::mgTimer(false) on first use (the guard 0x3686a0),
+// counting in the stopwatches' counter like the static ones (B01).
 Stopwatch& activationStopwatch() {
-    static Stopwatch stopwatch(false); // MA 0x000241c0 mgTimer::mgTimer(false)
+    static Stopwatch stopwatch(false, statics::stopwatchTicks());
     return stopwatch;
 }
 

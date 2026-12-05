@@ -129,7 +129,7 @@ declared (two MA classes draw their helper in it).
 | `MoeEntityLibrary::destroyEntityCB`, `destroyEntity`, `destroyEntityTree` | `0x0006c6f0 DestroyEntityCB`, `0x0006c820`, `0x0006c840 DestroyEntityTree` | verified | assembly read: OnEntityRemoved, OnRemove, flag 0x4 cleared, Detach, key and UID entries, list, delete |
 | `MoeEntityLibrary::clear` | `0x0006cc30 MoeEntityLibrary::Clear` | verified | the UID counter reset only when there is a root |
 | `MoeEntityLibrary::unlinkFromList` | `0x0006bc90` | verified | assembly read |
-| `MoeEntityLibrary::activateEntityCB` | `0x0006d9b0 MoeEntityLibrary::ActivateEntityCB` | verified | assembly read: ApplyTemplate (own library), Activate, SetExecuteEnabled(true) only on success; the profiling stopwatch 0x368670 (a core `Stopwatch`) and sums kept |
+| `MoeEntityLibrary::activateEntityCB` | `0x0006d9b0 MoeEntityLibrary::ActivateEntityCB` | verified | assembly read: ApplyTemplate (own library), Activate, SetExecuteEnabled(true) only on success; the profiling stopwatch 0x368670 (a core `Stopwatch` on B01's counter, `statics::stopwatchTicks`) and sums kept |
 | `MoeEntityLibrary::lastConstructed`, `editorMode`, `loadFirstEntityOnly`, `setProfileActivation`, counters | the globals 0x368624, 0x368630, 0x36876c, 0x36876d, 0x368640, 0x368644 | openma | accessors; the setters of 0x368630 and 0x36876d exist for tests (nothing in retail sets them) |
 | `MoeEntitySet::MoeEntitySet`, `create`, `~MoeEntitySet` | `0x00070fb0`, `0x00071050 MoeEntitySet::Create`, `0x00070ff0`, `0x00071140` | verified | flags (flags & ~0x80) \| 0x20 |
 | `MoeEntitySet::isValidParent` | `0x00070eb0` (slot 3) | verified | bytes read: a MoeGroupSet (id global 0x36877c) |
@@ -202,7 +202,7 @@ declared (two MA classes draw their helper in it).
 | MA | Owner | Called by |
 | --- | --- | --- |
 | `0x00021f40 FrameHashTable::Get` | E01 | MoeProfiler::markPass, MoeSystem::initEntityCB (result unused) |
-| `0x00021e20` (FrameHashTable destruction) | vfs foundation, not ported | MoeSystem::reset |
+| `0x00021e20` (unnamed; OpenMA: FrameHashTable::Destroy) | vfs foundation, not ported | MoeSystem::reset |
 | `0x00026840 FileManager::Destroy` | vfs foundation (no singleton) | AppBase::shutdown |
 
 ## Missing
@@ -238,5 +238,5 @@ members; and the header-only read.
 ## Summary
 
 116 rows: verified 104, fixed 0, deviation 8, inferred 0, open 0, openma 4
-(many rows cover several functions); not ported 9 rows (editor, STL and EH
+(many rows cover several functions); not ported 8 rows (editor, STL and EH
 fragments, nofunc bodies elsewhere, two ICF slots of other units); missing 4.
