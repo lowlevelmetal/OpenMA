@@ -181,6 +181,12 @@ TEST(SpatialIntersect, RayObb) {
     Ray still;
     still.origin = {-5, 0, 0};
     EXPECT_EQ(rayObb(still, box, &t, &n), 0);
+    // MA 0x0004c6d0 Vector3::NearlyEqual: a component exactly 0.0002f from
+    // zero still counts as zero (at or below the tolerance), so a ray that
+    // slow from inside the box misses rather than leaving at 1e38.
+    Ray slow;
+    slow.dir = {kVolumeMinRadius, 0, 0};
+    EXPECT_EQ(rayObb(slow, box, &t, &n), 0);
     EXPECT_TRUE(rayHitsObb(makeRay({-5, 0.5f, 0.5f}, {1, 0, 0}), box, &t));
     EXPECT_TRUE(obbRayTest(makeRay({-5, 0.5f, 0.5f}, {1, 0, 0}), box, &t));
     EXPECT_EQ(t, 4.0f);

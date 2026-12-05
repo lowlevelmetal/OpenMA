@@ -82,17 +82,14 @@ bool sphereObbOverlap(const Sphere& sphere, const Obb& box);
 X87 pointTriangleDistSq(const Vec3& p, const Vec3& v0, const Vec3& v1, const Vec3& v2, float* s, float* t);
 
 // MA 0x001f9cf0 (unnamed): a ray against an oriented box by slabs. A
-// direction within 0.0002f of zero in every component misses (MA 0x0004c6d0
-// Vector3::NearlyEqual). For each axis: when |float(axis . dir)| > 0.0002f
-// the two slab distances come from the axis plane through the centre (MA
-// 0x001f90e0) plus and minus extent / projection, the near and far
-// candidates update the running maximum near (from -1e38) and minimum far
-// (from 1e38) and the axes that gave them; otherwise the ray is parallel
-// and misses if its origin is outside either face plane (MA 0x001f6f40
-// Plane::Set through the face centre). A near beyond far or a far behind
-// the origin misses. Result 1 (entering at near) when near > 0, else 2 (the
-// origin inside, leaving at far); *t receives that distance and *normal the
-// hit face's axis, negated when the ray runs along it.
+// direction within 0.0002f of zero in every component (at or below it) misses
+// (MA 0x0004c6d0 Vector3::NearlyEqual, core's Vec3::nearlyEqual). For each axis: when |float(axis . dir)| >
+// 0.0002f the two slab distances come from the axis plane through the centre (MA 0x001f90e0) plus and minus
+// extent / projection, the near and far candidates update the running maximum near (from -1e38) and minimum
+// far (from 1e38) and the axes that gave them; otherwise the ray is parallel and misses if its origin is
+// outside either face plane (MA 0x001f6f40 Plane::Set through the face centre). A near beyond far or a far
+// behind the origin misses. Result 1 (entering at near) when near > 0, else 2 (the origin inside, leaving at
+// far); *t receives that distance and *normal the hit face's axis, negated when the ray runs along it.
 int rayObb(const Ray& ray, const Obb& box, float* t, Vec3* normal);
 
 // MA 0x001fa130 (unnamed): rayObb without a normal, true on any hit. The

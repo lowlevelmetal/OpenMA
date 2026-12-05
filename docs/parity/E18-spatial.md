@@ -13,7 +13,7 @@ LQTSDS with LooseQuadTree and QuadHeap).
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/engine/spatial/Sphere.h/.cpp` | 43 / 55 | P | `Sphere::Set`, `Merge`, `TransformCenter` 0x001fac70-0x001facf2 |
-| `src/engine/spatial/Intersect.h/.cpp` | 130 / 547 | P | the tests 0x001f8d40-0x001fa740 |
+| `src/engine/spatial/Intersect.h/.cpp` | 130 / 541 | P | the tests 0x001f8d40-0x001fa740 |
 | `src/engine/spatial/Circle.h/.cpp` | 46 / 61 | P | `Circle::Classify` 0x0021ee90, the 2D ray test 0x0021ef00 |
 | `src/engine/spatial/Frustum.h/.cpp` | 58 / 73 | P | 0x001f9440, 0x001f9490, 0x0021ed50 |
 | `src/engine/spatial/BoundingVolume.h/.cpp` | 211 / 304 | P | the volume classes (vtables 0x2eba88, 0x31a620, 0x31a638, 0x31a650) |
@@ -23,7 +23,7 @@ LQTSDS with LooseQuadTree and QuadHeap).
 | `src/engine/spatial/LooseQuadTree.h/.cpp` | 70 / 100 | P | LooseQuadTree |
 | `src/engine/spatial/QuadHeap.h/.cpp` | 160 / 395 | P | QuadHeap, QuadHeapCell, the level statistics |
 | `src/engine/spatial/E18Pending.h/.cpp` | 17 / 15 | O | the unit's `MA_PENDING` stubs |
-| `tests/engine/spatial/*` | 815 | O | unit tests on synthetic shapes and layouts (no retail data needed) |
+| `tests/engine/spatial/*` | 821 | O | unit tests on synthetic shapes and layouts (no retail data needed) |
 
 Classes: `BoundingVolume` (vtable 0x2eba88, 6 slots; the analysis called
 it "Sphere": it is the volumes' abstract base, its slot 0 the base's scalar
@@ -71,7 +71,7 @@ FastLength3 callers `0x001fb2d0`, `0x001fb320` and the `_ftol` callers
 | `rayTriangle` | `0x001f9170` (unnamed) | verified | Moller-Trumbore; edges and p stored, det stored, \|det\| < 0.0002f misses, 1/det stored; s.z and q.z unrounded in their first products (FST); u compared unrounded then float(u) > 1, float(u) + v > 1 |
 | `sphereObbOverlap` | `0x001f9380` (unnamed) | verified | offset stored; each projection stored for Math::Abs; excess² accumulated as a float; sum <= r² (NaN fails) |
 | `pointTriangleDistSq` | `0x001f95b0 Math::SegmentTriangleIntersect` (low-confidence name) → `Math::PointTriangleDistSq` | verified | Eberly's seven regions, branch for branch (the original's NaN routing differs between regions 4 and 5 for d, kept); E0 on the stack, E1, D and a..f stored, det = \|float(ca - bb)\|; s and t as each region leaves them (region 0: s rounded, t not; regions 1, 2: s rounded, t = 1 - s; region 6: t and s unrounded); returns Math::Abs of the stored distance. Callers: G20 building cutter |
-| `rayObb` | `0x001f9cf0` (unnamed) | verified | Vector3::NearlyEqual (0x0004c6d0, core's, local copy) on the direction; slab planes through the centre via 0x001f90e0 (result ignored, as the original); parallel faces via Plane::Set (core) with the original's spills; near/far stored as floats; 1e38 bounds (0x7e967699); normal flipped by * -1.0f (0x2e8dc4). Deviation only in an unreachable case: the original indexes with its "none" axis 10, OpenMA leaves the normal unwritten |
+| `rayObb` | `0x001f9cf0` (unnamed) | fixed | Vector3::NearlyEqual (0x0004c6d0, core's `Vec3::nearlyEqual`) on the direction. Fixed at integration: the unit's local copy tested each difference below the tolerance, the original at or below it (`TEST AH,41h`/`JP` after `FCOMP`, assembly read), with the difference rounded to float as core's does; a direction component of exactly 0.0002f now counts as zero; slab planes through the centre via 0x001f90e0 (result ignored, as the original); parallel faces via Plane::Set (core) with the original's spills; near/far stored as floats; 1e38 bounds (0x7e967699); normal flipped by * -1.0f (0x2e8dc4). Deviation only in an unreachable case: the original indexes with its "none" axis 10, OpenMA leaves the normal unwritten |
 | `rayHitsObb` | `0x001fa130` (unnamed) | verified | the copy into a 0x2eba0c box is not needed |
 | `rayMesh` | `0x001fa320 OBB::FitPoints` (low-confidence name) → `Math::RayMeshIntersect` | verified | it is a ray and indexed-mesh test (E08's Object3D picking): up = +X, +Y when \|up . dir\| < 0.001 (a double, 0x2eca58); the split plane through the origin; triangles straddling it tested with 0x001f9170; nearest or first hit. The original's static side vector (0x4f7fe4, freed by the atexit 0x00238420) is a local here; its t, vertex and normal outputs are the `MeshHit` fields (the original's normal reads its vertex outputs, null pointers there crash it) |
 | `classify` | `0x0021ee90 Circle::Classify` | verified | (cell, query); d² = dx² + dz² unrounded |
@@ -180,10 +180,11 @@ classes and are ported with them: `0x001f8680`, `0x001f8690`, `0x001f8740`,
 vtable functions `0x001f71e0` (the eight corners, slot 0 of 0x2eba04,
 0x2eba0c and 0x2eba14), `0x001f76a0` and `0x001f8660` (slot 1, the ray test,
 whose behaviour is `rayHitsObb`) stay core's; OpenMA's `Obb` has no vtable.
-Core-owned helpers this unit calls that core has not ported:
-`0x0004c6d0 Vector3::NearlyEqual` (a local copy in Intersect.cpp),
-`0x000610d0 Vec3::Cross` (core's `Vec3::cross` computes the same) and
-`0x000300e0 Vec3::Sub` (`Vec3::operator-`).
+Core-owned helpers this unit calls: `0x0004c6d0 Vector3::NearlyEqual`
+(core's `Vec3::nearlyEqual`, added with unit E07; it replaced the unit's
+local copy at integration), and two core has not ported, `0x000610d0
+Vec3::Cross` (core's `Vec3::cross` computes the same) and `0x000300e0
+Vec3::Sub` (`Vec3::operator-`).
 
 ## Ported by core
 
@@ -201,7 +202,7 @@ Core-owned helpers this unit calls that core has not ported:
 
 ## Summary
 
-verified 94, fixed 1, deviation 0, inferred 0, open 0, openma 2 (rows;
+verified 93, fixed 2, deviation 0, inferred 0, open 0, openma 2 (rows;
 several rows cover more than one function); 15 STLport functions and one
 inlined push_back replaced by std::vector; 7 functions ported by core;
 missing 1 (another unit's function this unit calls through a pending stub).

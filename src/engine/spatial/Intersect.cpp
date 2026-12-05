@@ -20,12 +20,6 @@ constexpr X87 mul(float a, float b) {
 constexpr float kFar = std::bit_cast<float>(0x7e967699u);
 constexpr float kNear = std::bit_cast<float>(0xfe967699u);
 
-// MA 0x0004c6d0 Vector3::NearlyEqual (core's math library, not in core/ yet):
-// every component's |a - b| (the difference stored as a float) below eps.
-bool nearlyEqual(const Vec3& a, const Vec3& b, float eps) {
-    return math::abs(a.x - b.x) < eps && math::abs(a.y - b.y) < eps && math::abs(a.z - b.z) < eps;
-}
-
 Vec3 readVertex(const IndexedMesh& mesh, int index) {
     Vec3 v;
     std::memcpy(&v, mesh.vertices + static_cast<std::ptrdiff_t>(index) * mesh.vertexStride, sizeof v);
@@ -383,7 +377,7 @@ X87 pointTriangleDistSq(const Vec3& p, const Vec3& v0, const Vec3& v1, const Vec
 
 // MA 0x001f9cf0 (unnamed): ray-OBB slabs
 int rayObb(const Ray& ray, const Obb& box, float* t, Vec3* normal) {
-    if (nearlyEqual(ray.dir, Vec3{}, kVolumeMinRadius))
+    if (ray.dir.nearlyEqual(Vec3{}, kVolumeMinRadius)) // MA 0x0004c6d0 Vector3::NearlyEqual
         return 0;
     float tNear = kNear;
     float tFar = kFar;
