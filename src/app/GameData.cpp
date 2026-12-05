@@ -129,7 +129,9 @@ std::vector<std::filesystem::path> suggestGameSources() {
             add(root);
         for (const auto& e : std::filesystem::directory_iterator(root, ec)) {
             const std::string ext = str::lower(str::fromPath(e.path().extension()));
-            if (e.is_regular_file(ec) && (ext == ".iso" || ext == ".xiso"))
+            // Only images the check would take (none until the vfs module
+            // reads them), so the list holds nothing that is then refused.
+            if (e.is_regular_file(ec) && (ext == ".iso" || ext == ".xiso") && !probeDiscImage(e.path()))
                 add(e.path());
             else if (e.is_directory(ec) && checkGameSource(e.path()).ok)
                 add(e.path());

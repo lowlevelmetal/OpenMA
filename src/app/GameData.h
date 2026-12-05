@@ -51,8 +51,10 @@ std::string configuredGameSource(const Settings& settings);
 // Likely game data locations on this computer, for the setup screen: disc
 // images (*.iso, *.xiso) and folders holding the disc's files, one level
 // deep in the user's Downloads, Games and Documents folders, the current
-// folder and the executable's. TODO(vfs): keep only images whose XDVDFS
-// root holds MechAssault's default.xbe (title id 0x4D530017).
+// folder and the executable's. Only sources checkGameSource accepts are
+// listed, so no disc image is until the vfs module reads them. TODO(vfs):
+// keep only images whose XDVDFS root holds MechAssault's default.xbe (title
+// id 0x4D530017).
 std::vector<std::filesystem::path> suggestGameSources();
 
 } // namespace ma::app
