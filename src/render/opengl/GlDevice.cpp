@@ -479,6 +479,9 @@ bool GlDevice::init(const DeviceCreateInfo& ci, std::string* error) {
     // Shaders write gl_PointSize; cube maps filter across faces as on Vulkan.
     gl.Enable(GL_PROGRAM_POINT_SIZE);
     gl.Enable(GL_TEXTURE_CUBE_MAP_SEAMLESS);
+    // Flat-shaded varyings take the first vertex's value, as Direct3D and
+    // Vulkan do (xgfx's D3DSHADE_FLAT).
+    gl.ProvokingVertex(GL_FIRST_VERTEX_CONVENTION);
 
     std::string perr;
     m_progMesh = compileProgram(MA_SHADER_GLSL(mesh_vert), MA_SHADER_GLSL(mesh_frag), &perr);

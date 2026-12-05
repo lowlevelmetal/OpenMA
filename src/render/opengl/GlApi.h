@@ -32,6 +32,7 @@ namespace ma::render::gl {
     X(void, ColorMask, (GLboolean r, GLboolean g, GLboolean b, GLboolean a))                                     \
     X(void, CullFace, (GLenum mode))                                                                              \
     X(void, FrontFace, (GLenum mode))                                                                             \
+    X(void, ProvokingVertex, (GLenum mode))                                                                       \
     X(void, PolygonOffset, (GLfloat factor, GLfloat units))                                                       \
     X(void, Viewport, (GLint x, GLint y, GLsizei w, GLsizei h))                                                   \
     X(void, DepthRange, (GLdouble n, GLdouble f))                                                                 \
