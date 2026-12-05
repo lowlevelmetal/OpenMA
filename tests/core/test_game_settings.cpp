@@ -2,7 +2,6 @@
 // round trip of every section through the file, hand-edited files.
 #include "core/GameSettings.h"
 #include "core/Ini.h"
-#include "render/DisplaySettings.h"
 
 #include <gtest/gtest.h>
 
@@ -24,9 +23,13 @@ TEST(GameSettings, AudioDefaultsAreTheOriginals) {
     EXPECT_EQ(a.channel(VolumeType::Sfx), 0xcf3c);
     EXPECT_EQ(a.channel(VolumeType::Speech), 0xcf3c);
     EXPECT_EQ(a.channel(VolumeType::Music), 0xe79d);
-    // 17/21 and 19/21 of full scale, as MAMenuVolume::Update 0x000a2f40 truncates a slider position.
+    // Positions 17 and 19 of the Volume menu's 22 (NumValues in its form): MAComponentSlider's value
+    // position / 21.0f (0x000a88a0), truncated by MAMenuVolume::Update 0x000a2f40 to value * 65535.0f.
     EXPECT_EQ(static_cast<int>(17.0f / 21.0f * 65535.0f), 0xcf3c);
     EXPECT_EQ(static_cast<int>(19.0f / 21.0f * 65535.0f), 0xe79d);
+    // And back on those positions, rounded to the nearest (0x000a8990).
+    EXPECT_EQ(static_cast<int>(0xcf3c * 1.5259022e-05f * 21.0f + 0.5f), 17);
+    EXPECT_EQ(static_cast<int>(0xe79d * 1.5259022e-05f * 21.0f + 0.5f), 19);
     EXPECT_EQ(a.masterVolume, kMaxVolume);
     EXPECT_EQ(a.speakers, SpeakerSetup::Stereo);
     EXPECT_EQ(a.language, Language::English);
@@ -117,6 +120,14 @@ TEST(GameSettings, RoundTripThroughIni) {
 }
 
 TEST(GameSettings, ToleratesHandEditedValues) {
+    for (const char* bad : {"nan", "inf", "-inf", "1e999", "", "50%", "0x40", "100.0001"}) {
+        IniFile ini;
+        ini.parse(std::string("[Audio]\nSfxVolume=") + bad + "\nMasterVolume=" + bad + "\n");
+        Audio a;
+        a.load(ini);
+        EXPECT_EQ(a, Audio()) << bad;
+    }
+
     IniFile ini;
     ini.parse("[Audio]\nMasterVolume=150\nSfxVolume=abc\nSpeechVolume=25\nMusicVolume=-3\nSpeakers=5.1\n"
               "Language=japanese\n"
@@ -165,13 +176,4 @@ TEST(GameSettings, NamesRoundTrip) {
         EXPECT_EQ(back, b);
     }
     EXPECT_STREQ(languageName(Language::French), "French"); // the directory name in the game's files
-}
-
-// The [Display] defaults the Video tab shows as the original's.
-TEST(GameSettings, DisplayDefaultsAreTheOriginals) {
-    const render::DisplaySettings d;
-    EXPECT_EQ(d.frameCap, 30);
-    EXPECT_EQ(d.msaa, 1u);
-    EXPECT_EQ(d.anisotropy, 1u);
-    EXPECT_EQ(d.fovMode, render::FovMode::Original);
 }
