@@ -172,7 +172,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E07Pending.cpp`) | SceneRenderer, the queries, Object3D (E08), including the SceneRenderer's +0x20 setter (`0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach); the node types, AnimationMgr (E10); the renderer and its light (E03/E05); MaterialRenderState (E05); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`) | the owning units; each replaces its stubs |
+| the pending stubs (`E07Pending.cpp`) | SceneRenderer, the queries, Object3D (E08), including the SceneRenderer's +0x20 setter (`0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach); the node types, AnimationMgr (E10); the renderer's light (E05; the renderer's own calls are direct since E03 landed); MaterialRenderState (E05); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`) | the owning units; each replaces its stubs |
 | `MaterialRenderState` in `SceneTypes.h` | a data stand-in for E05's MaterialRenderState | replaced by that class when E05 lands |
 | `dumpState` | the field dump of PLAN 4.5 | core's StateWriter (not there yet) |
 

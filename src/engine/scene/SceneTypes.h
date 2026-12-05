@@ -9,6 +9,11 @@
 // (The volumes, the frustum test and the spatial databases are unit E18's,
 // engine/spatial; the heaps unit E01's, engine/core/Memory.h.)
 
+// The render-state override a node carries (render.md 7) is unit E03's
+// MaterialRenderState; its constructor (MA 0x0003d530) and Merge (MA
+// 0x0003d570) are E05's and still pending.
+#include "engine/render/MaterialRenderState.h"
+
 #include <cstdint>
 
 namespace ma::engine {
@@ -26,16 +31,5 @@ class SceneRayQuery;
 
 // Unit E10 (scene node types).
 class AnimationMgr;
-
-// The render-state override a node carries (MaterialRenderState of unit E05,
-// render.md 7): a mask of the overridden fields, the packed bits, an alpha
-// and a scale. Its constructor (MA 0x0003d530) and MaterialRenderState::Merge
-// (MA 0x0003d570) are E05's and pending; E05 replaces this with its class.
-struct MaterialRenderState {
-    std::uint32_t mask = 0; // +0x0
-    std::uint32_t bits = 0; // +0x4
-    float alpha = 0;        // +0x8
-    float scale = 0;        // +0xc
-};
 
 } // namespace ma::engine

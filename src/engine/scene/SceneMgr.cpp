@@ -1,5 +1,6 @@
 #include "engine/scene/SceneMgr.h"
 
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneNode.h"
@@ -68,7 +69,9 @@ bool SceneMgr::init(SDS* sds) {
     if (pending::animationMgrInitGranny(m_animationMgr)) {
         m_factory = std::make_unique<SceneNodeFactory>(m_renderer, m_animationMgr);
         m_factory->setFileManager(m_files);
-        if (pending::rendererCreateDirectionalLight(m_renderer, &m_globalLight)) {
+        // Renderer slot 38 (MA 0x000339a0): the ambient light (type 1; the
+        // OpenMA null check is for a scene without a renderer).
+        if (m_renderer != nullptr && m_renderer->createAmbientLight(&m_globalLight)) {
             pending::lightEnable(m_globalLight, true);
             m_sceneRenderer = pending::sceneRendererCreate(this, m_renderer);
             if (m_sceneRenderer != nullptr) {
@@ -100,7 +103,8 @@ bool SceneMgr::shutdown() {
     void* batch = pending::spriteBatchGet();
     pending::spriteBatchDetach(batch);
     if (m_globalLight != nullptr)
-        pending::rendererDestroyLight(m_renderer, m_globalLight);
+        if (m_renderer != nullptr)                   // OpenMA: a scene without a renderer
+            m_renderer->destroyLight(m_globalLight); // slot 43 MA 0x000339e0
     m_globalLight = nullptr;
     clearCameraList();
     if (m_root != nullptr)
@@ -194,7 +198,8 @@ bool SceneMgr::renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer
         if (pending::cameraNodeIsActive(camera))
             pending::sceneRendererRenderView(sceneRenderer, root, sds, camera);
     }
-    pending::rendererSetWorldMatrix(renderer, Mat44::identity());
+    if (renderer != nullptr)                         // OpenMA: a scene without a renderer
+        renderer->setWorldMatrix(Mat44::identity()); // MA 0x00034280
     return true;
 }
 
@@ -308,12 +313,15 @@ std::uint32_t* SceneMgr::getGlobalLightColor(std::uint32_t* color) {
 
 // MA 0x0004b760 SceneMgr::SetFogEnable
 void SceneMgr::setFogEnable(bool enable) {
-    pending::rendererSetFogEnable(m_renderer, enable);
+    if (m_renderer != nullptr)            // OpenMA: a scene without a renderer
+        m_renderer->setFogEnable(enable); // MA 0x00034d30
 }
 
 // MA 0x0004b770 SceneMgr::SetFog
 void SceneMgr::setFog(const std::uint32_t* color, float start, float end) {
-    pending::rendererSetFog(m_renderer, color, start, end);
+    // MA 0x00034d50 mgD3DRenderer::SetFog reads the colour's four bytes.
+    if (m_renderer != nullptr) // OpenMA: a scene without a renderer
+        m_renderer->setFog(reinterpret_cast<const std::uint8_t*>(color), start, end);
 }
 
 // MA 0x0004b7f0 SceneMgr::SetGlobalParams

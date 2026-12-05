@@ -1,0 +1,67 @@
+#pragma once
+
+// The abstract material (vtable 0x2ea8a8, 16 slots, all pure but the
+// destructor; constructor MA 0x0003c370, deleting destructor MA 0x0003c380;
+// vtables map 7.3). Unit E05's mgMaterial (vtable 0x2ea908, 26 slots) and its
+// eight subclasses derive from it; the renderer, the meshes and the scene
+// keep materials as pointers to it. The slot meanings come from mgMaterial's
+// implementations (MA 0x0003c3f0 ... 0x0003c840) and the subclasses'.
+//
+// mgMaterial's own slots (16 SetupPass, 17 EndPass, 18-20 the per-instance
+// render state, ...) are unit E05's: the renderer reaches them through its
+// pending stubs until E05 lands.
+
+#include "engine/render/MaterialRenderState.h"
+
+#include <cstdint>
+
+namespace ma::engine {
+
+class mgTexture;
+
+// What slot 15 takes: a texture and a flag (BaseMaterial keeps the flag at
+// +0x9d).
+struct MaterialTextureBinding {
+    mgTexture* texture = nullptr; // +0
+    bool flag = false;            // +4
+};
+
+class mgMaterialBase {
+public:
+    // MA 0x0003c370
+    mgMaterialBase() = default;
+    // slot 0: MA 0x0003c380 (deleting)
+    virtual ~mgMaterialBase() = default;
+    mgMaterialBase(const mgMaterialBase&) = delete;
+    mgMaterialBase& operator=(const mgMaterialBase&) = delete;
+
+    // slot 1: the material type (MaterialFactory's enum: 0 SOLID, 1 BASE, ...
+    // 7 internal).
+    virtual std::int32_t type() const = 0;
+    // slot 2: a new material of the same type with this one's settings.
+    virtual bool clone(mgMaterialBase** out) = 0;
+    // slot 3
+    virtual bool copyFrom(const mgMaterialBase& other) = 0;
+    // slot 4: the material's own render state (flushes the renderer's
+    // cached material first).
+    virtual bool setRenderState(const MaterialRenderState& state) = 0;
+    // slot 5
+    virtual const MaterialRenderState* renderState() const = 0;
+    // slots 6-9: the colours, as bytes (red, green, blue).
+    virtual bool setDiffuse(const std::uint8_t* rgb) = 0;
+    virtual bool setSelfIllumination(const std::uint8_t* rgb) = 0;
+    virtual bool setSpecular(float power, float strength, const std::uint8_t* rgb) = 0;
+    virtual void diffuse(std::uint8_t* rgba) const = 0;
+    // slot 10: how many textures it has; slot 11: one of them, with a new
+    // reference.
+    virtual std::int32_t textureCount() const = 0;
+    virtual bool texture(std::int32_t index, mgTexture** out) = 0;
+    // slots 12-14: the reference count of its resource interface (+4).
+    virtual int refCount() const = 0;
+    virtual void addRef() = 0;
+    virtual int release() = 0;
+    // slot 15: the (first) texture.
+    virtual bool setTexture(const MaterialTextureBinding& binding) = 0;
+};
+
+} // namespace ma::engine
