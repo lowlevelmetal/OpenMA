@@ -4,6 +4,11 @@
 add_library(ma_model STATIC
     Gr2File.cpp
     FileInfo.cpp
-    Transform.cpp)
+    Transform.cpp
+    BasisConversion.cpp
+    Curve.cpp
+    LocalPose.cpp
+    Control.cpp
+    ModelInstance.cpp)
 target_link_libraries(ma_model PUBLIC OpenMA::core)
 add_library(OpenMA::model ALIAS ma_model)
