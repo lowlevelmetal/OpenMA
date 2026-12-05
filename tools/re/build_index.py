@@ -20,6 +20,7 @@ import re
 import sys
 
 FUN_RE = re.compile(r"\b(?:FUN|thunk_FUN|LAB)_([0-9a-f]{8})\b")
+IDENT_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\b")
 DAT_RE = re.compile(r"\b(?:DAT|PTR_DAT|PTR_FUN)_([0-9a-f]{8})\b")
 STR_RE = re.compile(r'"((?:[^"\\]|\\.){2,})"')
 
@@ -41,6 +42,10 @@ def main():
             size += int(r["end"], 16) - int(r["start"], 16) + 1
         funcs[a] = dict(name=f["name"], size=size, path=f["relative_path"])
 
+    by_name = {}
+    for a, f in funcs.items():
+        by_name.setdefault(f["name"], a)
+
     calls = set()
     strings = []
     globs = set()
@@ -50,6 +55,12 @@ def main():
         for m in FUN_RE.finditer(body):
             b = int(m.group(1), 16)
             if b != a and b in funcs:
+                calls.add((a, b))
+        # Named functions (exported symbols) appear by name, not by address.
+        sig_end = body.find("{")
+        for m in IDENT_RE.finditer(body, sig_end if sig_end >= 0 else 0):
+            b = by_name.get(m.group(0))
+            if b is not None and b != a:
                 calls.add((a, b))
         seen = set()
         for m in STR_RE.finditer(body):
@@ -84,8 +95,34 @@ def main():
         fo.write("function\tglobal\n")
         for a, g in sorted(globs):
             fo.write("0x%x\t0x%x\n" % (a, g))
-    print("%d functions, %d call edges, %d string uses, %d global uses"
-          % (len(funcs), len(calls), len(strings), len(globs)))
+    # Coverage of .text by function bodies, and the gaps left.
+    covered = []
+    for f in idx["functions"]:
+        for r in f.get("body", {}).get("ranges", []):
+            covered.append((int(r["start"], 16), int(r["end"], 16) + 1))
+    covered.sort()
+    lo, hi = 0x11000, 0x238460
+    gaps = []
+    cur = lo
+    total = 0
+    for s0, e0 in covered:
+        if e0 <= cur:
+            continue
+        if s0 > cur:
+            gaps.append((cur, min(s0, hi)))
+        cur = max(cur, e0)
+        if cur >= hi:
+            break
+    if cur < hi:
+        gaps.append((cur, hi))
+    gap_bytes = sum(e - s for s, e in gaps if s < hi)
+    with open(os.path.join(out, "gaps.tsv"), "w") as fo:
+        fo.write("start\tend\tsize\n")
+        for s0, e0 in gaps:
+            fo.write("0x%x\t0x%x\t%d\n" % (s0, e0, e0 - s0))
+    print("%d functions, %d call edges, %d string uses, %d global uses; .text gaps %d bytes in %d gaps "
+          "(%d gaps >= 64 bytes)" % (len(funcs), len(calls), len(strings), len(globs), gap_bytes, len(gaps),
+                                     sum(1 for s0, e0 in gaps if e0 - s0 >= 64)))
     return 0
 
 

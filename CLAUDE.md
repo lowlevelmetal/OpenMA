@@ -83,8 +83,22 @@ OPENMA_GAME_DATA=/path/to/MechAssault.iso ctest --preset linux-gcc-release
 
 ```
 cp <disc>/default.xbe local/re/default.xbe      # the unpatched one (default.bak if present)
-python3 tools/re/xbe2pe.py local/re/default.xbe local/re/mechassault.exe
+python3 tools/re/xbe2pe.py local/re/default.xbe local/re/mechassault.exe local/re/index/symbols.tsv
 # REA: open_binary local/re/mechassault.exe (provider ghidra), then
-#      decompile_all 0x11000-0x238460 -> local/re/decomp
+#      decompile_all 0x11000-0x238460 -> local/re/decomp (in chunks with resume)
 python3 tools/re/build_index.py local/re/decomp local/re/index
 ```
+
+`symbols.tsv` is what makes the analysis complete and named: much of the
+game is reached only through vtables, the static-initialiser table and
+callbacks, which Ghidra does not follow, and Ghidra edits made through REA do
+not persist. Every symbol becomes a PE export, so Ghidra creates the function
+and keeps our name. To grow it: `seed_functions.py` (new entry points from
+data pointers, the init table, `&LAB_` callbacks and gap starts),
+`make_symbols.py` (seeds + `local/re/names/_merged.tsv`, low-confidence names
+prefixed `maybe_`), regenerate the PE, reopen, re-export, rebuild the index.
+The few bodies still without a function (`local/re/index/missing_functions.tsv`)
+are read with `carve.py` and REA `inspect_with_objdump`. Beware: REA
+`procedure_pseudo_code` on an address with no function silently decompiles
+the function at that value read as a file offset (VA + 0x10000); check the
+returned locations.

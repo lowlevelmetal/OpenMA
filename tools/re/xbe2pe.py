@@ -12,7 +12,12 @@ retail header fields documented by the Xbox homebrew community (the entry
 point and kernel thunk address are stored XOR-encoded with publicly known
 retail/debug constants) and never touches the image's signature.
 
-Usage: xbe2pe.py <input.xbe> <output.exe>
+Usage: xbe2pe.py <input.xbe> <output.exe> [symbols.tsv]
+
+symbols.tsv (optional): address<TAB>name rows. Each becomes a PE export, so
+the analysis tool creates a function (or label) there and keeps the name
+across sessions: this is how vtable-only methods and static initialisers,
+which no direct call reaches, become functions, and how our names survive.
 
 Keep both files out of the repository (under local/): they are derived from
 the copyrighted retail executable.
@@ -78,6 +83,9 @@ KERNEL_EXPORTS = {
 
 ALIGN = 0x20  # section and file alignment; RVA == file offset
 
+# The XBE marks .rdata and .data executable; keep code analysis out of them.
+DATA_SECTIONS = {".rdata", ".data", ".data1", "XON_RD", "DOLBY", "BINKDATA", "$$XTIMAGE", "$$XSIMAGE"}
+
 
 def u32(b, o):
     return struct.unpack_from("<I", b, o)[0]
@@ -88,9 +96,21 @@ def align(v, a):
 
 
 def main():
-    if len(sys.argv) != 3:
-        print(__doc__.strip().splitlines()[-4], file=sys.stderr)
+    if len(sys.argv) not in (3, 4):
+        print("usage: xbe2pe.py <input.xbe> <output.exe> [symbols.tsv]", file=sys.stderr)
         return 2
+    symbols = []
+    if len(sys.argv) == 4:
+        seen = set()
+        for line in open(sys.argv[3], encoding="utf-8"):
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) < 2 or not parts[0].startswith("0x"):
+                continue
+            a, name = int(parts[0], 16), parts[1]
+            if a in seen or not name:
+                continue
+            seen.add(a)
+            symbols.append((a, name))
     xbe = open(sys.argv[1], "rb").read()
     if xbe[:4] != b"XBEH":
         print("not an XBE", file=sys.stderr)
@@ -165,23 +185,55 @@ def main():
     struct.pack_into("<IIIII", idata, desc_off, idata_rva + ilt_off, 0, 0, idata_rva + dll_off, kt_rva)
     img += idata
 
+    # .edata: one named export per symbol (sorted by name, as the PE format wants).
+    edata_rva = len(img)
+    edata = bytearray()
+    if symbols:
+        syms = sorted(((n.encode("ascii", "replace"), a) for a, n in symbols if in_image(a)), key=lambda t: t[0])
+        n = len(syms)
+        hdr_size = 40
+        eat_off = hdr_size
+        npt_off = eat_off + 4 * n
+        ord_off = npt_off + 4 * n
+        dll_name_off = ord_off + 2 * n
+        edata = bytearray(dll_name_off)
+        edata += b"default.exe\0"
+        name_offs = []
+        for nm, _ in syms:
+            name_offs.append(len(edata))
+            edata += nm + b"\0"
+        edata += b"\0" * (align(len(edata), ALIGN) - len(edata))
+        struct.pack_into("<IIHHIIIIIII", edata, 0, 0, timestamp, 0, 0, edata_rva + dll_name_off, 1, n, n,
+                         edata_rva + eat_off, edata_rva + npt_off, edata_rva + ord_off)
+        for i, (nm, a) in enumerate(syms):
+            struct.pack_into("<I", edata, eat_off + 4 * i, a - base)
+            struct.pack_into("<I", edata, npt_off + 4 * i, edata_rva + name_offs[i])
+            struct.pack_into("<H", edata, ord_off + 2 * i, i)
+        img += edata
+
     # Headers.
     pe_sections = sections + [dict(name=".idata", flags=0x1, va=base + idata_rva, vsize=len(idata),
                                    raw=None, rsize=len(idata))]
+    if edata:
+        pe_sections.append(dict(name=".edata", flags=0x0, va=base + edata_rva, vsize=len(edata),
+                                raw=None, rsize=len(edata)))
     hdr = bytearray(0x40)
     hdr[0:2] = b"MZ"
     struct.pack_into("<I", hdr, 0x3C, 0x40)
     nt = bytearray()
     nt += b"PE\0\0"
     nt += struct.pack("<HHIIIHH", 0x14C, len(pe_sections), timestamp, 0, 0, 0xE0, 0x010F)
-    size_code = sum(s["vsize"] for s in sections if s["flags"] & 4)
-    size_data = sum(s["vsize"] for s in sections if not s["flags"] & 4)
+    is_code = lambda s: s["flags"] & 4 and s["name"] not in DATA_SECTIONS
+    size_code = sum(s["vsize"] for s in sections if is_code(s))
+    size_data = sum(s["vsize"] for s in sections if not is_code(s))
     opt = struct.pack(
         "<HBBIIIIIIIIIHHHHHHIIIIHHIIIIII",
         0x10B, 7, 0, size_code, size_data, 0, ep - base, 0x1000, 0, base, ALIGN, ALIGN,
         4, 0, 0, 0, 4, 0, 0, len(img), 0x1000, 0, 2, 0, 0x100000, 0x1000, 0x100000, 0x1000, 0, 16)
     dirs = [(0, 0)] * 16
     dirs[1] = (idata_rva, 40)
+    if edata:
+        dirs[0] = (edata_rva, len(edata))
     dirs[12] = (kt_rva, 4 * (len(ordinals) + 1))
     opt += b"".join(struct.pack("<II", *d) for d in dirs)
     nt += opt
@@ -189,7 +241,7 @@ def main():
         name = s["name"].encode()[:8].ljust(8, b"\0")
         rva = s["va"] - base
         ch = 0x40000000  # read
-        if s["flags"] & 4:
+        if s["flags"] & 4 and s["name"] not in DATA_SECTIONS:
             ch |= 0x20 | 0x20000000  # code, execute
         else:
             ch |= 0x40  # initialized data
@@ -202,8 +254,8 @@ def main():
         return 1
     img[0:len(hdr)] = hdr
     open(sys.argv[2], "wb").write(img)
-    print("base %#x entry %#x kernel thunks %#x (%d imports), %d sections -> %s"
-          % (base, ep, kt, len(ordinals), len(sections), sys.argv[2]))
+    print("base %#x entry %#x kernel thunks %#x (%d imports), %d sections, %d exports -> %s"
+          % (base, ep, kt, len(ordinals), len(sections), len(symbols), sys.argv[2]))
     return 0
 
 
