@@ -10,7 +10,9 @@ add_library(ma_app STATIC
     GameScreen.cpp
     FrameTiming.cpp)
 target_link_libraries(ma_app PUBLIC OpenMA::core OpenMA::vfs OpenMA::platform OpenMA::render OpenMA::input
-                                     OpenMA::audio OpenMA::ui OpenMA::imgui)
+                                     OpenMA::audio OpenMA::ui OpenMA::imgui
+                                     # the ported game (game::registerAll, the game screen's frames)
+                                     OpenMA::game)
 add_library(OpenMA::app ALIAS ma_app)
 
 add_executable(openma main.cpp)
