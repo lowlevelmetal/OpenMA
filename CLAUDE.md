@@ -41,7 +41,21 @@ controllers laid out like the Xbox controller, a settings page).
   DirectSound, XAPI, XOnline/XNet, the C runtime and STL, RAD Granny and Bink,
   the WMA decoder, Dolby. Their file formats (Granny `.gr2`, Bink `.bik`,
   XPR, XACT banks) are read by our own code, written from format notes and
-  the retail data.
+  the retail data. Where the game's behaviour depends on how such a library
+  computes something (Granny's curve evaluation and blending, DirectSound's
+  3D attenuation, Direct3D's fixed-function lighting and fog, `_ftol`), the
+  replacement reproduces that result, using the library code in the XBE as
+  evidence; those rows are ordinary parity rows.
+- What may go into git: everything a faithful port needs to say in code.
+  That covers the names the data and the original use (class names, the
+  attribute and key names whose CRCs the data files store, file and path
+  names, string literals the code looks data up by), the code's numeric
+  constants, and short tables that are part of the logic (a few dozen
+  entries, cited). This is the same practice as OpenMM2 with the original's
+  names. What may not: content and bulk data. That includes textures,
+  models, sounds, text, movies, the embedded vertex programs and
+  register-combiner programs, and large byte or float tables. They are read
+  at run time from the user's game files instead.
 - Evidence order: the original executable, then the game's data files, then
   public documentation (the XDK's documentation for the semantics of the
   libraries OpenMA replaces), then observation of the original running.
