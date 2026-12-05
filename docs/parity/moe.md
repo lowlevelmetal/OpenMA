@@ -70,7 +70,7 @@ Formats: [moe-stream.md](../formats/moe-stream.md),
 | `0x0006b970 MoeSystem::LoadRoot`, `0x00070a00 MoeEntityLibrary::LoadFile`, `0x00070130` (reader setup) | file opening and the +0x1c flag around a load | the vfs file layer; the flag is exposed as `setUidMapLookups` |
 | `0x00181970`, `0x001819b0`, `0x00181960` MAEntityLibrary | CSubObjectNode remap, SceneNode name, set cleanup | `MoeSubObject` (game port); the hooks exist as virtuals |
 | SaveProperties of every class; stream writing | the save side | not needed by the retail game as far as known |
-| `0x0002c5b0 ObjectDB::LoadFile` and the reader hooks (+0x10 create, +0x14 bind, +0x04, +0x08, node LoadProperties) | DBNode object creation | the GoGui and Chatter ports; what +0x10 does with the unregistered id 0x94204817 is open |
+| `0x0002c5b0 ObjectDB::LoadFile` and the reader hooks (+0x10 create, +0x14 bind, +0x04, +0x08, node LoadProperties) | DBNode object creation | ported by unit E01 (`engine::ObjectDB`, `DBNodeDB`; [E01](E01-mgcore.md)); the unregistered id 0x94204817 makes no object, and DBNodeDB's create (0x00022900) faults on it in the original |
 | DeclareAttributes / SetAttribute / GetAttribute (all classes) | editor schema by display name | optional (debug inspector) |
 
 ## Summary
