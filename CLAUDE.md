@@ -82,7 +82,13 @@ controllers laid out like the Xbox controller, a settings page).
   `OPENMA_MODULES` in the root CMakeLists.txt. Lower modules never depend on
   higher ones: a module links only modules before it in that list. A module
   is built once its `CMakeLists.txt` exists. See `docs/architecture.md`.
-- `tests/<module>/test_*.cpp` — gtest executable `test_<module>`.
+- `src/engine/`, `src/nal/`, `src/game/` — the original's own code, ported in
+  the units of the port plan. Their sources are globbed: a unit adds files
+  under its own directories, names its registration function in a
+  `<UnitId>.regunit` file and calls code not ported yet through
+  `MA_PENDING` stubs (`core/Pending.h`); see "The port's modules" in
+  `docs/architecture.md`.
+- `tests/<module>/**/test_*.cpp` — gtest executable `test_<module>`.
   `tests/TestData.h` provides `MA_REQUIRE_GAME_DATA()`, `test::gameData()`
   (the game source's root mounted as a `vfs::Vfs`, the disc image or a
   folder alike), `test::gameSource()`, `test::gameArchive(name)` and

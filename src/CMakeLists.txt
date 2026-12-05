@@ -30,8 +30,17 @@
 #   video     Bink movie decoding and playback
 #   ui        the OpenMA settings page and ImGui widgets
 #   net       networking: transport, LAN discovery (System Link replacement)
-#   game      the ported game code (the original executable's own logic)
+#   nal       Day 1's network abstraction layer ported: transport, messaging,
+#             lobby (ma::nal)
+#   engine    the original's engine code ported (buildCore: mgCore, the
+#             renderer, scene, sound, mgFX, terrain, GoGui, the Moe runtime),
+#             the class registry and the game clock (ma::engine)
+#   game      the game's own code ported (buildMA), and registerAll (ma::game)
 #   app       the openma executable: setup, the main loop, the screens
+#
+# nal, engine and game glob their sources (cmake/PortModules.cmake): each unit
+# of the port adds files under its own directories, and a <UnitId>.regunit
+# file naming its registration function, without editing a list.
 #
 # OPENMA_MODULES is defined in the top-level CMakeLists.txt.
 foreach(module IN LISTS OPENMA_MODULES)

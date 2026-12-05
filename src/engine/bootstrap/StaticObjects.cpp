@@ -136,7 +136,8 @@ void initRandomA() {
 // MA 0x002352e0 StaticInit_Object_387c4c (slot 144): an empty deque (0x000cfc10),
 //   MAPowerUp::EnforceActiveLimit's: G21's.
 // MA 0x00235320 StaticInit_Object_387cf4 (slot 146): an empty vector, the
-//   players' list read across the game (Game, the HUD, the menus, d1Net): G02's.
+//   players' list (MAPlayer, 0x000d2700-0x000d3f60), read across the game
+//   (the stats, the cameras, the HUD, the menus, d1Net): G03's.
 // MA 0x002353e0 StaticInit_Object_387e0c (slot 152): an empty vector,
 //   Game::RefreshTrackedNodeFlags's: G02's.
 // MA 0x00235470 StaticInit_Object_388ab0 (slot 156): an empty vector,

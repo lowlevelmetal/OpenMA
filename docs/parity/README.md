@@ -26,11 +26,14 @@ Missing table, original functions or areas nothing ports yet.
 | Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 8 |
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
 | The settings page's defaults (display, sound, controls, game) | [settings](settings.md) | ui | 19 | 7 | 0 | 4 | 2 | 1 | 5 | 5 |
-| All | | | 516 | 329 | 10 | 56 | 64 | 5 | 52 | 101 |
+| Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
+| All | | | 536 | 341 | 10 | 58 | 64 | 5 | 58 | 105 |
 
-The game module (`src/game/`), which ports the game's own logic, has not
-started; the records above cover the engine services, file formats and
-library replacements it will build on.
+The original's own code is ported in the units of the port plan into the
+`engine`, `nal` and `game` modules, one record per unit
+(`<UnitId>-<slug>.md`); B01 laid out the modules and the registration. The
+other records cover the engine services, file formats and library
+replacements the units build on.
 
 ## What a record cites
 

@@ -9,8 +9,8 @@ link only the modules listed before it in `OPENMA_MODULES` (root
 exists, so modules land independently.
 
 ```
-core  vfs  fmt  model  moe  platform  render  xgfx  input  audio  video  ui  net  game  app
- ─────────────────────────────────── may use any module to its left ────────────────────▶
+core  vfs  fmt  model  moe  platform  render  xgfx  input  audio  video  ui  net  nal  engine  game  app
+ ───────────────────────────────────────── may use any module to its left ───────────────────────────▶
 ```
 
 Each ported area has a parity record (`docs/parity/`, results in
@@ -31,8 +31,44 @@ Each ported area has a parity record (`docs/parity/`, results in
 | video | started | Bink 1 movies: the container, video and DCT audio decoders translated from FFmpeg, a player (`Movie`) and its 5.1 sound stream (`MovieAudio`); see `docs/formats/bink.md` and [parity/video.md](parity/video.md) |
 | ui | in progress | the OpenMA settings page (F2 or a gamepad's Guide button, over any screen): Video, Audio, Controls, Game, Game data and Advanced tabs, keyboard and gamepad navigation, the original's defaults ([parity/settings.md](parity/settings.md)) |
 | net | planned | transport and LAN discovery replacing Xbox System Link |
-| game | planned | the ported game code: the original executable's own logic |
+| nal | started | Day 1's network abstraction layer ported (transport, messaging, lobby), `ma::nal`; links core, moe and net |
+| engine | started | the original's engine code ported (buildCore: mgCore, the renderer, the scene, sound, mgFX, the terrain, GoGui, the Moe runtime), `ma::engine`; the class registry and the static-initialiser table (`engine/bootstrap`), the game clock (`engine/core/GameClock.h`) ([parity/B01-bootstrap.md](parity/B01-bootstrap.md)) |
+| game | started | the game's own code ported (buildMA: the App, the world and its entities, AI, weapons, cameras, the HUD and menus), `ma::game`; `game::registerAll` |
 | app | in progress | command line, `openma.ini`, game data setup, the main loop and its screens; it mounts the game source, samples the virtual controllers every frame, hosts the settings page and opens the sound output |
+
+## The port's modules
+
+`engine`, `nal` and `game` hold the original's own code, ported function by
+function in units (the port plan's units, each with a parity record
+`docs/parity/<UnitId>-<slug>.md`). So that units can land side by side
+without touching each other's files, nothing in them is listed by hand:
+
+- **Sources and tests are globbed** (`cmake/PortModules.cmake`,
+  `file(GLOB_RECURSE ... CONFIGURE_DEPENDS)`): a unit adds `.cpp` files under
+  its own directories (`src/engine/scene/`, `src/game/mech/`, ...) and its
+  tests under `tests/<module>/<subsystem>/test_*.cpp`; the next build finds
+  them. A module without sources yet is an interface library.
+- **Registration**: the original registers its 246 classes and constructs
+  its process-lifetime objects in C++ static initialisers, 379 slots that
+  `_cinit` runs in order before `main` (`engine/bootstrap/StaticInitTable.h`,
+  checked against the user's executable by a retail test). OpenMA does it
+  explicitly. `engine::Registry` holds the classes in the original's slot
+  order (the order its class lists give, newest first, is observable in the
+  menus' class enumeration), each class's factory, and the static
+  initialisers of the objects whose construction matters, each in its
+  slot. Every unit names its registration function in a `<UnitId>.regunit`
+  file next to its sources (one line, e.g. `ma::game::registerG05`); the
+  build generates `game::registerUnits` from them, and `game::registerAll`
+  resets the registry, calls every unit's function (which attaches its
+  factories and adds its static initialisers) and runs the static
+  initialisers in slot order. It runs at start, and again where the original
+  relaunches its executable.
+- **Calls into code not ported yet** go through a stub in the calling unit
+  (`<UnitId>Pending.cpp`, one function per target, named after it) whose body
+  is `MA_PENDING(0x000f3990, "MAMech::Update")` (`core/Pending.h`, a warning
+  logged once per call site) and a neutral return value. The unit that ports
+  the target replaces the stubs it finds by searching for
+  `MA_PENDING(0x<address>`.
 
 ## Game data
 
@@ -115,6 +151,17 @@ So OpenMA separates the two halves of the original frame:
   - time-driven sprite and UV animation
 
   Menus and the HUD show the state of the last game frame.
+
+The clock is `engine::GameClock` (`src/engine/core/GameClock.h`): each
+drawn frame tells it the real time that passed (`advance`), the game frames
+due run one by one (`beginGameFrame` returns the virtual clock's reading,
+which the ported `Timer::Tick` takes as the original's `FrameClock()`), and
+the drawing reads `alpha`. It runs up to four game frames per drawn frame;
+further behind, one with all the real time. In the Original mode the due
+frames are rounded to the nearest whole number (pictures paced at the
+cadence, 30000/1001 a second, run one game frame each) and `alpha` is 1. While
+OpenMA's own pause holds (the settings page, the window in the background) it
+stands still; the game's pause is the game's and its frames go on.
 
 Drawing never feeds back into a game frame, so the game's behaviour is the
 same at every display rate. That is what the parity records check. The
