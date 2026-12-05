@@ -9,7 +9,7 @@ void FrameHashTable_Get() {
 }
 
 void FrameHashTable_Destroy() {
-    MA_PENDING(0x00021e20, "FrameHashTable destruction (FUN_00021e20)");
+    MA_PENDING(0x00021e20, "FrameHashTable::Destroy");
 }
 
 bool FileManager_Destroy() {
