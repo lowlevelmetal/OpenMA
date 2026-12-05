@@ -1,0 +1,14 @@
+# Adapted from OpenMM2 (GPL-3.0-or-later, same author).
+# ma_vfs: read-only sources of the game's files (a folder of the disc's files,
+# the Xbox disc image, the .mgf archives) and the mount stack.
+add_library(ma_vfs STATIC
+    Vfs.cpp
+    DirectoryFs.cpp
+    XdvdfsImage.cpp
+    PackedMgf.cpp
+    MgfArchive.cpp
+    Glob.cpp)
+target_link_libraries(ma_vfs
+    PUBLIC OpenMA::core
+    PRIVATE OpenMA::miniz)
+add_library(OpenMA::vfs ALIAS ma_vfs)
