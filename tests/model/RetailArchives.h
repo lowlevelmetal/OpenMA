@@ -26,6 +26,16 @@
 #include <string>
 #include <vector>
 
+// Skips the current test unless the game data are a folder of the disc's
+// files: a disc image needs the vfs (as GameData.RetailSourceChecks skips).
+#define MA_REQUIRE_GAME_DATA_FOLDER()                                                                        \
+    do {                                                                                                     \
+        MA_REQUIRE_GAME_DATA();                                                                              \
+        if (::ma::test::gameData()->isImage)                                                                 \
+            GTEST_SKIP() << "the model's retail tests read a folder of the disc's files; disc images need "  \
+                            "the vfs module";                                                                \
+    } while (0)
+
 namespace ma::test {
 
 struct RetailFile {
