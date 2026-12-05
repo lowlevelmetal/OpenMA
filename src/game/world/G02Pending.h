@@ -100,10 +100,11 @@ void Renderer_DrawBlobShadows(engine::mgD3DRenderer* renderer, const BlobShadowR
                               std::uint32_t count, void* texture);
 
 // --- E04 meshes ---------------------------------------------------------------------
-// The mesh loader at World+0x28 (the renderer's slot +0x24, LoadMesh): MA
-// 0x0006d530 is E04's; cited by it.
+// The renderer's slot 9 (+0x24, MA 0x00033970, E03), LoadMesh: MA
+// 0x00039ce0 (E04) finds or loads the mesh resource by the path's CRC.
 bool MeshLoader_Load(engine::mgD3DRenderer* renderer, std::string_view path, engine::MeshResource** out);
-// The mesh resource's slot +0x74 (its release).
+// The mesh resource's slot +0x74 (its release; the resource is MA
+// 0x00039ce0's).
 void MeshResource_Release(engine::MeshResource* mesh);
 
 // --- E06 text, fonts, 2D --------------------------------------------------------------

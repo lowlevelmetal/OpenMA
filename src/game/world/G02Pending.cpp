@@ -72,12 +72,12 @@ void Renderer_DrawBlobShadows(engine::mgD3DRenderer* /*renderer*/, const BlobSha
 }
 
 bool MeshLoader_Load(engine::mgD3DRenderer* /*renderer*/, std::string_view /*path*/, engine::MeshResource** /*out*/) {
-    MA_PENDING(0x0006d530, "E04 mesh loader (the renderer's slot +0x24 LoadMesh)");
+    MA_PENDING(0x00033970, "mgD3DRenderer slot 9 LoadMesh (to MA 0x00039ce0, E04)");
     return false;
 }
 
 void MeshResource_Release(engine::MeshResource* /*mesh*/) {
-    MA_PENDING(0x0006d530, "E04 mesh resource (slot +0x74 release)");
+    MA_PENDING(0x00039ce0, "E04 mesh resource (slot +0x74 release)");
 }
 
 engine::TextManager* TextManager_Create() {
