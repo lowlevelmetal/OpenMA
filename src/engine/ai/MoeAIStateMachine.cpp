@@ -25,7 +25,18 @@ MoeAIStateMachine::MoeAIStateMachine() = default;
 
 // MA 0x0021be00 MoeAIStateMachine::`scalar deleting destructor'
 // MA 0x0021bc30 MoeAIStateMachine::~MoeAIStateMachine
-MoeAIStateMachine::~MoeAIStateMachine() = default;
+MoeAIStateMachine::~MoeAIStateMachine() {
+    deleteSubStates();
+}
+
+// The sub-states deleted first to last, as the original's loops in
+// 0x0021bc30 and 0x0021ba30 do (the order std::vector destroys its elements
+// in is the library's).
+void MoeAIStateMachine::deleteSubStates() {
+    for (auto& state : m_subStates)
+        state.reset();
+    m_subStates.clear();
+}
 
 // MA 0x0021b9d0
 void MoeAIStateMachine::setSubStateByIndex(std::uint32_t index, MoeAIBrainRoot* brain) {
@@ -120,7 +131,7 @@ void MoeAIStateMachine::clearSubStates() {
     // list builders 0x0018c770, 0x0018cd00, 0x001907e0) run before the
     // first think, when there is none (inferred). OpenMA forgets it.
     m_current = nullptr;
-    m_subStates.clear();
+    deleteSubStates();
 }
 
 // MA 0x0021c140 MoeAIStateMachine::AddSubState

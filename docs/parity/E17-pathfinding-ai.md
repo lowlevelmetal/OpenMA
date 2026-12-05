@@ -15,11 +15,11 @@ brains (G11) and its 26 states (G12, G42) derive from these.
 | `src/engine/ai/MoePathGraph.h/.cpp` | 147 / 319 | P | `MoePathGraph` (vtable 0x320648, 0x3c bytes): load, save, links, nearest node, the query scratch vector of slot 376 |
 | `src/engine/ai/MoeAStar.h/.cpp` | 127 / 231 | P | `MoeAStar` (vtable 0x3204ac, 0x60 bytes): Search, the open list's heap, the records |
 | `src/engine/ai/MoePath.h/.cpp` | 45 / 37 | P | `MoePath` (0x20 bytes) |
-| `src/engine/ai/MoeAIStateMachine.h/.cpp` | 141 / 197 | P | `MoeAIStateMachine` (vtable 0x3206a0), `MoeAIState` (0x3206b4), `MoeAIBrainRoot` (0x32065c) |
+| `src/engine/ai/MoeAIStateMachine.h/.cpp` | 144 / 208 | P | `MoeAIStateMachine` (vtable 0x3206a0), `MoeAIState` (0x3206b4), `MoeAIBrainRoot` (0x32065c) |
 | `src/engine/ai/E17Pending.h/.cpp` | 76 / 74 | O | the pending stubs into E01, E18 and fmt |
 | `src/engine/ai/RegisterE17.cpp`, `E17.regunit` | 15 / 1 | O | the registration: slot 376's static initialiser |
 | `src/core/Random.h/.cpp` (`crtRand()`) | | P | the shared `rand()` stream, added to core with this unit (see core.md) |
-| `tests/engine/ai/*` | 1011 | O | unit tests; `test_retail_pathfinding.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/engine/ai/*` | 1043 | O | unit tests; `test_retail_pathfinding.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x1891c0-0x189212, 0x215420-0x2164ea,
 0x219dd0-0x21b02d, 0x21b1d0-0x21c690 (80 functions: the plan's 78 and
@@ -138,13 +138,13 @@ Search, and MemoryUsage's result at the end of Load.
 | `MoePath::advance` | `0x0021b2a0` | verified | |
 | `MoePath::current` | | openma | |
 | `MoeAIStateMachine::MoeAIStateMachine` | `0x0021bc10` | verified | |
-| `MoeAIStateMachine::~MoeAIStateMachine` | `0x0021be00` (scalar deleting), `0x0021bc30` (named MoeAIState::DestroySubStates) | verified | the sub-states deleted |
+| `MoeAIStateMachine::~MoeAIStateMachine` | `0x0021be00` (scalar deleting), `0x0021bc30` (named MoeAIState::DestroySubStates) | verified | the sub-states deleted first to last, by an explicit loop (the order `std::vector` destroys its elements in is the library's); a test checks the order |
 | `MoeAIStateMachine::setSubStateByIndex` (slot 1) | `0x0021b9d0` | verified | |
 | `MoeAIStateMachine::setSubState` (slot 2) | `0x0021b930` (named MoeAIState::SetSubState) | verified | onExit(machine, brain), then onEnter |
 | `MoeAIStateMachine::think` (slot 3) | `0x0021c1b0` (named MoeAIState::Think) | verified | the selection and the switch through the direct calls, the sequence's step through slot 2, as the original |
 | `MoeAIStateMachine::selectBestSubState` (slot 4) | `0x0021be20` (named MoeAIState::SelectBestSubState) | verified | rand: the shared `crtRand()`; no draw when nothing can run |
 | `MoeAIStateMachine::forceSubStateByKey` | `0x0021b970` (named MoeAIState::ForceSubStateByKey) | verified | no key found: the last sub-state; no "already current" test |
-| `MoeAIStateMachine::clearSubStates` | `0x0021ba30` (named MoeAIState::ClearSubStates) | deviation | the original leaves the current state pointing at the deleted one; its callers (0x18c770, 0x18cd00, 0x1907e0, G11) build the state list before the first think (inferred), so OpenMA forgets it |
+| `MoeAIStateMachine::clearSubStates` | `0x0021ba30` (named MoeAIState::ClearSubStates) | deviation | deleted first to last, as the destructor; the original leaves the current state pointing at the deleted one. Its callers are the brains' Attach (slot 5): MAPersonAIBrain::Attach 0x18c9f0 through 0x18c770, MAFlyerAIBrain's 0x18cd00, MATurretAIBrain's 0x1907e0 (G11), which build the state list before the first think (inferred: a second Attach after thinking would leave the original on freed memory), so OpenMA forgets it |
 | `MoeAIStateMachine::addSubState` | `0x0021c140` (named MoeAIState::AddSubState) | verified | |
 | `MoeAIState::MoeAIState` | `0x0021bd20 MoeAIState::MoeAIState` | verified | priority 1, done, key 0 |
 | `MoeAIState::~MoeAIState` | `0x0021c190` (scalar deleting), `0x0021bda0` | verified | |

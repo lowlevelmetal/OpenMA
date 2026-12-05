@@ -82,6 +82,9 @@ protected:
     std::vector<std::unique_ptr<MoeAIState>> m_subStates; // +0x08
     bool m_sequential = false;                            // +0x14
     std::uint32_t m_sequenceIndex = 0;                    // +0x18
+
+private:
+    void deleteSubStates();
 };
 
 class MoeAIState : public MoeAIStateMachine {

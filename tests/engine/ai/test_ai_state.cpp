@@ -236,3 +236,34 @@ TEST(ParityAIState, ForcesAndSetsSubStates) {
     MoeAIBrainRoot empty;
     EXPECT_FALSE(empty.forceSubStateByKey(1, &empty));
 }
+
+namespace {
+
+// A state that records its deletion.
+class DyingState : public MoeAIState {
+public:
+    DyingState(std::string_view name, std::vector<std::string>& log) : MoeAIState(name), m_log(log) {}
+    ~DyingState() override { m_log.push_back("delete " + m_name); }
+
+private:
+    std::vector<std::string>& m_log;
+};
+
+} // namespace
+
+// MA 0x0021ba30 ClearSubStates and 0x0021bc30 (the machine's destructor):
+// the sub-states are deleted first to last.
+TEST(ParityAIState, DeletesSubStatesFirstToLast) {
+    std::vector<std::string> log;
+    {
+        MoeAIBrainRoot brain;
+        for (const char* name : {"a", "b", "c"})
+            brain.addSubState(std::make_unique<DyingState>(name, log), 0);
+        brain.clearSubStates();
+        EXPECT_EQ(log, (std::vector<std::string>{"delete a", "delete b", "delete c"}));
+        log.clear();
+        for (const char* name : {"d", "e"})
+            brain.addSubState(std::make_unique<DyingState>(name, log), 0);
+    }
+    EXPECT_EQ(log, (std::vector<std::string>{"delete d", "delete e"}));
+}
