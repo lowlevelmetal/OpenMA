@@ -82,6 +82,13 @@ public:
     // slot 0 MA 0x0003c1f0 (deleting), MA 0x0003c120
     ~OverlayQuadShader() override = default;
 
+    // slot 5: the /OPT:ICF `return false` (MA 0x0021cca0) in place of
+    // VertexShaderRef's CopyFrom: the overlay quad shader copies nothing.
+    bool copyFrom(const VertexShaderRef& other) override {
+        (void)other;
+        return false;
+    }
+
     // slot 7 MA 0x0003c210: c0 = (offset x, offset y, 0, 0), c1 = (scale x,
     // scale y, 1, 1), c16 = the colour's (r, g, b, a) * (1 / 255.0f), through
     // the renderer's SetVertexShaderConstant (slot 60). Returns true.

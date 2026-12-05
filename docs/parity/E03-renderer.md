@@ -173,7 +173,7 @@ fence; the pacing is the application's GameClock's.
 | `parseShaderFile` | `0x000367a0 VertexShaderCache::ParseShaderFile` | deviation | "[shader]", FVFflags, XCodeFile " \"%[^\"]"; the original reads the whole program file into a 1024-byte stack buffer (an overflow for larger files), OpenMA stops at 1024 bytes. No retail file has the section |
 | `vertexShaderHeap`, `VertexShaderRef::operator new` | `0x00033730 VertexShaderHeap::Alloc` | verified | "GraphRend\VertexShaders" with the flag 0x1000; an accounting category (engine/core/Memory.h) |
 | `VertexShaderRef` | `0x000357f0`, `0x00035810`, `0x000359e0`, `0x00035870` (4, clone), `0x00035950` (5), `0x001a9fa0` (6, ICF), `0x00035980` (7), `0x00035990`, `0x000359c0` | verified | clone makes a plain reference and copies (assembly read for the tail); CopyFrom takes a reference to the other's shader and does not release its own (as the original); OpenMA null-checks the shader where the original calls through it |
-| `OverlayQuadShader` | `0x0003c170`, `0x0003c120`, `0x0003c1f0`, `0x0003c210` (7), `0x0003c130`, `0x0003c150`, `0x0003c310` | verified | the program 0x345bf0 with FVF 0x1001 from renderer slot 59; Apply (assembly read): c0 = (offset x, offset y, 0, 0), c1 = (scale x, scale y, 1, 1), c16 = the colour's (r, g, b, a) * float(1 / 255) each rounded; the colour's bytes blue first (retail test `ClearsAndDrawsTheOverlayQuadOnBothBackends`) |
+| `OverlayQuadShader` | `0x0003c170`, `0x0003c120`, `0x0003c1f0`, `0x0003c210` (7), `0x0003c130`, `0x0003c150`, `0x0003c310`, `0x0021cca0` (5, ICF) | fixed | review: slot 5 of the vtable 0x2ea888 is the ICF `return false` (0x21cca0), not VertexShaderRef's CopyFrom, which the port had inherited; now overridden (test `OverlayQuadShaderSettings`). the program 0x345bf0 with FVF 0x1001 from renderer slot 59; Apply (assembly read): c0 = (offset x, offset y, 0, 0), c1 = (scale x, scale y, 1, 1), c16 = the colour's (r, g, b, a) * float(1 / 255) each rounded; the colour's bytes blue first (retail test `ClearsAndDrawsTheOverlayQuadOnBothBackends`) |
 
 ### Lights, the mip-level view, materials, textures
 
@@ -231,7 +231,7 @@ owners replace them):
 
 ## Summary
 
-verified 86, fixed 0, deviation 2, inferred 2, open 0, openma 4 (94 rows;
+verified 85, fixed 1, deviation 2, inferred 2, open 0, openma 4 (94 rows;
 most rows cover several functions). The unit lists 240 functions and 6
 bodies without a Ghidra function (246 entries): 239 are ported and cited in
 the code (236 functions and the bodies 0x33990, 0x33a00 and 0x37f10), 5 are

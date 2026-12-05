@@ -286,6 +286,20 @@ TEST_F(RendererFixture, OverlayQuadShaderSettings) {
     shader->setScale(2.0f, 4.0f);
     EXPECT_EQ(shader->scaleX(), 2.0f);
     EXPECT_TRUE(shader->apply());
+    // Slot 5 (vtable 0x2ea888) is the /OPT:ICF `return false` (MA
+    // 0x0021cca0): copying into the overlay shader changes nothing...
+    auto* plain = new VertexShaderRef();
+    plain->addRef();
+    EXPECT_FALSE(shader->copyFrom(*plain));
+    EXPECT_EQ(shader->fvf(), 0x1001u);
+    // ...while a clone (slot 4, MA 0x00035870) is a plain reference that
+    // copies through its own slot 5 (MA 0x00035950).
+    VertexShaderRef* copy = nullptr;
+    EXPECT_TRUE(shader->clone(&copy));
+    ASSERT_NE(copy, nullptr);
+    EXPECT_EQ(copy->fvf(), 0x1001u);
+    copy->release();
+    plain->release();
     shader->release();
 }
 
