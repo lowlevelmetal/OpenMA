@@ -47,18 +47,30 @@ public:
     Entity* createEntity(std::uint32_t classId, bool* unknown = nullptr);
 
     // MA 0x0006c030 MoeEntityLibrary::AllocateUID: the counter is
-    // pre-incremented until it names no live entity and is not 0.
+    // pre-incremented until it is not 0 and names no entity: no live entity
+    // in list order, or, while uidMapLookups() is set, no entry of the UID
+    // map (which also holds entities pending deletion).
     std::uint32_t allocateUid();
 
-    // MA 0x0006bf50 MoeEntityLibrary::FindByUID: the first live entity (no
-    // PendingDelete flag) in list order with this UID.
-    Entity* findByUid(std::uint32_t uid) const;
+    // MA 0x0006bf50 MoeEntityLibrary::FindByUID(uid, viaUidMap): without the
+    // map, the first live entity (no PendingDelete flag) in list order with
+    // this UID; with it, the UID map's entry, the entity last registered
+    // with the UID (pending deletion or not).
+    Entity* findByUid(std::uint32_t uid, bool viaUidMap = false) const;
+
+    // Library +0x1c: which lookup AllocateUID uses. The constructor
+    // (MA 0x0006cd70) clears it; MA 0x0006b970 MoeSystem::LoadRoot clears it
+    // for the load and sets it afterwards.
+    void setUidMapLookups(bool on) { m_uidMapLookups = on; }
+    bool uidMapLookups() const { return m_uidMapLookups; }
 
     // MA 0x0006bf90 MoeEntityLibrary::FindByFileUID: the entity a stream UID
     // was loaded as. The map exists only while a stream loads.
     Entity* findByFileUid(std::uint32_t fileUid) const;
 
-    // MA 0x0006d550 MoeEntity::SetUID (the port keeps a UID index here).
+    // MA 0x0006d550 MoeEntity::SetUID followed by MA 0x0006c750 (named
+    // MoeEntityLibrary::RegisterFileUID; it enters the entity's UID into the
+    // UID map), as the stream loader calls them.
     void setUid(Entity& entity, std::uint32_t uid);
 
     struct LoadResult {
@@ -106,6 +118,8 @@ private:
     std::vector<std::unique_ptr<Entity>> m_entities;
     std::unordered_map<std::uint32_t, std::vector<Entity*>> m_byUid;
     std::unordered_map<std::uint32_t, Entity*> m_byFileUid;
+    std::unordered_map<std::uint32_t, Entity*> m_uidMap; // library +0x2c
+    bool m_uidMapLookups = false;                        // library +0x1c
     std::uint32_t m_uidCounter = kFirstUidCounter;
     std::uint32_t m_creationTime = 0;
     std::uint64_t m_nextSerial = 0;

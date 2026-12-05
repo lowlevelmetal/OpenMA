@@ -46,12 +46,16 @@ Entity* EntityLibrary::createEntity(std::uint32_t classId, bool* unknown) {
 // flag 0x368630 that rescans for the highest UID is never set).
 std::uint32_t EntityLibrary::allocateUid() {
     std::uint32_t uid = ++m_uidCounter;
-    while (uid == 0 || findByUid(uid))
+    while (findByUid(uid, m_uidMapLookups) || uid == 0)
         uid = ++m_uidCounter;
     return uid;
 }
 
-Entity* EntityLibrary::findByUid(std::uint32_t uid) const {
+Entity* EntityLibrary::findByUid(std::uint32_t uid, bool viaUidMap) const {
+    if (viaUidMap) {
+        const auto it = m_uidMap.find(uid);
+        return it == m_uidMap.end() ? nullptr : it->second;
+    }
     const auto it = m_byUid.find(uid);
     if (it == m_byUid.end())
         return nullptr;
@@ -86,6 +90,7 @@ void EntityLibrary::setUid(Entity& entity, std::uint32_t uid) {
     unindexUid(entity);
     entity.m_uid = uid;
     m_byUid[uid].push_back(&entity);
+    m_uidMap.insert_or_assign(uid, &entity);
 }
 
 std::optional<EntityLibrary::LoadResult>
@@ -154,6 +159,8 @@ void EntityLibrary::destroy(Entity* entity) {
     if (!entity)
         return;
     unindexUid(*entity);
+    if (const auto it = m_uidMap.find(entity->m_uid); it != m_uidMap.end() && it->second == entity)
+        m_uidMap.erase(it);
     for (auto it = m_byFileUid.begin(); it != m_byFileUid.end();)
         it = it->second == entity ? m_byFileUid.erase(it) : std::next(it);
     const auto it = std::find_if(m_entities.begin(), m_entities.end(),
@@ -166,6 +173,7 @@ void EntityLibrary::clear() {
     m_entities.clear();
     m_byUid.clear();
     m_byFileUid.clear();
+    m_uidMap.clear();
     m_uidCounter = kFirstUidCounter;
 }
 

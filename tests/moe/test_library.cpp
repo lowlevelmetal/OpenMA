@@ -71,6 +71,30 @@ TEST(EntityLibrary, AllocateUidSkipsUsedUids) {
     EXPECT_EQ(lib.findByUid(0x102), nullptr);
 }
 
+// With the library's UID-map flag (+0x1c, set after a level load) AllocateUID
+// asks the UID map, which still holds entities pending deletion; the list
+// walk skips them.
+TEST(EntityLibrary, AllocateUidThroughTheUidMap) {
+    EntityLibrary lib;
+    EXPECT_FALSE(lib.uidMapLookups());
+    Entity* a = lib.createEntity(kMoeEntityClassId);
+    lib.setUid(*a, 0x101);
+    a->setFlags(a->flags() | entity_flag::PendingDelete);
+    EXPECT_EQ(lib.findByUid(0x101), nullptr);
+    EXPECT_EQ(lib.findByUid(0x101, true), a);
+    lib.setUidMapLookups(true);
+    EXPECT_EQ(lib.allocateUid(), 0x102u);
+    lib.setUidMapLookups(false);
+    EntityLibrary other;
+    Entity* b = other.createEntity(kMoeEntityClassId);
+    other.setUid(*b, 0x101);
+    b->setFlags(b->flags() | entity_flag::PendingDelete);
+    EXPECT_EQ(other.allocateUid(), 0x101u);
+    // A destroyed entity leaves the map.
+    lib.destroy(a);
+    EXPECT_EQ(lib.findByUid(0x101, true), nullptr);
+}
+
 // MA 0x0006c790: unknown ids become MoeEntity; the owner and creation time
 // are stamped.
 TEST(EntityLibrary, CreateEntityFallsBackToMoeEntity) {
