@@ -63,16 +63,17 @@ void drawAudioTab(TabContext& t, AudioTabState& state) {
     volumeRow(
         list, t, "master", "Master", a.masterVolume, defaults.masterVolume,
         "All of the game's sound together (OpenMA: the Xbox left the overall level to the television).");
-    // The original's Volume menu: SOUND, SPEECH and MUSIC (text 0xbc-0xbe), its master volume types 0, 1, 2.
+    // The original's Volume menu, in its order: SOUND, MUSIC and SPEECH (its form's sliders 1, 2, 3, which
+    // set the master volume types 0, 2, 1; MA 0x000a2f40 MAMenuVolume::Update).
     volumeRow(list, t, "sfx", "Sound", a.volume[0], defaults.volume[0],
               "Weapons, explosions, footsteps and the other sound effects. The original starts at 81% (the "
               "Volume menu's SOUND).");
     volumeRow(
-        list, t, "speech", "Speech", a.volume[1], defaults.volume[1],
-        "The radio voices and Betty's warnings. The original starts at 81% (the Volume menu's SPEECH).");
-    volumeRow(
         list, t, "music", "Music", a.volume[2], defaults.volume[2],
         "The front end's and the missions' music. The original starts at 90% (the Volume menu's MUSIC).");
+    volumeRow(
+        list, t, "speech", "Speech", a.volume[1], defaults.volume[1],
+        "The radio voices and Betty's warnings. The original starts at 81% (the Volume menu's SPEECH).");
 
     list.section("Output");
     list.choiceOf("speakers", "Speakers", {"Stereo", "5.1 surround", "Headphones"}, a.speakers,

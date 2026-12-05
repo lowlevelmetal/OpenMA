@@ -236,6 +236,34 @@ TEST(SettingsPage, KeyboardReachesTheRows) {
     EXPECT_FALSE(page.currentHelp().empty());
 }
 
+// With the keyboard (or a gamepad's D-pad) a focused slider moves by one shown step, a whole percentage for
+// the volumes, without being activated first; the Audio tab lists the volumes as the original's Volume menu
+// does (SOUND, MUSIC, SPEECH).
+TEST(SettingsPage, ArrowsStepAFocusedVolume) {
+    HeadlessImGui imgui;
+    App app;
+    SettingsPage page(app.context());
+    addStandardTabs(page);
+    page.open("Audio");
+    imgui.frame([&] { page.draw(); });
+    imgui.frame([&] { page.draw(); });
+    std::vector<std::string> rows;
+    for (int i = 0; i < 4; ++i) {
+        imgui.tap(ImGuiKey_DownArrow, [&] { page.draw(); });
+        rows.push_back(page.currentHelp().substr(0, page.currentHelp().find(' ', 4)));
+    }
+    EXPECT_EQ(rows, (std::vector<std::string>{"All of", "Weapons,", "The front", "The radio"}));
+    ASSERT_EQ(page.currentHelp().rfind("The radio voices", 0), 0u); // Speech holds the focus
+    imgui.tap(ImGuiKey_LeftArrow, [&] { page.draw(); });
+    EXPECT_EQ(app.audio.channel(settings::VolumeType::Speech), settings::volumeFromPercent(80.0)); // 81% - 1
+    imgui.tap(ImGuiKey_GamepadDpadLeft, [&] { page.draw(); });
+    EXPECT_EQ(app.audio.channel(settings::VolumeType::Speech), settings::volumeFromPercent(79.0));
+    imgui.tap(ImGuiKey_RightArrow, [&] { page.draw(); });
+    EXPECT_EQ(app.audio.channel(settings::VolumeType::Speech), settings::volumeFromPercent(80.0));
+    EXPECT_EQ(app.audio.channel(settings::VolumeType::Sfx), settings::kDefaultSfxVolume);
+    EXPECT_EQ(app.audio.channel(settings::VolumeType::Music), settings::kDefaultMusicVolume);
+}
+
 TEST(SettingsPage, F2AndGuideToggleUnlessTheScreenBindsF2) {
     platform::Input input;
     EXPECT_FALSE(SettingsPage::toggleRequested(input, false));
