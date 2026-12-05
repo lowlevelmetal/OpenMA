@@ -579,4 +579,14 @@ TEST(MathGeometry, PointSegmentDistance) {
     EXPECT_EQ(t, 1.0f);
     EXPECT_EQ(pointSegmentDist({0, 3, 4}, {0, 0, 0}, {0, 0, 0}), 5.0); // a point segment
     EXPECT_EQ(pointSegmentDist({1, 4, 0}, {1, 0, -2}, {1, 0, 2}), 4.0);
+    // A NaN projection passes the t > 0 test and then the "before b" test
+    // too (both branch only on ordered compares): t is NaN, not 1.
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    EXPECT_TRUE(std::isnan(pointSegmentDistSq({nan, 0, 0}, {0, 0, 0}, {1, 0, 0}, &t)));
+    EXPECT_TRUE(std::isnan(t));
+    // An infinite segment against an offset that zeroes a product: inf * 0
+    // makes the projection NaN, so the result is NaN rather than b's distance.
+    const float inf = std::numeric_limits<float>::infinity();
+    EXPECT_TRUE(std::isnan(pointSegmentDistSq({0, 1, 0}, {0, 0, 0}, {inf, 0, 0}, &t)));
+    EXPECT_TRUE(std::isnan(t));
 }

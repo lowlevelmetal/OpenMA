@@ -110,7 +110,7 @@ precision on GCC x86-64, which the game's PC=53 arithmetic is not).
 | `Obb::intersects` | `0x001f76c0 OBB::Intersects` | verified | 15-axis separating test; every R, \|R\| and projection stored as a float in the original's summation orders; separated only when \|t\| > r (touching intersects) |
 | `Ray::set`, `Ray::pointAt` | `0x001f7d20`, `0x001f7d50` | verified | PointAt spills the z product as a float |
 | `Plane::set` | `0x001f6f40` | verified | |
-| `pointSegmentDistSq`, `pointSegmentDist` | `0x001f9bb0`, `0x001f9cc0` | verified | p - a kept unrounded, b - a stored; t from the float projection; at t in (0,1) only the x offset stays unrounded |
+| `pointSegmentDistSq`, `pointSegmentDist` | `0x001f9bb0`, `0x001f9cc0` | fixed | p - a kept unrounded, b - a stored; t from the float projection; at t in (0,1) only the x offset stays unrounded. Both branches test only ordered compares (t = 0 on proj <= 0, t = 1 on projF >= \|s\|²), so a NaN projection or length takes the interior path and gives t = NaN; the first port sent it to b (t = 1). Found in review |
 | `MTRandom::MTRandom`, `seed` | `0x001f71c0`, `0x001f7150` | verified | 1998 sgenrand (69069); 0 means 4357; counters |
 | `MTRandom::next` | `0x001f6fa0 MTRandom::Next`, `0x001f70d0 RandRaw` | verified | one word per call; the published mt19937int.c sequence |
 | `MTRandom::randMod`, `randRange` | `0x001f70a0`, `0x001f70b0` | verified | unsigned remainders; OpenMA returns 0 / lo where the original divides by zero |
@@ -145,4 +145,4 @@ precision on GCC x86-64, which the game's PC=53 arithmetic is not).
 
 ## Summary
 
-verified 71, fixed 1, deviation 5, openma 5 (rows; several rows cover more than one function), missing 8 areas.
+verified 70, fixed 2, deviation 5, openma 5 (rows; several rows cover more than one function), missing 8 areas.

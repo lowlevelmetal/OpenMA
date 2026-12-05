@@ -182,7 +182,10 @@ X87 pointSegmentDistSq(const Vec3& p, const Vec3& a, const Vec3& b, float* tOut)
     X87 t = 0.0;
     if (proj > 0.0 || proj != proj) { // the zero branch needs an ordered proj <= 0
         const X87 lenSq = (mul(sz, sz) + mul(sy, sy)) + mul(sx, sx);
-        if (projF < lenSq) {
+        // The original branches to b only on an ordered projF >= lenSq: an
+        // unordered compare (a NaN projection or length) takes this path and
+        // gives t = NaN.
+        if (!(projF >= lenSq)) {
             t = projF / lenSq;
             const X87 ox = sx * t; // kept on the stack
             const float oy = static_cast<float>(sy * t);
@@ -191,7 +194,7 @@ X87 pointSegmentDistSq(const Vec3& p, const Vec3& a, const Vec3& b, float* tOut)
             wy = wy - oy;
             wz = wz - oz;
         } else {
-            // At or past b (or unordered): the closest point is b.
+            // At or past b: the closest point is b.
             t = 1.0;
             wx = wx - sx;
             wy = wy - sy;
