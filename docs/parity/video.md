@@ -64,7 +64,7 @@ RAD's documented semantics where they are known.
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `video::Movie::open` | 0x002cb720 BinkOpen, 0x002ca170 BinkSetSoundTrack, 0x002ca150 BinkSetFrameRate | openma | tracks by id, frame-rate override, `preload` reads the file into memory (BINKPRELOADALL) |
-| `video::Movie::frameDue`, `advance`, `syncTo` | 0x002cb180 BinkWait | openma | the caller's clock (sound or wall); every due frame decoded, none skipped |
+| `video::Movie::frameDue`, `advance`, `syncTo` | 0x002cb180 BinkWait | openma | the caller's clock (sound or wall); every due frame decoded, none skipped (but whole passes of a looping movie more than two passes behind) |
 | `video::Movie::decodeNext` | 0x002caa40 BinkDoFrame + 0x002cc660 BinkNextFrame | openma | a frame that fails keeps the previous picture; wraps when looping |
 | `video::Movie::gotoFrame` | 0x002cc800 BinkGoto | openma | decodes from the keyframe (or on from the current frame), as BinkGoto does (read; its sound pre-roll is not reproduced, docs/formats/bink.md), restarts the sound there; frames count from 0 (Bink's from 1) |
 | `video::Movie::setPaused` | 0x002cb390 BinkPause | openma | also pauses the sound stream |

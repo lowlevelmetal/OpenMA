@@ -21,7 +21,9 @@
 // that passed (nothing while paused), syncTo() sets it, for instance to
 // the audio clock (MovieAudio::positionSeconds()), and both decode every
 // frame that has become due. A Bink frame needs its predecessor, so a late
-// movie decodes all the frames it missed rather than skipping them.
+// movie decodes all the frames it missed rather than skipping them; only a
+// looping movie more than two passes behind skips the whole passes (they
+// would end on the same picture).
 
 #include "core/File.h"
 #include "video/BinkFile.h"
@@ -106,7 +108,8 @@ public:
     int currentFrame() const { return m_current; }
     // The frame decodeNext() decodes (frameCount() at the end).
     int nextFrame() const { return m_next; }
-    // Frames shown since the clock's origin, across loops.
+    // Frames shown since the clock's origin, across loops (and whole passes
+    // skipped by a looping movie far behind its clock).
     std::int64_t framesShown() const { return m_timeline; }
 
     // --- Picture ------------------------------------------------------------

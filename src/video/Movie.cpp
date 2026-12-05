@@ -73,6 +73,16 @@ bool Movie::frameDue() const {
 }
 
 bool Movie::catchUp(std::string* error) {
+    // A looping movie more than two passes behind its clock (the clock
+    // jumped, or a damaged frame rate) skips the whole passes in between:
+    // decoding them would end on the same frame with the same picture.
+    const std::int64_t count = frameCount();
+    if (m_loop && count > 0 && frameDue()) {
+        const double behind = m_clock * static_cast<double>(m_fpsNum) / static_cast<double>(m_fpsDen) -
+                              static_cast<double>(m_timeline);
+        if (behind > 2.0 * static_cast<double>(count) && behind < 9e15)
+            m_timeline += (static_cast<std::int64_t>(behind / static_cast<double>(count)) - 1) * count;
+    }
     bool changed = false;
     while (frameDue()) {
         std::string err;

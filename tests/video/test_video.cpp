@@ -593,6 +593,30 @@ TEST(Movie, LoopsAndSeeks) {
     EXPECT_FALSE(movie->gotoFrame(-1, &err));
 }
 
+// A looping movie whose clock jumps far ahead (or whose frame rate is
+// absurd) skips whole passes rather than decoding every frame in between.
+TEST(Movie, SkipsWholePassesOfALoopFarBehind) {
+    std::string err;
+    MovieOptions opt;
+    opt.loop = true;
+    opt.audioTrackIds = std::vector<std::uint32_t>{};
+    auto movie = Movie::open(memoryFile(smallMovie()), opt, &err);
+    ASSERT_TRUE(movie) << err;
+    EXPECT_TRUE(movie->advance(1000.0, &err)) << err; // frames 0..10000 due
+    EXPECT_EQ(movie->framesShown(), 10001);
+    EXPECT_EQ(movie->currentFrame(), 10000 % 6);
+    EXPECT_EQ(movie->picture().y[0], 10 * (10000 % 6 + 1));
+    EXPECT_FALSE(movie->frameDue());
+
+    opt.frameRateNum = 4000000000u; // a damaged rate: 4e9 frames a second
+    opt.frameRateDen = 1;
+    movie = Movie::open(memoryFile(smallMovie()), opt, &err);
+    ASSERT_TRUE(movie) << err;
+    EXPECT_TRUE(movie->advance(1.0 / 60.0, &err)) << err;
+    EXPECT_FALSE(movie->frameDue());
+    EXPECT_GT(movie->framesShown(), 60000000);
+}
+
 TEST(Movie, PullsTheSound) {
     std::string err;
     auto movie = Movie::open(memoryFile(smallMovie()), {}, &err);
