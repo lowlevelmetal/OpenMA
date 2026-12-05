@@ -274,6 +274,60 @@ TEST(Gr2File, TheLastRelocationOfAPlaceWins) {
     EXPECT_EQ(file->string(file->rootObject() + 4), "two");
 }
 
+// Many skeletons sharing one large bone array would decode to far more than
+// the file holds; the decoder stops at its budget instead of exhausting
+// memory.
+TEST(Gr2File, SharedReferencesCannotDecodeToMoreThanTheFileHolds) {
+    Gr2Builder b;
+    using M = Gr2Builder::Member;
+    const std::uint32_t bone =
+        b.type({M{MemberType::String, "Name", {}, 0}, M{MemberType::Int32, "ParentIndex", {}, 0},
+                M{MemberType::Transform, "Transform", {}, 0},
+                M{MemberType::Real32, "InverseWorldTransform", {}, 16}});
+    const std::uint32_t skeleton =
+        b.type({M{MemberType::String, "Name", {}, 0}, M{MemberType::ReferenceToArray, "Bones", bone, 0}});
+    const std::uint32_t root = b.type({M{MemberType::ArrayOfReferences, "Skeletons", skeleton, 0}});
+    constexpr int kBones = 1000;
+    constexpr int kSkeletons = 1000; // 1,000,000 bones from a file of about 170 KB
+    const std::uint32_t bones = b.alloc(std::size_t{140} * kBones);
+    const std::uint32_t refs = b.alloc(4 * std::size_t{kSkeletons});
+    for (std::uint32_t i = 0; i < kSkeletons; ++i) {
+        const std::uint32_t s = b.alloc(12);
+        b.i32(s + 4, kBones);
+        b.pointer(s + 8, bones);
+        b.pointer(refs + 4 * i, s);
+    }
+    const std::uint32_t obj = b.alloc(8);
+    b.i32(obj, kSkeletons);
+    b.pointer(obj + 4, refs);
+    std::string error;
+    EXPECT_FALSE(loadFileInfo(b.build(root, obj), &error));
+    EXPECT_NE(error.find("decode to more"), std::string::npos) << error;
+
+    // One skeleton of those bones decodes.
+    Gr2Builder one;
+    const std::uint32_t bone1 =
+        one.type({M{MemberType::String, "Name", {}, 0}, M{MemberType::Int32, "ParentIndex", {}, 0},
+                  M{MemberType::Transform, "Transform", {}, 0},
+                  M{MemberType::Real32, "InverseWorldTransform", {}, 16}});
+    const std::uint32_t skeleton1 =
+        one.type({M{MemberType::String, "Name", {}, 0}, M{MemberType::ReferenceToArray, "Bones", bone1, 0}});
+    const std::uint32_t root1 = one.type({M{MemberType::ArrayOfReferences, "Skeletons", skeleton1, 0}});
+    const std::uint32_t bones1 = one.alloc(std::size_t{140} * kBones);
+    const std::uint32_t s1 = one.alloc(12);
+    one.i32(s1 + 4, kBones);
+    one.pointer(s1 + 8, bones1);
+    const std::uint32_t refs1 = one.alloc(4);
+    one.pointer(refs1, s1);
+    const std::uint32_t obj1 = one.alloc(8);
+    one.i32(obj1, 1);
+    one.pointer(obj1 + 4, refs1);
+    const auto info = loadFileInfo(one.build(root1, obj1), &error);
+    ASSERT_TRUE(info) << error;
+    ASSERT_EQ(info->skeletons.size(), 1u);
+    EXPECT_EQ(info->skeletons[0]->bones.size(), std::size_t{kBones});
+}
+
 TEST(Gr2File, HugeArrayCountsAreRefused) {
     Gr2Builder b;
     using M = Gr2Builder::Member;

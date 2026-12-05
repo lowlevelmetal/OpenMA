@@ -1,5 +1,6 @@
 #include "model/FileInfo.h"
 
+#include <algorithm>
 #include <format>
 #include <initializer_list>
 #include <map>
@@ -9,9 +10,21 @@ namespace ma::model {
 namespace {
 
 // Decodes objects by member name, remembering the first error.
+//
+// OpenMA: what a file decodes to is bounded by its size. Objects and arrays
+// can be referenced from many places (the runtime just follows the
+// pointers), so a small malformed file could otherwise decode, say, one
+// array of bones once per thousands of skeletons. Every decoded object or
+// array element costs its size in the file (at least 4 bytes), every string
+// its length and every bone and transform track also the memory it decodes
+// to, out of a budget of 4 times the file's section bytes (the retail
+// files spend at most a quarter of theirs).
 class Decoder {
 public:
-    explicit Decoder(const Gr2File& file) : m_file(file) {}
+    explicit Decoder(const Gr2File& file) : m_file(file) {
+        for (const Gr2Section& s : file.sections())
+            m_budget += 4 * std::uint64_t{s.expandedSize};
+    }
 
     const std::string& error() const { return m_error; }
     bool ok() const { return m_error.empty(); }
@@ -19,6 +32,18 @@ public:
     void fail(std::string message) {
         if (m_error.empty())
             m_error = std::move(message);
+    }
+
+    // Takes `bytes` from the budget; false (and the decoding fails) when it
+    // is spent.
+    bool spend(std::uint64_t bytes) {
+        if (bytes > m_budget) {
+            m_budget = 0;
+            fail("gr2: the file's references decode to more data than 4 times its size");
+            return false;
+        }
+        m_budget -= bytes;
+        return true;
     }
 
     // An object's located members.
@@ -95,6 +120,8 @@ public:
                 m_decoder.fail(std::format("gr2: string '{}' runs outside its section", name));
                 return {};
             }
+            if (!m_decoder.spend(s->size()))
+                return {};
             return std::string(*s);
         }
 
@@ -118,7 +145,18 @@ public:
             if (!referencedObjects(m_decoder.m_file, *f, out, keepNulls)) {
                 m_decoder.fail(std::format("gr2: member '{}' refers outside the file", name));
                 out.clear();
+                return out;
             }
+            // Charged at the size of the first object's type (all have the
+            // member's type, or the variant array's one type).
+            std::uint64_t each = 4;
+            for (const auto& o : out)
+                if (o) {
+                    each = std::max<std::uint64_t>(each, m_decoder.m_file.typeSize(o->type).value_or(0));
+                    break;
+                }
+            if (!m_decoder.spend(each * out.size()))
+                out.clear();
             return out;
         }
 
@@ -212,6 +250,8 @@ public:
         const Object o(*this, obj);
         s->name = o.string("Name");
         for (const auto& b : o.objects("Bones", {MemberType::ReferenceToArray})) {
+            if (!spend(sizeof(Bone)))
+                break;
             const Object bo(*this, *b);
             Bone bone;
             bone.name = bo.string("Name");
@@ -237,6 +277,8 @@ public:
             g->scalarTracks.push_back({to.string("Name"), curve(to, "ValueCurve", 1)});
         }
         for (const auto& t : o.objects("TransformTracks", {MemberType::ReferenceToArray})) {
+            if (!spend(sizeof(TransformTrack)))
+                break;
             const Object to(*this, *t);
             TransformTrack track;
             track.name = to.string("Name");
@@ -348,6 +390,7 @@ public:
 private:
     const Gr2File& m_file;
     std::string m_error;
+    std::uint64_t m_budget = 0;
     std::map<Gr2Ref, Skeleton*> m_skeletons;
     std::map<Gr2Ref, TrackGroup*> m_trackGroups;
 };
