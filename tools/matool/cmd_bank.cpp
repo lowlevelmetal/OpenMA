@@ -124,7 +124,9 @@ std::filesystem::path outputPath(const std::filesystem::path& dir, const D1BankE
     std::filesystem::path p = dir;
     for (std::string_view part : str::split(it->second, '\\')) {
         for (std::string_view piece : str::split(part, '/')) {
-            if (piece.empty() || piece == "." || piece == "..")
+            // Keep the file inside the output folder ("C:" would make the
+            // path absolute on Windows).
+            if (piece.empty() || piece == "." || piece == ".." || piece.find(':') != std::string_view::npos)
                 continue;
             p /= str::toPath(piece);
         }
