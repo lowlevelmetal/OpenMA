@@ -1,10 +1,11 @@
 # Adapted from OpenMM2 (GPL-3.0-or-later, same author).
 # One test executable per module (tests/<module>/**/test_*.cpp) so a module can
 # be tested in isolation. The files are found by globbing, subdirectories
-# included: a unit of the port adds its tests under tests/<module>/<subsystem>/. Tests needing retail game data read its location from
-# OPENMA_GAME_DATA (the disc image, or a folder holding the disc's files) and
-# skip when it is unset (MA_REQUIRE_GAME_DATA in TestData.h). CI never has
-# game data.
+# included: a unit of the port adds its tests under
+# tests/<module>/<subsystem>/. Tests needing retail game data read its
+# location from OPENMA_GAME_DATA (the disc image, or a folder holding the
+# disc's files) and skip when it is unset (MA_REQUIRE_GAME_DATA in
+# TestData.h). CI never has game data.
 include(GoogleTest)
 
 foreach(module IN LISTS OPENMA_MODULES)

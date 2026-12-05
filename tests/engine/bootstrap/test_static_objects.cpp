@@ -65,18 +65,18 @@ TEST(StaticObjects, StopwatchesStoppedInSecondsPerCycle) {
     EXPECT_EQ(statics::stopwatchTicks().secondsPerTick, statics::secondsPerCycle());
     for (Stopwatch* s : {&statics::loadLevelStopwatches()[0], &statics::loadLevelStopwatches()[6],
                          &statics::soundStopwatches()[0], &statics::soundStopwatches()[4],
-                         &statics::aiFireStopwatch(), &statics::corporalExecuteStopwatch()}) {
+                         &statics::aiUpdateStopwatch(), &statics::corporalExecuteStopwatch()}) {
         EXPECT_FALSE(s->isRunning());
         EXPECT_EQ(s->laps(), 0u);
         EXPECT_EQ(s->totalSeconds(), 0.0);
     }
-    Stopwatch& s = statics::aiFireStopwatch();
+    Stopwatch& s = statics::aiUpdateStopwatch();
     s.start(true);
     s.stop();
     EXPECT_EQ(s.laps(), 1u);
     EXPECT_GE(s.lastSeconds(), 0.0);
     r.runStaticInitialisers();
-    EXPECT_EQ(statics::aiFireStopwatch().laps(), 0u);
+    EXPECT_EQ(statics::aiUpdateStopwatch().laps(), 0u);
 }
 
 // MA 0x00234210 StaticInit_ProfileStartTsc: the counter's reading when the

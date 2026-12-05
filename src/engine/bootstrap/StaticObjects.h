@@ -36,18 +36,25 @@ double secondsPerCycle();
 Stopwatch::TickSource stopwatchTicks();
 
 // The stopwatches (MA 0x000241c0 mgTimer::mgTimer(false): stopped, zero),
-// by their users:
-// slots 11-17, 0x3663a8 + 0x30 * i: App::LoadLevel's phase timers (G01).
+// by their users. They only profile: the game starts, stops and resets them,
+// and no function of the original reads one back (the mgTimer reads in the
+// executable are of other timers), so no game logic depends on the wall
+// clock through them.
+// slots 11-17, 0x3663a8 + 0x30 * i: reset by App::LoadLevel (0x00015190,
+// G01), which times the load with a local timer of its own and discards the
+// readings; nothing starts these seven.
 std::array<Stopwatch, 7>& loadLevelStopwatches();
 // slots 28-32, 0x367510, 0x367548, 0x367578, 0x3675a8, 0x3675d8: the sound
-// statistics (SoundMgr::EndFrameStats; SoundVoice::BindResource, Release,
-// SetPosition, SetVelocity time one each) (E02).
+// statistics (E02), all five reset by SoundMgr::EndFrameStats (0x0002d880):
+// SoundMgr::Update (0x0002e2e0) times the first, SoundVoice::BindResource,
+// Release, SetPosition and SetVelocity one each of the others.
 std::array<Stopwatch, 5>& soundStopwatches();
-// slot 296, 0x3893a0: reset by MAGameState::BeginFrame (G02), runs around
-// MAAIBrain::FireAtTarget (G11).
-Stopwatch& aiFireStopwatch();
-// slot 297, 0x3893d0: reset by MAGameState::BeginFrame (G02), runs around
-// MACorporal::Execute (G04).
+// slot 296, 0x3893a0: times MAAIBrain::Update (0x0018bc90, G11), stopped
+// while MAAIBrain::FireAtTarget (0x0018b610) and 0x0018b7f0 fire a weapon;
+// reset by MAGameState::MAGameState and MAGameState::BeginFrame (G02).
+Stopwatch& aiUpdateStopwatch();
+// slot 297, 0x3893d0: times MACorporal::Execute (0x000ea2c0, G04); reset by
+// MAGameState::BeginFrame (G02).
 Stopwatch& corporalExecuteStopwatch();
 
 // The MT19937 streams constructed at boot (MA 0x001f71c0 MTRandom::MTRandom,

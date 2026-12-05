@@ -34,7 +34,7 @@ struct State {
     std::array<Stopwatch, 7> loadLevel;
     std::array<Stopwatch, 5> sound;
     MTRandom randomA;
-    Stopwatch aiFire;
+    Stopwatch aiUpdate;
     Stopwatch corporalExecute;
     MTRandom randomB;
 
@@ -44,7 +44,7 @@ struct State {
             s = Stopwatch(false, ticks());
         for (Stopwatch& s : sound)
             s = Stopwatch(false, ticks());
-        aiFire = Stopwatch(false, ticks());
+        aiUpdate = Stopwatch(false, ticks());
         corporalExecute = Stopwatch(false, ticks());
     }
     Stopwatch::TickSource ticks() const { return {&counterNow, secondsPerCycle}; }
@@ -81,7 +81,8 @@ void initSecondsPerCycle() {
 
 // MA 0x00234260, 0x00234280, 0x002342a0, 0x002342c0, 0x002342e0, 0x00234300,
 // 0x00234320 StaticInit_Stopwatch_3663a8 .. _3664c8 (slots 11-17):
-// mgTimer::mgTimer(false) (0x000241c0) on App::LoadLevel's seven timers.
+// mgTimer::mgTimer(false) (0x000241c0) on the seven timers App::LoadLevel
+// resets.
 void initLoadLevelStopwatch(int i) {
     State& s = state();
     s.loadLevel[static_cast<std::size_t>(i)] = Stopwatch(false, s.ticks());
@@ -109,7 +110,8 @@ void initLoadLevelStopwatch(int i) {
 
 // MA 0x00234480, 0x002344a0, 0x002344c0, 0x002344e0, 0x00234500
 // StaticInit_Stopwatch_367510 .. _3675d8 (slots 28-32): mgTimer::mgTimer(false)
-// on the sound statistics' five timers.
+// on the sound statistics' five timers (SoundMgr::Update's and four of
+// SoundVoice's, reset by SoundMgr::EndFrameStats).
 void initSoundStopwatch(int i) {
     State& s = state();
     s.sound[static_cast<std::size_t>(i)] = Stopwatch(false, s.ticks());
@@ -154,11 +156,12 @@ void initRandomA() {
 // MA 0x00236490 StaticInit_Object_389290 (slot 285): an empty deque,
 //   MACorporalDestroyed::EnforceWreckLimit's: G21's.
 
-// MA 0x002365f0 StaticInit_Stopwatch_3893a0 (slot 296) and MA 0x00236610
-// StaticInit_Stopwatch_3893d0 (slot 297): mgTimer::mgTimer(false).
-void initAiFireStopwatch() {
+// MA 0x002365f0 StaticInit_Stopwatch_3893a0 (slot 296: MAAIBrain::Update's
+// timer) and MA 0x00236610 StaticInit_Stopwatch_3893d0 (slot 297:
+// MACorporal::Execute's): mgTimer::mgTimer(false).
+void initAiUpdateStopwatch() {
     State& s = state();
-    s.aiFire = Stopwatch(false, s.ticks());
+    s.aiUpdate = Stopwatch(false, s.ticks());
 }
 void initCorporalExecuteStopwatch() {
     State& s = state();
@@ -210,8 +213,8 @@ std::array<Stopwatch, 7>& loadLevelStopwatches() {
 std::array<Stopwatch, 5>& soundStopwatches() {
     return state().sound;
 }
-Stopwatch& aiFireStopwatch() {
-    return state().aiFire;
+Stopwatch& aiUpdateStopwatch() {
+    return state().aiUpdate;
 }
 Stopwatch& corporalExecuteStopwatch() {
     return state().corporalExecute;
@@ -246,7 +249,7 @@ void addStaticInitialisers(Registry& registry) {
     registry.addStaticInitialiser(31, 0x002344e0, "sound timer 3", [] { initSoundStopwatch(3); });
     registry.addStaticInitialiser(32, 0x00234500, "sound timer 4", [] { initSoundStopwatch(4); });
     registry.addStaticInitialiser(34, 0x00234540, "MT19937 A", &initRandomA);
-    registry.addStaticInitialiser(296, 0x002365f0, "AI fire timer", &initAiFireStopwatch);
+    registry.addStaticInitialiser(296, 0x002365f0, "AI update timer", &initAiUpdateStopwatch);
     registry.addStaticInitialiser(297, 0x00236610, "corporal execute timer", &initCorporalExecuteStopwatch);
     registry.addStaticInitialiser(377, 0x00237dc0, "MT19937 B", &initRandomB);
 }

@@ -26,8 +26,10 @@ Registry::Registry() {
 }
 
 // The class registrations of the static-initialiser table, in slot order:
-// MA 0x0001d670 RuntimeClass::Register and MA 0x0006cf50 EntityType::Register
-// as each slot's stub calls them. The ids, parents and sizes are the moe
+// MA 0x0001d670 RuntimeClass::Register and MA 0x0006d060
+// EntityType::RegisterThunk (the same body as 0x0006cf50 EntityType::Register)
+// as each slot's stub calls them; each pushes the class at the front of its
+// family's list. The ids, parents and sizes are the moe
 // module's (moe/ClassTables.h, which ports the registrars' hashing).
 void Registry::reset() {
     for (auto& list : m_classes)

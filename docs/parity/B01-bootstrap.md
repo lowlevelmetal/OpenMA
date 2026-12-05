@@ -15,8 +15,8 @@ rate).
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/engine/bootstrap/StaticInitTable.h/.cpp` (generated) | 56 / 401 | F | the initialiser table 0x33c850-0x33ce3c: every slot's stub and kind; for the class registrations the class, its parent, the descriptor (RuntimeClass) or class info (MoeClassInfo) and the id global |
-| `src/engine/bootstrap/Registry.h/.cpp` | 123 / 139 | M | the class registrations in slot order (0x0001d670, 0x0006cf50 as the stubs call them), the class lists' order, the static initialisers in slot order (`_cinit`); factories and checks (O) |
-| `src/engine/bootstrap/StaticObjects.h/.cpp` | 66 / 254 | P | B01's 51 stubs: the clock readings, the stopwatches and MT19937 streams it constructs, and where the others' objects live |
+| `src/engine/bootstrap/Registry.h/.cpp` | 123 / 141 | M | the class registrations in slot order (0x0001d670, 0x0006d060 as the stubs call them), the class lists' order, the static initialisers in slot order (`_cinit`); factories and checks (O) |
+| `src/engine/bootstrap/StaticObjects.h/.cpp` | 73 / 257 | P | B01's 51 stubs: the clock readings, the stopwatches and MT19937 streams it constructs, and where the others' objects live |
 | `src/engine/bootstrap/RegisterB01.cpp`, `B01.regunit` | 13 / 1 | O | B01's registration function |
 | `src/game/bootstrap/RegisterAll.h/.cpp` | 25 / 11 | P | `_cinit`: reset, every unit's registration, the static initialisers |
 | `src/engine/core/GameClock.h/.cpp` | 117 / 60 | O | game frames on the NTSC cadence, catch-up, the late rule, alpha, the Original mode, pause |
@@ -40,6 +40,14 @@ id global the table names and calls the registrar, and that the descriptor
 holds the class's name, its parent's name and the factory address of the
 moe class table. No byte of the executable is kept.
 
+Review (B01 reviewer): the 51 stubs were read with REA (assembly for every
+stub that constructs one of B01's objects or stores data, pseudocode for the
+others) and every claim about their objects' users checked with
+cross-references; the users of the AI stopwatch (0x3893a0), the load-level
+stopwatches and the sound stopwatches were corrected, and the stopwatch at
+0x3893a0 is `aiUpdateStopwatch` (it times MAAIBrain::Update, not the weapon
+fire, which it excludes).
+
 x87: none of B01's functions is on the x87 review list. The one float
 operation, `StaticInit_SecondsPerCycle`, divides the double 1.0 (0x2e9558)
 by the measured rate with `FDIVR m64` and stores with `FSTP m64`: a double
@@ -60,11 +68,11 @@ division stored as a double, which the port does in `double`.
 | `game::registerUnits` (generated) | | openma | calls every unit's registration function named by the `.regunit` files, in unit id order |
 | `statics::initProfileStart`, `profileStartTicks` | `0x00234210 StaticInit_ProfileStartTsc` | deviation | the steady clock's counter instead of RDTSC, stored once (the original stores it at 0x33d8e0 and 0x33d900). Only the exit-time report (0x00237e40, registered with atexit) reads it, and it never runs in retail |
 | `statics::initSecondsPerCycle`, `secondsPerCycle` | `0x00234240 StaticInit_SecondsPerCycle` | deviation | 1.0 / the counter's rate, as the original; the rate is the steady clock's known one instead of `0x0002cff0 Cpu::MeasureCyclesPerSecond` (which times RDTSC against QueryPerformanceCounter, about 733 MHz on a retail Xbox). The stopwatches below count in it, as mgTimer reads 0x365388 |
-| `statics::initLoadLevelStopwatch`, `loadLevelStopwatches` | `0x00234260`, `0x00234280`, `0x002342a0`, `0x002342c0`, `0x002342e0`, `0x00234300`, `0x00234320` StaticInit_Stopwatch_3663a8 .. _3664c8 | verified | `mgTimer::mgTimer(false)` (core `Stopwatch`): stopped and zero; App::LoadLevel's seven timers (G01) |
-| `statics::initSoundStopwatch`, `soundStopwatches` | `0x00234480`, `0x002344a0`, `0x002344c0`, `0x002344e0`, `0x00234500` StaticInit_Stopwatch_367510 .. _3675d8 | verified | the sound statistics' timers (SoundMgr::EndFrameStats, SoundVoice::BindResource, Release, SetPosition, SetVelocity; E02) |
+| `statics::initLoadLevelStopwatch`, `loadLevelStopwatches` | `0x00234260`, `0x00234280`, `0x002342a0`, `0x002342c0`, `0x002342e0`, `0x00234300`, `0x00234320` StaticInit_Stopwatch_3663a8 .. _3664c8 | verified | `mgTimer::mgTimer(false)` (core `Stopwatch`, 0x000241c0 read: clears +0x08..+0x20 and the running flag, the lap mark only when started): stopped and zero. App::LoadLevel (0x00015190, G01) resets all seven and nothing starts them; its own reads are of a local timer and discarded |
+| `statics::initSoundStopwatch`, `soundStopwatches` | `0x00234480`, `0x002344a0`, `0x002344c0`, `0x002344e0`, `0x00234500` StaticInit_Stopwatch_367510 .. _3675d8 | verified | the sound statistics' timers (E02): SoundMgr::Update (0x0002e2e0) times the first, SoundVoice::BindResource, Release, SetPosition and SetVelocity one each of the others, SoundMgr::EndFrameStats (0x0002d880) resets all five |
 | `statics::initRandomA`, `randomA` | `0x00234540 StaticInit_MTRandomA` | verified | `MTRandom::MTRandom` (core, seed 4357) on 0x3679c8; used by the material code (E05 0x00042bc0, 0x00043050) |
-| `statics::initAiFireStopwatch`, `aiFireStopwatch` | `0x002365f0 StaticInit_Stopwatch_3893a0` | verified | reset by MAGameState::BeginFrame (G02), runs around MAAIBrain::FireAtTarget (G11) |
-| `statics::initCorporalExecuteStopwatch`, `corporalExecuteStopwatch` | `0x00236610 StaticInit_Stopwatch_3893d0` | verified | reset by MAGameState::BeginFrame (G02), runs around MACorporal::Execute (G04) |
+| `statics::initAiUpdateStopwatch`, `aiUpdateStopwatch` | `0x002365f0 StaticInit_Stopwatch_3893a0` | verified | times MAAIBrain::Update (0x0018bc90, G11), stopped while MAAIBrain::FireAtTarget (0x0018b610) and 0x0018b7f0 fire a weapon; reset by MAGameState::MAGameState and BeginFrame (G02) |
+| `statics::initCorporalExecuteStopwatch`, `corporalExecuteStopwatch` | `0x00236610 StaticInit_Stopwatch_3893d0` | verified | times MACorporal::Execute (0x000ea2c0, G04); reset by MAGameState::BeginFrame (G02). Like every stopwatch here it only profiles: the original starts, stops and resets them and never reads one back (every reference checked), so no game logic depends on the wall clock through them |
 | `statics::initRandomB`, `randomB` | `0x00237dc0 StaticInit_MTRandomB` | verified | seed 4357 on 0x5254c8; the AI's and the weapons' aim (G11, G12, G42, G43 MAWpnGrp::ApplyInaccuracy) |
 | `statics::addStaticInitialisers`, `engine::registerB01` | | openma | B01's initialisers in slots 9, 10, 11-17, 28-32, 34, 296, 297, 377 |
 | `engine::GameClock` | | openma | OpenMA's frame-rate split (architecture.md, "Frame rate"): the virtual clock that feeds `Timer::tick` (core, 0x0001f280) in game frames 1001/30000 s apart, at most four per drawn frame, one with all the real time when further behind; `alpha` for the drawing; Original mode (frames rounded, alpha 1); pause |
