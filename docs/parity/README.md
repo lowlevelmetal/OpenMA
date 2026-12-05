@@ -27,7 +27,8 @@ Missing table, original functions or areas nothing ports yet.
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
 | The settings page's defaults (display, sound, controls, game) | [settings](settings.md) | ui | 19 | 7 | 0 | 4 | 2 | 1 | 5 | 5 |
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
-| All | | | 536 | 341 | 10 | 58 | 64 | 5 | 58 | 105 |
+| Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 80 | 66 | 0 | 5 | 2 | 0 | 7 | 5 |
+| All | | | 616 | 407 | 10 | 63 | 66 | 5 | 65 | 110 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit

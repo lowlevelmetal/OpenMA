@@ -289,7 +289,7 @@ bool MoePathGraph::readNodes(fmt::IniFile& ini) {
         if (!owned->read(ini))
             return false;
         MoePathNode* node = addNode(std::move(owned));
-        m_byId[node->m_id] = node;
+        m_byId[node->m_id] = node; // MA 0x0021ab80, the id hash's operator[]
     }
     for (std::int32_t i = 0; i < count; ++i)
         m_nodes[static_cast<std::size_t>(i)]->linkNeighbours(*this);

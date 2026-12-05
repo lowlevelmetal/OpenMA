@@ -4,6 +4,7 @@
 #include "core/Pending.h"
 #include "engine/ai/MoePathGraph.h"
 #include "engine/ai/MoePathNode.h"
+#include "engine/bootstrap/Registry.h"
 #include "fmt/IniFile.h"
 
 #include <gtest/gtest.h>
@@ -242,4 +243,19 @@ TEST(ParityPathGraph, PendingCalleesLeaveNeutralResults) {
     EXPECT_FALSE(graph.load("D:\\Pathfinding\\x.map"));
     EXPECT_TRUE(pending::wasReported(0x00203620));
     EXPECT_TRUE(pending::wasReported(0x001ff510));
+}
+
+namespace ma::engine {
+void registerE17(Registry& registry); // RegisterE17.cpp, named in E17.regunit
+}
+
+// Unit E17's registration: slot 376's static initialiser (MA 0x00237da0),
+// the query scratch vector.
+TEST(ParityPathGraph, RegistersTheScratchVectorsInitialiser) {
+    Registry registry;
+    registerE17(registry);
+    ASSERT_EQ(registry.staticInitialisers().size(), 1u);
+    EXPECT_EQ(registry.staticInitialisers()[0].slot, 376);
+    EXPECT_EQ(registry.staticInitialisers()[0].stub, 0x00237da0u);
+    registry.runStaticInitialisers();
 }
