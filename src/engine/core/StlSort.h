@@ -26,10 +26,11 @@
 //   MA 0x000596e0, 0x00059740, 0x000597d0 __unguarded_linear_insert
 //   MA 0x000598e0 copy_backward
 //   MA 0x00059aa0, 0x00059af0, 0x00059b40 __unguarded_insertion_sort
-//   MA 0x00059b90, 0x00059c50, 0x00059d60 __adjust_heap (with __push_heap
-//     inlined)
+//   MA 0x00059b90, 0x00059c50, 0x00059d60 __adjust_heap
+//   MA 0x00059850, 0x00059930, 0x000599f0 __push_heap
 //   MA 0x00059e60, 0x00059ef0, 0x00059fe0 __unguarded_partition
-//   MA 0x00059650 __median (the by-mesh comparison's; the other two inline it)
+//   MA 0x00059650 __median (the by-mesh comparison's, which calls the
+//     comparison MA 0x00059600; the other two inline both)
 //   MA 0x0005a0c0, 0x0005a160, 0x0005a200 make_heap
 
 #include <cstddef>

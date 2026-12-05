@@ -15,13 +15,13 @@ Maps: `local/re/maps/scene.md` 1-4, `vtables.md` 7.1, `census.md` 4.10.
 | --- | --- | --- | --- |
 | `src/engine/scene/SceneNode.h/.cpp` | 413 / 1040 | M | SceneNodeBase and SceneNode (P); the frame-rate blend (O) |
 | `src/engine/scene/RootNode.h/.cpp` | 42 / 40 | P | RootNode |
-| `src/engine/scene/SceneNodeFactory.h/.cpp` | 75 / 205 | P | SceneNodeFactory, `.node` loading |
-| `src/engine/scene/SceneMgr.h/.cpp` | 197 / 381 | P | SceneMgr, SceneMgrObserver, SceneRenderer::RenderViews (0x501b0) |
+| `src/engine/scene/SceneNodeFactory.h/.cpp` | 79 / 214 | P | SceneNodeFactory, `.node` loading |
+| `src/engine/scene/SceneMgr.h/.cpp` | 206 / 393 | P | SceneMgr, SceneMgrObserver, SceneRenderer::RenderViews (0x501b0) |
 | `src/engine/scene/Subject.h/.cpp` | 69 / 29 | P | Subject, SceneObserver |
 | `src/engine/scene/VolumeHeap.h/.cpp` | 20 / 29 | P | Volume::operator new (0x4c750) |
-| `src/engine/scene/SceneQuery.h` | 58 | P | the query and result records the node slots read and fill |
-| `src/engine/scene/SceneTypes.h` | 41 | O | forward declarations and a data stand-in of other units' classes |
-| `src/engine/scene/E07Pending.h/.cpp` | 133 / 339 | O | the pending stubs (PLAN 4.7) |
+| `src/engine/scene/SceneQuery.h` | 92 | P | the query and result records the node slots read and fill (the collision records and the initialisers are E08's) |
+| `src/engine/scene/SceneTypes.h` | 54 | O | forward declarations and a data stand-in of other units' classes |
+| `src/engine/scene/E07Pending.h/.cpp` | 83 / 187 | O | the pending stubs (PLAN 4.7) |
 | `src/engine/scene/Blend.h/.cpp` | 27 / 160 | O | blendTransform, isJump (adapted from OpenMM2) for drawing between game frames |
 | `tests/engine/scene/*` | 1163 | O | unit tests; `test_retail_scene_nodes.cpp` is gated on `OPENMA_GAME_DATA` |
 
@@ -37,10 +37,12 @@ animation manager (E10), the renderer and its lights (E03/E05), the
 render-state merge (E05). E01's and E18's landed with wave 1 and are called
 directly: the nodes embed E18's `SphereVolume` as their world sphere, own
 their `BoundingVolume`, test rays and frusta with E18's tests and are filed
-in E18's `SDS`. The others' calls still go through `E07Pending.cpp` and
-return neutral values: SceneMgr::Init fails at `AnimationMgr::InitGranny`
-(and shuts down cleanly), and a `.node` file loads only when all its sections
-are `NODE` (22 of Mission01's 381 trees). The ported code calls them where
+in E18's `SDS`. E08's (the scene renderer, the query objects, Object3D)
+landed with wave 2 and are called directly too. The others' calls still go
+through `E07Pending.cpp` and return neutral values: SceneMgr::Init fails at
+`AnimationMgr::InitGranny` (and shuts down cleanly), and a `.node` file loads
+only when all its sections are `NODE` (22 of Mission01's 381 trees; a
+`3DOBJECT` now stops at its meshes, which the renderer, unit E03, finds). The ported code calls them where
 and in the order the original does; the unit that ports a target replaces its
 stub.
 
@@ -86,7 +88,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `SceneNode::findAll`, `collectMatches` | `0x0004e3e0`, `0x0004e2f0` | verified | exact compares with case here; the hash mode matches nothing; pre-order |
 | `SceneNode::clearBoundingVolume` | `0x0004cda0` | verified | bit 10 set, bit 11 cleared |
 | `SceneNode::setBoundingVolume` | `0x0004cd30` | verified | bits 10 (no volume) and 11, MarkDirty, bit 4 of the active descendants = !arg |
-| `SceneNode::rayIntersect` | `0x0004d620` | verified | InitRay (E08, pending), Intersect, *hit = result +8, *length = result +0xc |
+| `SceneNode::rayIntersect` | `0x0004d620` | verified | InitRay (E08's `SceneQuery::initRay`), Intersect, *hit = result +8, *length = result +0xc |
 | `SceneNode::intersect` | `0x0004d890 SceneNode::Intersect` | verified | collidables-only gate (bits 3 and 4), dispatch, children (active) with the query shortened to the nearest hit unless +0x20 is 0 or bit 12 covers them for types below 3; result +4 = this on a hit |
 | `SceneNode::dispatchQuery` | `0x0004d410` | verified | a node without bit 2 under a collidables query: no hit, its sphere decides the descent; else slots 43-46 by type, nothing for other types |
 | `SceneNode::queryType0` … `queryType3` | `0x0004d4e0`, `0x0004c4c0` (jumps to slot 43), `0x0004d550`, `0x0004d5c0` | verified | E18's ray/sphere test (`0x001f8f00`) on the world sphere, the volume's slot 5 for type 2 (its detail, result +0x34, is the surface normal at the hit); a hit counts unless at or beyond the length (ordered) from outside |
@@ -123,7 +125,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `SceneNodeFactory::SceneNodeFactory` | `0x00050240` | verified | renderer, animation manager, flags 0; the file manager is OpenMA's (the original's singleton) |
-| `createObject3D` | `0x00050260` | deviation | Object3D and AddMesh are E08's (pending); a failed AddMesh destroys the node, and OpenMA clears *out (the original leaves the freed node there) |
+| `createObject3D` | `0x00050260` | deviation | E08's Object3D and AddMesh; a failed AddMesh destroys the node, and OpenMA clears *out (the original leaves the freed node there); OpenMA gives the node the factory's file manager (its LoadMeshes looks for the shadow meshes) |
 | `createCamera` | `0x00050340` | verified | CameraNode (E10, pending) |
 | `createDirectionalLight`, `createPointLight`, `createSpotLight`, `createFakeLight` | `0x000503f0`, `0x000504a0`, `0x00050550`, `0x00050600` | deviation | the node and its slot 49 (E10, pending); the original calls slot 49 on a null node when the allocation fails, OpenMA skips it |
 | `createByTypeName` | `0x000506b0` | verified | next section; `type " %s"`, 3DOBJECT when missing; `_stricmp` against NODE, 3DOBJECT, ANIMNODE, FACING, SWITCHBASIC, SWITCH, SWITCHLOD, LIGHT (+ `light_type` point, spot, fake) |
@@ -146,7 +148,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `render`, `renderViews` | `0x0004b840`, `0x000501b0` (SceneRenderer::RenderViews) | inferred | active cameras (+0x16c) in list order, then the world matrix to identity; the renderer is the SceneRenderer's +0, which `0x0004f8e0` sets to SceneMgr's |
 | the shadow, light, fog and renderer settings | `0x0004b6f0`, `0x0004b700`, `0x0004b710`, `0x0004b720`, `0x0004b730`, `0x0004b740`, `0x0004b750`, `0x0004b760`, `0x0004b770`, `0x0004b780`, `0x0004b7e0`, `0x0004b830` | verified | forwards to +0x20, +0x34, +0x08 |
 | `setGlobalParams`, `getGlobalParams` | `0x0004b7f0`, `0x0004b810` | verified | 2048.0f at start |
-| `queryA`, `queryB`, `rayQuery`, `sphereQuery` | `0x0004b7a0`, `0x0004b7b0`, `0x0004b7c0`, `0x0004b7d0` | verified | +0x18 (made by `0x000516a0`) and +0x1c (made by `0x00051e00`): the name table's SceneRayQuery/SceneSphereQuery names are crossed (RayQuery runs `0x00051cf0` on +0x1c) |
+| `collisionNearby`/`queryA`, `collisionPair`/`queryB`, `rayQuery`, `sphereQuery` | `0x0004b7a0`, `0x0004b7b0`, `0x0004b7c0`, `0x0004b7d0` | verified | +0x18 (E08's SceneCollisionQuery, made by `0x000516a0`) and +0x1c (E08's SceneRayQuery, made by `0x00051e00`): the name table's SceneRayQuery/SceneSphereQuery names are crossed (RayQuery runs `0x00051cf0` on +0x1c); both collision entry points return the hit count; `queryA`/`queryB` keep the untyped arguments |
 | `rayPick` | `0x0004b890` | verified | result +4 and +8 |
 | `collectSegmentNodes` | `0x0004bbd0`; the list helpers `0x0004b940`, `0x0004ba50`, `0x0004b990` | verified | the helpers are STLport's list (std::list) |
 | `addNode` | `0x0004bb20 SceneMgr::AddNode` | verified | cameras (interface 3) listed; SDS flags 2 for static nodes; the radius >= 512 report (`0x0002fbb0`) is compiled out |
@@ -161,7 +163,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | MA | What | Where |
 | --- | --- | --- |
 | `0x0004c6a0` | out = v * s | core `Vec3::operator*(float)` (cited there) |
-| `0x0004bb10` | the query objects' destructor (their vector) | E08 (stub `sceneCollisionQueryDestroy`/`sceneRayQueryDestroy`) |
+| `0x0004bb10` | the query objects' destructor (their vector) | E08's query classes (`delete` in Shutdown) |
 | `0x000520a0` | RenderItem's destructor body (vtable 0x2ebdf8) | E08 |
 | `0x00203200` | the spatial database interface's destructor body (vtable 0x31aa04) | E18 |
 | `0x0004c0c5`, `0x0004c30e`, `0x0004d407`, `0x0004deea` | NOP padding between functions | not code |
@@ -172,7 +174,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E07Pending.cpp`) | SceneRenderer, the queries, Object3D (E08), including the SceneRenderer's +0x20 setter (`0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach); the node types, AnimationMgr (E10); the renderer and its light (E03/E05); MaterialRenderState (E05); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`) | the owning units; each replaces its stubs |
+| the pending stubs (`E07Pending.cpp`) | the node types, AnimationMgr (E10); the renderer and its light (E03/E05); MaterialRenderState (E05); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`). E08's (SceneRenderer, the queries, Object3D, the SceneRenderer's +0x20 setter) are replaced | the owning units; each replaces its stubs |
 | `MaterialRenderState` in `SceneTypes.h` | a data stand-in for E05's MaterialRenderState | replaced by that class when E05 lands |
 | `dumpState` | the field dump of PLAN 4.5 | core's StateWriter (not there yet) |
 

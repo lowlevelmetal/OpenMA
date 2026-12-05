@@ -83,7 +83,8 @@ ByMeshSort::ByMeshSort() {
     m_name = "By mesh";
 }
 
-// MA 0x0005a3d0 ByMeshSort::InsertStep (the comparison): the mesh count
+// MA 0x0005a3d0 ByMeshSort::InsertStep (the comparison, also out of line as
+// MA 0x00059600): the mesh count
 // (signed), then the first mesh's address (unsigned), then the distance.
 bool ByMeshSort::before(const RenderQueueItem& a, const RenderQueueItem& b) {
     if (a.meshCount != b.meshCount)
