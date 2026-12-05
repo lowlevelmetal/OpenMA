@@ -13,6 +13,11 @@ add_library(ma_fmt STATIC
     Geometry.cpp
     Mesh.cpp
     Material.cpp
-    SceneFile.cpp)
+    SceneFile.cpp
+    MovieDesc.cpp
+    RoadFile.cpp
+    PathGraph.cpp
+    EffectFile.cpp
+    MissionTables.cpp)
 target_link_libraries(ma_fmt PUBLIC OpenMA::core)
 add_library(OpenMA::fmt ALIAS ma_fmt)
