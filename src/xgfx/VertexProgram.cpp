@@ -174,6 +174,17 @@ Float4 logp(float s) {
     const float m = std::bit_cast<float>((bits & 0x007FFFFFu) | 0x3F800000u);
     return {e, m, std::log2(t), 1.0f};
 }
+// ARL: a0.x = floor(x). An address below -256 or above 192 reaches no
+// constant whatever index (0..255) the instruction adds (such reads give 0),
+// so it is held there, a NaN at -256: the same reads, and no float-to-int
+// overflow (OpenMA; the translation clamps the same way).
+int arl(float x) {
+    const float f = std::floor(x);
+    if (!(f >= -256.0f))
+        return -256;
+    return f > 192.0f ? 192 : static_cast<int>(f);
+}
+
 Float4 lit(const Float4& c) {
     const float x = std::max(c[0], 0.0f);
     const float y = std::max(c[1], 0.0f);
@@ -458,7 +469,7 @@ void execute(const VertexProgram& program, ExecutionState& st) {
             m = each(a, b, [](float x, float y) { return x >= y ? 1.0f : 0.0f; });
             break;
         case MacOp::Arl:
-            newA0 = static_cast<int>(std::floor(a[0]));
+            newA0 = arl(a[0]);
             break;
         }
         Float4 u{};
@@ -682,7 +693,7 @@ std::optional<GlslProgram> translateToGlsl(const VertexProgram& program, std::st
             g.outputsWritten |= static_cast<std::uint16_t>(1u << i.outAddress);
         };
         if (i.mac == MacOp::Arl) {
-            s += "        xA0 = int(floor(a.x));\n";
+            s += "        xA0 = int(clamp(floor(a.x), -256.0, 192.0));\n";
         } else if (mac) {
             if (i.macMask) {
                 write(tempName(i.temp), "m", i.macMask);
