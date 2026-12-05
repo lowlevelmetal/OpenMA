@@ -69,8 +69,10 @@ decoder; the layout below was measured on the 2,520,925 blocks of the four
 ADPCM banks.
 
 * A block holds 64 samples per channel in 36 bytes per channel (block
-  alignment 36 × channels; average bytes per second = rate × alignment / 64,
-  as the retail headers say). Bits per sample: 4.
+  alignment 36 × channels; average bytes per second = rate × alignment / 64
+  in the retail headers, while the library's `XAudioCreateAdpcmFormat`, DSOUND
+  `0x00294b08`, gives (rate >> 6) × 36 for any channel count; nothing reads
+  the field for playback). Bits per sample: 4.
 * The block starts with one 4-byte header per channel: the first sample
   (int16), the step index (u8, 0..88) and a reserved byte (0).
 * Then 32 data bytes per channel. With more than one channel they are

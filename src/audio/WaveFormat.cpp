@@ -75,7 +75,9 @@ WaveFormat WaveFormat::xboxAdpcm(std::uint16_t channels, std::uint32_t rate) {
     f.samplesPerSec = rate;
     f.bitsPerSample = 4;
     f.blockAlign = static_cast<std::uint16_t>(kAdpcmBlockBytesPerChannel * channels);
-    f.avgBytesPerSec = rate * f.blockAlign / kAdpcmSamplesPerBlock;
+    // DSOUND 0x294b08: (rate / 64) * 36, whatever the channel count. The
+    // banks' own headers hold rate * alignment / 64, which their tool wrote.
+    f.avgBytesPerSec = (rate >> 6) * kAdpcmBlockBytesPerChannel;
     f.cbSize = 2;
     return f;
 }

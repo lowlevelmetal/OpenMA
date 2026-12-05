@@ -45,10 +45,13 @@ struct WaveFormat {
 
     // The XAudioCreatePcmFormat / XAudioCreateAdpcmFormat helpers the game
     // calls (MA 0x294abe, 0x294b08 in the XDK's DSOUND library): the fields
-    // derived from channels, rate and sample size. cbSize is 0 for PCM; the
-    // ADPCM form has cbSize 2 and 64 samples per block, which the 18-byte
-    // record cannot hold (inferred from the XDK's documented format, as the
-    // game rebuilds it in MA 0x30d00 SoundVoice::BindResource).
+    // derived from channels, rate and sample size, as the library computes
+    // them. PCM: block alignment channels * bits / 8, bytes per second rate *
+    // alignment, cbSize 0. ADPCM: alignment 36 * channels, bytes per second
+    // (rate >> 6) * 36 for any channel count (so it differs from the banks'
+    // headers, which hold rate * alignment / 64), cbSize 2 and 64 samples per
+    // block, which the 18-byte record cannot hold (the game rebuilds ADPCM
+    // formats this way in MA 0x30d00 SoundVoice::BindResource).
     static WaveFormat pcm(std::uint16_t channels, std::uint32_t rate, std::uint16_t bits);
     static WaveFormat xboxAdpcm(std::uint16_t channels, std::uint32_t rate);
 

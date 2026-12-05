@@ -140,12 +140,20 @@ TEST(PcmBuffer, DecodesPcmAndAdpcm) {
     EXPECT_FALSE(PcmBuffer::decode(bad, pcm16));
 }
 
-TEST(WaveFormat, HelpersMatchTheRetailHeaders) {
-    // SFX.d1Bank's 22 kHz mono ADPCM and the music's 5.1 PCM as stored.
+// DSOUND 0x294b08 / 0x294abe: the XAudioCreate*Format helpers as the library
+// computes them.
+TEST(WaveFormat, HelpersMatchTheLibrary) {
+    // SFX.d1Bank's 22 kHz mono ADPCM: the bank stores 12403 bytes per second
+    // (rate * 36 / 64); the library helper gives (rate >> 6) * 36.
     const auto adpcm = WaveFormat::xboxAdpcm(1, 22050);
     EXPECT_EQ(adpcm.blockAlign, 36);
-    EXPECT_EQ(adpcm.avgBytesPerSec, 22050u * 36u / 64u);
+    EXPECT_EQ(adpcm.avgBytesPerSec, 344u * 36u);
     EXPECT_EQ(adpcm.bitsPerSample, 4);
+    EXPECT_EQ(adpcm.cbSize, 2);
+    const auto stereo = WaveFormat::xboxAdpcm(2, 48000);
+    EXPECT_EQ(stereo.blockAlign, 72);
+    EXPECT_EQ(stereo.avgBytesPerSec, 750u * 36u); // not doubled for two channels
+    // The music's 5.1 PCM as stored in the banks.
     const auto music = WaveFormat::pcm(6, 48000, 16);
     EXPECT_EQ(music.blockAlign, 12);
     EXPECT_EQ(music.avgBytesPerSec, 576000u);
