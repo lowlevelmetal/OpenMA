@@ -1,7 +1,7 @@
 #include "input/XboxPad.h"
 
+#include "core/X87.h"
 #include "input/Channels.h"
-#include "input/Ftol.h"
 
 #include <cmath>
 
@@ -152,9 +152,9 @@ bool XboxPad::setRumble(float left, float right, int port) {
     // x times 65535.0f on the x87 stack (exact), truncated by _ftol2 into
     // wLeftMotorSpeed / wRightMotorSpeed.
     if (left >= 0.0f)
-        p.feedback.left = static_cast<std::uint16_t>(detail::ftol(static_cast<double>(left) * kMotorScale));
+        p.feedback.left = static_cast<std::uint16_t>(ftol(static_cast<double>(left) * kMotorScale));
     if (right >= 0.0f)
-        p.feedback.right = static_cast<std::uint16_t>(detail::ftol(static_cast<double>(right) * kMotorScale));
+        p.feedback.right = static_cast<std::uint16_t>(ftol(static_cast<double>(right) * kMotorScale));
     // XInputSetState: queued, so dwStatus reads ERROR_IO_PENDING and the
     // function reports true.
     p.pending = true;

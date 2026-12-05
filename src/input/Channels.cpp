@@ -1,6 +1,6 @@
 #include "input/Channels.h"
 
-#include "input/Ftol.h"
+#include "core/X87.h"
 
 namespace ma::input {
 namespace {
@@ -47,7 +47,7 @@ void ChannelTable::advanceStamp(double frameClockSeconds) {
     // its low 32 bits; never at or below the last stamp (unsigned).
     const std::uint32_t previous = m_stamp;
     m_prevStamp = previous;
-    m_stamp = static_cast<std::uint32_t>(detail::ftol(frameClockSeconds * 1000.0));
+    m_stamp = static_cast<std::uint32_t>(ftol(frameClockSeconds * 1000.0));
     if (m_stamp <= previous)
         m_stamp = previous + 1;
 }

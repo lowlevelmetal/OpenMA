@@ -47,7 +47,7 @@ Read from the executable with REA and checked against the retail XBE by
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `input::detail::ftol` | `0x001d0a50 _ftol2` | verified | truncation toward zero of the 53-bit x87 value; NaN and \|x\| >= 2^63 give INT64_MIN; callers keep the low 32 or 16 bits |
+| `ma::ftol` (core/X87.h, shared with the other modules) | `0x001d0a50 _ftol2` | verified | truncation toward zero of the 53-bit x87 value; NaN and \|x\| >= 2^63 give INT64_MIN; callers keep the low 32 or 16 bits |
 | `input::analogButtonValue` | `0x000276c0 XboxPad::TranslateToChannels` | verified | 0 below 32 (`b < 32.0f`), else `b * (1/255)` with no rescale, so a press jumps from 0 to 0.1255 |
 | `input::stickValue` | `0x000276c0 XboxPad::TranslateToChannels` | verified | `v = raw * (1/32767)` stored as float; **\|v\| <= 0.3 is 0** (the compare is "not greater"; the input map's `<` was wrong); else `(v - 0.3)` or `(0.3 + v)` over `(1 - 0.3)` at 53 bits, stored as float. -32768 gives just below -1, which the channel clamps |
 | `input::XboxPad::translateToChannels` | `0x000276c0 XboxPad::TranslateToChannels` | verified | open ports only, port p to device p+1; channels: 8 digital bits, 8 analog buttons, LX LY RX RY |
@@ -147,7 +147,6 @@ feeds only the right stick and only through the original's channel rules.
 
 | File | Lines | Class | Area |
 | --- | --- | --- | --- |
-| `src/input/Ftol.h` | 23 | P | input (numerics helper until core has it) |
 | `src/input/XInputState.h` | 55 | O | input (XInput replacement) |
 | `src/input/XboxPad.h` | 108 | M | input |
 | `src/input/XboxPad.cpp` | 185 | M | input |

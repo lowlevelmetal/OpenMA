@@ -2,7 +2,7 @@
 // the addresses docs/parity/input.md cites must be the values the port
 // uses. The XBE is read as data only (its section table maps the cited
 // addresses to file offsets); nothing of it is kept. Needs OPENMA_GAME_DATA
-// (a folder of the disc's files; images wait for the vfs module).
+// (the disc image or a folder of its files).
 #include "TestData.h"
 #include "core/File.h"
 #include "input/Channels.h"
@@ -16,6 +16,7 @@
 #include <cstring>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 using namespace ma;
@@ -25,11 +26,10 @@ namespace {
 
 class Xbe {
 public:
-    bool load(const std::filesystem::path& path) {
-        auto bytes = file::readBinary(path);
-        if (!bytes || bytes->size() < 0x178)
+    bool load(std::vector<std::byte> bytes) {
+        if (bytes.size() < 0x178)
             return false;
-        m_bytes = std::move(*bytes);
+        m_bytes = std::move(bytes);
         if (std::memcmp(m_bytes.data(), "XBEH", 4) != 0)
             return false;
         const std::uint32_t base = u32(0x104);
@@ -82,18 +82,19 @@ private:
     std::vector<Section> m_sections;
 };
 
-// The unpatched executable: default.bak next to a media-patched default.xbe.
+// The unpatched executable the game source was identified by: default.bak
+// next to a media-patched default.xbe.
 const Xbe* retailXbe() {
     static const std::optional<Xbe> xbe = []() -> std::optional<Xbe> {
-        const test::GameDataLocation* data = test::gameData();
-        if (!data || data->isImage)
+        const vfs::Vfs* disc = test::gameData();
+        const vfs::GameSource* source = test::gameSource();
+        if (!disc || !source || source->identityFile.empty())
             return std::nullopt;
-        for (const char* name : {"default.bak", "default.xbe"}) {
-            Xbe x;
-            if (x.load(data->path / name))
-                return x;
-        }
-        return std::nullopt;
+        auto bytes = disc->readAll(source->identityFile);
+        Xbe x;
+        if (!bytes || !x.load(std::move(*bytes)))
+            return std::nullopt;
+        return x;
     }();
     return xbe ? &*xbe : nullptr;
 }
@@ -101,8 +102,7 @@ const Xbe* retailXbe() {
 #define REQUIRE_XBE()                                                                                        \
     MA_REQUIRE_GAME_DATA();                                                                                  \
     const Xbe* xbe = retailXbe();                                                                            \
-    if (!xbe)                                                                                                \
-    GTEST_SKIP() << "no readable default.xbe in the game data folder (disc images need the vfs module)"
+    ASSERT_TRUE(xbe) << "the game source's executable does not read"
 
 } // namespace
 

@@ -3,8 +3,8 @@
 // (docs/parity/input.md). Each test names the original function whose rule
 // it checks; the expected floats were computed independently with IEEE
 // float32 rounding of the x87 results.
+#include "core/X87.h"
 #include "input/Channels.h"
-#include "input/Ftol.h"
 #include "input/InputLayer.h"
 #include "input/Rumble.h"
 #include "input/XboxPad.h"
@@ -44,7 +44,7 @@ struct Rig {
 // MA 0x001d0a50 _ftol2: truncation toward zero; NaN and out of range give
 // INT64_MIN.
 TEST(ParityInput, FtolTruncates) {
-    using detail::ftol;
+    using ma::ftol;
     EXPECT_EQ(ftol(1001.9999), 1001);
     EXPECT_EQ(ftol(-1.5), -1);
     EXPECT_EQ(ftol(-0.0), 0);
