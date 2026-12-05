@@ -89,7 +89,7 @@ public:
     // `from`, pre-order from the root, those whose centre's offset from
     // from's centre projects on the direction at least cos(20 degrees) (the
     // offset is not normalized: about one pixel ahead); of these the first
-    // with the smallest offset length (MA 0x00037c20, see E14Pending.h).
+    // with the smallest offset length (MA 0x00037c20, unit E03's vec3Length).
     // Null when none or without a root.
     GoGuiComponent* findComponentInDirection(GoGuiComponent* from, const Vec3& direction);
 

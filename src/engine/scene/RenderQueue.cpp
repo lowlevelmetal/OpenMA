@@ -1,6 +1,7 @@
 #include "engine/scene/RenderQueue.h"
 
 #include "engine/core/StlSort.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
 #include "engine/scene/Object3D.h"
@@ -211,24 +212,24 @@ bool RenderQueue::flush(SceneNode* shadowLight, float zbias) {
         float worldB = 0.0f;
         SceneMgr::getGlobalParams(&worldA, &worldB);
         pending::lightmapPassShaderSetWorldSize(worldA, worldB);
-        mgD3DRenderer* renderer = pending::rendererGet();
-        pending::rendererSetZBias(renderer, static_cast<float>(static_cast<X87>(zbias) + kLightmapPassZBias));
-        pending::rendererSetCompareFunc(renderer, 2, 3); // Z, less-or-equal
-        pending::rendererSetRenderMode(renderer, 2, false);
-        pending::rendererSetRenderMode(renderer, 3, true);
-        pending::rendererEnable(renderer, 3, true);
-        pending::rendererSetCompareFunc(renderer, 3, 5); // stencil, greater-or-equal
-        pending::rendererSetStencilOps(renderer, 3, 0, 1);
+        mgD3DRenderer* renderer = mgD3DRenderer::get();
+        renderer->setZBias(static_cast<float>(static_cast<X87>(zbias) + kLightmapPassZBias));
+        renderer->setCompareFunc(2, 3); // Z, less-or-equal
+        renderer->setRenderMode(2, false);
+        renderer->setRenderMode(3, true);
+        renderer->enableTest(3, true);
+        renderer->setCompareFunc(3, 5); // stencil, greater-or-equal
+        renderer->setStencilOps(3, 0, 1);
         for (const RenderQueueItem& item : m_lightmapPass) {
             if (RenderItem* renderItem = renderItemOf(item.node))
                 renderItem->renderLightmapPass(); // slot 5
         }
-        pending::rendererSetRenderMode(renderer, 2, true);
-        pending::rendererEnable(renderer, 2, true);
-        pending::rendererSetRenderMode(renderer, 3, false);
-        pending::rendererEnable(renderer, 3, false);
-        pending::rendererSetCompareFunc(renderer, 2, 3);
-        pending::rendererSetZBias(renderer, zbias);
+        renderer->setRenderMode(2, true);
+        renderer->enableTest(2, true);
+        renderer->setRenderMode(3, false);
+        renderer->enableTest(3, false);
+        renderer->setCompareFunc(2, 3);
+        renderer->setZBias(zbias);
         m_sceneMgr->setGlobalLightColor(&saved);
         if (shadowLight != nullptr) {
             pending::lightNodeSetOn(shadowLight, true);

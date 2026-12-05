@@ -1,5 +1,7 @@
 #include "engine/scene/SceneRenderer.h"
 
+#include "engine/render/mgD3DCamera.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
 #include "engine/scene/RenderItem.h"
@@ -50,6 +52,33 @@ mgD3DCamera* d3dCamera(SceneNode* camera) {
     return pending::cameraNodeD3DCamera(camera);
 }
 
+// The camera's slots 9-11 (MA 0x00037b40, 0x00037b70, 0x00037bb0). OpenMA:
+// while CameraNode's camera (unit E10) is pending a view has none; it then
+// culls against a frustum of no planes, which every bounding sphere
+// intersects, and has an empty viewport and zero planes.
+const Frustum& cameraFrustum(SceneNode* camera) {
+    static const Frustum noPlanes{};
+    const mgD3DCamera* d3d = d3dCamera(camera);
+    return d3d != nullptr ? *d3d->frustum() : noPlanes;
+}
+
+void cameraViewport(SceneNode* camera, std::int32_t (&rect)[4]) {
+    const mgD3DCamera* d3d = d3dCamera(camera);
+    if (d3d == nullptr)
+        return;
+    ViewportRect viewport;
+    d3d->viewport(&viewport);
+    rect[0] = viewport.x;
+    rect[1] = viewport.y;
+    rect[2] = viewport.width;
+    rect[3] = viewport.height;
+}
+
+void cameraProjection(SceneNode* camera, float* nearPlane, float* farPlane, float* fov) {
+    if (const mgD3DCamera* d3d = d3dCamera(camera))
+        d3d->projection(nearPlane, farPlane, fov);
+}
+
 } // namespace
 
 // MA 0x0004f8e0 SceneRenderer::SceneRenderer
@@ -69,7 +98,7 @@ SceneRenderer::~SceneRenderer() {
 // whose render state overrides (mask | 0x123) bits 0, 4 and 9 set, bits 1,
 // 2, 3 and 10 cleared.
 void SceneRenderer::createShadowMaterial() {
-    pending::rendererCreateMaterial(m_renderer, 0, &m_shadowMaterial); // renderer slot +0x34
+    m_renderer->createMaterial(0, &m_shadowMaterial); // renderer slot +0x34
     MaterialRenderState state;
     pending::materialRenderStateConstruct(state); // MA 0x0003d530
     pending::materialRenderStateReset(state);     // MA 0x0003d550
@@ -131,26 +160,26 @@ bool SceneRenderer::setShadowColor(const std::uint8_t* bgra) {
 bool SceneRenderer::renderView(SceneNode* root, SDS* sds, SceneNode* camera) {
     pending::cameraNodeBeginView(camera); // CameraNode slot 47
     m_visible.clear();
-    collectVisible(sds, pending::d3dCameraFrustum(d3dCamera(camera)), m_visible);
+    collectVisible(sds, cameraFrustum(camera), m_visible);
     m_debugPass = false;
     submitVisible(m_visible, camera);
-    pending::rendererSetZBias(m_renderer, 0.0f);
+    m_renderer->setZBias(0.0f);
     SceneNode* light = findShadowLight(root);
     m_queue->flush(light, 0.0f);
     if (light != nullptr && m_shadowsEnabled) {
         const std::int32_t type = m_maxShadowType + (m_shadowVolumesVisible ? 1 : 0);
         if (type != 1) {
-            pending::rendererClear(m_renderer, 4, 0, 1.0f, 0); // the stencil only
+            m_renderer->clear(4, 0, 1.0f, 0); // the stencil only
             if (m_transparentShadows)
                 m_queue->flushSortedAlpha();
-            pending::rendererSetZBias(m_renderer, 0.0f);
+            m_renderer->setZBias(0.0f);
             renderShadows(m_visible, camera, light);
         }
     }
-    pending::rendererSetZBias(m_renderer, 0.0f);
+    m_renderer->setZBias(0.0f);
     if (!m_transparentShadows)
         m_queue->flushSortedAlpha();
-    pending::rendererSetZBias(m_renderer, 0.0f);
+    m_renderer->setZBias(0.0f);
     if (m_debugPass)
         debugPass(m_visible);
     pending::cameraNodeEndView(camera); // CameraNode slot 48
@@ -183,7 +212,7 @@ bool SceneRenderer::submitVisible(const std::vector<SceneNode*>& visible, SceneN
 bool SceneRenderer::cullAndSubmit(SceneNode* node, SceneNode* camera, bool inside) {
     if ((node->flags() & kTraverse) == 0)
         return true;
-    const Frustum& frustum = pending::d3dCameraFrustum(d3dCamera(camera)); // mgD3DCamera slot 11
+    const Frustum& frustum = cameraFrustum(camera); // mgD3DCamera slot 11
     std::int32_t containment = 2;
     if (!inside) {
         containment = node->cullTest(frustum);
@@ -269,20 +298,20 @@ bool SceneRenderer::renderShadows(const std::vector<SceneNode*>& visible, SceneN
     }
     renderProjectedShadows(projected, light);
     // The shadow colour over the view where the stencil is above 0.
-    pending::rendererSetRenderMode(m_renderer, kColorWrites, true);
-    pending::rendererEnable(m_renderer, kZ, false);
-    pending::rendererEnable(m_renderer, kStencil, true);
-    pending::rendererSetCompareFunc(m_renderer, kStencil, kLess);
-    pending::rendererSetStencilOps(m_renderer, kKeep, kKeep, 0);
-    pending::rendererSetCullMode(m_renderer, kCullCounterClockwise);
+    m_renderer->setRenderMode(kColorWrites, true);
+    m_renderer->enableTest(kZ, false);
+    m_renderer->enableTest(kStencil, true);
+    m_renderer->setCompareFunc(kStencil, kLess);
+    m_renderer->setStencilOps(kKeep, kKeep, 0);
+    m_renderer->setCullMode(kCullCounterClockwise);
     std::int32_t viewport[4] = {0, 0, 0, 0};
-    pending::d3dCameraViewport(d3dCamera(camera), viewport); // mgD3DCamera slot 10
+    cameraViewport(camera, viewport); // mgD3DCamera slot 10
     pending::sprite2DMgrDrawRect(pending::spriteBatchGet(), viewport, m_shadowColor, m_shadowMaterial);
-    pending::rendererSetRenderMode(m_renderer, kZ, true);
-    pending::rendererEnable(m_renderer, kZ, true);
-    pending::rendererSetRenderMode(m_renderer, kStencil, false);
-    pending::rendererEnable(m_renderer, kStencil, false);
-    pending::rendererSetCompareFunc(m_renderer, kZ, kLessEqual);
+    m_renderer->setRenderMode(kZ, true);
+    m_renderer->enableTest(kZ, true);
+    m_renderer->setRenderMode(kStencil, false);
+    m_renderer->enableTest(kStencil, false);
+    m_renderer->setCompareFunc(kZ, kLessEqual);
     return true;
 }
 
@@ -290,23 +319,23 @@ bool SceneRenderer::renderShadows(const std::vector<SceneNode*>& visible, SceneN
 bool SceneRenderer::renderShadowVolumes(const std::vector<SceneNode*>& casters, SceneNode* light) {
     if (casters.empty())
         return true;
-    pending::rendererSetRenderMode(m_renderer, kColorWrites, false);
-    pending::rendererSetRenderMode(m_renderer, kZ, false);
-    pending::rendererEnable(m_renderer, kStencil, true);
+    m_renderer->setRenderMode(kColorWrites, false);
+    m_renderer->setRenderMode(kZ, false);
+    m_renderer->enableTest(kStencil, true);
     m_lightDir = clampedLightDir(light->rotation()); // MA 0x0004c210
-    pending::rendererSetCullMode(m_renderer, kCullClockwise);
-    pending::rendererSetCompareFunc(m_renderer, kStencil, kAlways);
-    pending::rendererSetCompareFunc(m_renderer, kZ, kGreater);
-    pending::rendererSetStencilOps(m_renderer, kIncr, kKeep, 1);
+    m_renderer->setCullMode(kCullClockwise);
+    m_renderer->setCompareFunc(kStencil, kAlways);
+    m_renderer->setCompareFunc(kZ, kGreater);
+    m_renderer->setStencilOps(kIncr, kKeep, 1);
     for (SceneNode* node : casters)
         renderShadowVolumeTree(node, false);
-    pending::rendererSetCullMode(m_renderer, kCullCounterClockwise);
-    pending::rendererSetStencilOps(m_renderer, kDecr, kKeep, 1);
+    m_renderer->setCullMode(kCullCounterClockwise);
+    m_renderer->setStencilOps(kDecr, kKeep, 1);
     for (SceneNode* node : casters)
         renderShadowVolumeTree(node, false);
-    pending::rendererSetRenderMode(m_renderer, kColorWrites, true);
-    pending::rendererSetRenderMode(m_renderer, kZ, true);
-    pending::rendererEnable(m_renderer, kStencil, false);
+    m_renderer->setRenderMode(kColorWrites, true);
+    m_renderer->setRenderMode(kZ, true);
+    m_renderer->enableTest(kStencil, false);
     return true;
 }
 
@@ -315,30 +344,30 @@ bool SceneRenderer::renderShadowCasters(const std::vector<SceneNode*>& casters, 
                                         SceneNode* camera, std::vector<SceneNode*>& inShadow) {
     if (casters.empty())
         return true;
-    pending::rendererSetRenderMode(m_renderer, kColorWrites, false);
-    pending::rendererSetRenderMode(m_renderer, kZ, false);
-    pending::rendererEnable(m_renderer, kStencil, true);
+    m_renderer->setRenderMode(kColorWrites, false);
+    m_renderer->setRenderMode(kZ, false);
+    m_renderer->enableTest(kStencil, true);
     const Vec3 lightDir = clampedLightDir(light->rotation());
     m_lightDir = lightDir;
-    pending::rendererSetCullMode(m_renderer, kCullClockwise);
-    pending::rendererSetCompareFunc(m_renderer, kStencil, kAlways);
-    pending::rendererSetCompareFunc(m_renderer, kZ, kLess);
-    pending::rendererSetStencilOps(m_renderer, kDecr, kKeep, 1);
+    m_renderer->setCullMode(kCullClockwise);
+    m_renderer->setCompareFunc(kStencil, kAlways);
+    m_renderer->setCompareFunc(kZ, kLess);
+    m_renderer->setStencilOps(kDecr, kKeep, 1);
     for (SceneNode* node : casters) {
         if (isCameraInShadow(node, lightDir, camera))
             inShadow.push_back(node);
         else
             renderShadowVolumeTree(node, false);
     }
-    pending::rendererSetCullMode(m_renderer, kCullCounterClockwise);
-    pending::rendererSetStencilOps(m_renderer, kIncr, kKeep, 1);
+    m_renderer->setCullMode(kCullCounterClockwise);
+    m_renderer->setStencilOps(kIncr, kKeep, 1);
     for (SceneNode* node : casters) {
         if (!isCameraInShadow(node, lightDir, camera))
             renderShadowVolumeTree(node, false);
     }
-    pending::rendererSetRenderMode(m_renderer, kColorWrites, true);
-    pending::rendererSetRenderMode(m_renderer, kZ, true);
-    pending::rendererEnable(m_renderer, kStencil, false);
+    m_renderer->setRenderMode(kColorWrites, true);
+    m_renderer->setRenderMode(kZ, true);
+    m_renderer->enableTest(kStencil, false);
     return true;
 }
 
@@ -347,15 +376,15 @@ bool SceneRenderer::renderShadowCasters(const std::vector<SceneNode*>& casters, 
 // 0.2: (-(m12 h), h, -(m12 h)) with m12 the projection's row 1, column 2 (the
 // original uses it for the x shift too).
 bool SceneRenderer::renderProjectedShadows(const std::vector<SceneNode*>& casters, SceneNode* light) {
-    pending::rendererSetRenderMode(m_renderer, kColorWrites, false);
-    pending::rendererSetRenderMode(m_renderer, kZ, false);
-    pending::rendererEnable(m_renderer, kStencil, true);
+    m_renderer->setRenderMode(kColorWrites, false);
+    m_renderer->setRenderMode(kZ, false);
+    m_renderer->enableTest(kStencil, true);
     Mat44 projection = shadowProjection(light);
-    pending::rendererSetZBias(m_renderer, kProjectedShadowZBias);
-    pending::rendererSetCompareFunc(m_renderer, kZ, kLessEqual);
-    pending::rendererSetCompareFunc(m_renderer, kStencil, kLessEqual);
-    pending::rendererSetStencilOps(m_renderer, kIncr, kKeep, 0);
-    pending::rendererSetCullMode(m_renderer, kCullNone);
+    m_renderer->setZBias(kProjectedShadowZBias);
+    m_renderer->setCompareFunc(kZ, kLessEqual);
+    m_renderer->setCompareFunc(kStencil, kLessEqual);
+    m_renderer->setStencilOps(kIncr, kKeep, 0);
+    m_renderer->setCullMode(kCullNone);
     for (SceneNode* node : casters) {
         const X87 height = static_cast<X87>(node->position().y) + kProjectedShadowLift;
         const float shift = static_cast<float>(-(static_cast<X87>(projection.m[1][2]) * height));
@@ -364,10 +393,10 @@ bool SceneRenderer::renderProjectedShadows(const std::vector<SceneNode*>& caster
         projection.m[3][2] = shift;
         renderProjectedShadowTree(node, projection);
     }
-    pending::rendererSetZBias(m_renderer, 0.0f);
-    pending::rendererSetRenderMode(m_renderer, kColorWrites, true);
-    pending::rendererSetRenderMode(m_renderer, kZ, true);
-    pending::rendererEnable(m_renderer, kStencil, false);
+    m_renderer->setZBias(0.0f);
+    m_renderer->setRenderMode(kColorWrites, true);
+    m_renderer->setRenderMode(kZ, true);
+    m_renderer->enableTest(kStencil, false);
     return true;
 }
 
@@ -377,8 +406,8 @@ bool SceneRenderer::renderProjectedShadows(const std::vector<SceneNode*>& caster
 // it had (which becomes its own).
 bool SceneRenderer::renderVisibleShadowVolumes(const std::vector<SceneNode*>& visible) {
     for (SceneNode* node : visible) {
-        pending::rendererSetCullMode(m_renderer, kCullNone);
-        pending::rendererSetZBias(m_renderer, kVisibleVolumeZBias);
+        m_renderer->setCullMode(kCullNone);
+        m_renderer->setZBias(kVisibleVolumeZBias);
         MaterialRenderState saved;
         MaterialRenderState modified;
         pending::materialRenderStateConstruct(saved);
@@ -391,7 +420,7 @@ bool SceneRenderer::renderVisibleShadowVolumes(const std::vector<SceneNode*>& vi
         node->setRenderStateChecked(modified); // slot 33
         node->updateTransforms(true);          // slot 29
         renderShadowVolumeTree(node, true);
-        pending::rendererSetZBias(m_renderer, 0.0f);
+        m_renderer->setZBias(0.0f);
         node->setRenderStateChecked(saved);
         node->updateTransforms(true);
     }
@@ -440,7 +469,7 @@ bool SceneRenderer::isCameraInShadow(SceneNode* node, const Vec3& lightDir, Scen
     float nearPlane = 0.0f;
     float farPlane = 0.0f;
     float fov = 0.0f;
-    pending::d3dCameraNearFarFov(d3dCamera(camera), &nearPlane, &farPlane, &fov); // mgD3DCamera slot 9
+    cameraProjection(camera, &nearPlane, &farPlane, &fov); // mgD3DCamera slot 9
     const X87 kx = static_cast<X87>(dir.x) * nearPlane;
     const X87 ky = static_cast<X87>(dir.y) * nearPlane;
     const float kz = static_cast<float>(static_cast<X87>(dir.z) * nearPlane);
@@ -526,7 +555,7 @@ Vec3 SceneRenderer::clampedLightDir(Transform& rotation) {
 
 // MA 0x0004f850 SceneRenderer::DebugPass
 bool SceneRenderer::debugPass(const std::vector<SceneNode*>& visible) {
-    pending::rendererSetWorldMatrix(m_renderer, Mat44::identity()); // renderer slot +0x74
+    m_renderer->setWorldMatrix(Mat44::identity()); // renderer slot +0x74
     for (SceneNode* node : visible) {
         const std::uint8_t color[4] = {0xff, 0xff, 0x32, 0x80};
         debugDrawNode(node, color);

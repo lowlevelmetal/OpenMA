@@ -1,9 +1,10 @@
 // Unit E08: the render queue, its three lists, its sort strategies and its
-// flushes (docs/parity/E08-scene-rendering.md). The renderer is pending
-// (unit E03): the order is read from the items' own log. Each test names
+// flushes (docs/parity/E08-scene-rendering.md). The renderer (unit E03) is
+// made but not initialised: the order is read from the items' own log. Each test names
 // the original function whose rule it checks.
 #include "RenderTestNodes.h"
 #include "core/Math.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneMgr.h"
@@ -154,6 +155,7 @@ TEST(RenderQueue, SubmitDrawsAtOnceWhenDisabledOrBypassed) {
 // terrain node held back; the lightmap-pass list drawn, then drawn again in
 // its second pass; then the terrain; the lists emptied.
 TEST(RenderQueue, FlushDrawsByMeshThenTheLightmapPassThenTheTerrain) {
+    mgD3DRenderer d3d; // Renderer::Get's singleton for the lightmap pass, not initialised
     DrawLog log;
     SceneMgr sceneMgr(nullptr);
     RenderQueue queue(&sceneMgr);

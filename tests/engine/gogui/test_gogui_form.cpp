@@ -168,9 +168,8 @@ std::vector<CompSpec> navigationForm(const std::vector<std::pair<const char*, in
 // MA 0x00068b60 and MA 0x000688e0: candidates are visible, enabled,
 // non-disabled buttons other than `from` whose offset projects on the
 // normalized direction at least cos(20 degrees) (in pixels: the offset is not
-// normalized). Of those, the nearest; the first in pre-order here is also
-// the nearest, which holds both with E03's vector length and with its
-// pending stub (every length 0: the first met wins).
+// normalized). Of those, the nearest by E03's vector length (MA
+// 0x00037c20), the first met among equals.
 TEST(GoGuiForm, FindComponentInDirection) {
     EXPECT_FLOAT_EQ(kGoGuiNavigationCone, 0.34906584f);
     EXPECT_GT(math::cos(kGoGuiNavigationCone), 0.9396);
@@ -186,6 +185,11 @@ TEST(GoGuiForm, FindComponentInDirection) {
     EXPECT_EQ(form.findComponentInDirection(from, Vec3(-1, 0, 0)), named(form, "Left"));
     // Nothing below.
     EXPECT_EQ(form.findComponentInDirection(from, Vec3(0, 1, 0)), nullptr);
+    // The nearest wins, not the first met in pre-order.
+    GoGuiForm reversed;
+    ASSERT_TRUE(loadForm(reversed, navigationForm({{"From", 100}, {"Far", 160}, {"Near", 120}})));
+    EXPECT_EQ(reversed.findComponentInDirection(named(reversed, "From"), Vec3(1, 0, 0)),
+              named(reversed, "Near"));
     // A zero direction normalizes to zero: no projection reaches 0.94.
     EXPECT_EQ(form.findComponentInDirection(from, Vec3(0, 0, 0)), nullptr);
 

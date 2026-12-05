@@ -2,8 +2,8 @@
 
 #include "core/Scalar.h"
 #include "core/X87.h"
-#include "engine/gogui/E14Pending.h"
 #include "engine/gogui/GoGuiComponent.h"
+#include "engine/render/VectorOps.h"
 
 namespace ma::engine {
 
@@ -100,7 +100,7 @@ bool directionVisitor(DBNode* node, std::uintptr_t arg) {
         return true;
     // MA 0x000300e0 Vec3::Sub, then the length (MA 0x00037c20).
     const Vec3 offset = c->center() - q.origin;
-    const X87 distance = pending::vector3Length(offset);
+    const X87 distance = vec3Length(offset);
     // The first candidate is taken; a later one only when strictly nearer
     // (`test ah, 5 / jnp`: ordered less).
     if (q.best == nullptr || distance < q.bestDistance) {

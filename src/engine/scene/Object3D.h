@@ -133,8 +133,8 @@ public:
     // projected shadows' material) and MA 0x00054530 (named
     // Object3D::CreateProjectedShadowMaterial; it makes the shadow volumes'
     // material, colour (1, 1, 1, 0x80)).
-    mgMaterial* createProjectedShadowMaterial() const;
-    mgMaterial* createShadowVolumeMaterial() const;
+    mgMaterialBase* createProjectedShadowMaterial() const;
+    mgMaterialBase* createShadowVolumeMaterial() const;
 
     mgD3DRenderer* renderer() const { return m_renderer; }
     const std::vector<mgMesh*>& meshes() const { return m_meshes; }
@@ -148,10 +148,10 @@ public:
 
     // The shared resources (MA 0x003683cc, 0x003683d0, 0x003683d4,
     // 0x003683d8), for tests.
-    static VertexShader* shadowVolumeShader();
-    static VertexShader* lightmapPassShader();
-    static mgMaterial* projectedShadowMaterial();
-    static mgMaterial* shadowVolumeMaterial();
+    static VertexShaderRef* shadowVolumeShader();
+    static VertexShaderRef* lightmapPassShader();
+    static mgMaterialBase* projectedShadowMaterial();
+    static mgMaterialBase* shadowVolumeMaterial();
 
 private:
     // The box around the meshes as the volume (AddMesh, RemoveMesh,

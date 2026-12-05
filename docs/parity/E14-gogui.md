@@ -17,7 +17,6 @@ every MAComponent class, and `GoGuiRootComponent`, the root of every form).
 | `src/engine/gogui/GoGuiComponent.h/.cpp` | 220 / 254 | P | 0x00069380-0x00069d8c, 0x00069dd0-0x0006a238, 0x0006aa10-0x0006af0c, vtable 0x2ed330 |
 | `src/engine/gogui/GoGuiRootComponent.h/.cpp` | 66 / 68 | P | 0x0006af10-0x0006af65, 0x0006b050-0x0006b16a, 0x0006b260-0x0006b4be, 0x0006b5b0-0x0006b854, vtable 0x2ed460 |
 | `src/engine/gogui/RegisterE14.cpp`, `E14.regunit` | 22 / 1 | P | 0x002345c0-0x00234612 |
-| `src/engine/gogui/E14Pending.h/.cpp` | 22 / 16 | O | the pending stub (PLAN 4.7) |
 | `tests/engine/gogui/test_gogui_{component,form,dispatch,manager}.cpp`, `GoGuiTestSupport.h` | 1289 | O | unit tests |
 | `tests/engine/gogui/test_retail_gogui.cpp` | 180 | O | every retail `.ggf` into components, gated on `OPENMA_GAME_DATA` |
 
@@ -138,7 +137,7 @@ projection within one double ulp of it could differ).
 | `setVisible` | `0x00068c00 GoGuiForm::SetVisible` (assembly), `0x00068820`, `0x00069500` | verified | on: bit 0 set. off: bit 0 cleared; each child subtree of the root post-order (next sibling read first; a false walk stops everything), then the root: state 3 becomes 1 without SetState |
 | `findComponentByRefId` | `0x00068c70 GoGuiForm::FindComponentByRefId`, `0x00068850` | verified | pre-order, the visitor stops at +0x6c == id; the result in the global 0x003684dc (a query structure in the port) |
 | `findFirstButton` | `0x000688a0` (assembly) | verified | over the database's node list (+0x30, next +0x40), buttons only, the smallest tab id unsigned (`jnc`), the first of equals |
-| `findComponentInDirection` | `0x00068b60` (assembly), `0x000688e0` (assembly, x87 review), `0x00037c50 Vector3::Normalize` (core), `0x000300e0 Vec3::Sub` (core), `0x001f5a70 Math::Cos` (core), `0x00037c20` (E03, pending) | verified | the query: the direction normalized (length dropped), from's centre copied, best 0 (the global 0x0036537c, which DBNodeDB::findNode also uses as scratch; the port's query keeps it), distance 0, exclude from. The visitor: flags 2 and 0x20, state not 5, flag 4, not from; x87: the projection `((dz*Dz + dy*Dy) + dx*Dx)` of the unrounded differences, spilled as a float (FSTP to the argument slot) across Math::Cos(0.34906584f), kept when `cos <= projection` (FCOMP, `test ah, 0x41 / jp`: ordered); then centre minus from's centre (Vec3::Sub, floats), its length (0x00037c20, unrounded); the first kept, a later one when ordered less (`test ah, 5 / jnp`), the distance stored as a float. The projection is in pixels (the offset is not normalized): a button 1 px ahead counts however far to the side. FCOS: ulp-level |
+| `findComponentInDirection` | `0x00068b60` (assembly), `0x000688e0` (assembly, x87 review), `0x00037c50 Vector3::Normalize` (core), `0x000300e0 Vec3::Sub` (core), `0x001f5a70 Math::Cos` (core), `0x00037c20` (E03's `vec3Length`) | verified | the query: the direction normalized (length dropped), from's centre copied, best 0 (the global 0x0036537c, which DBNodeDB::findNode also uses as scratch; the port's query keeps it), distance 0, exclude from. The visitor: flags 2 and 0x20, state not 5, flag 4, not from; x87: the projection `((dz*Dz + dy*Dy) + dx*Dx)` of the unrounded differences, spilled as a float (FSTP to the argument slot) across Math::Cos(0.34906584f), kept when `cos <= projection` (FCOMP, `test ah, 0x41 / jp`: ordered); then centre minus from's centre (Vec3::Sub, floats), its length (0x00037c20, unrounded); the first kept, a later one when ordered less (`test ah, 5 / jnp`), the distance stored as a float. The projection is in pixels (the offset is not normalized): a button 1 px ahead counts however far to the side. FCOS: ulp-level |
 | (same) | | deviation | null `from` gives null (the original asks it for its centre) |
 | `formFlags`, `dispatch`, `box`, `rootComponent` | +0x40, +0x44, +0x48, +0x2c | openma | accessors |
 | `GoGuiComponent::fromNode` and its use in the walks | the IsKindOf(GoGuiComponent) calls of 0x00068770-0x000688e0 and 0x00068c00 | deviation | the original asks and ignores the answer, reading any node as a component; the port skips a node that is not one (filters refuse it, visitors pass it). A loaded form holds only components (the retail test checks every node), so nothing differs |
@@ -212,13 +211,12 @@ searches run on each; `OPENMA_DEBUG_GOGUI_DUMP=<file>` writes the trees.
 
 ## Missing
 
-| MA | What | Needs |
-| --- | --- | --- |
-| `0x00037c20` (E03) | the vector length the d-pad search ranks its candidates by | E03; until then `pending::vector3Length` answers 0 and the first candidate met in pre-order wins |
+Nothing: every function of the unit is ported or reassigned.
 
 ## Summary
 
 verified 57, fixed 0, deviation 7, inferred 0, open 0, openma 2 (rows;
 several rows cover more than one function); 90 of the unit's 92 functions
-ported, `0x000699ee` padding, `0x000681d0` reassigned to E13; missing 1 (the
-E03 function this unit calls through a pending stub).
+ported, `0x000699ee` padding, `0x000681d0` reassigned to E13; missing 0
+(the vector length the d-pad search ranks by, `0x00037c20`, was a pending
+stub until E03 landed; it now calls E03's `vec3Length`).

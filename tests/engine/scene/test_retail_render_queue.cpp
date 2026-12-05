@@ -2,14 +2,15 @@
 // each .node file's root (at its position, with its meshes and its .bv
 // sphere), filed static in the world's loose quadtree (origin 0, side 4096,
 // 8 levels), collected and submitted by the scene renderer and sorted by
-// mesh as RenderQueue::Flush sorts them. The renderer and the meshes are
-// pending (units E03, E04): the meshes are interned addresses, so the
+// mesh as RenderQueue::Flush sorts them. The renderer (unit E03) is made but
+// not initialised and the meshes are pending (unit E04): the meshes are interned addresses, so the
 // "by mesh" key is the same in every run. Two runs on fresh objects give
 // the same order, and every item's distance is the original's formula
 // (docs/parity/E08-scene-rendering.md). Skips without OPENMA_GAME_DATA.
 #include "TestData.h"
 #include "core/Math.h"
 #include "core/StringUtil.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneRenderer.h"
@@ -115,7 +116,8 @@ std::vector<std::string> queueOrder(const std::vector<Root>& roots,
     SceneNode camera;
     camera.setPosition(eye);
     camera.updateTransforms(true);
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     std::vector<SceneNode*> visible;
     renderer.collectVisible(&sds, Frustum{}, visible);
     EXPECT_EQ(visible.size(), nodes.size()) << "static nodes are filed at the root";

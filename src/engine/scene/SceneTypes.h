@@ -20,13 +20,13 @@ namespace ma::engine {
 
 // Unit E03 (renderer core) and E05 (its lights).
 class mgD3DRenderer;
-class D3DLight;     // the light object the renderer makes (renderer slot +0x98)
-class mgD3DCamera;  // the camera a CameraNode keeps at +0x168 (vtable 0x2ea0e0)
-class VertexShader; // a vertex shader reference (mesh slots +0x1c/+0x2c)
+class D3DLight;        // the light object the renderer makes (renderer slot +0x98)
+class mgD3DCamera;     // the camera a CameraNode keeps at +0x168 (vtable 0x2ea0e0)
+class VertexShaderRef; // a vertex shader reference (mesh slots +0x1c/+0x2c)
+class mgMaterialBase;  // the abstract material E05's mgMaterial derives from
 
-// Unit E04 (meshes) and E05 (materials): what an Object3D draws.
+// Unit E04 (meshes): what an Object3D draws.
 class mgMesh;
-class mgMaterial;
 class VertexData; // a mesh's vertices (mesh slot +0x20)
 class IndexData;  // a mesh's indices (mesh slot +0x24)
 

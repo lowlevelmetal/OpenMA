@@ -40,11 +40,14 @@ What E08 draws goes through other units' classes: the renderer, its camera
 and its lights (E03), the meshes and their vertex and index data (E04), the
 materials and the render-state merge (E05), the 2D layer and the debug
 drawing (E06/G01), the camera and light nodes and the two vertex shaders
-(E10). Those calls go through `E08Pending.cpp` (and E07's stubs for the
-renderer's world matrix, MaterialRenderState's constructor and the sprite
-batch) and return neutral values: nothing is drawn, the camera's frustum is
-a frustum of zero planes (every bounding sphere intersects it), no light is
-a directional light, a mesh has no data. What the unit decides itself runs:
+(E10). The renderer and its camera's slots are called directly since E03
+landed (the renderer's own managers are still E03's pending stubs, so it
+draws nothing); the others go through `E08Pending.cpp` (and E07's stubs for
+MaterialRenderState's constructor and the sprite batch) and return neutral
+values. A camera node has no camera until E10 lands: the view then culls
+against a frustum of zero planes (every bounding sphere intersects it), has
+an empty viewport and a zero near plane (OpenMA, `SceneRenderer.cpp`'s
+camera helpers); no light is a directional light, a mesh has no data. What the unit decides itself runs:
 the culling, the queue's lists, sorts and order, the shadow techniques and
 their render states, the queries. The scene manager still fails its Init at
 `AnimationMgr::InitGranny` (E10), so `SceneMgr::Render` does not reach the
@@ -113,7 +116,7 @@ the renderer computes feeds back into a game frame.
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `Object3D::Object3D` | `0x00054eb0 Object3D::Object3D` | deviation | type 3, renderer, empty meshes, no shadow mesh, +0x178 false, shadow type 2; the shared materials made (0x3683d4 by `0x00053e70`, 0x3683d8 by `0x00054530`) or AddRef'd (slot 13); the shadow shaders made in "GraphRend\VertexShaders" (flag 0x1000; ShadowVolumeShader(3), LightmapPassShader, E10) and AddRef'd (slot 2) every time; OpenMA skips the AddRef of a shader not made (the original calls through null) |
+| `Object3D::Object3D` | `0x00054eb0 Object3D::Object3D` | deviation | type 3, renderer, empty meshes, no shadow mesh, +0x178 false, shadow type 2; the shared materials made (0x3683d4 by `0x00053e70`, 0x3683d8 by `0x00054530`) or AddRef'd (slot 13); the shadow shaders made in "GraphRend\VertexShaders" (flag 0x1000; ShadowVolumeShader(3), LightmapPassShader, E10) and AddRef'd (slot 2) every time; OpenMA skips the AddRef of a shader not made (the original calls through null). The heap is E03's `vertexShaderHeap()` (the same global 0x367638); a node of a scene without a renderer (E07's SceneMgr allows one in OpenMA) makes no materials |
 | `Object3D::~Object3D` | `0x000550b0 Object3D::~Object3D`, `0x00055320` (deleting), `0x00055090`, `0x000550a0` (the Subject's and the render item's thunks), `0x001a88f0` (jump thunk) | deviation | each mesh and the shadow mesh released (slot 29); each shared resource: its count read (materials slot 12, shaders slot 1), released, cleared at 1; OpenMA skips a resource not made |
 | `Object3D::clone` | `0x00055270 Object3D::Clone` | verified | a new Object3D with the renderer, CopyFrom (result not checked) |
 | `Object3D::copyFrom` | `0x00055340 Object3D::CopyFrom` | verified | the node's CopyFrom, the renderer, the meshes appended (a mesh whose slot 30 says so cloned through slot 1, the others AddRef'd), the shadow mesh shared and AddRef'd, the source's slot 28 into this slot 27; OpenMA also copies the file manager |
@@ -123,7 +126,7 @@ the renderer computes feeds back into a game frame.
 | `Object3D::loadExtra` | `0x00053e00 Object3D::LoadExtra` | verified | slot 47 |
 | `Object3D::postLoad` | `0x00054ce0 Object3D::PostLoad` | verified | bit 10 set and bit 11 clear: the box |
 | `Object3D::queryType3` | `0x00054ba0` (named QueryType3) | verified | TestQuerySphere (no fill) into *descend; TestQueryVolume (no fill); IntersectMeshes |
-| `Object3D::loadMeshes` | `0x000554d0 Object3D::LoadMeshes` | verified | `num_meshes` (" %i"), `mesh` lines (` "%[^"]`), renderer slot +0x24, AddMesh(true); "shadow/" + name through File::Exists, found: +0x174, the shadow material (slot 6) and shader (slot 7), shadow type 3; the mesh released; FrameHashTable::Get around; a missing count or line fails (the report `0x00011a10` is compiled out); one mesh of 4 vertices (slot 17) sets +0x178. The file manager is OpenMA's (the factory's) |
+| `Object3D::loadMeshes` | `0x000554d0 Object3D::LoadMeshes` | verified | `num_meshes` (" %i"), `mesh` lines (` "%[^"]`), renderer slot +0x24 (E03's `findMesh`; OpenMA: a scene without a renderer finds no mesh), AddMesh(true); "shadow/" + name through File::Exists, found: +0x174, the shadow material (slot 6) and shader (slot 7), shadow type 3; the mesh released; FrameHashTable::Get around; a missing count or line fails (the report `0x00011a10` is compiled out); one mesh of 4 vertices (slot 17) sets +0x178. The file manager is OpenMA's (the factory's) |
 | `Object3D::render` | `0x00053ed0 Object3D::Render` | verified | the world matrix (renderer slot +0x74), each mesh with +0xc0 (slot +0x7c). OpenMA (frame rate): the blended matrix, the current one at alpha 1 |
 | `Object3D::renderShadowVolume` | `0x00054070 Object3D::RenderShadowVolume` | verified | false without a shadow mesh; bits 0 and 8, not a quad, and (transparent or visible or not IsTransparent); the shader's light direction, extrusion, radius (+0xe4); visible: opacity 0.1f, drawn with +0xc0; else the own state's field (bits 5-6) forced to 1 with mask bit 2, opacity 0.5f, drawn plainly (slot +0x80), the field back. OpenMA: the blended matrix |
 | `Object3D::setShadowExtrusion` | `0x00054000` (named ShadowVolumeSide) | verified | x87: -y stored as a float; `(y + r * 1.5f) / -y` unrounded (0x2ebfac), stored when > 0 (`test ah,0x41`), else 0; the shader's +0x1c. OpenMA: the drawn position |
@@ -181,7 +184,7 @@ the renderer computes feeds back into a game frame.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E08Pending.cpp`) | the renderer, its camera (frustum, viewport, near plane) and lights (E03); meshes, vertex and index data (E04); materials and the render-state reset (E05); DrawRect and the debug drawing (E06/G01); camera and light nodes, the two shadow shaders, LightmapPassShader::SetWorldSize (E10) | the owning units; each replaces its stubs |
+| the pending stubs (`E08Pending.cpp`) | the camera nodes' camera (E10; the camera's own slots are E03's, called directly); meshes, vertex and index data (E04); materials and the render-state reset (E05); DrawRect and the debug drawing (E06/G01); camera and light nodes, the two shadow shaders, LightmapPassShader::SetWorldSize (E10) | the owning units; each replaces its stubs |
 | `AnimationControl`'s slot types | the animation interface's parameters | E10 (AnimNode) |
 | the retail draw-order check against the original | the queue's order is checked between runs and against the original's formulas, not against the running game | a reference dump from the original |
 

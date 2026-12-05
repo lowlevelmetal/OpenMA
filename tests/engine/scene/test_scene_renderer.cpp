@@ -1,10 +1,12 @@
 // Unit E08: the scene renderer's settings, its cull pass and its shadow
-// decisions (docs/parity/E08-scene-rendering.md). The renderer, the camera
-// (unit E03) and the light nodes (unit E10) are pending: the camera's
-// frustum is then one that every bounding sphere intersects. Each test names
+// decisions (docs/parity/E08-scene-rendering.md). The renderer is unit E03's,
+// made but not initialised (it then draws nothing); the camera nodes and the
+// light nodes (unit E10) are pending: a view then has no camera, and culls
+// against a frustum that every bounding sphere intersects. Each test names
 // the original function whose rule it checks.
 #include "RenderTestNodes.h"
 #include "core/Math.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneNode.h"
@@ -65,7 +67,8 @@ Vec3 eulerDirection(float yaw, float pitch, float roll) {
 
 // MA 0x0004f8e0 SceneRenderer::SceneRenderer
 TEST(SceneRenderer, ConstructorDefaults) {
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     EXPECT_FALSE(renderer.shadowsEnabled());
     EXPECT_FALSE(renderer.shadowVolumesVisible());
     EXPECT_FALSE(renderer.transparentShadows());
@@ -87,7 +90,8 @@ TEST(SceneRenderer, ConstructorDefaults) {
 // SetShadowColor, 0x0004ec10 (the distances), 0x0004ec30 (the lightmap
 // pass), 0x0004ec40 (the handler), 0x0021b390 (+0x20)
 TEST(SceneRenderer, Settings) {
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     EXPECT_FALSE(renderer.areShadowsActive());
     renderer.setShadowsEnabled(true);
     EXPECT_TRUE(renderer.areShadowsActive());
@@ -128,7 +132,8 @@ TEST(SceneRenderer, Settings) {
 // position and queued, in pre-order; an invisible node's children still
 // go on; the render state's bits 11-12 ask for the debug pass.
 TEST(SceneRenderer, CullAndSubmitWalksTheTree) {
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     SceneNode camera;
     camera.setPosition({7, 8, 9});
     auto* a = new ItemNode("a", nullptr);
@@ -171,7 +176,8 @@ TEST(SceneRenderer, CullAndSubmitWalksTheTree) {
 // pending: no shadow light).
 TEST(SceneRenderer, RenderViewCollectsAndFlushesTheVisibleTrees) {
     DrawLog log;
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     DummySDS sds;
     SceneNode root;
     SceneNode camera;
@@ -204,7 +210,8 @@ TEST(SceneRenderer, RenderViewCollectsAndFlushesTheVisibleTrees) {
 // MA 0x0004ef70 GetClampedLightDir: a pitch below the limit is raised to it,
 // one past straight down is held at the limit plus pi/2, the others kept.
 TEST(SceneRenderer, ClampedLightDirKeepsThePitch) {
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     const float limit = renderer.maxShadowAngle();
     Transform low;
     low.setEuler(0.3f, 0.1f, 0.0f);
@@ -220,7 +227,8 @@ TEST(SceneRenderer, ClampedLightDirKeepsThePitch) {
 
 // MA 0x0004f420: the flattening along the light.
 TEST(SceneRenderer, ShadowProjectionFlattensAlongTheLight) {
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     SceneNode light;
     Transform rotation;
     rotation.setEuler(0.4f, 0.9f, 0.0f);
@@ -240,7 +248,8 @@ TEST(SceneRenderer, ShadowProjectionFlattensAlongTheLight) {
 // MA 0x0004ed80: the camera's and the light's directions in XZ within 60
 // degrees; never with the shadow flag or mode 4.
 TEST(SceneRenderer, CameraAlignedWithLight) {
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     SceneNode camera;
     SceneNode light;
     Transform cameraRotation;
@@ -262,7 +271,8 @@ TEST(SceneRenderer, CameraAlignedWithLight) {
 // MA 0x0004f0b0: a ray of 250 from the camera towards the light (the near
 // distance is pending: 0) against the caster's bounding sphere.
 TEST(SceneRenderer, CameraInShadowCastsARayToTheLight) {
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     SceneNode camera;
     auto* caster = new SceneNode();
     caster->setBoundingVolume(std::make_unique<SphereVolume>(Sphere{Vec3{0, 0, 0}, 3.0f}), false);
@@ -280,7 +290,8 @@ TEST(SceneRenderer, CameraInShadowCastsARayToTheLight) {
 // first shadow type below it and its distance (Math::FastLength3 from the
 // camera, less 0.7 of its culling radius), as the handler sees it.
 TEST(SceneRenderer, RenderShadowsChoosesTheTechnique) {
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     renderer.setShadowMode(3, false);
     auto* handler = new RecordingHandler();
     renderer.setShadowHandler(handler);
@@ -333,7 +344,8 @@ TEST(SceneRenderer, RenderShadowsChoosesTheTechnique) {
 // the caster's height (+0.2).
 TEST(SceneRenderer, ShadowPassesReachTheSubtrees) {
     DrawLog log;
-    SceneRenderer renderer(nullptr, nullptr);
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
     SceneNode light;
     Transform down;
     down.setEuler(0.0f, 1.2f, 0.0f);
