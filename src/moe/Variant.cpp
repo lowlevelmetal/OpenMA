@@ -290,7 +290,9 @@ Variant Variant::fromPayload(VariantType type, std::span<const std::byte> payloa
     Variant r;
     r.m_type = type;
     const auto copyTo = [&payload](void* dst, std::size_t size) {
-        std::memcpy(dst, payload.data(), std::min(size, payload.size()));
+        // An empty payload may have a null data pointer, which memcpy must not get.
+        if (const std::size_t n = std::min(size, payload.size()); n != 0)
+            std::memcpy(dst, payload.data(), n);
     };
     switch (type) {
     case VariantType::None:

@@ -256,6 +256,22 @@ TEST(DBNodeStream, RejectsMalformedStreams) {
     }
 }
 
+TEST(DBNodeStream, EveryPrefixIsRejectedOrComplete) {
+    Bytes b;
+    dbHeader(b, 2, 0);
+    dbObject(b, 1, 3);
+    dbProp(b, key("Description"), 3, 9).raw("abc");
+    dbProp(b, key("Rot"), 12, 14).u32(1).u32(2).u32(3);
+    dbProp(b, key("Source Rect"), 16, 15).u32(0).u32(0).u32(32).u32(32);
+    dbObject(b, 2, 1);
+    dbProp(b, key("Empty"), 0, 0);
+    ASSERT_TRUE(readDBNodeStream(b.data(), 0u));
+    for (std::size_t n = 0; n < b.size(); ++n) {
+        const std::span<const std::byte> prefix(b.data().data(), n);
+        EXPECT_FALSE(readDBNodeStream(prefix, std::nullopt)) << n;
+    }
+}
+
 TEST(PropertyBag, MoeSetKeepsAndDBSetReplaces) {
     PropertyBag moe;
     EXPECT_TRUE(moe.set("A", Variant::makeInt32(1)));

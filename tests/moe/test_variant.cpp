@@ -51,6 +51,18 @@ TEST(Variant, StringsStopAtTheFirstNul) {
     EXPECT_EQ(Variant::fromPayload(VariantType::String, payload).string(), "hi");
 }
 
+// An empty payload (a default span has a null data pointer) leaves zeroed slots.
+TEST(Variant, EmptyPayloadGivesZeroes) {
+    for (std::uint32_t t = 0; t < kVariantTypeCount; ++t) {
+        const Variant v = Variant::fromPayload(static_cast<VariantType>(t), {});
+        EXPECT_EQ(v.type(), static_cast<VariantType>(t));
+        EXPECT_EQ(v.scalar<std::uint64_t>(), 0u);
+        EXPECT_EQ(v.colour(), 0u);
+        EXPECT_TRUE(v.string().empty());
+        EXPECT_TRUE(v.blob().empty());
+    }
+}
+
 // MA 0x0002a9c0: integers between widths copy or extend the low bits.
 TEST(Variant, IntegerConversionsFollowTheTable) {
     EXPECT_EQ(Variant::makeInt8(-2).asInt32(), -2);              // movsx
