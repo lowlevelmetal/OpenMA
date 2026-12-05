@@ -68,7 +68,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `SceneNode::copyFrom` | `0x0004e640 SceneNode::CopyFrom` | verified | name, position, rotation, scale, flags, hash, render state, the volume's clone through SetBoundingVolume(v, 0), +0x150, bit 5; not +0x154, not the type. The original copies the Transform's 0x20 bytes only when the source is dirty (its matrix is rebuilt before any read); OpenMA copies it whole |
 | `SceneNode::getInterface` | `0x0006bd60` (ICF) | verified | false |
 | `SceneNode::load` | `0x0004c5a0 SceneNode::Load` | verified | LoadTransform, LoadExtra, LoadChildren, LoadBoundingVolume (with a .bv), PostLoad |
-| `SceneNode::loadTransform` | `0x0004e780 SceneNode::LoadTransform` | verified | version >= 2: the section's name (`" [%[^]]"`), else the `name` key; position (slot 12), rot_axis, rot_angle applied when `Math::Abs` > 0.0002f (`fcomps` of a float constant), scale (slot 14); retail-checked on all 2,332 node sections of Mission01 |
+| `SceneNode::loadTransform` | `0x0004e780 SceneNode::LoadTransform` | fixed | x87: the version test is `fcomp 2.0f` then `jp` to the version 2 path, so only a version below 2 (ordered) takes the `name` key and a NaN version takes the section's (the port first wrote `2 <= version`, which sent NaN the version 1 way); version 2 or more: the section's name (`" [%[^]]"`), else the `name` key; position (slot 12), rot_axis, rot_angle applied when `Math::Abs` > 0.0002f (`fcomps` of a float constant), scale (slot 14); retail-checked on all 2,332 node sections of Mission01 |
 | `SceneNode::loadChildren` | `0x0004cef0 SceneNode::LoadChildren` | verified | `num_children " %i"`, `child` lines through LoadNodeFile, then CreateAndLoad of the next sections |
 | `SceneNode::loadExtra`, `postLoad` | `0x002134c0`, `0x00011690` (ICF) | verified | true |
 | `SceneNode::loadBoundingVolume` | `0x0004cff0 SceneNode::LoadBoundingVolume` | verified | "[name]" section; collidable sets bits 2 and 3, volumecoverschildren bit 12; retail-checked (45 nodes made not collidable, 38 covering their children) |
@@ -102,7 +102,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `SceneNode::expandAabb` | `0x0004d680 Volume::ExpandAABB` | verified | x87: sphere low corners compared unrounded and stored rounded, high corners rounded before the comparison (`fstps`); OBB corners (core's `0x001f71e0`, pending); compound parts recursively |
 | `SceneNode::accumulateAabb` | `0x0004dae0 SceneNode::AccumulateAABB` | verified | bits 10 clear, 4 and 2 set |
 | `SceneNode::computeWorldObb` | `0x0004dd10 SceneNode::ComputeWorldOBB` | verified | x87: dz rounded before halving, centre components rounded; `OBB::SetAxisAligned` |
-| `SceneNode::drawWorld`, `finishGameFrame`, `keepPreviousWorld` | | openma | PLAN 4.11: the world matrix before the first change of the game frame (SceneMgr::update ends a game frame), blended with OpenMM2's blendTransform; a first matrix and a jump drawn as they are; nothing in the game reads it |
+| `SceneNode::drawWorld`, `finishGameFrame`, `keepPreviousWorld` | | openma | PLAN 4.11: the world matrix before the first change of the game frame (SceneMgr::update ends a game frame), blended with OpenMM2's blendTransform; a first matrix and a jump drawn as they are; nothing in the game reads it. Open for the frame driver (G01): the game frame is ended by SceneMgr::update, which does not run while the game is paused (PLAN 4.4) and runs twice when two scene managers update in one game frame (the front end's own, `initWithDummySds`); a paused frame must still call `finishGameFrame` (or be drawn at alpha 1), otherwise the nodes moved in the last update are drawn swinging between the two matrices |
 | `blendTransform`, `isJump` (Blend.cpp) | | openma | adapted from OpenMM2 |
 
 ### RootNode
@@ -125,7 +125,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `createDirectionalLight`, `createPointLight`, `createSpotLight`, `createFakeLight` | `0x000503f0`, `0x000504a0`, `0x00050550`, `0x00050600` | deviation | the node and its slot 49 (E10, pending); the original calls slot 49 on a null node when the allocation fails, OpenMA skips it |
 | `createByTypeName` | `0x000506b0` | verified | next section; `type " %s"`, 3DOBJECT when missing; `_stricmp` against NODE, 3DOBJECT, ANIMNODE, FACING, SWITCHBASIC, SWITCH, SWITCHLOD, LIGHT (+ `light_type` point, spot, fake) |
 | `createAndLoad` | `0x00050a80` | verified | Load (slot 11) with the factory; DestroyTree on failure |
-| `loadNodeFile` | `0x00050ae0 SceneNodeFactory::LoadNodeFile` | verified | Path::Split, PushDir, StreamIO flags 9 (0x89 with factory flag 1), IniFile::Parse, version >= 2, `<name>.bv` through File::Exists and flags 0x89, PopDir; FrameHashTable::Get (E01) pending; retail-checked on Mission01's 381 files (22 whole trees match `fmt::loadNodeTree`, 359 stop at a pending class) |
+| `loadNodeFile` | `0x00050ae0 SceneNodeFactory::LoadNodeFile` | fixed | Path::Split, PushDir, StreamIO flags 9 (0x89 with factory flag 1), IniFile::Parse (always true), the version rounded to float (`fst`) and refused only below 2.0f (ordered; `jp` passes NaN, which the port first refused), `<name>.bv` through File::Exists and flags 0x89, PopDir; FrameHashTable::Get (E01) pending; retail-checked on Mission01's 381 files (22 whole trees match `fmt::loadNodeTree`, 359 stop at a pending class) |
 | `loadNodeFileWithFlags` | `0x00050da0` | verified | |
 | `parseStream` | `0x001ff000 IniFile::Parse` (fmt's) | verified | GetSize and one Read, the result unchecked |
 
@@ -175,6 +175,6 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 ## Summary
 
-verified 75, fixed 0, deviation 7, inferred 1, open 0, openma 2 (85 rows;
+verified 73, fixed 2, deviation 7, inferred 1, open 0, openma 2 (85 rows;
 several rows cover more than one function); 7 rows owned elsewhere, not code
 or reassigned; missing 3.

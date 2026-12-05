@@ -166,7 +166,9 @@ bool SceneNodeFactory::loadNodeFile(std::string_view path, SceneNode** out) {
     if (opened) {
         parseStream(ini, stream);
         const float version = ini.getFileVersion();
-        if (2.0f <= version) {
+        // Refused only below 2 (ordered): a NaN version loads, as in the
+        // original's comparison.
+        if (!(version < 2.0f)) {
             const std::string bvName = name + ".bv";
             if (m_files == nullptr || !m_files->exists(bvName)) {
                 loaded = createAndLoad(ini, version, nullptr, out);

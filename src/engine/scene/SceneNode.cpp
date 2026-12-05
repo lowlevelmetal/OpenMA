@@ -260,7 +260,9 @@ bool SceneNode::load(fmt::IniFile& ini, float version, fmt::IniFile* bv, SceneNo
 // MA 0x0004e780 SceneNode::LoadTransform. A missing or short key fails the
 // node (the original's error report, MA 0x00011a10, is compiled out).
 bool SceneNode::loadTransform(fmt::IniFile& ini, float version) {
-    if (2.0f <= version) {
+    // Only a version below 2 (ordered) takes the name key: a NaN version
+    // takes the section's name, as the original's comparison does.
+    if (!(version < 2.0f)) {
         // The node's name is its section's, "[name]".
         if (const auto section = ini.currentSection()) {
             std::string name;

@@ -27,8 +27,8 @@ Missing table, original functions or areas nothing ports yet.
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
 | The settings page's defaults (display, sound, controls, game) | [settings](settings.md) | ui | 19 | 7 | 0 | 4 | 2 | 1 | 5 | 5 |
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
-| Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 75 | 0 | 7 | 1 | 0 | 2 | 3 |
-| All | | | 622 | 417 | 10 | 65 | 65 | 5 | 60 | 108 |
+| Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 73 | 2 | 7 | 1 | 0 | 2 | 3 |
+| All | | | 622 | 415 | 12 | 65 | 65 | 5 | 60 | 108 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit

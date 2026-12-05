@@ -359,7 +359,10 @@ public:
     // OpenMA: a game frame's scene update is done (the end of
     // SceneMgr::update); the world-matrix changes from now on are the next
     // game frame's. A node's first change in a game frame keeps its matrix as
-    // it was for drawWorld.
+    // it was for drawWorld. The frame driver must also end the game frames in
+    // which SceneMgr::update does not run (the game paused), or draw them at
+    // alpha 1: otherwise the last update's moves would be blended again on
+    // every paused game frame.
     static void finishGameFrame();
     static std::uint32_t gameFrame();
     const Mat44& previousWorld() const { return m_previousWorld; }

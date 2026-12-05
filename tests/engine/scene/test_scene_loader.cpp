@@ -11,6 +11,7 @@
 
 #include <gtest/gtest.h>
 
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -176,6 +177,19 @@ TEST(SceneLoader, VersionOneNamesTheNodeByItsNameKey) {
     ASSERT_TRUE(noName.findSection("[S]"));
     SceneNode other;
     EXPECT_FALSE(other.loadTransform(noName, 1.0f));
+}
+
+// MA 0x0004e780 SceneNode::LoadTransform: the version test is "below 2"
+// (fcomp, then jp to the version 2 path), so a NaN version names the node by
+// its section, like version 2.
+TEST(SceneLoader, NanVersionNamesTheNodeByItsSection) {
+    fmt::IniFile file;
+    file.parse(ini("[Section]\nname = \"Old Name\"\nposition = 1, 1, 1\nrot_axis = 0, 1, 0\n"
+                   "rot_angle = 0\nscale = 1, 1, 1\n"));
+    ASSERT_TRUE(file.findSection("[Section]"));
+    SceneNode node;
+    ASSERT_TRUE(node.loadTransform(file, std::numeric_limits<float>::quiet_NaN()));
+    EXPECT_EQ(node.name(), "Section");
 }
 
 // MA 0x0004db60 SceneNode::ParseBoundingVolume: an unknown kind or a short
