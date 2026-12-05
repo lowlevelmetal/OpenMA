@@ -29,7 +29,8 @@ void World_netReportKill(MoeEntity* /*target*/, std::int32_t /*a*/, std::int32_t
     MA_PENDING(0x000c7330, "World net object slot 6 (kill report)");
 }
 
-void World_netReportFire(MoeEntity* /*shooter*/, std::uint32_t /*salvo*/) {
+void World_netReportFire(MoeEntity* /*shooter*/, const void* /*targets*/, std::int32_t /*group*/,
+                         std::uint32_t /*mode*/, float /*value*/) {
     MA_PENDING(0x000c7370, "World net object slot 4 (fire report)");
 }
 
@@ -151,23 +152,24 @@ void MAPlayer_incrementStat(MoeEntity* /*player*/, std::int32_t /*stat*/) {
     MA_PENDING(0x000d3fe0, "MAPlayer +0xec (statistics)");
 }
 
-void WeaponController_press(void* /*controller*/) {
-    MA_PENDING(0x00311e80, "player controller slot 10 (press)");
+// --- G14 -----------------------------------------------------------------------------------------
+
+void MAPlayerHUD_beginStickyLock(void* /*hud*/) {
+    MA_PENDING(0x001852b0, "MAPlayerHUD::BeginStickyLock (slot 10)");
 }
 
-void WeaponController_release(void* /*controller*/) {
-    MA_PENDING(0x00311e80, "player controller slot 11 (release)");
+void MAPlayerHUD_endStickyLock(void* /*hud*/) {
+    MA_PENDING(0x001852c0, "MAPlayerHUD::EndStickyLock (slot 11)");
 }
 
-bool WeaponController_isHeld(void* /*controller*/) {
-    MA_PENDING(0x00311e80, "player controller slot 12 (held)");
+bool MAPlayerHUD_isStickyLock(void* /*hud*/) {
+    MA_PENDING(0x001852d0, "MAPlayerHUD::IsStickyLock (slot 12)");
     return false;
 }
 
-std::uint32_t WeaponController_salvo(void* /*controller*/, std::int32_t /*group*/, std::uint32_t /*mode*/,
-                                     float /*value*/, bool /*flag*/) {
-    MA_PENDING(0x00311e80, "player controller slot 13 (salvo)");
-    return 0;
+const void* PlayerTargeting_getTargetList(void* /*hud*/) {
+    MA_PENDING(0x00199320, "PlayerTargeting::GetTargetList (slot 13)");
+    return nullptr;
 }
 
 // --- G05 -----------------------------------------------------------------------------------------
@@ -462,7 +464,8 @@ float MAWeaponLoadout_c5e80(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
     return 0.0f;
 }
 
-bool MAWeaponLoadout_fireSalvo(MoeEntity* /*loadout*/, std::uint32_t /*salvo*/) {
+bool MAWeaponLoadout_fireSalvo(MoeEntity* /*loadout*/, const void* /*targets*/, std::int32_t /*group*/,
+                               std::uint32_t /*mode*/, float /*value*/, bool /*flag*/) {
     MA_PENDING(0x000c6810, "MAWeaponLoadout::FireSalvo");
     return false;
 }

@@ -46,8 +46,10 @@ void World_netReportDamage(engine::MoeEntity* source, engine::MoeEntity* target,
 // MA 0x000c7330 (World +0x48 slot 6): credits a destruction.
 void World_netReportKill(engine::MoeEntity* target, std::int32_t a, std::int32_t b, std::int32_t c,
                          std::int32_t d, std::int32_t e);
-// MA 0x000c7370 (World +0x48 slot 4): reports a salvo fired.
-void World_netReportFire(engine::MoeEntity* shooter, std::uint32_t salvo);
+// MA 0x000c7370 (World +0x48 slot 4): reports a salvo fired (the shooter,
+// the aim object's target list, the group, the firing mode and its value).
+void World_netReportFire(engine::MoeEntity* shooter, const void* targets, std::int32_t group,
+                         std::uint32_t mode, float value);
 // World +0x14 through MA 0x0002fba0 (an ICF getter): the scene manager.
 engine::SceneMgr* World_sceneMgr();
 // World +0x18 through MA 0x00070b30 (an ICF getter): the spatial database.
@@ -104,14 +106,20 @@ std::int32_t MAPlayer_index(const engine::MoeEntity* player);
 // MAPlayer +0xec (constructor MA 0x000d3fe0): the statistics object; its
 // slot 0 reads a statistic, slot 1 writes one. Adds one to `stat`.
 void MAPlayer_incrementStat(engine::MoeEntity* player, std::int32_t stat);
-// The weapon controller SetWeaponTrigger is handed (unit G03's player
-// controller): slots 10 (+0x28) press, 11 (+0x2c) release, 12 (+0x30) held,
-// 13 (+0x34) salvo(group, mode, value, flag).
-void WeaponController_press(void* controller);
-void WeaponController_release(void* controller);
-bool WeaponController_isHeld(void* controller);
-std::uint32_t WeaponController_salvo(void* controller, std::int32_t group, std::uint32_t mode, float value,
-                                     bool flag);
+
+// --- G14: the aim object SetWeaponTrigger is handed ------------------------------------------
+// The player's HUD (MAPlayerHUD, vtable 0x00311590, or its base
+// PlayerTargeting 0x003126f8; local/re/maps/camera.md 10.4), called through
+// its slots 10-13.
+// MA 0x001852b0 MAPlayerHUD::BeginStickyLock (slot 10, +0x28)
+void MAPlayerHUD_beginStickyLock(void* hud);
+// MA 0x001852c0 MAPlayerHUD::EndStickyLock (slot 11, +0x2c)
+void MAPlayerHUD_endStickyLock(void* hud);
+// MA 0x001852d0 MAPlayerHUD::IsStickyLock (slot 12, +0x30)
+bool MAPlayerHUD_isStickyLock(void* hud);
+// MA 0x00199320 PlayerTargeting::GetTargetList (slot 13, +0x34): the
+// target list at +0x3c; null while pending.
+const void* PlayerTargeting_getTargetList(void* hud);
 
 // --- G05: MAMech --------------------------------------------------------------------------
 // MA 0x000ef620 (unnamed): the index of the player owning a mech, -1 when none.
@@ -215,7 +223,9 @@ std::uint32_t MAWeaponLoadout_c64e0(engine::MoeEntity* loadout, const void* inpu
                                     std::uint32_t arg);                              // MA 0x000c64e0
 std::uint32_t MAWeaponLoadout_c5dd0(engine::MoeEntity* loadout, std::int32_t group); // MA 0x000c5dd0
 float MAWeaponLoadout_c5e80(engine::MoeEntity* loadout, std::int32_t group);         // MA 0x000c5e80
-bool MAWeaponLoadout_fireSalvo(engine::MoeEntity* loadout, std::uint32_t salvo);     // MA 0x000c6810
+// MA 0x000c6810 MAWeaponLoadout::FireSalvo(targets, group, mode, value, flag)
+bool MAWeaponLoadout_fireSalvo(engine::MoeEntity* loadout, const void* targets, std::int32_t group,
+                               std::uint32_t mode, float value, bool flag);
 void MAWeaponLoadout_setClassEffects(engine::MoeEntity* loadout, std::int32_t group, std::uint32_t mode,
                                      bool firing, float scale); // MA 0x000c66a0
 

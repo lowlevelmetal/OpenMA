@@ -1141,13 +1141,13 @@ void MACorporal::cycleWeaponGroup() {
 }
 
 // MA 0x000e9200 (named MAEntity::TriggerDefensive)
-void MACorporal::triggerDefensive(const void* input, void* controller) {
-    setWeaponTrigger(input, controller, 4, 0);
+void MACorporal::triggerDefensive(const void* input, void* hud) {
+    setWeaponTrigger(input, hud, 4, 0);
 }
 
 // MA 0x000e9220 (named MAEntity::TriggerSelected)
-void MACorporal::triggerSelected(const void* input, void* controller) {
-    setWeaponTrigger(input, controller, m_selectedWeaponGroup, (m_weaponBits >> 1) & 1u);
+void MACorporal::triggerSelected(const void* input, void* hud) {
+    setWeaponTrigger(input, hud, m_selectedWeaponGroup, (m_weaponBits >> 1) & 1u);
     m_weaponBits &= ~2u;
 }
 
@@ -1188,11 +1188,11 @@ void MACorporal::refillWeaponGroups(std::uint32_t count) {
 
 // MA 0x000e7ab0 (named MAEntity::SetWeaponTrigger): the loadout's firing mode
 // for the input (2 for a mech that is down), the trigger value inverted when
-// not 0; with a controller its press/release follows the trigger and a
-// salvo is fired (and reported in a network game unless flag 0x10000);
-// without one the class effects follow the trigger.
-void MACorporal::setWeaponTrigger(const void* input, void* controller, std::int32_t group,
-                                  std::uint32_t arg) {
+// not 0. With an aim object (the HUD, local/re/maps/camera.md 10.4) the
+// sticky lock follows the trigger and the loadout fires at the HUD's target
+// list (reported in a network game unless flag 0x10000); without one the
+// class effects follow the trigger.
+void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t group, std::uint32_t arg) {
     if (!m_weaponLoadout)
         return;
     std::uint32_t mode = pending::MAWeaponLoadout_c64e0(m_weaponLoadout, input, group, arg);
@@ -1205,32 +1205,30 @@ void MACorporal::setWeaponTrigger(const void* input, void* controller, std::int3
     float inverse = value;
     if (!(value == 0.0f)) // NaN divides too
         inverse = static_cast<float>(1.0f / static_cast<X87>(value));
-    if (!controller) {
+    if (!hud) {
         pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, group, mode, !(inverse == 0.0f), 1.0f);
         return;
     }
     const bool pressed = !(value == 0.0f);
-    if (pending::WeaponController_isHeld(controller)) {
+    if (pending::MAPlayerHUD_isStickyLock(hud)) {
         if (!pressed)
-            pending::WeaponController_release(controller);
+            pending::MAPlayerHUD_endStickyLock(hud);
     } else if (pressed) {
-        pending::WeaponController_press(controller);
+        pending::MAPlayerHUD_beginStickyLock(hud);
     }
     std::uint32_t netMode = 0;
     float netValue = 0.0f;
-    const bool report = pending::GameOptions_isNetworkGame() && !(m_flags & 0x10000u);
-    if (report) {
+    if (pending::GameOptions_isNetworkGame() && !(m_flags & 0x10000u)) {
         netMode = pending::MAWeaponLoadout_c5dd0(m_weaponLoadout, group);
         netValue = pending::MAWeaponLoadout_c5e80(m_weaponLoadout, group);
     }
-    const std::uint32_t salvo = pending::WeaponController_salvo(controller, group, mode, inverse, true);
-    if (pending::MAWeaponLoadout_fireSalvo(m_weaponLoadout, salvo) && pending::GameOptions_isNetworkGame() &&
-        !(m_flags & 0x10000u)) {
-        // The original passes three arguments to the four-argument slot 13;
-        // the fourth is whatever is on the stack (inferred: true).
-        const std::uint32_t netSalvo =
-            pending::WeaponController_salvo(controller, group, netMode, netValue, true);
-        pending::World_netReportFire(this, netSalvo);
+    // The target list (slot 13) is fetched after the other arguments, as
+    // the original evaluates them, and again for the report.
+    const void* targets = pending::PlayerTargeting_getTargetList(hud);
+    if (pending::MAWeaponLoadout_fireSalvo(m_weaponLoadout, targets, group, mode, inverse, true) &&
+        pending::GameOptions_isNetworkGame() && !(m_flags & 0x10000u)) {
+        pending::World_netReportFire(this, pending::PlayerTargeting_getTargetList(hud), group, netMode,
+                                     netValue);
     }
 }
 

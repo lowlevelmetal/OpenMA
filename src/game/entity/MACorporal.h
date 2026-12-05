@@ -252,8 +252,9 @@ public:
     // MA 0x000e7930 (unnamed; OpenMA: UpdateResourceZone): enters, stays in
     // or leaves the first resource zone of its nation (or of none).
     std::int32_t updateResourceZone();
-    // MA 0x000e7ab0 (named MAEntity::SetWeaponTrigger)
-    void setWeaponTrigger(const void* input, void* controller, std::int32_t group, std::uint32_t arg);
+    // MA 0x000e7ab0 (named MAEntity::SetWeaponTrigger): `hud` is the aim
+    // object (the player's MAPlayerHUD), null for a corporal no player aims.
+    void setWeaponTrigger(const void* input, void* hud, std::int32_t group, std::uint32_t arg);
     // MA 0x000e7c90 (unnamed; OpenMA: IgnoreCollisionsWith)
     void ignoreCollisionsWith(const engine::MoeEntity& other);
     // MA 0x000e7d30 MACorporal::RequestRespondState
@@ -282,8 +283,8 @@ public:
     void cycleWeaponGroup();
     // MA 0x000e9200 (named MAEntity::TriggerDefensive), 0x000e9220 (named
     // MAEntity::TriggerSelected)
-    void triggerDefensive(const void* input, void* controller);
-    void triggerSelected(const void* input, void* controller);
+    void triggerDefensive(const void* input, void* hud);
+    void triggerSelected(const void* input, void* hud);
     // MA 0x000e9260, 0x000e9290 (unnamed)
     void selectWeaponGroupFor(std::int32_t group);
     bool modelBounds(engine::Sphere& out);
