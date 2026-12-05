@@ -9,7 +9,7 @@ add_library(ma_app STATIC
     SetupScreen.cpp
     GameScreen.cpp
     FrameTiming.cpp)
-target_link_libraries(ma_app PUBLIC OpenMA::core OpenMA::platform OpenMA::render OpenMA::imgui)
+target_link_libraries(ma_app PUBLIC OpenMA::core OpenMA::platform OpenMA::render OpenMA::ui OpenMA::imgui)
 add_library(OpenMA::app ALIAS ma_app)
 
 add_executable(openma main.cpp)
