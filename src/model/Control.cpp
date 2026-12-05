@@ -30,7 +30,7 @@ void Control::setClock(float clock) {
     m_localClock = st(local);
     bool wrap;
     if (!(local < 0.0))
-        wrap = local > x(m_localDuration) && !(m_loopCount != 0 && m_loopCount - 1 <= m_loopIndex);
+        wrap = local > x(m_localDuration) && !(m_loopCount != 0 && x87::sub(m_loopCount, 1) <= m_loopIndex);
     else
         wrap = m_loopCount == 0 || m_loopIndex > 0;
     if (wrap)
@@ -43,7 +43,7 @@ void Control::setClock(float clock) {
 // around the FISTP); a negative remainder is lifted by one duration without
 // changing the loop index.
 void Control::normalizeLocalClock() {
-    m_loopIndex += x87::fistpChop(x(st(x(m_localClock) / x(m_localDuration))));
+    m_loopIndex = x87::add(m_loopIndex, x87::fistpChop(x(st(x(m_localClock) / x(m_localDuration)))));
     const std::int32_t loops = x87::fistpChop(x(st(x(m_localClock) / x(m_localDuration))));
     const double remainder = x(m_localClock) - static_cast<double>(loops) * x(m_localDuration);
     m_localClock = st(remainder);
@@ -60,7 +60,7 @@ double Control::durationLeft() const {
     if (m_speed == 0.0f)
         return 0.0; // OpenMA: the runtime returns garbage here (see the header)
     const double inverse = 1.0 / x(m_speed);
-    const auto loopsLeft = static_cast<double>(m_loopCount - m_loopIndex - 1);
+    const auto loopsLeft = static_cast<double>(x87::sub(x87::sub(m_loopCount, m_loopIndex), 1));
     return (inverse * x(m_localDuration)) * loopsLeft + (x(m_localDuration) - x(m_localClock)) * inverse;
 }
 
@@ -81,7 +81,7 @@ void Control::loopState(bool& before, bool& after) const {
         return;
     }
     before = 0 < m_loopIndex;
-    after = m_loopIndex < m_loopCount - 1;
+    after = m_loopIndex < x87::sub(m_loopCount, 1);
 }
 
 // MA 0x74ad0 Granny::granny_bspline::fn_74ad0 (read from the assembly):

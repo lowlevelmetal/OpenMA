@@ -38,9 +38,10 @@ void AnimationBinding::accumulate(int firstBone, int boneCount, LocalPose& pose)
     bool after = false;
     control->loopState(before, after);
     const auto& tracks = trackGroup->transformTracks;
+    const int endBone = x87::add(firstBone, boneCount);
     for (std::size_t i = 0; i < tracks.size() && i < trackBones.size(); ++i) {
         const int bone = trackBones[i];
-        if (bone < firstBone || bone >= firstBone + boneCount)
+        if (bone < firstBone || bone >= endBone)
             continue;
         // (The runtime would scale this by the binding's track and model
         // masks; playControlledAnimation never sets them.)

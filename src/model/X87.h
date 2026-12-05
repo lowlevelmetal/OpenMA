@@ -35,4 +35,15 @@ constexpr std::int32_t fistpChop(double v) {
     return static_cast<std::int32_t>(v);
 }
 
+// 32-bit integer ADD / SUB / DEC: they wrap, where signed overflow is
+// undefined in C++. Used wherever the runtime adds or subtracts counts or
+// indices that a caller (or a clock that runs away to infinity) could push
+// past the int32 range.
+constexpr std::int32_t add(std::int32_t a, std::int32_t b) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b));
+}
+constexpr std::int32_t sub(std::int32_t a, std::int32_t b) {
+    return static_cast<std::int32_t>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b));
+}
+
 } // namespace ma::model::x87

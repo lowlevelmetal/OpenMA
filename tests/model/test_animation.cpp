@@ -167,6 +167,20 @@ TEST(Control, DurationLeftCountsTheRemainingLoops) {
     EXPECT_DOUBLE_EQ(c.durationLeft(), 0.0);
 }
 
+// The loop count as 32-bit integer arithmetic does it: a quotient too large
+// for an int32 converts to INT32_MIN (MA 0x74940), and adding it twice
+// wraps back to 0, as the runtime's ADD does.
+TEST(Control, LoopIndexArithmeticWraps) {
+    Control c(0.0f, 1e-30f);
+    c.setLoopCount(0);
+    c.setClock(1e30f);
+    EXPECT_EQ(c.loopIndex(), std::numeric_limits<std::int32_t>::min());
+    c.setClock(2e30f);
+    EXPECT_EQ(c.loopIndex(), 0);
+    LocalPose pose(2);
+    EXPECT_FALSE(pose.endAccumulation(1, std::numeric_limits<int>::max(), nullptr));
+}
+
 TEST(Control, CompletesAtItsCompletionClock) {
     Control c(0.0f, 1.0f);
     c.completeAt(2.0f);

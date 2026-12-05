@@ -101,7 +101,7 @@ bool LocalPose::endAccumulation(int first, int count, const Skeleton* rest) {
         log::warn("model: local pose: FirstBone {} is out of range [0, {})", first, boneCount());
         return false;
     }
-    const int end = first + count;
+    const int end = x87::add(first, count);
     if (end < 0 || end > boneCount()) {
         log::warn("model: local pose: FirstBone + BoneCount {} is out of range [0, {}]", end, boneCount());
         return false;
