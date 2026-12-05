@@ -15,8 +15,9 @@
 //   * Matrices are ma::Mat44 (row-major, row vectors, p' = p * M), as D3D.
 //   * Clip space is Direct3D's: x right, y up, depth 0 (near) .. 1 (far).
 //     Use Mat44::perspectiveFovLH / orthoOffCenterLH.
-//   * Front faces wind clockwise by default in D3D; a draw says which
-//     winding is front (PipelineState::frontFace).
+//   * A draw says which winding is front (PipelineState::frontFace). The
+//     RHI's default is CounterClockwise; Direct3D's is clockwise, so draws
+//     made the original's way set FrontFace::Clockwise (as rendertest does).
 //   * Pixel/viewport coordinates have their origin at the top-left.
 //   * Texture data is uploaded top row first; uv (0,0) is the top-left texel.
 //   * Colours are 8-bit gamma-space values and blending happens in gamma
