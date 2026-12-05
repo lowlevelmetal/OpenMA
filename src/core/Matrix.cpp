@@ -1,3 +1,4 @@
+// Adapted from OpenMM2 (GPL-3.0-or-later, same author): the D3DX helpers lookAtLH and perspectiveFovLH.
 #include "core/Matrix.h"
 
 #include "core/Libm.h"
