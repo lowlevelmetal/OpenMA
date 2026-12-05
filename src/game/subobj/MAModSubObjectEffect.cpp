@@ -6,6 +6,9 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
 #include "game/subobj/G22Pending.h"
+#include "game/world/Game.h"
+#include "game/world/GameRandom.h"
+#include "game/world/World.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -69,8 +72,7 @@ bool MAModSubObjectEffect::activate() {
 // (+0x14, MA 0x0002fba0) is read first and dropped.
 void MAModSubObjectEffect::onRemove() {
     if (m_enabled && m_effect) {
-        if (MoeEntityLibrary::editorMode() || m_kill || (m_state & kStarted) == 0 ||
-            pending::Game_unloading())
+        if (MoeEntityLibrary::editorMode() || m_kill || (m_state & kStarted) == 0 || game_state::unloading())
             pending::FxNode_MarkStopped(m_effect);
         m_effect->destroyTree(); // slot 4 (+0x10)
         m_effect = nullptr;
@@ -197,8 +199,7 @@ bool MAModSubObjectEffect::checkRain() {
 // MA 0x001209d0 MAModSubObjectEffect::EnsureEffect
 bool MAModSubObjectEffect::ensureEffect() {
     if (!m_effect && !m_effectFile.empty()) {
-        m_effect = pending::ResourceCache_InstantiateEffect(
-            pending::World_resourceCache(pending::World_Get()), m_effectFile);
+        m_effect = pending::ResourceCache_InstantiateEffect(World::get().resourceCache(), m_effectFile);
         if (!m_effect)
             return false;
         m_effect->setName(m_effectFile); // MA 0x0004e740
@@ -229,8 +230,8 @@ void MAModSubObjectEffect::startEffect() {
     if (m_aliveTimeMax == 0) {
         m_nextToggle = now;
     } else {
-        const std::int32_t wait = pending::GameRandom_Get().randRange(
-            static_cast<std::int32_t>(m_aliveTimeMin), static_cast<std::int32_t>(m_aliveTimeMax));
+        const std::int32_t wait = GameRandom::get().randRange(static_cast<std::int32_t>(m_aliveTimeMin),
+                                                              static_cast<std::int32_t>(m_aliveTimeMax));
         m_nextToggle = static_cast<std::uint32_t>(wait) + now;
     }
     pending::FxNode_Start(m_effect);
@@ -246,8 +247,8 @@ void MAModSubObjectEffect::updateLoop() {
         if (m_deadTimeMax == 0) {
             m_nextToggle = now;
         } else {
-            const std::int32_t wait = pending::GameRandom_Get().randRange(
-                static_cast<std::int32_t>(m_deadTimeMin), static_cast<std::int32_t>(m_deadTimeMax));
+            const std::int32_t wait = GameRandom::get().randRange(static_cast<std::int32_t>(m_deadTimeMin),
+                                                                  static_cast<std::int32_t>(m_deadTimeMax));
             m_nextToggle = static_cast<std::uint32_t>(wait) + now;
         }
         m_state = (m_state & ~kAlive) | kDead;

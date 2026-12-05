@@ -171,22 +171,25 @@ state of its own.
 
 ## Calls into other units (pending stubs, `src/game/subobj/G22Pending.cpp`)
 
+Since the merge of wave 2 the World and the Game's unloading flag (G02),
+GameRandom::Get (G02), MACorporal's flags (+0x9c), slot 26 and model (+0xa8)
+and MAEntity's health percent (+0x8c) (G04), the sound voices (E02) and
+Object3D::GetMesh and its mesh list (E08) are called directly; a target that
+is no MACorporal (a stand-in) has no flags, no warning level and no model,
+and is at full health. The material and mesh stand-ins are E03's
+`mgMaterialBase` and `VertexShaderRef` and E04's `mgMesh`.
+
 | MA | Owner | Called by | Neutral value |
 | --- | --- | --- | --- |
-| `0x000cb000 World::Get`, World +0x58 (ResourceCache), World +0x14 (SceneMgr) (cited with `0x000c8b90 World::World`) | G02 | the effect classes, PrecacheEffect, BindVertexShaderToMeshes | none |
-| `0x000c74a0 GameRandom::Get` | G02 | StartEffect, UpdateLoop | a stand-in MT19937 seeded 4357 |
-| 0x387ad8 (cited with `0x000ccec0 Game::UnloadLevel`) | G02 | MAModSubObjectEffect::OnRemove | false |
 | `0x000fc680 ResourceCache::InstantiateEffect`, `0x000fcc10 PreloadEffect` | G27 | the effect classes | none; true |
-| MAEntity +0x9c, +0x8c (`0x00103400`), MACorporal slot 26 and +0xa8 (`0x000eb280`) | G04 | ShouldRun, IsNearAnyCamera, BindNode | 0, 100 %, 0, none |
 | `0x000ef020`, MAMech +0x59c, +0x1e4 (`0x000f3cd0`) | G05 | ShouldRun, GetNode | false, 0, none |
 | `0x00104e90 MechArmor::GetPercent`, `0x00104f30 LocationFromHitNode` | G07 | ShouldRun, GetNode | 0, -1 |
 | `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | none |
 | g_precipEnabled, g_precipIntensity, g_rainEffect (`0x000d4e60`, `0x000d4e30`, `0x000da690`), `0x000d4ee0 MAEnvironment::Get`, `0x000d4e00 GetDirectionalColor` | G18 | CheckRain, ApplyRainIntensity, BindVertexShaderToMeshes | false, 0, false, none |
 | `0x000d4ef0 ColorF::ToPackedARGB` | G34 | BindVertexShaderToMeshes | 0 |
 | `0x0011d640`, `0x0011eff0` (the Variant / Transform conversions) | G13 | Rotate's Save/LoadProperties | None; identity Euler |
-| `0x00030130`, `0x00030240`, `0x00030900`, `0x00030340` SoundVoice | E02 | MASubObjRespondSound (no voice is ever created) | |
 | `0x0020e330`..`0x0020e510` mgFX::SceneNode, its +0x16c and +0x190 (`0x0020ea10`), `0x0005cf90 Sequencer::GetEmitter`, `0x002105b0 Emitter::SetAlphaOverride` | E11/E12 | the effect classes, ShouldRun | nothing, 0, false |
-| `0x00054310 Object3D::GetMesh` and its mesh list (`0x00054eb0`), mgMesh slots 7, 8, 10, 29 (`0x000415a0`, `0x00041360`, `0x000413c0`, `0x0003c500`), mgMaterial slots 9, 14 (`0x0003c840`, `0x0003c500`) | E08/E04/E05 | BindVertexShaderToMeshes | no meshes |
+| mgMesh slots 7, 8, 10, 29 (`0x000415a0`, `0x00041360`, `0x000413c0`, `0x0003c500`), mgMaterial slots 9, 14 (`0x0003c840`, `0x0003c500`) | E04/E05 | BindVertexShaderToMeshes | no data, no material |
 | `0x00026790 FileManager::Get` | vfs foundation (no singleton) | the effect-file checks | none |
 
 Called directly: E15's modifier bases and respond helpers, E07's SceneNode
@@ -200,8 +203,8 @@ Transform and MTRandom, moe's Variant and PropertyBag.
 | MA | What | Needs |
 | --- | --- | --- |
 | `0x0011d640`, `0x0011eff0` | MASubObjRespondRotate's TranslateRotation (24 instances in the shipped trees, 4 in Mission01) | unit G13 |
-| the effect node | every effect modifier plays nothing until mgFX and the ResourceCache land | units E11, E12, G27, G02 |
-| the target's model | no modifier binds a node until MACorporal lands (GetNode then disables the modifier) | unit G04 |
+| the effect node | every effect modifier plays nothing until mgFX and the ResourceCache land | units E11, E12, G27 |
+| the target's model | a target that stands in for a class not ported yet (MAMech, MABuilding, ...) has no model: no modifier binds a node on it (GetNode then disables the modifier) | units G05, G10, G20, ... |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 
 ## Tests

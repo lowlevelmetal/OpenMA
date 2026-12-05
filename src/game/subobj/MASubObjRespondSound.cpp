@@ -2,12 +2,11 @@
 
 #include "engine/bootstrap/Registry.h"
 #include "engine/scene/SceneNode.h"
-#include "game/subobj/G22Pending.h"
+#include "engine/sound/SoundVoice.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG22;
 using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;
@@ -43,7 +42,7 @@ bool MASubObjRespondSound::activate() {
 // MA 0x001433a0 (unnamed)
 void MASubObjRespondSound::onRemove() {
     if (m_voice) {
-        pending::SoundVoice_Release(m_voice, 0);
+        m_voice->release(0); // MA 0x00030340
         m_voice = nullptr;
     }
     MAModSubObject::onRemove(); // MA 0x001226b0
@@ -86,10 +85,10 @@ bool MASubObjRespondSound::isActiveNow() {
     if (m_respondState != kRespondNone && !isActivated())
         return true;
     if (!m_stopped && m_voice) {
-        if (!pending::SoundVoice_IsPlaying(m_voice))
-            deactivateRespond(); // slot 26
+        if (!m_voice->isPlaying()) // MA 0x00030240
+            deactivateRespond();   // slot 26
         if (SceneNode* bound = node())
-            pending::SoundVoice_SetPosition(m_voice, bound->worldPosition()); // MA 0x0004c900
+            m_voice->setPosition(bound->worldPosition()); // MA 0x00030900, MA 0x0004c900
     }
     return true;
 }
@@ -99,7 +98,7 @@ void MASubObjRespondSound::activateRespond() {
     MoeEntitySubModifier::activateRespond(); // MA 0x00214430
     if (m_voice) {
         m_stopped = false;
-        pending::SoundVoice_Play(m_voice);
+        m_voice->play(); // MA 0x00030130
         return;
     }
     deactivateRespond(); // slot 26

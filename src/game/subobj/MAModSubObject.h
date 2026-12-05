@@ -29,11 +29,10 @@
 
 namespace ma::engine {
 class SceneNode;
-}
+class VertexShaderRef;
+} // namespace ma::engine
 
 namespace ma::game {
-
-struct VertexShaderRef;
 
 class MAModSubObject : public engine::MoeEntitySubModifier {
 public:
@@ -149,7 +148,7 @@ public:
     // material's diffuse colour, as it is with `materialColour`, else per
     // channel clamp(diffuse + global/2 + directional/2 - 128, 0, 255) for
     // B, G, R (alpha kept).
-    static void bindVertexShaderToMeshes(engine::SceneNode* node, VertexShaderRef* shader,
+    static void bindVertexShaderToMeshes(engine::SceneNode* node, engine::VertexShaderRef* shader,
                                          std::array<std::uint8_t, 4>& colour, bool materialColour);
 
     std::int32_t resourceType() const { return m_resourceType; }

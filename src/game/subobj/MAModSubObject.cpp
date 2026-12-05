@@ -4,10 +4,14 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "engine/render/mgMaterialBase.h"
+#include "engine/scene/Object3D.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "game/entity/MACorporal.h"
 #include "game/subobj/G22Pending.h"
 #include "game/subobj/MAModSubObjectEffect.h"
+#include "game/world/World.h"
 #include "moe/PropertyBag.h"
 #include "vfs/FileManager.h"
 
@@ -21,6 +25,29 @@ using engine::MoeEntity;
 using engine::MoeEntityLibrary;
 using engine::SceneNode;
 using moe::Variant;
+
+namespace {
+
+// The target's fields the gate and the binding read (unit G04's MACorporal:
+// +0x9c its flags, slot 26 the warning level, +0xa8 its model). OpenMA: a
+// target that is no MACorporal (a stand-in of a class not ported yet) has no
+// flags, no warning level and no model.
+std::uint32_t targetFlags(MoeEntity& target) {
+    const MACorporal* corporal = asCorporal(&target);
+    return corporal != nullptr ? corporal->corporalFlags() : 0;
+}
+
+std::int32_t targetWarningLevel(MoeEntity& target) {
+    MACorporal* corporal = asCorporal(&target);
+    return corporal != nullptr ? corporal->slot26() : 0;
+}
+
+SceneNode* targetModel(MoeEntity& target) {
+    const MACorporal* corporal = asCorporal(&target);
+    return corporal != nullptr ? corporal->sceneNode() : nullptr;
+}
+
+} // namespace
 
 // MA 0x001225f0 MAModSubObject::MAModSubObject
 MAModSubObject::MAModSubObject() {
@@ -106,8 +133,8 @@ bool MAModSubObject::shouldRun() {
     MoeEntity* t = target();
     if (!t)
         return true;
-    // MAEntity +0x9c bit 20: frozen (a building waiting for its collapse).
-    if ((pending::MAEntity_flags(*t) & 0x100000) != 0)
+    // MACorporal +0x9c bit 20: frozen (a building waiting for its collapse).
+    if ((targetFlags(*t) & 0x100000) != 0)
         return false;
     // The distance cull, which a few classes are exempt from.
     if (!MoeEntityLibrary::editorMode() && !t->isExactly(classId("MASky2")) &&
@@ -115,12 +142,15 @@ bool MAModSubObject::shouldRun() {
         !t->isExactly(classId("MACorporalDestroyed")) && !isNearAnyCamera(*t, kCullRadius))
         return false;
     if (const std::int32_t level = m_warningLevel; level != 0)
-        return pending::MACorporal_warningLevel(*t) == level;
+        return targetWarningLevel(*t) == level;
     // MoeEntity flag 0x100: an entity without hit points.
     if (t->hasFlag(engine::moe_flag::Flag100))
         return true;
     if (!m_targetIsMech) {
-        const std::int32_t health = pending::MAEntity_healthPercent(*t);
+        // MAEntity +0x8c. OpenMA: a stand-in of a class not ported yet is at
+        // full health.
+        const MAEntity* entity = asMAEntity(t);
+        const std::int32_t health = entity != nullptr ? entity->hitPercent() : 100;
         return m_minDamagePercent <= health && health <= m_maxDamagePercent;
     }
     // A 'Mech: the resource, the heat, then the front torso's armour.
@@ -208,7 +238,7 @@ bool MAModSubObject::bindNode(std::int32_t findMode) {
     }
     // The original asks whether the target is an MACorporal (0x387df4) and
     // ignores the answer.
-    SceneNode* model = pending::MACorporal_model(*t);
+    SceneNode* model = targetModel(*t);
     if (!model)
         return false;
     SceneNode* found = model->findByHash(m_nameHash, findMode); // slot 22
@@ -245,8 +275,8 @@ bool MAModSubObject::NodeListener::notify(engine::Subject* subject, std::int32_t
 bool MAModSubObject::isNearAnyCamera(MoeEntity& entity, float radius) const {
     if (!entity.library())
         return false;
-    SceneNode* model = pending::MACorporal_model(entity);
-    if ((pending::MAEntity_flags(entity) & 0x100) != 0 || !model)
+    SceneNode* model = targetModel(entity);
+    if ((targetFlags(entity) & 0x100) != 0 || !model)
         return true;
     const Vec3 position = model->worldPosition();
     CameraManager* cameras = pending::CameraManager_Get();
@@ -290,8 +320,7 @@ bool MAModSubObject::stepClamp(float& value, float rate, float sign, float min, 
 bool MAModSubObject::precacheEffect(const std::string& effectFile) {
     bool ok = true;
     if (!effectFile.empty()) {
-        if (!pending::ResourceCache_PreloadEffect(pending::World_resourceCache(pending::World_Get()),
-                                                  effectFile))
+        if (!pending::ResourceCache_PreloadEffect(World::get().resourceCache(), effectFile))
             ok = false;
     }
     const bool parent = true; // MA 0x00011690, the parent's PreActivate
@@ -322,7 +351,7 @@ bool MAModSubObject::effectFileExists(const std::string& file, std::string& erro
 }
 
 // MA 0x00145f00 (named MAModSubObject::BindVertexShaderToMeshes)
-void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, VertexShaderRef* shader,
+void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, engine::VertexShaderRef* shader,
                                               std::array<std::uint8_t, 4>& colour, bool materialColour) {
     if (!node)
         return;
@@ -330,7 +359,7 @@ void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, VertexShaderRef* 
     std::uint32_t global = 0;
     // OpenMA: the scene manager is the World's (+0x14); without one (the
     // World not ported yet) the colour stays 0.
-    if (engine::SceneMgr* scene = pending::World_sceneMgr(pending::World_Get()))
+    if (engine::SceneMgr* scene = World::get().sceneMgr())
         scene->getGlobalLightColor(&global);
     // The directional colour's B, G, R bytes. OpenMA: 0 without an
     // environment, where the original leaves them uninitialised.
@@ -355,12 +384,13 @@ void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, VertexShaderRef* 
             return 0;
         return static_cast<std::uint8_t>(v);
     };
-    for (std::int32_t i = 0; i < pending::Object3D_meshCount(node); ++i) {
-        MeshResource* mesh = pending::Object3D_GetMesh(node, i);
+    auto* object = static_cast<engine::Object3D*>(node);
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(object->meshes().size()); ++i) { // +0x168
+        engine::mgMesh* mesh = object->mesh(static_cast<std::uint32_t>(i));                 // MA 0x00054310
         MeshPart* part = pending::Mesh_part(mesh);
         pending::Mesh_SetVertexShader(mesh, shader);
         pending::MeshPart_Release(part);
-        Material* material = pending::Mesh_material(mesh);
+        engine::mgMaterialBase* material = pending::Mesh_material(mesh);
         const std::array<std::uint8_t, 4> diffuse = pending::Material_diffuse(material);
         if (materialColour) {
             colour = diffuse;

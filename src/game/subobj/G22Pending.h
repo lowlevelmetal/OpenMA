@@ -11,11 +11,13 @@
 // stubbed the same way and cited with the constructor of the class that owns
 // the field; calls through another unit's vtables are cited with the slot.
 //
-// What the neutral values leave working: without the World there is no
-// resource cache, so the effect modifiers never get an effect; without
-// MACorporal a target has no model, so GetNode binds nothing and
-// IsNearAnyCamera answers true (a target without a model counts as near); the
-// damage gate sees a target at full health (100 %).
+// What the neutral values leave working: without the ResourceCache (G27) the
+// effect modifiers never get an effect; a target that stands in for a class
+// not ported yet has no model, so GetNode binds nothing and IsNearAnyCamera
+// answers true (a target without a model counts as near), and the damage
+// gate sees it at full health (100 %). The World, the game RNG, MACorporal,
+// the sound voices and Object3D (units G02, G04, E02, E08) are called
+// directly.
 
 #include "core/Math.h"
 #include "core/Random.h"
@@ -35,23 +37,21 @@ namespace ma::engine {
 class MoeEntity;
 class SceneMgr;
 class SceneNode;
-class SoundVoice; // unit E02
+class mgMesh;          // unit E04 (meshes)
+class mgMaterialBase;  // unit E03's abstract material, E05's mgMaterial
+class VertexShaderRef; // unit E03: the vertex shader the Shield and UVAnimate modifiers bind
 } // namespace ma::engine
 
 namespace ma::game {
 
 // Classes of other units, used through pointers only until they land.
-class CameraManager;    // G15
-class MAEnvironment;    // G18
-class MechArmor;        // G07
-class ResourceCache;    // G27
-class World;            // G02
-struct MeshResource;    // E04: mgMesh
-struct MeshPart;        // E04: the resource a mesh keeps at +0x2c
-struct Material;        // E05: mgMaterial
-struct VertexShaderRef; // E03/E05: the vertex shader the Shield and UVAnimate modifiers bind
-struct FxSequencer;     // E11: mgFX::Sequencer
-struct FxEmitter;       // E12: mgFX::Emitter
+class CameraManager; // G15
+class MAEnvironment; // G18
+class MechArmor;     // G07
+class ResourceCache; // G27
+struct MeshPart;     // E04: the resource a mesh keeps at +0x2c
+struct FxSequencer;  // E11: mgFX::Sequencer
+struct FxEmitter;    // E12: mgFX::Emitter
 
 namespace pendingG22 {
 
@@ -60,20 +60,6 @@ namespace pendingG22 {
 // port passes file managers explicitly). Neutral: none.
 vfs::FileManager* FileManager_Get();
 
-// --- G02: the World and the Game ----------------------------------------------------
-// MA 0x000cb000 World::Get (creates the World on first use). Neutral: none.
-World* World_Get();
-// World +0x58: the game's ResourceCache (the effect and model cache).
-ResourceCache* World_resourceCache(World* world);
-// World +0x14: the scene manager (read through MA 0x0002fba0, an /OPT:ICF
-// "+0x14" getter).
-engine::SceneMgr* World_sceneMgr(World* world);
-// MA 0x000c74a0 GameRandom::Get: the game's MT19937 (0x384980, reseeded from
-// the clock). Neutral: a stand-in stream of the stub's, seeded 4357.
-MTRandom& GameRandom_Get();
-// 0x387ad8, set by MA 0x000ccec0 Game::UnloadLevel: the level is unloading.
-bool Game_unloading();
-
 // --- G27: the ResourceCache -----------------------------------------------------------
 // MA 0x000fc680 ResourceCache::InstantiateEffect(file): a new mgFX::SceneNode
 // playing the .cfx file. Neutral: none.
@@ -81,16 +67,6 @@ engine::SceneNode* ResourceCache_InstantiateEffect(ResourceCache* cache, const s
 // MA 0x000fcc10 ResourceCache::PreloadEffect(file). Neutral: true (nothing to
 // preload), so that the activation's preload walk goes on.
 bool ResourceCache_PreloadEffect(ResourceCache* cache, const std::string& file);
-
-// --- G04: MAEntity and MACorporal -----------------------------------------------------
-// MAEntity +0x9c: the entity flags (0x100 game critical, 0x100000 frozen).
-std::uint32_t MAEntity_flags(const engine::MoeEntity& entity);
-// MAEntity +0x8c: the remaining hit points in percent. Neutral: 100.
-std::int32_t MAEntity_healthPercent(const engine::MoeEntity& entity);
-// MACorporal slot 26 (+0x68): the warning level (MACorporal's returns 0).
-std::int32_t MACorporal_warningLevel(engine::MoeEntity& entity);
-// MACorporal +0xa8: the model's root scene node. Neutral: none.
-engine::SceneNode* MACorporal_model(const engine::MoeEntity& entity);
 
 // --- G05: MAMech --------------------------------------------------------------------
 // MA 0x000ef020 (unnamed): whether the resource (1..7) is in use this frame
@@ -144,12 +120,6 @@ moe::Variant Variant_fromTransform(const Transform& transform);
 // types first). Neutral: the identity Euler form.
 Transform Variant_asTransform(const moe::Variant& value);
 
-// --- E02: the sound voices -------------------------------------------------------------
-void SoundVoice_Play(engine::SoundVoice* voice);                              // MA 0x00030130
-bool SoundVoice_IsPlaying(engine::SoundVoice* voice);                         // MA 0x00030240
-void SoundVoice_SetPosition(engine::SoundVoice* voice, const Vec3& position); // MA 0x00030900
-void SoundVoice_Release(engine::SoundVoice* voice, std::int32_t mode);        // MA 0x00030340
-
 // --- E11/E12: mgFX --------------------------------------------------------------------
 // The effect node is an mgFX::SceneNode (a SceneNode); its own calls:
 void FxNode_SetEmissionRate(engine::SceneNode* effect, float rate); // MA 0x0020e440
@@ -169,26 +139,22 @@ FxEmitter* FxSequencer_GetEmitter(FxSequencer* sequencer, std::int32_t index);
 // mgFX::Emitter slot 8 (+0x20): MA 0x002105b0 mgFX::Emitter::SetAlphaOverride.
 void FxEmitter_SetAlphaOverride(FxEmitter* emitter, float alpha);
 
-// --- E08/E04/E05: an Object3D's meshes and their materials ---------------------------
-// Object3D +0x168: how many meshes it holds.
-std::int32_t Object3D_meshCount(engine::SceneNode* node);
-// MA 0x00054310 Object3D::GetMesh(index), add-referenced.
-MeshResource* Object3D_GetMesh(engine::SceneNode* node, std::int32_t index);
+// --- E04/E05: the meshes of an Object3D and their materials -------------------------
 // mgMesh slot 8 (+0x20, MA 0x00041360): its +0x2c resource, add-referenced.
-MeshPart* Mesh_part(MeshResource* mesh);
+MeshPart* Mesh_part(engine::mgMesh* mesh);
 // mgMesh slot 7 (+0x1c, MA 0x000415a0): binds the vertex shader.
-void Mesh_SetVertexShader(MeshResource* mesh, VertexShaderRef* shader);
+void Mesh_SetVertexShader(engine::mgMesh* mesh, engine::VertexShaderRef* shader);
 // The +0x2c resource's slot 9 (+0x24): releases it.
 void MeshPart_Release(MeshPart* part);
 // mgMesh slot 10 (+0x28, MA 0x000413c0): its material, add-referenced.
-Material* Mesh_material(MeshResource* mesh);
+engine::mgMaterialBase* Mesh_material(engine::mgMesh* mesh);
 // mgMaterial slot 9 (+0x24, MA 0x0003c840): the diffuse colour as B, G, R,
 // 0xff bytes.
-std::array<std::uint8_t, 4> Material_diffuse(Material* material);
+std::array<std::uint8_t, 4> Material_diffuse(engine::mgMaterialBase* material);
 // mgMaterial slot 14 (+0x38) and mgMesh slot 29 (+0x74): MA 0x0003c500, the
 // release.
-void Material_Release(Material* material);
-void Mesh_Release(MeshResource* mesh);
+void Material_Release(engine::mgMaterialBase* material);
+void Mesh_Release(engine::mgMesh* mesh);
 
 } // namespace pendingG22
 } // namespace ma::game
