@@ -121,8 +121,10 @@ int GoGuiComponent::hitTest(const Vec2& point, bool editMode) const {
     if ((m_componentFlags & kVisible) == 0)
         return kHitNone;
     // The form is the owner (+0x44); its edit flag first, then the
-    // component's.
-    if (editMode && (static_cast<const GoGuiForm*>(m_owner)->formFlags() & GoGuiForm::kEditHandles) != 0 &&
+    // component's. OpenMA: a component without a form has no handles (the
+    // original reads through the null owner).
+    if (editMode && m_owner &&
+        (static_cast<const GoGuiForm*>(m_owner)->formFlags() & GoGuiForm::kEditHandles) != 0 &&
         (m_componentFlags & kShowHandles) != 0) {
         for (int handle = kHandleTopLeft; handle <= kHandleLeft; ++handle) {
             const GoGuiRect r = handleRect(handle);

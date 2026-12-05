@@ -294,6 +294,8 @@ TEST(GoGuiComponent, HitTest) {
     c.setComponentFlags(c.componentFlags() & ~GoGuiComponent::kVisible);
     EXPECT_EQ(c.hitTest(Vec2(15.0f, 30.0f), false), GoGuiComponent::kHitNone);
     c.setComponentFlags(GoGuiComponent::kInitialFlags);
+    // OpenMA: without a form there are no handles.
+    EXPECT_EQ(c.hitTest(Vec2(12.0f, 22.0f), true), GoGuiComponent::kHitInside);
 
     EditForm form;
     c.setOwner(&form);
