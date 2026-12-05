@@ -112,7 +112,8 @@ public:
     // The keyframe at or before `frame` (frame 0 is always one).
     std::uint32_t keyframeAtOrBefore(std::uint32_t frame) const;
 
-    // Reads frame `index` whole into `out`. False on a short read.
+    // Reads frame `index` whole into `out`. False on a short read, and
+    // without allocating when the frame ends past the end of `file`.
     bool readFrame(const RandomAccessFile& file, std::uint32_t index, std::vector<std::byte>& out,
                    std::string* error = nullptr) const;
 

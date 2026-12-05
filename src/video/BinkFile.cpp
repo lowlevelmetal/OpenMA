@@ -201,6 +201,14 @@ bool BinkFile::readFrame(const RandomAccessFile& file, std::uint32_t index, std:
     if (index >= frameCount())
         return fail(error, std::format("frame {} out of range", index));
     const BinkFrameEntry& e = m_frames[index];
+    // A damaged header (its file size) or index can make a frame end far
+    // past the file: refuse it before allocating its size.
+    const std::uint64_t fileSize = file.size();
+    if (e.offset > fileSize || e.size > fileSize - e.offset) {
+        out.clear();
+        return fail(error, std::format("frame {}: {} bytes at {} run past the end of the file ({} bytes)",
+                                       index, e.size, e.offset, fileSize));
+    }
     out.resize(e.size);
     const std::size_t got = file.readAt(e.offset, out);
     if (got != out.size()) {

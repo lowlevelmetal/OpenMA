@@ -190,6 +190,23 @@ TEST(BinkFile, RejectsAudioPacketsLargerThanTheFrame) {
     EXPECT_FALSE(f->splitFrame(std::span(frame).first(2), packets, &err));
 }
 
+// A header whose file size is far beyond the file's makes the last frame
+// that long: reading it fails before allocating its size.
+TEST(BinkFile, RefusesFramesPastTheEndOfTheFile) {
+    auto bytes = smallMovie();
+    ma::test::putU32At(bytes, 4, 0xFFFFFF00u);
+    std::string err;
+    const auto f = BinkFile::parse(bytes, &err);
+    ASSERT_TRUE(f) << err;
+    EXPECT_GT(f->frames().back().size, 0xF0000000u);
+    MemoryFile file(bytes);
+    std::vector<std::byte> frame;
+    EXPECT_TRUE(f->readFrame(file, 4, frame, &err)) << err;
+    EXPECT_FALSE(f->readFrame(file, 5, frame, &err));
+    EXPECT_TRUE(frame.empty());
+    EXPECT_NE(err.find("past the end"), std::string::npos) << err;
+}
+
 TEST(BinkFile, SurvivesRandomData) {
     std::mt19937 rng(1234);
     const auto good = smallMovie();
