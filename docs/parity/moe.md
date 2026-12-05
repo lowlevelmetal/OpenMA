@@ -32,7 +32,7 @@ Formats: [moe-stream.md](../formats/moe-stream.md),
 | `moe::crtAtoi` | `0x001d1483 atoi` (C runtime) | inferred | VC7 runtime semantics: white space, one sign, decimal digits, wrap on overflow |
 | `moe::ftol` | `0x001d0a50 _ftol2` (C runtime) | inferred | truncation to 64 bits, 0x8000000000000000 for NaN and out of range |
 | `formatFixed6` (Variant.cpp) | `0x001d09f5 sprintf "%f"` (C runtime) | inferred | 17 significant digits then zeros, `1.#INF00`-style specials, from the VC7 runtime's behaviour |
-| `scanFloats` (Variant.cpp) | `0x001d221a sscanf "%f, %f[, %f]"` (C runtime) | inferred | a field that does not parse ends the scan; value read as a double and stored as a float |
+| `scanFloats` (Variant.cpp) | `0x001d221a sscanf "%f, %f[, %f]"` (C runtime) | inferred | a field that does not parse ends the scan; value read as a double and stored as a float; beyond the double range HUGE_VAL, below it 0 with the sign (fixed: underflow gave HUGE_VAL) |
 | `moe::PropertyBag::hashKey` | `0x0006f450 MoeHash::HashName` | verified | CRC-32 of the key's bytes; "" hashes to 0xFFFFFFFF |
 | `moe::PropertyBag::get` / `getByHash` / `find` | `0x00071760 PropertyBag::Get`, `0x000717c0 PropertyBag::GetByHash` | verified | the stored value or the default |
 | `moe::PropertyBag::set` / `setByHash` | `0x000718f0 PropertyBag::Set`, `0x0006fc50 PropertyBag::SetByHash`, `0x0006fb70 PropertyBag::Insert` | verified | an existing key is kept, not replaced |

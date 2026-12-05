@@ -47,7 +47,12 @@ std::string formatFixed6(double v) {
     // 17 significant digits, then zeros.
     const std::string sci = std::format("{:.16e}", mag); // d.dddddddddddddddde+XX
     const auto ePos = sci.find('e');
-    const int exp10 = std::stoi(sci.substr(ePos + 1));
+    int exp10 = 0;
+    const char* expText = sci.data() + ePos + 1;
+    if (*expText == '+')
+        ++expText; // from_chars takes no plus sign
+    if (std::from_chars(expText, sci.data() + sci.size(), exp10).ec != std::errc())
+        return exact; // cannot happen: std::format wrote the exponent
     const std::string digits = sci.substr(0, 1) + sci.substr(2, ePos - 2); // 17 digits
     const auto digit = [&digits](int i) {
         return i < static_cast<int>(digits.size()) ? digits[static_cast<std::size_t>(i)] : '0';
@@ -62,10 +67,38 @@ std::string formatFixed6(double v) {
     return out;
 }
 
+// Whether an unsigned decimal number (digits [. digits] [e [sign] digits])
+// that std::from_chars reports out of the double range is too large rather
+// than too small: the decimal exponent of its first non-zero digit is >= 0.
+bool overflowsDouble(std::string_view text) {
+    const std::size_t ePos = text.find_first_of("eE");
+    const std::string_view mantissa = text.substr(0, ePos);
+    const std::size_t dot = mantissa.find('.');
+    const std::size_t intDigits = dot == std::string_view::npos ? mantissa.size() : dot;
+    const std::size_t first = mantissa.find_first_of("123456789");
+    if (first == std::string_view::npos)
+        return false;
+    long long magnitude = first < intDigits ? static_cast<long long>(intDigits - first) - 1
+                                            : -static_cast<long long>(first - intDigits);
+    if (ePos != std::string_view::npos) {
+        std::string_view exp = text.substr(ePos + 1);
+        const bool negative = !exp.empty() && exp.front() == '-';
+        if (!exp.empty() && (exp.front() == '-' || exp.front() == '+'))
+            exp.remove_prefix(1);
+        long long e = 0;
+        for (char c : exp)
+            e = std::min(e * 10 + (c - '0'), 1'000'000'000LL); // saturates far beyond the double range
+        magnitude += negative ? -e : e;
+    }
+    return magnitude >= 0;
+}
+
 // sscanf(s, "%f, %f[, %f]") as the original calls it for string-to-vector
 // conversions: fields that do not parse keep their value. A number is
 // [sign] digits [. digits] [e [sign] digits], read as a double and stored as a
-// float (inferred from the runtime's float assignment).
+// float (inferred from the runtime's float assignment). Beyond the double
+// range a number reads as HUGE_VAL, below it as 0 (inferred from the C
+// runtime's strtod rules).
 void scanFloats(std::string_view s, float* out, int count) {
     std::size_t pos = 0;
     for (int i = 0; i < count; ++i) {
@@ -106,7 +139,7 @@ void scanFloats(std::string_view s, float* out, int count) {
             text.insert(text.begin(), '0');
         const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), value);
         if (ec == std::errc::result_out_of_range)
-            value = HUGE_VAL;
+            value = overflowsDouble(text) ? HUGE_VAL : 0.0; // from_chars leaves value unset
         else if (ec != std::errc())
             return;
         if (s[start] == '-')

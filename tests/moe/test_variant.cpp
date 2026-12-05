@@ -143,6 +143,11 @@ TEST(Variant, StringToVectorScansFloats) {
     // The literal comma must follow the number directly.
     EXPECT_EQ(Variant::makeString("1 ,2,3").asVec3(), (Vec3{1.0f, 0.0f, 0.0f}));
     EXPECT_EQ(converted(VariantType::Vec2, Variant::makeString(".5, 7")).vec2(), (Vec2{0.5f, 7.0f}));
+    // Beyond the double range: HUGE_VAL above it, 0 below it (keeping the sign).
+    const float inf = std::numeric_limits<float>::infinity();
+    EXPECT_EQ(Variant::makeString("1e400, -1e-400, 0.00001e-330").asVec3(), (Vec3{inf, -0.0f, 0.0f}));
+    EXPECT_TRUE(std::signbit(Variant::makeString("1, -1e-400").asVec3().y));
+    EXPECT_EQ(Variant::makeString("123456789e-320, 0.0000001e320").asVec3(), (Vec3{0.0f, inf, 0.0f}));
 }
 
 TEST(Variant, VectorsConvertBetweenSizes) {
