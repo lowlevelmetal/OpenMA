@@ -21,6 +21,10 @@ struct SplitPath {
     std::string ext;
 };
 
+// The C runtime's _splitpath (replaced) on its own: '\' and '/' both end the
+// directory, which keeps the separators as written.
+SplitPath cSplitPath(std::string_view path);
+
 // MA 0x285f0 Path::Split: turns '/' into '\' and splits the result as
 // _splitpath does.
 SplitPath splitPath(std::string_view path);

@@ -124,7 +124,7 @@ std::optional<std::vector<std::string>> readMissionList(std::span<const std::byt
     while (const auto value = ini.nextKey(std::string_view("file"))) {
         std::string path;
         if (fmt::scan(*value, " \"%[^\"]", &path) == 1)
-            out.push_back(splitPath(path).name);
+            out.push_back(cSplitPath(path).name); // _splitpath, no Path::Split
     }
     return out;
 }

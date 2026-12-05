@@ -165,7 +165,9 @@ std::string MovieDesc::sourcePath(bool pal50Hz, std::string_view language) const
     std::string src = srcPath.value_or("");
     if (srcPath && (src.empty() || src.back() != '\\'))
         src += '\\';
-    const SplitPath parts = splitPath(file);
+    // _splitpath on the value as written (no Path::Split): the drive is
+    // dropped and '/' kept.
+    const SplitPath parts = cSplitPath(file);
     std::string out = src + parts.dir;
     if (region)
         out += pal50Hz ? "PAL\\" : "NTSC\\";

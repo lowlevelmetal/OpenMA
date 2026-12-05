@@ -36,6 +36,9 @@ TEST(EnginePath, SplitsLikeSplitpath) {
     EXPECT_EQ(splitPath("leaves").name, "leaves");
     EXPECT_EQ(splitPath("leaves").ext, "");
     EXPECT_EQ(directoryOf("Models\\X\\Y.node"), "Models\\X\\");
+    // The C runtime's _splitpath alone keeps the separators as written.
+    EXPECT_EQ(cSplitPath("D:/Movie\\NTSC/intro.bik").dir, "/Movie\\NTSC/");
+    EXPECT_EQ(cSplitPath("D:/Movie\\NTSC/intro.bik").name, "intro");
 }
 
 TEST(EnginePath, JoinsRelativeNames) {
@@ -99,6 +102,10 @@ TEST(MovieDesc, BinkMoviesBuildTheirPath) {
     EXPECT_EQ(other->imageFormat, 9u);
     EXPECT_FLOAT_EQ(other->framePeriod, 0.04f);
     EXPECT_EQ(other->sourcePath(false, "English"), "a\\b.bik");
+    // _splitpath on the value as written: the drive goes, '/' stays.
+    other = readMovieDesc(bytesOf("[movie]\r\ntype = movie\r\nfile = D:a/b.bik\r\nregion = true\r\n"));
+    ASSERT_TRUE(other);
+    EXPECT_EQ(other->sourcePath(true, "English"), "a/PAL\\b.bik");
     EXPECT_FALSE(readMovieDesc(bytesOf("[movie]\r\ntype = flipbook\r\nfile = x\r\n")));
 }
 

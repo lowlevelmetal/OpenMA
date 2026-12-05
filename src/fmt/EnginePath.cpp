@@ -15,16 +15,15 @@ std::string backslashed(std::string_view path) {
 
 } // namespace
 
-// MA 0x285f0 Path::Split, with the C runtime's _splitpath (replaced).
-SplitPath splitPath(std::string_view path) {
-    const std::string p = backslashed(path);
+// The C runtime's _splitpath (replaced), by its documented behaviour.
+SplitPath cSplitPath(std::string_view path) {
     SplitPath out;
-    std::string_view rest = p;
+    std::string_view rest = path;
     if (rest.size() >= 2 && rest[1] == ':') {
         out.drive = std::string(rest.substr(0, 2));
         rest.remove_prefix(2);
     }
-    const auto slash = rest.find_last_of('\\');
+    const auto slash = rest.find_last_of("\\/");
     if (slash != std::string_view::npos) {
         out.dir = std::string(rest.substr(0, slash + 1));
         rest.remove_prefix(slash + 1);
@@ -36,6 +35,11 @@ SplitPath splitPath(std::string_view path) {
     }
     out.name = std::string(rest);
     return out;
+}
+
+// MA 0x285f0 Path::Split
+SplitPath splitPath(std::string_view path) {
+    return cSplitPath(backslashed(path));
 }
 
 std::string directoryOf(std::string_view path) {
