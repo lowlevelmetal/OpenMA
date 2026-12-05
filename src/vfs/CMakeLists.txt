@@ -8,6 +8,8 @@ add_library(ma_vfs STATIC
     XdvdfsImage.cpp
     PackedMgf.cpp
     MgfArchive.cpp
+    XbeIdentity.cpp
+    GameSource.cpp
     Glob.cpp
     Path.cpp
     FileManager.cpp

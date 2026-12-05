@@ -17,7 +17,12 @@ foreach(module IN LISTS OPENMA_MODULES)
     endif()
     add_executable(test_${module} ${sources} "${CMAKE_CURRENT_SOURCE_DIR}/TestData.cpp")
     target_include_directories(test_${module} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}")
-    target_link_libraries(test_${module} PRIVATE ma_${module} OpenMA::core GTest::gtest_main)
+    # TestData mounts the retail data with the vfs module.
+    target_link_libraries(test_${module} PRIVATE ma_${module} OpenMA::vfs GTest::gtest_main)
+    if(module STREQUAL "vfs")
+        # vfs/test_mgf compresses its synthetic archives' blocks.
+        target_link_libraries(test_vfs PRIVATE OpenMA::miniz)
+    endif()
     if(module STREQUAL "core")
         # core/test_libm reads the sources: the ported game code calls no C
         # runtime transcendental function.

@@ -9,6 +9,7 @@
 #include "render/ImGuiRenderer.h"
 #include "render/Overlay2D.h"
 #include "render/Renderer.h"
+#include "vfs/Vfs.h"
 
 #include <filesystem>
 #include <functional>
@@ -21,8 +22,8 @@ namespace ma::app {
 class Screen;
 
 // Long-lived state shared by all screens. Modules that land later add their
-// long-lived objects here (the mounted vfs, the virtual Xbox pads, the mixer
-// and audio device, the network session), each created in app::run.
+// long-lived objects here (the virtual Xbox pads, the mixer and audio device,
+// the network session), each created in app::run.
 struct Context {
     CommandLine commandLine;
     Settings settings;
@@ -35,9 +36,17 @@ struct Context {
     std::unique_ptr<render::ImGuiRenderer> imgui;
 
     // The game data source in use: set once a usable source was chosen
-    // (configured, --source or the setup screen). TODO(vfs): the mounted
-    // file system joins it here.
+    // (configured, --source or the setup screen) by useGameSource.
     std::optional<GameSource> gameSource;
+    // The disc's files, the game source's root (the original's D:), mounted
+    // by useGameSource; empty until then. The game's file layer maps the
+    // same root as its D: drive (vfs::FileManager::mapDrive('D',
+    // gameSource->files)) and mounts the packages from there.
+    vfs::Vfs disc;
+
+    // Takes `source` (accepted by checkGameSource, which opened its files)
+    // for this run and mounts its root as `disc`.
+    void useGameSource(GameSource source);
 
     render::Device& device() { return *renderer.device; }
     platform::Window& window() { return *renderer.window; }

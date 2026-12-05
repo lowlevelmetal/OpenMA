@@ -6,6 +6,14 @@
 
 namespace ma::app {
 
+void Context::useGameSource(GameSource source) {
+    disc.clear();
+    std::string error;
+    if (!vfs::mountGameSource(disc, source, &error))
+        log::error("game data: {}", error);
+    gameSource = std::move(source);
+}
+
 void Context::saveSettings() {
     display.save(settings.ini);
     if (showFps || settings.ini.get("Display", "ShowFps"))

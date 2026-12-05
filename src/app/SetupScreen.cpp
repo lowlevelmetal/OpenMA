@@ -163,15 +163,15 @@ private:
     }
 
     void finish(Context& ctx) {
-        const auto check = checkGameSource(str::toPath(m_checkedPath));
+        auto check = checkGameSource(str::toPath(m_checkedPath));
         if (!check.ok) {
             m_error = check.message;
             return;
         }
-        ctx.gameSource = *check.source;
+        log::info("setup: using {}", check.source->describe());
+        ctx.useGameSource(std::move(*check.source));
         ctx.settings.gameSource = m_checkedPath;
         ctx.saveSettings();
-        log::info("setup: using {}", check.source->describe());
         ctx.nextScreen = makeGameScreen(ctx);
     }
 

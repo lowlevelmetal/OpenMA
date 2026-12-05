@@ -44,25 +44,41 @@ TEST(CommandLine, RejectsBadInput) {
 TEST(GameData, AcceptsAFolderOfTheDiscsFiles) {
     const test::TempDir dir("gamedata");
     EXPECT_FALSE(checkGameSource(dir.path()).ok);
-    touch(dir.path() / "DEFAULT.XBE"); // the Xbox matches names without regard to case
+    test::writeMinimalDisc(dir.path());
+    // The Xbox matches names without regard to case.
+    std::filesystem::rename(dir.path() / "default.xbe", dir.path() / "DEFAULT.XBE");
+    std::filesystem::rename(dir.path() / "Common.mgf", dir.path() / "Common.bak");
     const SourceCheck partial = checkGameSource(dir.path());
     EXPECT_FALSE(partial.ok);
     ASSERT_TRUE(partial.source);
     EXPECT_EQ(partial.source->missing, std::vector<std::string>{"Common.mgf"});
-    touch(dir.path() / "common.mgf");
+    std::filesystem::rename(dir.path() / "Common.bak", dir.path() / "COMMON.MGF");
     const SourceCheck full = checkGameSource(dir.path());
     EXPECT_TRUE(full.ok) << full.message;
     EXPECT_EQ(full.source->kind, GameSource::Kind::DiscFolder);
+    ASSERT_TRUE(full.source->files);
+    EXPECT_TRUE(full.source->files->exists("audio/sfx.d1bank"));
     EXPECT_FALSE(checkGameSource(dir.path() / "missing").ok);
 }
 
-TEST(GameData, RecognisesADiscImage) {
+// The setup screen and --source take the disc image itself.
+TEST(GameData, AcceptsTheDiscImage) {
+    const test::TempDir dir("gameimage");
+    test::writeFile(dir.path() / "MechAssault.iso", test::makeXdvdfsImage(test::minimalDiscFiles()));
+    const SourceCheck r = checkGameSource(dir.path() / "MechAssault.iso");
+    EXPECT_TRUE(r.ok) << r.message;
+    ASSERT_TRUE(r.source);
+    EXPECT_EQ(r.source->kind, GameSource::Kind::DiscImage);
+    ASSERT_TRUE(r.source->files);
+    EXPECT_TRUE(r.source->files->exists("Audio/SFX.d1Bank"));
+}
+
+TEST(GameData, RefusesAFileThatIsNoDiscImage) {
     const test::TempDir dir("gameimage");
     touch(dir.path() / "MechAssault.iso");
     const SourceCheck r = checkGameSource(dir.path() / "MechAssault.iso");
-    // TODO(vfs): accepted once the XDVDFS reader exists; refused with a clear message until then.
     EXPECT_FALSE(r.ok);
-    EXPECT_NE(r.message.find("disc image"), std::string::npos);
+    EXPECT_NE(r.message.find("disc image"), std::string::npos) << r.message;
 }
 
 TEST(Settings, RoundTripsAndKeepsOtherSections) {
@@ -81,12 +97,9 @@ TEST(Settings, RoundTripsAndKeepsOtherSections) {
     EXPECT_EQ(back.ini.getString("Controls", "Key.A"), "Space");
 }
 
-// The retail data, when OPENMA_GAME_DATA names it.
+// The retail data, when OPENMA_GAME_DATA names it (the disc image or a folder).
 TEST(GameData, RetailSourceChecks) {
     MA_REQUIRE_GAME_DATA();
-    const auto* loc = test::gameData();
-    if (loc->isImage)
-        GTEST_SKIP() << "disc images need the vfs module";
-    const SourceCheck r = checkGameSource(loc->path);
+    const SourceCheck r = checkGameSource(test::gameSource()->path);
     EXPECT_TRUE(r.ok) << r.message;
 }
