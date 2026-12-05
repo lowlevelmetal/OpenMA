@@ -1,0 +1,52 @@
+# xgfx: the Direct3D 8 (Xbox) layer
+
+`xgfx::Device` (`Device.h`) is the Direct3D 8 device of the Xbox XDK the
+game was built with (4831), drawn with the RHI (`render::Device`). The
+ported renderer calls it where the original called D3D, with the XDK's
+names and the Xbox's values (`XboxD3D.h`): render states numbered as on the
+Xbox (simple, deferred and complex blocks), texture stage states, textures,
+transforms, D3DMATERIAL8, D3DLIGHT8 (any index, 8 enabled), vertex shaders
+(an FVF code or a program), pixel shaders (register combiners), streams,
+inline indices, Clear, viewports, render targets, CopyRects, the gamma ramp.
+
+| File | What it does |
+|---|---|
+| `XboxD3D.h` | the enumerations and structures, with where their values come from |
+| `Device.h/.cpp` | the device: state, passes, draws, the shader cache, the constant blocks |
+| `StateMapping.h/.cpp` | render and texture stage states to RHI pipeline, fixed and sampler state |
+| `Resources.h/.cpp`, `Swizzle.h/.cpp` | textures in the Xbox layouts (swizzled, LIN_ rows, DXT), cube textures, surfaces, vertex and index buffers |
+| `FixedFunction.h/.cpp` | Direct3D 8's transform, lighting, texture coordinate generation and texture stages as GLSL, per state key |
+| `VertexProgram.h/.cpp` | NV2A vertex programs: decoder, encoder, disassembler, CPU reference, GLSL translation |
+| `VertexDeclaration.h/.cpp` | D3DVSD declarations and how program inputs reach the RHI's vertex inputs |
+| `Combiners.h/.cpp` | register combiner programs (D3DPIXELSHADERDEF): GLSL and a CPU reference |
+| `ShaderGen.h/.cpp` | joins a vertex part and a pixel part into one runtime shader |
+| `Xbe.h/.cpp`, `EmbeddedShaders.h/.cpp` | the game's 14 vertex programs, 2 declarations and 4 pixel shaders, read from the user's XBE at run time |
+
+How a draw becomes RHI work:
+
+```
+SetRenderState / SetTextureStageState / SetTexture / SetVertexShader / SetPixelShader ...
+DrawVertices(D3DPT_TRIANGLESTRIP, start, count)
+  -> pipeline state, depth bias, alpha test, fog, point state (StateMapping)
+  -> a state key: the fixed function's (FVF, lighting, lights, texgen, ...)
+     or the program's id, plus the texture stages' or the combiners' program
+  -> the shader for the key (generated and compiled once; ShaderGen)
+  -> the constant block: matrices, material and lights, or the 192
+     program constants with the viewport constants c[-38]/c[-37]; the
+     combiner and texture factor constants
+  -> render::Device::draw
+```
+
+Vertex programs keep the Xbox's screen-space output: the program writes
+oPos through the viewport constants (the XDK's epilogue), and the
+translated shader maps it back to clip space with the same constants.
+
+Development aids: `OPENMA_DEBUG_XGFX_SHADERS=<folder>` writes every
+generated shader's sources there.
+
+Tests: `tests/xgfx` (decoder on hand-built words, CPU references, every
+generated shader compiled for both backends with glslang; with
+`OPENMA_GAME_DATA`, the game's own shaders) and the headless
+`rendertest --conformance` cases `xgfx-*`, which draw through xgfx on both
+backends and probe the images against the CPU references. The parity record
+is `docs/parity/xgfx.md`.

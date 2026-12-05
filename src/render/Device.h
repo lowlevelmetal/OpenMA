@@ -8,6 +8,8 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <unordered_map>
+#include <vector>
 
 namespace ma::platform {
 class Window;
@@ -30,11 +32,17 @@ struct DeviceCreateInfo {
     std::filesystem::path pipelineCachePath;
 };
 
+// OPENMA_DEBUG_NO_BC=1: decode DXT textures on the CPU even where the GPU
+// samples BCn (exercises the fallback path).
+bool debugForceCpuBlockDecode();
+
 // A rendering device bound to one window.
 //
 // Frame structure:
 //
 //   if (device.beginFrame()) {           // false while minimised
+//       device.beginRenderTarget(...);    // optional: passes into textures
+//       device.endRenderTarget();
 //       device.beginScene(clear);         // 3D: offscreen, MSAA, render scale
 //       device.setFrameConstants(camera); device.draw(...); ...
 //       device.endScene();
@@ -47,7 +55,10 @@ struct DeviceCreateInfo {
 //
 // The scene pass is optional (menus can draw only the overlay). Inside a
 // pass, setViewport()/setScissor()/clear() work on sub-rectangles (split
-// screen, picture-in-picture). Resources may be created at any time and are
+// screen, picture-in-picture). Render target passes may come before or
+// after the scene pass; a scene pass begun again with nothing to clear
+// continues the scene target's contents, as Direct3D's SetRenderTarget back
+// to the back buffer does. Resources may be created at any time and are
 // usable by the next draw. Updating a texture or buffer that was already
 // drawn with earlier in the same frame is undefined (Vulkan applies uploads
 // before the frame's draws, OpenGL in call order): update first, then draw,
@@ -60,11 +71,24 @@ public:
     Backend backend() const { return info().backend; }
 
     // --- Resources ---
+    // `mips` holds one entry per level (per face and level for cube maps,
+    // face-major); missing or null entries leave the level undefined.
+    // Returns a null handle for descriptions the device cannot make.
     virtual TextureHandle createTexture(const TextureDesc& desc, std::span<const TextureData> mips = {}) = 0;
-    // Replaces a rectangle of one mip level. rowPitch 0 = region.width * 4.
+    // Replaces a rectangle of one mip level (of one cube face) with data in
+    // the texture's format; rowPitch 0 = tightly packed. Block-compressed
+    // regions are whole 4x4 blocks (x and y multiples of 4).
     virtual void updateTexture(TextureHandle texture, std::uint32_t mip, const Rect& region, const void* data,
-                               std::uint32_t rowPitch = 0) = 0;
+                               std::uint32_t rowPitch = 0, std::uint32_t face = 0,
+                               const std::uint32_t* palette = nullptr) = 0;
     virtual void destroyTexture(TextureHandle texture) = 0;
+
+    // Compiles a shader program (see ShaderDesc). Returns a null handle and
+    // fills `error` with the compiler's log on failure. Identical
+    // descriptions share one program; every handle returned is destroyed
+    // once.
+    virtual ShaderHandle createShader(const ShaderDesc& desc, std::string* error = nullptr) = 0;
+    virtual void destroyShader(ShaderHandle shader) = 0;
 
     // GPU-resident buffer for geometry that persists across frames.
     virtual BufferHandle createBuffer(BufferKind kind, std::size_t size, const void* data = nullptr) = 0;
@@ -91,8 +115,16 @@ public:
     virtual Extent2D outputExtent() const = 0; // window drawable, pixels
     virtual Extent2D sceneExtent() const = 0;  // 3D target (render scale applied)
 
+    // The scene target: colour, as Direct3D's X8R8G8B8 back buffer (alpha
+    // is not kept: it reads 1 in blending and copies), and a D24S8-style
+    // depth-stencil buffer.
     virtual void beginScene(const ClearValues& clear) = 0;
     virtual void endScene() = 0;
+    // A pass into textures (between other passes, inside a frame). Returns
+    // false (and draws nothing until endRenderTarget) if the textures cannot
+    // be rendered to.
+    virtual bool beginRenderTarget(const RenderTargetDesc& target, const ClearValues& clear) = 0;
+    virtual void endRenderTarget() = 0;
     virtual void beginOverlay(const Vec4& clearColor) = 0;
     virtual void endOverlay() = 0;
     virtual void endFrame() = 0;
@@ -100,9 +132,21 @@ public:
     // --- Pass commands (pixel coordinates of the current pass target) ---
     virtual void setViewport(const Viewport& viewport) = 0;
     virtual void setScissor(const Rect* rect) = 0; // nullptr disables
-    virtual void clear(const ClearValues& values) = 0; // inside the current viewport
+    // Clears inside the current viewport: colour, depth and stencil each
+    // only when asked (a stencil-only clear leaves colour and depth alone).
+    // Write masks do not apply.
+    virtual void clear(const ClearValues& values) = 0;
     virtual void setFrameConstants(const FrameConstants& constants) = 0;
-    virtual void draw(const DrawCall& call) = 0;
+    // Draws inside the current pass. Quad lists become triangle lists here.
+    void draw(const DrawCall& call);
+    // Copies `source` (pixels) of the scene target, or of the current render
+    // target pass's colour texture, into `dest` of a texture level (cube
+    // face), filtering bilinearly when the sizes differ (Direct3D's
+    // CopyRects from the back buffer). A pass in progress is interrupted and
+    // resumed with its contents. The texture must be uncompressed, made with
+    // TextureUsage::RenderTarget, and not the source.
+    virtual void copyToTexture(const Rect& source, TextureHandle texture, std::uint32_t mip, const Rect& dest,
+                               std::uint32_t face = 0) = 0;
     // Swaps every following draw's front-face winding (a view through a
     // mirrored camera frame) until turned off again.
     void setFrontFaceFlipped(bool flipped) { m_frontFaceFlipped = flipped; }
@@ -119,6 +163,9 @@ public:
     virtual const FrameStats& stats() const = 0;
 
 protected:
+    // Draws a call whose topology is not QuadList.
+    virtual void submit(const DrawCall& call) = 0;
+
     // The state a backend draws with: the call's, with the winding swapped
     // while setFrontFaceFlipped(true) is in force.
     PipelineState effectiveState(const PipelineState& state) const {
@@ -129,8 +176,15 @@ protected:
         return s;
     }
 
+    // Index data written to a buffer (persistent or transient), kept so that
+    // indexed quad lists can be converted. Backends call these.
+    void noteIndexData(std::uint32_t bufferId, std::size_t offset, std::span<const std::byte> data);
+    void forgetIndexData(std::uint32_t bufferId);
+
 private:
     bool m_frontFaceFlipped = false;
+    std::unordered_map<std::uint32_t, std::vector<std::byte>> m_indexShadow;
+    BufferHandle m_quadPattern; // triangle-list indices for kQuadPatternQuads quads
 };
 
 // Frame constants for overlay drawing in output pixels (origin top-left).

@@ -75,7 +75,7 @@ TEST(DisplaySettings, ToleratesHandEditedValues) {
 }
 
 TEST(PipelineState, KeysAreDistinct) {
-    std::set<std::uint32_t> keys;
+    std::set<std::pair<std::uint64_t, std::uint64_t>> keys;
     int count = 0;
     for (int fmt = 0; fmt < 2; ++fmt)
         for (int blend = 0; blend < 5; ++blend)
@@ -90,7 +90,7 @@ TEST(PipelineState, KeysAreDistinct) {
                             s.depthTest = dt;
                             s.depthWrite = dw;
                             s.depthBias = bias;
-                            keys.insert(s.key());
+                            keys.insert({s.key().state, s.key().stencil});
                             ++count;
                         }
     EXPECT_EQ(static_cast<int>(keys.size()), count);

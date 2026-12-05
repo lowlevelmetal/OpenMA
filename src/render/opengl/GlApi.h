@@ -32,6 +32,7 @@ namespace ma::render::gl {
     X(void, ColorMask, (GLboolean r, GLboolean g, GLboolean b, GLboolean a))                                     \
     X(void, CullFace, (GLenum mode))                                                                              \
     X(void, FrontFace, (GLenum mode))                                                                             \
+    X(void, ProvokingVertex, (GLenum mode))                                                                       \
     X(void, PolygonOffset, (GLfloat factor, GLfloat units))                                                       \
     X(void, Viewport, (GLint x, GLint y, GLsizei w, GLsizei h))                                                   \
     X(void, DepthRange, (GLdouble n, GLdouble f))                                                                 \
@@ -100,7 +101,26 @@ namespace ma::render::gl {
     X(void, BindRenderbuffer, (GLenum target, GLuint renderbuffer))                                               \
     X(void, RenderbufferStorageMultisample, (GLenum target, GLsizei samples, GLenum fmt, GLsizei w, GLsizei h))    \
     X(void, BlitFramebuffer, (GLint sx0, GLint sy0, GLint sx1, GLint sy1, GLint dx0, GLint dy0, GLint dx1,         \
-                              GLint dy1, GLbitfield mask, GLenum filter))
+                              GLint dy1, GLbitfield mask, GLenum filter))                                          \
+    X(void, BlendEquationSeparate, (GLenum modeRGB, GLenum modeAlpha))                                            \
+    X(void, BlendColor, (GLfloat r, GLfloat g, GLfloat b, GLfloat a))                                             \
+    X(void, StencilFuncSeparate, (GLenum face, GLenum func, GLint ref, GLuint mask))                              \
+    X(void, StencilOpSeparate, (GLenum face, GLenum sfail, GLenum dpfail, GLenum dppass))                         \
+    X(void, StencilMaskSeparate, (GLenum face, GLuint mask))                                                      \
+    X(void, StencilMask, (GLuint mask))                                                                           \
+    X(void, ClearStencil, (GLint s))                                                                              \
+    X(void, PolygonMode, (GLenum face, GLenum mode))                                                              \
+    X(void, PointParameteri, (GLenum pname, GLint param))                                                         \
+    X(void, TexParameteriv, (GLenum target, GLenum pname, const GLint* params))                                   \
+    X(void, CompressedTexImage2D, (GLenum target, GLint level, GLenum internalformat, GLsizei w, GLsizei h,        \
+                                   GLint border, GLsizei imageSize, const void* data))                            \
+    X(void, CompressedTexSubImage2D, (GLenum target, GLint level, GLint x, GLint y, GLsizei w, GLsizei h,          \
+                                      GLenum format, GLsizei imageSize, const void* data))                        \
+    X(void, DisableVertexAttribArray, (GLuint index))                                                             \
+    X(void, VertexAttrib4f, (GLuint index, GLfloat x, GLfloat y, GLfloat z, GLfloat w))                           \
+    X(void, SamplerParameterfv, (GLuint sampler, GLenum pname, const GLfloat* params))                            \
+    X(void, GetActiveUniformBlockiv, (GLuint program, GLuint index, GLenum pname, GLint * params))                \
+    X(void, DrawBuffers, (GLsizei n, const GLenum* bufs))
 
 // Optional (KHR_debug / GL 4.3).
 using DebugProc = void(APIENTRY*)(GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length,

@@ -23,6 +23,11 @@ MA_DECLARE_SHADER(composite_frag)
 
 #undef MA_DECLARE_SHADER
 
+// The preludes, for shaders compiled at runtime.
+extern const char prelude_vk_glsl[];
+extern const char prelude_gl_glsl[];
+extern const char prelude_common_glsl[];
+
 } // namespace ma::render::shaders
 
 #define MA_SHADER_SPV(name)                                                                                          \
