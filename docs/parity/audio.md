@@ -134,7 +134,8 @@ shift; the total pitch is held to a signed 16-bit value in 1/4096 octave
 −3 dB, LFE left out; inferred: the game itself moves LFE-only sounds to the
 front pair when the console has no digital output, `0x001832a0`). Gain
 changes ramp over one output block. `AudioDevice` plays the mixer through
-SDL3 (OpenMA-only); SDL_AUDIO_DRIVER=dummy keeps it off the speakers.
+SDL3 (OpenMA-only) on the device the settings page chose, with the page's
+master volume as its gain; SDL_AUDIO_DRIVER=dummy keeps it off the speakers.
 
 ## Missing
 
@@ -159,7 +160,7 @@ mapping table (42 calls) is the O replacement's contract, not audited per functi
 | File | Lines | Class |
 | --- | --- | --- |
 | `src/audio/CMakeLists.txt` | 19 | O |
-| `src/audio/AudioDevice.h`, `.cpp` | 51 + 108 | O |
+| `src/audio/AudioDevice.h`, `.cpp` | 61 + 131 | O |
 | `src/audio/D1Bank.h`, `.cpp` | 108 + 150 | F |
 | `src/audio/Ds3d.h`, `.cpp` | 111 + 180 | M |
 | `src/audio/Mixer.h`, `.cpp` | 236 + 876 | O |
@@ -169,4 +170,4 @@ mapping table (42 calls) is the O replacement's contract, not audited per functi
 | `src/audio/WaveFormat.h`, `.cpp` | 70 + 117 | F |
 | `src/audio/XboxAdpcm.h`, `.cpp` | 57 + 132 | F |
 | `tools/matool/cmd_bank.cpp` | 242 | O |
-| `tests/audio/test_*.cpp` | 1409 | O |
+| `tests/audio/test_*.cpp` | 1427 | O |

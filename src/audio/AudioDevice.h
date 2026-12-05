@@ -3,6 +3,7 @@
 
 #include "audio/Mixer.h"
 
+#include <atomic>
 #include <memory>
 #include <string>
 
@@ -10,8 +11,8 @@ struct SDL_AudioStream;
 
 namespace ma::audio {
 
-// Plays a Mixer through the default output device (SDL3), pulled from SDL's
-// audio thread, in 32-bit float at the mixer's 48 kHz.
+// Plays a Mixer through an output device (SDL3), pulled from SDL's audio
+// thread, in 32-bit float at the mixer's 48 kHz.
 class AudioDevice {
 public:
     AudioDevice() = default;
@@ -23,11 +24,19 @@ public:
     // converts to what the device has.
     bool open(std::shared_ptr<Mixer> mixer, OutputLayout layout = OutputLayout::Stereo,
               std::string* error = nullptr);
+    // The same on the playback device called `outputName` (as SDL lists it);
+    // the default device when the name is empty or no device has it.
+    bool open(std::shared_ptr<Mixer> mixer, OutputLayout layout, const std::string& outputName,
+              std::string* error = nullptr);
     void close();
     bool isOpen() const { return m_stream != nullptr; }
 
     // Pauses output (e.g. when the window loses focus, if configured).
     void setPaused(bool paused);
+    // OpenMA: a linear gain on everything the mixer renders (1 by default),
+    // the settings page's master volume. Takes effect from the next block.
+    void setGain(float gain) { m_gain.store(gain, std::memory_order_relaxed); }
+    float gain() const { return m_gain.load(std::memory_order_relaxed); }
     std::string deviceName() const;
     // The SDL audio driver in use ("pulseaudio", "wasapi", "dummy", ...);
     // empty when closed. SDL_AUDIO_DRIVER=dummy keeps sound off the speakers
@@ -46,6 +55,7 @@ private:
     OutputLayout m_layout = OutputLayout::Stereo;
     int m_channels = 2;
     bool m_initedSubsystem = false;
+    std::atomic<float> m_gain{1.0f};
 };
 
 } // namespace ma::audio

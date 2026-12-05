@@ -5,6 +5,7 @@
 #include "app/FrameTiming.h"
 #include "app/GameData.h"
 #include "app/Screens.h"
+#include "audio/Volume.h"
 #include "core/Log.h"
 #include "core/Paths.h"
 #include "core/StringUtil.h"
@@ -267,6 +268,28 @@ void saveCapture(render::Device& dev, const std::filesystem::path& path) {
         log::error("screenshot: capture failed");
 }
 
+// OpenMA: the mix for the [Audio] speakers. Headphones take the stereo mix (the mixer renders no binaural
+// sound).
+audio::OutputLayout outputLayout(settings::SpeakerSetup speakers) {
+    return speakers == settings::SpeakerSetup::Surround51 ? audio::OutputLayout::Surround51
+                                                          : audio::OutputLayout::Stereo;
+}
+
+// Opens the sound output from [Audio]: the speakers' mix on the chosen device (the system's default when
+// none is chosen or it is gone). Without one the game runs silent.
+void openAudio(Context& ctx) {
+    std::string error;
+    if (!ctx.audioOut.open(ctx.mixer, outputLayout(ctx.audio.speakers), ctx.audio.device, &error))
+        log::warn("audio: no sound output: {}", error);
+}
+
+// OpenMA: the master volume as the output's gain, through the game's own volume curve (MA 0x00033570
+// VolumeToMillibels, 10 dB per halving) and the hardware's attenuation steps, so that it lowers everything
+// as the Sound, Music and Speech volumes lower their own sounds.
+float masterGain(int volume) {
+    return audio::millibelsToGain(audio::volumeToMillibels(volume));
+}
+
 } // namespace
 
 int run(const CommandLine& cl) {
@@ -338,6 +361,10 @@ int run(const CommandLine& cl) {
     // or its number from 1), for pictures of it (with --frames and --screenshot).
     if (const char* tab = std::getenv("OPENMA_DEBUG_SETTINGS"))
         ctx.settingsPage->open(tab);
+
+    openAudio(ctx);
+    audio::OutputLayout audioLayout = outputLayout(ctx.audio.speakers);
+    std::string audioDevice = ctx.audio.device;
 
     platform::FrameClock clock;
     platform::FrameLimiter limiter;
@@ -413,6 +440,13 @@ int run(const CommandLine& cl) {
             screen->update(ctx, dt);
         }
         ctx.settingsPage->draw();
+        // The [Audio] output as the settings page left it: another mix or device opens the output again.
+        if (outputLayout(ctx.audio.speakers) != audioLayout || ctx.audio.device != audioDevice) {
+            audioLayout = outputLayout(ctx.audio.speakers);
+            audioDevice = ctx.audio.device;
+            openAudio(ctx);
+        }
+        ctx.audioOut.setGain(masterGain(ctx.audio.masterVolume));
         // The pads' motors stop while the game stands still (the settings page is open, or the window is in
         // the background) and pick up the game's rumble again when it runs.
         ctx.pads.applyRumble(ctx.input, active && !ctx.gamePaused);
@@ -523,6 +557,7 @@ int run(const CommandLine& cl) {
         ctx.device().waitIdle();
     screen.reset();
     ctx.saveSettings();
+    ctx.audioOut.close();
     ctx.settingsPage.reset();
     ctx.imgui.reset();
     ctx.overlay.reset();

@@ -5,6 +5,7 @@
 
 #include <SDL3/SDL.h>
 
+#include <utility>
 #include <vector>
 
 namespace ma::audio {
@@ -14,6 +15,11 @@ AudioDevice::~AudioDevice() {
 }
 
 bool AudioDevice::open(std::shared_ptr<Mixer> mixer, OutputLayout layout, std::string* error) {
+    return open(std::move(mixer), layout, std::string(), error);
+}
+
+bool AudioDevice::open(std::shared_ptr<Mixer> mixer, OutputLayout layout, const std::string& outputName,
+                       std::string* error) {
     close();
     if (!mixer) {
         if (error)
@@ -31,8 +37,22 @@ bool AudioDevice::open(std::shared_ptr<Mixer> mixer, OutputLayout layout, std::s
     m_channels = outputChannels(layout);
     // SDL3's 5.1 order is FL FR FC LFE BL BR, the mixer's.
     const SDL_AudioSpec spec{SDL_AUDIO_F32, m_channels, Mixer::kSampleRate};
-    m_stream =
-        SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, &AudioDevice::callback, this);
+    SDL_AudioDeviceID device = SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK;
+    if (!outputName.empty()) {
+        int count = 0;
+        SDL_AudioDeviceID* ids = SDL_GetAudioPlaybackDevices(&count);
+        for (int i = 0; ids && i < count; ++i) {
+            const char* name = SDL_GetAudioDeviceName(ids[i]);
+            if (name && outputName == name) {
+                device = ids[i];
+                break;
+            }
+        }
+        SDL_free(ids);
+        if (device == SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK)
+            log::warn("audio: no output device '{}', using the default", outputName);
+    }
+    m_stream = SDL_OpenAudioDeviceStream(device, &spec, &AudioDevice::callback, this);
     if (!m_stream) {
         if (error)
             *error = SDL_GetError();
@@ -102,6 +122,9 @@ void AudioDevice::callback(void* user, SDL_AudioStream* stream, int additional, 
     thread_local std::vector<float> buffer;
     buffer.resize(static_cast<std::size_t>(frames) * self->m_channels);
     self->m_mixer->mix(buffer.data(), frames, self->m_layout);
+    if (const float gain = self->gain(); gain != 1.0f)
+        for (float& v : buffer)
+            v *= gain;
     SDL_PutAudioStreamData(stream, buffer.data(), frames * frameBytes);
 }
 

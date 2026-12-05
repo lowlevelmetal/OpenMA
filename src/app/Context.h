@@ -4,6 +4,8 @@
 #include "app/CommandLine.h"
 #include "app/GameData.h"
 #include "app/Settings.h"
+#include "audio/AudioDevice.h"
+#include "audio/Mixer.h"
 #include "core/GameSettings.h"
 #include "input/Pads.h"
 #include "platform/Input.h"
@@ -45,6 +47,13 @@ struct Context {
     input::Pads pads;
     std::unique_ptr<render::Overlay2D> overlay;
     std::unique_ptr<render::ImGuiRenderer> imgui;
+
+    // The sound: the mixer with the Xbox DirectSound's semantics that the ported sound code plays through,
+    // and the output device playing it, opened by app::run from [Audio] (the speakers and the device) and
+    // opened again when they change. The settings page's master volume is the device's gain; the Sound,
+    // Music and Speech volumes (audio.channel(type)) are the ported SoundMgr's master volumes.
+    std::shared_ptr<audio::Mixer> mixer = std::make_shared<audio::Mixer>();
+    audio::AudioDevice audioOut;
 
     // The game data source in use: set once a usable source was chosen
     // (configured, --source or the setup screen) by useGameSource.

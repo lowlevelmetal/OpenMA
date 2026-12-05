@@ -61,3 +61,21 @@ TEST(AudioDevice, PullsTheMixerOnTheDummyDriver) {
         EXPECT_TRUE(device.driverName().empty());
     }
 }
+
+// OpenMA: a device name SDL does not list opens the default output (the
+// [Audio] Device of a device that has gone), and the master volume's gain is
+// kept as set.
+TEST(AudioDevice, AnUnknownDeviceNameOpensTheDefault) {
+    useDummyAudioDriver();
+    auto mixer = std::make_shared<Mixer>();
+    AudioDevice device;
+    EXPECT_EQ(device.gain(), 1.0f);
+    std::string error;
+    if (!device.open(mixer, OutputLayout::Stereo, "OpenMA test: no such device", &error))
+        GTEST_SKIP() << "SDL's dummy audio driver is unavailable: " << error;
+    EXPECT_TRUE(device.isOpen());
+    device.setGain(0.5f);
+    EXPECT_EQ(device.gain(), 0.5f);
+    device.close();
+    EXPECT_FALSE(device.isOpen());
+}
