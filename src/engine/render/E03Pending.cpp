@@ -376,7 +376,7 @@ std::int32_t directionalLightIndex(D3DLight* light) {
 
 std::int32_t pointLightIndex(D3DLight* light) {
     (void)light;
-    MA_PENDING(0x0002fbc0, "point light +0x24 (light index)");
+    MA_PENDING(0x0003dd70, "point light +0x24 (light index; the shared getter MA 0x0002fbc0)");
     return 0;
 }
 
