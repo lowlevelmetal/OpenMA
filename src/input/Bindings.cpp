@@ -7,6 +7,7 @@
 #include "input/XInputState.h"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 
 namespace ma::input {
@@ -336,10 +337,14 @@ void ControlSettings::load(const IniFile& ini) {
     else
         log::warn("input: [Controls] KeyboardPort = {} is not a port (0 = none, 1-4); using port {}", port,
                   keyboardPort + 1);
-    mouse.sensitivity = std::clamp(
-        static_cast<float>(ini.getDouble(kSection, "MouseSensitivity", mouse.sensitivity)), 0.1f, 10.0f);
-    mouse.smoothing = std::clamp(
-        static_cast<float>(ini.getDouble(kSection, "MouseSmoothing", mouse.smoothing)), 0.0f, 0.25f);
+    // A NaN ("nan" parses as a number) would pass the clamp and stop the
+    // mouse stick for good, so it keeps the default.
+    auto ranged = [&ini](const char* key, float fallback, float lo, float hi) {
+        const double v = ini.getDouble(kSection, key, fallback);
+        return std::isnan(v) ? fallback : std::clamp(static_cast<float>(v), lo, hi);
+    };
+    mouse.sensitivity = ranged("MouseSensitivity", mouse.sensitivity, 0.1f, 10.0f);
+    mouse.smoothing = ranged("MouseSmoothing", mouse.smoothing, 0.0f, 0.25f);
     mouse.invertY = ini.getBool(kSection, "MouseInvertY", mouse.invertY);
     vibration = ini.getBool(kSection, "Vibration", vibration);
     for (const std::string& key : ini.keys(kSection)) {
@@ -445,7 +450,11 @@ CaptureResult Rebinder::capture(BindingSlot slot, Source source, BindingSlot* ot
 }
 
 void Rebinder::forceAssign(BindingSlot slot) {
+    // The same refusals as capture(): it records a refused source as the
+    // last one too, and forcing it must not bind it.
     if (!slotExists(slot) || m_last.none() || !sourceFitsColumn(m_last, slot.column))
+        return;
+    if (m_last.kind == Source::Kind::Key && reservedKey(static_cast<Key>(m_last.code)))
         return;
     assign(slot, m_last);
 }

@@ -194,6 +194,8 @@ TEST(Bindings, Rebinding) {
     EXPECT_EQ(r.capture({Control::A, kPadColumn}, Source::key(Key::G)), CaptureResult::Rejected);
     EXPECT_EQ(r.capture({Control::A, 0}, Source::padButton(GamepadButton::South)), CaptureResult::Rejected);
     EXPECT_EQ(r.capture({Control::A, 0}, Source::key(Key::F12)), CaptureResult::Rejected);
+    r.forceAssign({Control::A, 0}); // forcing a refused key binds nothing
+    EXPECT_EQ(slotSource(s, {Control::A, 0}), Source::key(Key::W));
     EXPECT_EQ(r.capture({Control::LeftStickUp, kPadColumn}, Source::padButton(GamepadButton::North)),
               CaptureResult::Rejected);
     EXPECT_EQ(r.capture({Control::A, 0}, Source{}), CaptureResult::Rejected);
