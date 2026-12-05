@@ -1,0 +1,179 @@
+# G02: the World and the game objects
+
+Unit G02 of the port plan (wave 2): the World singleton, Game and MAGame, the level load, activation and
+reshaping, the gameplay frame's Update and PostUpdate halves, respawns, level changes and restarts,
+MAGameState's work budget, MAEntityLibrary, the multiplayer mission table, GlobalSettings, the game RNG and
+the blob shadows. Sources: `src/game/world/` (namespace `ma::game`); tests: `tests/game/world/`.
+
+Original ranges: 0x115e0-0x1168f, 0x116a0-0x116be, 0xc6cb0-0xcc05d, 0xcc0d0-0xcec45, 0xd2b30-0xd2bb3,
+0xddca0-0xde1d4, 0xe9820-0xe98d2, 0x120660-0x1206b4, 0x1818d0-0x18225e, 0x235240-0x23527b; classes Game
+(vtable 0x2f9d30), MAGame (0x2e8024), MAEntityLibrary (0x311014, 0x311004 at +4), MAGameState (0x311058).
+Maps: gameobj.md 1-6, 9-12, 14, 16; boot.md 3.1, 4.2, 4.3, 6.5; files.md 8.2; numerics.md 8.
+
+The engine and game systems the World and the Game drive are mostly not ported yet (sound, renderer, text,
+fonts, effects, terrain, cameras, players, corporals, triggers, sound events). Their calls, and the reads
+and writes of their objects' fields, go through the pending stubs of `G02Pending.h`, which return neutral
+values: until E02 lands Game::Init stops at the sound step, as the original stops when a subsystem cannot
+be made. The level load, activation, reshaping, frame passes, deletes and unload run on the ported Moe
+runtime with the classes not ported standing in as MoeEntity (retail test on Mission01).
+
+## Functions
+
+| OpenMA | MA | Verdict | Notes |
+| --- | --- | --- | --- |
+| `MAGame::MAGame` | `0x000115e0 MAGame::MAGame` | verified | Game's constructor, no transition screen (+0xc8). |
+| `MAGame::~MAGame` | `0x00011600 MAGame::~MAGame`, `0x000116a0 MAGame::scalar deleting destructor` | verified | Game's destructor; the screen is not deleted here (it never outlives EndLevelTransition). |
+| `MAGame::beginLevelTransition` | `0x00011610 MAGame::BeginLevelTransition` | verified | slot 11: a LoadingScreen of `menus\transition\transition.ggf` with flag 1 (G01, pending). |
+| `MAGame::endLevelTransition` | `0x00011670 MAGame::EndLevelTransition` | verified | slot 12: the screen's deleting destructor, +0xc8 cleared. |
+| `World::World` | `0x000c8b90 World::World` | verified | every handle null, the "it" player -1, the ResourceCache at +0x58 (G27, pending); then one object of each of the 149 classes of the original's list constructed and destroyed at once, through the registry's factories (classes without a port are skipped). The ChatterBox heap the inlined operator new creates is the ChatterObj classes' (G30). |
+| `World::~World` | `0x000cadc0 World::~World` | deviation | releases in the original's order; the file manager is the app's and is only let go (FileManager::Destroy, MA 0x00026840, has no singleton in vfs); the path solver 0x384984 (MoeAStar, E17) is not deleted here; the slip that clears bit 1 instead of bit 6 after the file cache is kept (no effect). |
+| `World::get`, `World::instance` | `0x000cb000 World::Get` | verified | lazy singleton 0x384978. |
+| `World::destroy` | `0x000cb420 World::Destroy` | verified |  |
+| `World::initFileCache` | `0x000c6d90 World::InitFileCache` | deviation | the given cache, or a `vfs::FileCache` (the original's cache-disabled case: packed archives are read in place), bit 6. |
+| `World::mountCoreArchives` | `0x000c7710 World::MountCoreArchives` | deviation | the given file manager, or the app's (`World::setFileManager`, standing in for FileManager::Get/Create); `D:\Movies.mgf` then `D:\Text.mgf` added; bit 1. SetFlag4(0) and InitPools(0, "\") are the vfs FileManager's defaults. |
+| `World::initTextManager` | `0x000c6ef0 maybe_World::InitStep3` (renamed InitTextManager) | inferred | the text manager (+0x50, E06 pending) made when missing, the language set (GetGameLanguage when 0). The original returns whatever AL holds after the language call; the port answers whether a text manager exists. |
+| `World::initRenderLink` | `0x000c6cb0 maybe_World::InitRenderLink` | verified | the given renderer or Renderer::GetChecked (bit 2). |
+| `World::initScene` | `0x000c7e50 maybe_World::InitScene` | verified | an LQTSDS at the origin, side 4096 (0x45800000), 8 levels (+0x18, E18) and a SceneMgr on the renderer (+0x14, E07), bit 3; shut down, the level-scene byte cleared, BeginLevelScene. |
+| `World::initFX` | `0x000c7510 World::InitFX` | verified | mgFX manager (+0x1c), ParticleModule (+0x94) and StdCtrlModule (+0x90) registered as kinds 1 and 0; bit 0 (E11/E12 pending). |
+| `World::initSound` | `0x000c7790 Game::InitSound` (ECX is the World: renamed World::InitSound) | verified | a SoundMgr, Init(0), Doppler factor 0.33f (0x3ea8f5c3), bit 4; deleted when Init fails (E02 pending: until then Game::Init stops here). |
+| `World::initFontManager` | `0x000c6e20 maybe_World::InitStep8` (renamed InitFontManager) | verified | the given font manager or a new one (+0x30, bit 5), then the language. |
+| `World::initFonts` | `0x000c7930 World::InitFonts` | inferred | `\fonts\ArialReg20.mgfont` and a text writer (+0x54) with the font, the colour table 0x34fff0 (taken as white: not read), 0x7b490(1), scale {1, 0, 0, 0.01}, 0x7b450(1, 2); the font released. |
+| `World::loadStringTables` | `0x000c7a70 World::LoadStringTables` | verified | tables 0-3 (`frontend.mgtext`, `persistent.mgtext`, `level%02d.mgtext`, `mplevel%02d.mgtext`) loaded once or released; 4 or no text manager fails. |
+| `World::beginLevelScene` | `0x000c76a0 maybe_World::BeginLevelScene` | verified | SceneMgr::Init on the SDS, the byte +0x40, fog 0xff3c3c50 from 30 to 200, fog and shadows on. |
+| `World::endLevelScene` | `0x000c6cf0` (unnamed; OpenMA: EndLevelScene) | verified | SceneMgr::Shutdown, +0x40 cleared. |
+| `World::loadGlobalLibraries` | `0x000c8100 World::LoadGlobalLibraries` | verified | `\Templates\GlobalEntities.wdf` (+0x04) and `\Templates\WindowTable.sdf` (+0x08) with UID-map lookups on; the ChatterBox database (G30 pending): `\Sound\SFX.cbx` as root with Music, MusicB, MusicC appended, wav paths localised, event map built; with a sound manager the wave banks SFX, SFX_<language>, Music, MusicB, MusicC. |
+| `World::preloadShardMesh` | `0x000c7870 World::PreloadShardMesh` | verified | the renderer's mesh loader (slot +0x24) on Shard01.mesh into +0x2c (E04 pending). |
+| `World::installSceneRendererHelper` | `0x000c6d10` (unnamed; OpenMA: InstallSceneRendererHelper) | verified | a 0xc-byte helper (MA 0x00116990, G30 pending) given to SceneMgr::SetSceneRendererHelper. |
+| `World::loadMpMissionTable` | `0x000cb830 MPMissionTable::Load` (ECX is the World: renamed World::LoadMpMissionTable), `0x000cb6c0 maybe_MAMultiplayMissionTable::MakeEntry` | verified | the table (+0x34) emptied and refilled from `Multiplay\MissionEntryTable.ini` (rows by fmt::readMissionEntryTable, the same sscanf rule): path `\Multiplay\` + file, title and description texts (" " without a description), game type 1-12 or 0. Retail test. |
+| `std::vector<MpMissionEntry>` | `0x000c80b0`, `0x000c8720`, `0x000c88e0`, `0x000c8910`, `0x000c8990`, `0x000cb200`, `0x000cb338` (its unwind funclet), `0x000cb370`, `0x000cb7e0` | verified | STLport's vector of the 0x28-byte entries (copy, fill, insert, erase, free); std::vector. |
+| `World::hasMpMissionOfType` | `0x000c7d80` (unnamed) | verified | any entry with the game type (the network menus). |
+| `World::loadMTBCB` | `0x000c7890 World::LoadMTBCB` | verified | a corporal not directly under a spawner loads its MTB (MACorporal::LoadMTB(0, 0), G04 pending). |
+| `World::loadAllMTBs`, `World::loadMTBsInTree` | `0x000c7f60 World::LoadAllMTBs`, `0x000c7f80 World::LoadMTBsInTree` | verified | post-order. |
+| `World::attachWeaponLoadoutCB` | `0x000cb070 World::AttachWeaponLoadoutCB` | verified | assembly read: through the entity's own library; the loadout from the template (+0xb8) unless an MAWeaponLoadout child exists; each MAWpnGrpRef's group (+0x74) with +0x7c, +0x80, +0x78 copied to +0xa8, +0xb0, +0xac, appended; its barrel (+0xa0) appended, or the group unlinked; MTBs of the loadout; the loadout appended. |
+| `World::attachWeaponLoadouts`, `World::attachWeaponLoadoutsTree` | `0x000cb680 World::AttachWeaponLoadouts`, `0x000cb6a0 World::AttachWeaponLoadoutsTree` | verified | post-order. |
+| `World::spawnTemplate` | `0x000cb450 World::SpawnTemplate` | deviation | InstantiateByUID, scene nodes, loadouts, activation (ActivateEntityCB pre-order) and sub-object binding, with the nesting count 0x3849b8 as the original moves it; the development profiling (stopwatch, the 2 ms breakpoint, the class-name print) and the reset of ActivateEntityCB's timing totals (read only by that profiling) are not ported. |
+| `World::bindSubObjectCB` | `0x000c7fa0 maybe_World::BindSubObjectCB` | deviation | assembly read: a MoeSubObject binds its first child's slot-29 node (G22 pending) when the node has no owner; otherwise the child's description or (without one) its slot 21 is read and dropped: the port calls slot 21 only on modifiers. |
+| `World::bindSubObjects` | `0x000c8090 World::BindSubObjects` | verified | post-order. |
+| `World::postLoadLevel`, `Game::postLoadLevel` | `0x000cbbc0 World::PostLoadLevel` (ECX is the Game: renamed Game::PostLoadLevel) | verified | RemoveRedundantEntities, FlattenGroups, BuildNoIterationList on the level library. |
+| `World::removeRedundantEntityCB` | `0x000c7b50 World::RemoveRedundantEntityCB` | verified | an MAModSubObjectEffect with +0xf1 goes when an MAEnvironment exists and the environment flag 0x387d0c is clear; under an exact MASpawner, the references and loadouts of its corporal templates go. |
+| `World::removeRedundantEntities` | `0x000c8030 World::RemoveRedundantEntities` | verified | pre-order. |
+| `World::flattenGroup` | `0x000c7c20 World::FlattenGroup` | verified | assembly read: the group marked; for each child: flatten it, then read its next sibling, then append it to the group's parent. Test. |
+| `World::flattenGroupCB`, `World::flattenGroups` | `0x000c7c80 World::FlattenGroupCB`, `0x000c8060 World::FlattenGroups` | verified | pre-order. |
+| `World::noIterationCB` | `0x000c6fc0 World::NoIterationCB` | verified | roads, road groups and group sets move under the list; corporals per gameobj.md 4.5 (MACloud and qualifying strict subclasses stay; not collidable, no bit 30, neither powerup nor building: the node kept static (flag bit 19 cleared, owner cleared) and the entity deleted; else moved). Test, retail test. |
+| `World::noIterationFilter` | `0x000c6f70 World::NoIterationFilter` | deviation | not into MASeldomIterate, MAModifierHolder, MANoIteration; OpenMA also treats a stand-in for these classes as the class (until G20 lands the list World creates is a stand-in, and descending into it would move its children to its end forever). |
+| `World::buildNoIterationList` | `0x000c8350 World::BuildNoIterationList` | verified | the first MANoIteration of the tree, or a new one ("No Iteration list", a new UID, appended to the root, entered in the UID map); then the pre-order walk. |
+| `World::attachModifierTree`, `bindModifierTargetCallback`, `resetModifierCallback` | `0x000c7cb0 World::AttachModifierTree`, `0x000c6ec0 World::BindModifierTargetCallback`, `0x000c7190 World::ResetModifierCallback` | verified | the reference names the corporal (+0xc0 of the corporal names it) and is appended; sub-modifiers target the corporal; optional activation stopping at the first failure (0x384974). |
+| `World::removeModifiersUnderNode`, `removeModifierUnderNodeCB` | `0x000c8010` (unnamed), `0x000c78d0` (unnamed) | inferred | post-order; a sub-modifier whose bound node (+0xb4) is the node or below it is deleted. That ECX of 0x000c8010 is the tree root (MechArmor::DestroyArmLocation's mech) is inferred. |
+| `World::reportError` | `0x000c71b0 World::ReportError` | deviation | the callback (+0x9c) gets the text; the caller formats it (the original vsnprintf-s into 2048 bytes). |
+| `World::getText` | `0x000cb1e0 World::GetText` | verified | TextManager::GetString (E06 pending). |
+| `World::postAppMessage` | `0x000c7e30` (unnamed) | verified | AppBase::instance()->handleMessage(0, a, b) when there is an application. |
+| `World::playYouAreIt` | `0x000c73c0 MPGame::PlayYouAreIt` (ECX is the World: renamed World::PlayYouAreIt) | verified | +0x44 = player; a local player hears "MPVO-youareit" unless the last one plays (0x38497c); with refill, state 3 and an MAMech's six armour locations to maximum, the arm bytes cleared when arms 3 and 2 live. |
+| `World::clearItPlayer` | `0x000c73b0` (unnamed) | verified | +0x44 = -1. |
+| `World::trackItPlayerStats` | `0x000c8790` (unnamed) | verified | the "it" record of the mission statistics (G27, pending). |
+| `World::pickRandomPlayer` | `0x000c7db0 maybe_MAGame::PickRandomPlayer` (ECX is the World: renamed World::PickRandomPlayer) | verified | network host only; `crtRand() % players` until a player that can be "it" (+0xc3), then the net hook's slot 11. The shared CRT stream (PLAN 4.3). OpenMA returns on an empty player table (the original divides by zero). |
+| `World::net*` wrappers | `0x000c7210`, `0x000c7240`, `0x000c7260`, `0x000c7270`, `0x000c7290`, `0x000c72a0`, `0x000c72b0`, `0x000c72d0`, `0x000c72f0`, `0x000c7310`, `0x000c7330`, `0x000c7350`, `0x000c7370`, `0x000c73a0` (unnamed) | verified | without the net hook (+0x48) false/0/nothing (and without an entity for slots 2, 3); otherwise the CD1Net interface's slots 2, 3, 1, 14, 16, 15, 10, 12, 9, 8, 6, 5, 4, 18. The hook's argument lists follow the implementations' (G40 confirms them). |
+| `World::setHudVisible` | `0x000c7390 Game::SetHUDVisible` (ECX is the World: renamed World::SetHudVisible) | verified | the +0x4c hook's slot 1. |
+| `World::firstAllowedMech` | `0x000c8440` (unnamed) | deviation | the header root's allowed mechs (+0x98), the two locked mechs 0x6e2e and 0x7b92 removed unless the profile unlocked them (+0x95); the first. OpenMA answers 0 for an empty list (the original reads past it). |
+| `World::adjacentAllowedMech`, `adjacent` | `0x000c8560` (unnamed), `0x000c7d30` (unnamed) | verified | the entry after or before the current one, 0 at the ends or when absent. |
+| `World::showEntityInitErrors` | `0x000ddca0 World::ShowEntityInitErrors` (ECX is the load log, MA 0x000ddc10's object) | deviation | assembly read: pages of the failed entities with the original's texts, colours, line spacing (the options line 1.5 lines lower: 0xbfc00000; records from half a line below, up to y 0x186) and keys (Start 4, Back 5, A 8, pressed this frame); Back returns false instead of closing the log and exit(2); without an input layer it returns at once. |
+| `GameRandom::get`, `GameRandom::instance`, `GameRandom::destroy` | `0x000c74a0 GameRandom::Get` | verified | lazy singleton 0x384980. |
+| `GameRandom::GameRandom` | `0x00120660 GameRandom::GameRandom` | deviation | MTRandom seeded 4357, then Seed(GetTickCount()): OpenMA seeds from the steady clock's milliseconds, or from `OPENMA_DEBUG_SEED` / a test override. |
+| `GameRandom::~GameRandom` | `0x001206c0` (filed under G13 by the plan; GameRandom's destructor) | verified | the singleton cleared. |
+| `Game::Game` | `0x000cc0d0 Game::Game` | verified | MoeSystem, the header library (+0x08), the music controller (+0x88, G30 pending), CreateLevelLibrary, mask |= 0x3f, divisor 0x387ae0, +0x78, path DB, allocation serial and blob-shadow state cleared, 0x387ad4 = this. Test. |
+| `Game::~Game` | `0x000cba90 Game::~Game`, `0x000cc170 Game::ScalarDeletingDtor` | verified | the shadow texture forgotten (its release is E03's), music controller, header library, MoeSystem. |
+| `Game::createLibrary` | `0x000cbb20 Game::CreateLevelLibrary` | verified | slot 8: a new MAEntityLibrary, also World+0x98. |
+| `Game::init` | `0x000cc190 Game::Init` | verified | slot 3: the World's steps in order, the first failure ending it; the saved volumes (defaults 0xcf3c, 0xe79d, 0xcf3c written back when missing) to channels 0, 2, 1; fonts; MovieManager::Get; string tables 1 then 0 (load). |
+| `Game::shutdown` | `0x000cbba0 Game::Shutdown` | verified | slot 4. |
+| `Game::loadCommonData` | `0x000cc2d0 Game::LoadCommonData` | verified | slot 9. |
+| `Game::updateEntityTree` | `0x000cc380 Game::UpdateEntityTree` | verified | x87 review: no float operation; the "simd" tag is three PREFETCH hints (decoded as hint NOPs) on the next sibling at +0, +0x20, +0x40, with no effect. Pre-order, +0x35 prune, next sibling read first. Test. |
+| `Game::execute` (`Game::update`) | `0x000cc3f0 Game::Update` | verified | slot 5: false without a root; music, MAGameState BeginFrame, frame counter and the dead stagger flags, the default camera's position, the Update pass (bit 4), SceneMgr::Update(timeMs) (bit 8 clear), RefreshTrackedNodeFlags, particles (bit 10 clear), the profiler marks and FrameHashTable calls in place. The Execute-callback counters 0x3685cc/0x3685d0 and MoeClassInfo::ResetCounters (both profiling only) are not reproduced. Test, retail test. |
+| `Game::executePassFilter` | `0x000cc300 Game::ExecutePassFilter` | verified | Test. |
+| `Game::postUpdate` | `0x000ceb30 Game::PostUpdate` | verified | slot 10: Execute pass (bit 5; ExecutePassFilter with bit 0), dispatch, the two limiters (G21 pending), then FlushPendingDeletes, RestartLevel(-1, 0) on a level change, ProcessRespawnRequests; the pause skips the first and last parts. Test, retail test. |
+| `Game::reset` (UnloadLevel) | `0x000ccec0 Game::UnloadLevel` | verified | slot 6: unloading flag, camera reset, the unload walk, MoeSystem::Reset, path DB, decals deleted and the DecalMgr destroyed, MAGameState deleted, the resource cache cleared, the level scene ended, the leak report when more than one block survives since InitLevel. Retail test. |
+| `Game::beginLevelTransition` (InstallInitHooks) | `0x000ccda0 Game::InstallInitHooks` | verified | slot 11. |
+| `Game::endLevelTransition` (RemoveInitHooks) | `0x000cc580 Game::RemoveInitHooks` | verified | slot 12. |
+| `Game::initProgressPreHook` | `0x000cc840 Game::InitProgressPreHook` | verified | the tree counted once; Clear(0x17, 0, 1.0, 0), BeginScene, the bar, EndScene, 2D flush, Present (E03/E06 pending). |
+| `Game::initProgressPostHook` | `0x000cbc20 Game::InitProgressPostHook` | verified | done + 1 clamped to [0, total]; percentage, -1 without a total. Test. |
+| `Game::drawInitProgressBar` | `0x000cc750 Game::DrawInitProgressBar` | verified | red 640x480, green (220, 240, 2 * percent, 16), white frame 200x16. |
+| `Game::loadLevelFile` | `0x000ce460 Game::LoadLevelFile` | verified | template library = the global one, Clear(false), LoadRoot; MARoot's mission fields to GameOptions (G03/G27 pending) and the path. Retail test. |
+| `Game::loadMissionHeader` | `0x000ce2c0 Game::LoadMissionHeader` | verified | the header library with the first-entity-only flag; the root kept (+0x78); the same copies plus 0xe5290 and the allowed mechs (twice, as the original). Retail test. |
+| `Game::initLevel` | `0x000cccd0 Game::InitLevel` | verified | content cache on (vfs has none: pending), BeginLevelScene, MTBs, loadouts, the activation pass (InitEntityCB phase 1 with ExecuteEnabledFilter, 0x387aed around it), sub-objects, roads (G13 pending), the three requests cleared, BlobShadow::Init, the allocation serial, content cache off and cleared. Retail test. |
+| `Game::restartLevel` | `0x000ce5d0 Game::RestartLevel` | verified | gameobj.md 10 as the code has it: a failed reload ends without the camera re-init. |
+| `Game::requestLevelChange` | `0x000ce8f0 Game::RequestLevelChange` | verified |  |
+| `Game::spawnPlayerVehicle` | `0x000cd6b0 Game::SpawnPlayerVehicle` | verified | gameobj.md 4.5; the rumble stop through the app's input layer. OpenMA returns null when the spawn fails (the original faults). |
+| `Game::applyPlayerWeaponLoadout` | `0x000cc590 Game::ApplyPlayerWeaponLoadout` | verified |  |
+| `Game::consumePlayerLife` | `0x000cbc70 Game::ConsumePlayerLife` | verified | multiplayer clears RespawnSpot and ReloadMsn; single player copies the level's settings entity and spends a life (out at < 1). |
+| `Game::requestRespawn` | `0x000ccaa0 Game::RequestRespawn` | verified | out of lives: GameOptions +0x11c = 1; else the bit and the record (modes 0, 2, or ComputeRespawnPoint). |
+| `Game::computeRespawnPoint` | `0x000cc8f0 Game::ComputeRespawnPoint` | verified | x87 review (assembly): radius = (float)(RandomDistance * 0.5f); angle = (float)((double)index / players * 6.2831855f) as SinCos's argument; x = (float)(pos.x + (r*sin + cos*0)), z = (float)(pos.z + (r*cos - sin*0)) with r, sin, cos as floats and the sums unrounded; offsets added with a store each; heading (float)(orientation * 57.295776f). SinCos is ulp-level (FSINCOS). |
+| `Game::processRespawnRequests` | `0x000ce930 Game::ProcessRespawnRequests` | verified | respawn time (float)gameTime, death position; mode 0 at the death place, 1 at the record (body positions +0x04, +0xd0, heading +0x30, +0xfc, node position and Euler rotation heading * 0.017453292f, transforms updated), 2 reloads and returns without clearing the mask. |
+| `Game::getSpawnPoint` | `0x000cc8c0 Game::GetSpawnPoint` | verified |  |
+| `Game::isSpawnPointOccupied` | `0x000cd950 Game::IsSpawnPointOccupied` | verified | radius at least 10 (ordered); the World's SDS sphere query; an owner that is an MAMech with +0x88. |
+| `Game::pickTeamSpawnPoint` | `0x000cdac0 Game::PickTeamSpawnPoint` | verified | team 0 or the mech's team; free ones first (radius RandomDistance * 0.5f), then any; the game RNG's `next() % count`. OpenMA skips a spawn point that no longer resolves (the original faults). |
+| `Game::replaceSetMemberCB` | `0x000cbbf0 Game::ReplaceSetMemberCB` | verified |  |
+| `Game::preserveEntityCB` | `0x000cc630 Game::PreserveEntityCB` | verified | flag 0x8000, out of the UID map, file UID = UID. |
+| `Game::reinsertEntityCB` | `0x000cc650 Game::ReinsertEntityCB` | verified |  |
+| `Game::unloadEntityCB` | `0x000cc6b0 Game::UnloadEntityCB` | verified | assembly read: the trigger test is of the reference's parent; a precipitation's node is detached and added to the scene root. |
+| `Game::unloadContinueFilter` | `0x000cbc10 Game::UnloadContinueFilter` | verified |  |
+| `Game::musicController` | `0x000cbdc0` (unnamed; OpenMA: GetMusicController) | verified | Game+0x88. |
+| `Game::renderPlayerHUDs` | `0x000d2b30 Game::RenderPlayerHUDs` | verified | local players' controllers draw (slot 7) while the first corporal child has HP; 0x34bd5c is 1. |
+| `Game::refreshTrackedNodeFlags` | `0x000e9820 maybe_Game::RefreshTrackedNodeFlags` | verified | the list 0x387e08/0x387e0c lives here (`game_state::trackNode`); MACorporal (G04, MA 0x000e9e50) fills it. |
+| `BlobShadow::init` | `0x000ccc00 BlobShadow::Init` | verified |  |
+| `BlobShadow::setShadowTypeCB` | `0x000cbd30` (unnamed) | verified |  |
+| `BlobShadow::setReceiveTypeCB` | `0x000cbcd0` (unnamed) | verified |  |
+| `BlobShadow::findShadowLight` | `0x000ccba0` (unnamed) | verified | the first active child of the root that is a visible light of kind 2. |
+| `BlobShadow::render` | `0x000ce220` (unnamed) | verified | drawing only. |
+| `BlobShadow::gatherCasters` | `0x000cde00` (unnamed) | verified | assembly read (float stores and the half-distance centre, radius 0.625f * distance). |
+| `BlobShadow::collectCasters` | `0x000cdd60` (unnamed) | verified |  |
+| `BlobShadow::drawSpots` | `0x000ce1a0` (unnamed) | verified |  |
+| `BlobShadow::buildRecords` | `0x000cdf20` (unnamed) | verified | assembly read: the inverse sizes as floats, the height test on the unrounded difference then the rounded one, the fade t in x87, sizes stored as floats, colours by `_ftol2` of `(to - from) * t + from`, alpha `_ftol2((1 - t) * 96)`, near alpha 0x60. |
+| `BlobShadow::constructQueryScratch` | `0x00235240 StaticInit_Object_387c08`, `0x000cd1e0` | verified | slot 139: 512 null entries. |
+| `BlobShadow::constructRecords` | `0x00235260 StaticInit_Object_387c14`, `0x000cd290` | verified | slot 140: 512 zero records. |
+| `std::vector<BlobShadowRecord>` | `0x000ccdd0`, `0x000cce20`, `0x000ccfc0`, `0x000cd040`, `0x000cd0c0`, `0x000cd100`, `0x000cd190`, `0x000cd500`, `0x000cd691` (its unwind funclet) | verified | STLport's vector of the 0x1c-byte records and of pointers; std::vector. |
+| `GlobalSettings::read` | `0x000cbdd0 GlobalSettings::Read` | deviation | the layout of files.md 8.2 (signature, 0x24, payload); the console-keyed signature (XCalculateSignature, flag 1) cannot be made, so OpenMA signs with its own checksum; the storage is the app's (settings.md: openma.ini [Audio]). Test. |
+| `GlobalSettings::write` | `0x000cbeb0 GlobalSettings::Write` | deviation | as Read. Test. |
+| `GlobalSettings::getVolumes` | `0x000cbf60 GlobalSettings::GetVolumes` | verified | cache 0x387aec / 0x3849c8. Test. |
+| `GlobalSettings::setVolumes` | `0x000cbfb0 GlobalSettings::SetVolumes` | verified | Test. |
+| `MAEntityLibrary::MAEntityLibrary` | `0x001818d0 MAEntityLibrary::MAEntityLibrary` | verified | +0x70 = MoeHash::HashName("CSubObjectNode"). |
+| `MAEntityLibrary::~MAEntityLibrary` | `0x00181940 MAEntityLibrary::~MAEntityLibrary`, `0x00181990 MAEntityLibrary::ScalarDeletingDtor` | verified |  |
+| `MAEntityLibrary::onEntityRemoved` | `0x00181960 MAEntityLibrary::OnEntityRemoved` | verified | the same code as MoeEntityLibrary's (MA 0x0006c170): calls it. |
+| `MAEntityLibrary::onEntityLoaded` | `0x001819b0 MAEntityLibrary::OnEntityLoaded` | verified | an exact MoeSubObject takes a non-empty "SceneNode" string (E16 pending). |
+| `MAEntityLibrary::remapClassId` | `0x00181970 MAEntityLibrary::RemapClassId` | verified | CSubObjectNode becomes MoeSubObject. |
+| `MAGameState::get` | `0x000cbff0 MAGameState::Get` | verified |  |
+| `MAGameState::MAGameState` | `0x00182030 MAGameState::MAGameState` | verified | radius 500, MTRandom 4357, 10000 at +0x9f0, the AI stopwatch reset, 0x389398/0x389399 set, the difficulty table. Test. |
+| `MAGameState::~MAGameState` | `0x001821b0 MAGameState::~MAGameState`, `0x00182240` (scalar deleting) | verified |  |
+| `MAGameState::clearInstance` | `0x00181b40 MAGameState::ClearInstance` | verified |  |
+| `MAGameState::beginFrame` | `0x00181ac0 MAGameState::BeginFrame` | verified | the AI and Execute stopwatches (B01) reset, the counters cleared. Test. |
+| `MADifficulty::getScale` | `0x00181b00 MADifficulty::GetScale` | verified | Test. |
+| `MAGameState::rescheduleCollision` | `0x00181ba0 MAGameState::RescheduleCollision` | verified | assembly read: base = (float)(gameTime + interval) (spilled); RandMod(5) as unsigned (FILD + 2^32 when negative); (u * interval * 0.1f + base) rounded once. |
+| `MAGameState::rescheduleAI` | `0x00181b50 MAGameState::RescheduleAI` | verified | the same code on +0x178/+0x17c (same length and shape as 0x00181ba0). Test. |
+| `MAGameState::isNearActiveCamera` | `0x00181bf0 MAGameState::IsNearActiveCamera` | verified | assembly read: a mover's slot-42 range replaces the radius only when greater; d2 = (dz*dz + dy*dy) + dx*dx unrounded; max(range, radius) with the radius only when strictly greater; d2 < m*m ordered. |
+| `MAGameState::shouldUpdateAI` | `0x00181d30 MAGameState::ShouldUpdateAI` | deviation | assembly read (now as a float, the stagger (float)(slot * 0.0333f + now), `_ftol2(interval * 30.03f)`, the due test !(now >= next)); takes a view of the brain's fields (MAAIBrain, G11) instead of the brain. |
+| `MAGameState::isCollisionDue` | `0x00181e70 MAGameState::IsCollisionDue` | verified | assembly read: +0x11c zero, bits 13 and 8, the 500 radius, MAMech slot 58, then next <= gameTime ordered. |
+| `MAGameState::shouldProcessCollision` | `0x00181ef0 MAGameState::ShouldProcessCollision` | verified | assembly read: the stagger (float)(slot * 0.0333f + gameTime) when +0x118 is 0.0f (ordered equality), slot reset at `_ftol2(interval * 30.03f)`. |
+| `MAGameState::shouldSyncVisual` | `0x00181f80 maybe_MAGameState::ShouldSyncVisual` | verified |  |
+| `MAGameState::forgetEntity` | `0x00181fe0 maybe_MAGameState::ForgetEntity` | verified | Test. |
+| `registerG02` | (the static initialisers of slots 139 and 140) | openma | G02.regunit. |
+
+## Reassigned or not a function
+
+| MA | Owner | Notes |
+| --- | --- | --- |
+| `0x000cec00` | unit G04 (MACorporal) | the setter of bit 12 of a corporal's flags (+0x9c), called by MAModSubObjectMoeEFX::Update and MAPowerupDrop::SpawnPowerups: a MACorporal method filed here by address. |
+| `0x000cec20` | unit G04 (MACorporal) | MACorporal's slot 5 SetCollidable (MoeEntity::SetCollidable, then the scene node's, both levels): shared by 20+ MACorporal-derived vtables; G04 declares the class's virtuals. |
+| `0x000cbd2e` | not a function | NOP padding between 0x000cbcd0 and 0x000cbd30 (bytes 0x90). |
+
+## Foundation and other units' functions this unit touches
+
+E15's MoeSystem, MoeEntityLibrary, the traversals, MoeMsgQueue; E07's SceneMgr and SceneNode; E18's
+LQTSDS; E01's FrameHashTable, the heaps' block counts and DBNodeDB; B01's stopwatches; core's MTRandom,
+crtRand, Timer, Transform, sinCos and ftol; vfs's FileManager, FileCache and StreamIO; fmt's
+readMissionEntryTable; input's InputLayer and Rumble.
+
+## Missing
+
+| Original | Owner | What porting it needs |
+| --- | --- | --- |
+| Everything behind the pending stubs (`G02Pending.h`) | E02, E03, E04, E06, E10, E11, E12, E13, E16, G01, G03, G04, G08, G09, G13, G15, G18, G21, G22, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
+| `0x00024590 FileManager::SetContentCacheEnabled`, `0x00025d30 ContentCache::Clear` | vfs (files.md Missing: the content cache) | stubs in G02Pending.cpp until vfs has a content cache. |
+
+Summary: 132 rows: 115 verified, 0 fixed, 13 deviation, 3 inferred, 0 open, 1 openma; 2 missing.
