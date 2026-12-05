@@ -1,0 +1,27 @@
+// Adapted from OpenMM2 (GPL-3.0-or-later, same author).
+#pragma once
+
+union SDL_Event;
+
+namespace ma::platform {
+
+class Window;
+
+// Dear ImGui platform glue (SDL3 backend): input, cursor, clipboard, IME.
+// The renderer side lives in render/ImGuiRenderer. The ImGui context must be
+// created by the caller before init().
+namespace imgui {
+
+bool init(Window& window);
+void shutdown();
+// Call once per frame before ImGui::NewFrame().
+void newFrame();
+// Feed every SDL event (pass as the pollEvents() hook). Returns true if
+// ImGui consumed it.
+bool processEvent(const SDL_Event& event);
+// Whether ImGui currently wants exclusive keyboard / mouse input.
+bool wantsKeyboard();
+bool wantsMouse();
+
+} // namespace imgui
+} // namespace ma::platform
