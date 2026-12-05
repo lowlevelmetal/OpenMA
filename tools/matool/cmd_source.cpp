@@ -1,8 +1,10 @@
 // matool source: describe a game data source.
 //
 // PLACEHOLDER until the vfs module lands: it recognises a folder of the
-// disc's files by the files every MechAssault disc holds, and says that a
-// disc image needs the XDVDFS reader. The vfs work replaces the body with
+// disc's files by the files the app requires (default.xbe and Common.mgf,
+// app::requiredDiscFiles), notes a default.bak (the original XBE kept next
+// to a media-patched default.xbe), and says that a disc image needs the
+// XDVDFS reader. The vfs work replaces the body with
 // vfs::probeGameSource (identification by the XBE certificate's title id,
 // the mount, the file list) and adds ls/cat/extract.
 #include "Command.h"
@@ -11,6 +13,7 @@
 #include <filesystem>
 #include <print>
 #include <system_error>
+#include <utility>
 
 namespace ma::tool {
 namespace {
@@ -32,19 +35,20 @@ int cmdSource(std::span<char* const> args) {
         std::println(stderr, "{}: no such file or folder", args[0]);
         return 1;
     }
-    int found = 0;
-    for (const char* name : {"default.xbe", "default.bak", "Common.mgf"}) {
+    bool usable = true;
+    for (const auto& [name, required] :
+         {std::pair{"default.xbe", true}, {"Common.mgf", true}, {"default.bak", false}}) {
         // The disc's names are matched without regard to case.
         bool present = false;
         for (const auto& e : std::filesystem::directory_iterator(path, ec))
-            if (str::iequals(str::fromPath(e.path().filename()), name))
+            if (str::iequals(str::fromPath(e.path().filename()), name) && e.is_regular_file(ec))
                 present = true;
-        std::println("  {:<12} {}", name, present ? "present" : "missing");
-        found += present ? 1 : 0;
+        std::println("  {:<12} {}", name, present ? "present" : required ? "missing" : "absent (optional)");
+        usable = usable && (present || !required);
     }
     std::println("{}: {}", args[0],
-                 found >= 2 ? "looks like a folder of the disc's files" : "not a MechAssault disc folder");
-    return found >= 2 ? 0 : 1;
+                 usable ? "looks like a folder of the disc's files" : "not a MechAssault disc folder");
+    return usable ? 0 : 1;
 }
 
 const Registrar reg({"source", "<source>", "describe a game data source (placeholder until the vfs module)",
