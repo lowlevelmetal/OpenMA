@@ -11,8 +11,13 @@
 #   vfs       read-only game file sources: the Xbox disc image (XDVDFS, XISO
 #             or full dump), a folder of the disc's files, the .mgf archives,
 #             the mount stack the game's file layer reads through
-#   fmt       readers of the game's data formats (XBE certificate, XPR
-#             textures, Granny .gr2, XACT .xwb/.xsb, .d1Bank, ...)
+#   fmt       readers of the game's data formats: MGIc chunk files, PIC
+#             textures (swizzle, DXT), text and font tables, the engine's INI
+#             dialect, meshes, materials, scene nodes and bounds, effects
+#   model     the Granny .gr2 reader and animation sampler that replace the
+#             RAD Granny runtime linked into the original
+#   moe       the engine's object model: Variant values, property bags, the
+#             class registries, the Moe entity and DBNode stream readers
 #   platform  SDL3 window, display modes, raw keyboard/mouse/gamepad devices,
 #             clock and frame limiter, native dialogs, ImGui platform glue
 #   render    the RHI: Device abstraction with Vulkan and OpenGL backends,

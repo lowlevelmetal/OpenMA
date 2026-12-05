@@ -49,7 +49,7 @@ include(Fonts)
 # one holds. A module is built only once src/<module>/CMakeLists.txt exists,
 # so modules land independently without editing this list. A module may link
 # only modules listed before it.
-set(OPENMA_MODULES core vfs fmt platform render xgfx input audio video ui net game app)
+set(OPENMA_MODULES core vfs fmt model moe platform render xgfx input audio video ui net game app)
 
 add_subdirectory(src)
 
