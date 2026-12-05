@@ -297,6 +297,48 @@ TEST(ParityStreamIO, OpenRefusesBadArguments) {
     EXPECT_EQ(s.lastError(), StreamIO::kErrorAlreadyOpen);
 }
 
+// MA 0x00025f00: the flags are added to the state word as they are read, and
+// a failed open leaves them there (MA 0x000253b0 StreamIO::Close clears the
+// word only for an open stream), so the next open counts them.
+TEST(ParityStreamIO, AFailedOpenLeavesItsFlags) {
+    FileManager files;
+    files.mapDrive('D', disc({{"big.bin", std::vector<std::byte>(0x2000, std::byte{7})},
+                              {"p.mgf", test::makeMgfArchive({{"\\a.txt", test::bytesOf("aaa")}})}}));
+    ASSERT_TRUE(files.addPackage("D:\\p.mgf"));
+    constexpr std::uint32_t kConstructed = StreamIO::kStateConstructed;
+    StreamIO s;
+    EXPECT_FALSE(s.open(&files, "missing.txt", StreamIO::kRead | StreamIO::kWholeFile));
+    EXPECT_EQ(s.flags(), kConstructed | StreamIO::kRead | StreamIO::kWholeFile);
+    EXPECT_FALSE(s.close());
+    EXPECT_EQ(s.flags(), kConstructed | StreamIO::kRead | StreamIO::kWholeFile)
+        << "not open: nothing cleared";
+    // The failed open's kWholeFile buffers this one whole.
+    ASSERT_TRUE(s.open(&files, "D:\\big.bin", StreamIO::kRead));
+    EXPECT_EQ(s.flags(), kConstructed | StreamIO::kStateOpen | StreamIO::kRead | StreamIO::kWholeFile);
+    EXPECT_TRUE(s.close());
+    EXPECT_EQ(s.flags(), kConstructed);
+
+    // A read bit left behind opens a package member with no flags given...
+    EXPECT_FALSE(s.open(&files, "missing.txt", StreamIO::kRead));
+    ASSERT_TRUE(s.open(&files, "a.txt", 0));
+    EXPECT_EQ(text(readAll(s)), "aaa");
+    EXPECT_TRUE(s.close());
+    // ...but not a drive file: the drive is asked for neither reading nor writing.
+    EXPECT_FALSE(s.open(&files, "missing.txt", StreamIO::kRead));
+    EXPECT_FALSE(s.open(&files, "D:\\big.bin", 0));
+    EXPECT_EQ(s.lastError(), StreamIO::kErrorOpenFailed);
+
+    // A write bit left behind keeps a read out of the packages.
+    StreamIO w;
+    EXPECT_FALSE(w.open(&files, "D:\\new.bin", StreamIO::kWrite));
+    EXPECT_FALSE(w.open(&files, "a.txt", StreamIO::kRead));
+    EXPECT_EQ(w.lastError(), StreamIO::kErrorOpenFailed);
+    EXPECT_EQ(w.flags(), kConstructed | StreamIO::kRead | StreamIO::kWrite);
+    // A drive file still opens for reading.
+    ASSERT_TRUE(w.open(&files, "D:\\big.bin", StreamIO::kRead));
+    EXPECT_EQ(w.size(), 0x2000u);
+}
+
 // MA 0x00025f00: the read buffer is the whole file for one under 4 KiB, or
 // with kWholeFile; the flag shows in the state (MA 0x000245b0 GetFlags).
 TEST(ParityStreamIO, SmallFilesAreBufferedWhole) {

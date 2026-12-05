@@ -57,7 +57,8 @@ public:
     // which then do not exist, so only a stream with a manager opens. The
     // path is made absolute against the manager's current directory unless
     // kRaw is given; with the packages on, a read of a path without a drive
-    // is served from them and fails when they lack it.
+    // is served from them and fails when they lack it. As in the original, a
+    // failed open's flags stay in the state and count for the next open.
     bool open(FileManager* files, std::string_view path, std::uint32_t flags);
 
     // MA 0x00024d90 StreamIO::Read: all of `out` or nothing (a read past the
@@ -82,7 +83,8 @@ public:
     // MA 0x000245b0 StreamIO::GetFlags: the state word, the open flags as kept
     // (kRead, kWrite, kCreateAlways, kWholeFile, kText, kUnbuffered; kWholeFile
     // is added for files under 4 KiB, as the original buffers them whole) with
-    // kStateConstructed and, while open, kStateOpen.
+    // kStateConstructed and, while open, kStateOpen. A failed open leaves the
+    // flags it was given; close() of an open stream clears them.
     std::uint32_t flags() const { return m_state; }
     // The stream's name: the absolute path, or "<package>::<path>" for a
     // package member.

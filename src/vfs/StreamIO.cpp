@@ -66,13 +66,21 @@ bool StreamIO::open(FileManager* files, std::string_view path, std::uint32_t fla
         return fail(kErrorAlreadyOpen);
     if (path.empty())
         return fail(kErrorBadArgument);
-    reset();
-    std::uint32_t state = kStateConstructed;
+    m_file.reset();
+    m_host.reset();
+    // The flags are added to the state word, which a failed open leaves as
+    // it is: only close() after a successful open clears it. A stream opened
+    // again after a failure therefore carries the failed open's flags too,
+    // and the state (not this call's flags) decides the package lookup, the
+    // empty-file refusal and the buffer, as in the original. The kind of
+    // drive open (read, write, create) follows this call's flags.
+    std::uint32_t state = m_state;
     if (flags & kRead)
         state |= kRead;
     if (flags & kWrite)
         state |= kWrite | (flags & kCreateAlways);
     state |= flags & (kWholeFile | kUnbuffered | kText);
+    m_state = state;
     if ((state & (kRead | kWrite)) == 0)
         return fail(kErrorBadArgument);
 
@@ -96,14 +104,14 @@ bool StreamIO::open(FileManager* files, std::string_view path, std::uint32_t fla
         m_name = std::format("{}::{}", files->packages()[record->package].name, name);
         m_size = record->size;
         m_state = withBufferFlags(state, m_size) | kStateOpen;
-        m_position = 0;
+        m_position = 0; // OpenMA: see the end of this function
         // The first open of a member whose record has no CRC computes it.
         if (record->crc == 0 && !(flags & kNoCrc))
             record->crc = contentCrc(*m_file).value_or(0);
         return true;
     }
 
-    if (state & kWrite) {
+    if (flags & kWrite) {
         // OpenMA: written files live on host drives (the original's U:, T:
         // and Z: partitions).
         const auto host = files ? files->hostPathForWrite(name) : std::nullopt;
@@ -111,7 +119,8 @@ bool StreamIO::open(FileManager* files, std::string_view path, std::uint32_t fla
             return fail(kErrorOpenFailed);
         std::error_code ec;
         const bool existed = std::filesystem::exists(*host, ec);
-        if ((state & kCreateAlways) || !existed) {
+        // CREATE_ALWAYS with kCreateAlways, else OPEN_ALWAYS.
+        if ((flags & kCreateAlways) || !existed) {
             std::ofstream create(*host, std::ios::binary | std::ios::trunc);
             if (!create)
                 return fail(kErrorOpenFailed);
@@ -127,7 +136,7 @@ bool StreamIO::open(FileManager* files, std::string_view path, std::uint32_t fla
         m_size = static_cast<std::uint32_t>(size);
         if ((state & (kRead | kWrite)) != kWrite)
             state = withBufferFlags(state, m_size);
-    } else {
+    } else if (flags & kRead) {
         m_file = files ? files->openDriveFile(name) : nullptr;
         // OpenMA: the original's sizes are 32-bit.
         if (!m_file || m_file->size() > std::numeric_limits<std::uint32_t>::max()) {
@@ -135,15 +144,23 @@ bool StreamIO::open(FileManager* files, std::string_view path, std::uint32_t fla
             return fail(kErrorOpenFailed);
         }
         m_size = static_cast<std::uint32_t>(m_file->size());
-        // An empty file cannot be opened for reading.
-        if (m_size == 0) {
+        // An empty file cannot be opened for reading only.
+        if (m_size == 0 && (state & (kRead | kWrite)) == kRead) {
             m_file.reset();
             return fail(kErrorEmpty);
         }
         state = withBufferFlags(state, m_size);
+    } else {
+        // Neither read nor write asked, the state's bits being a failed
+        // open's: the original's CreateFile gets no access and no
+        // disposition, and fails.
+        return fail(kErrorOpenFailed);
     }
     m_name = std::move(name);
     m_state = state | kStateOpen;
+    // OpenMA: a stream starts at 0. The original's Open does not set the
+    // position (only the constructor zeroes it), so a stream reopened after
+    // close() would start where the previous file was left.
     m_position = 0;
     return true;
 }
