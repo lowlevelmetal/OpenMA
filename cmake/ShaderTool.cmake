@@ -2,7 +2,7 @@
 # Script-mode helper for Shaders.cmake.
 #   MODE=concat: OUTPUT = PRELUDE + INPUT (PRELUDE may list several files
 #                separated by "|"; the #version lines of all but the first
-#                are dropped)
+#                are dropped; DEFINE, when set, is #defined after the first)
 #   MODE=embed : write a C++ file embedding ENTRIES ("kind:ident:path|...")
 
 cmake_minimum_required(VERSION 3.25)
@@ -19,6 +19,10 @@ if(MODE STREQUAL "concat")
 " "" text "${text}")
         endif()
         string(APPEND prelude "${text}")
+        if(first AND DEFINE)
+            # The stage define follows the #version line of the first prelude.
+            string(APPEND prelude "#define ${DEFINE} 1\n")
+        endif()
         set(first FALSE)
     endforeach()
     file(READ "${INPUT}" body)

@@ -43,6 +43,7 @@ void main() {
     vec4 worldPos = draw.world * vec4(aPosition, 1.0);
     vec4 viewPos = frame.view * worldPos;
     gl_Position = clipFixup(frame.proj * viewPos);
+    gl_PointSize = 1.0; // point fill mode
 
     vec4 color = draw.color;
     if ((draw.flags & kVertexColor) != 0u)

@@ -22,6 +22,7 @@ OUT(1) vec2 vUv;
 
 void main() {
     gl_Position = clipFixup(frame.viewProj * vec4(aPosition, 0.0, 1.0));
+    gl_PointSize = 1.0; // point fill mode
     vColor = aColor;
     vUv = aUv;
 }
