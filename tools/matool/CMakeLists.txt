@@ -5,7 +5,7 @@
 # any of them.
 file(GLOB matool_commands CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/cmd_*.cpp")
 add_executable(matool main.cpp ${matool_commands})
-target_link_libraries(matool PRIVATE OpenMA::core)
+target_link_libraries(matool PRIVATE OpenMA::core OpenMA::stb)
 foreach(module IN LISTS OPENMA_MODULES)
     if(TARGET ma_${module} AND NOT module STREQUAL "app")
         target_link_libraries(matool PRIVATE ma_${module})
