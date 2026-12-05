@@ -7,6 +7,8 @@
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 
+#include <bit>
+
 namespace ma::game {
 
 namespace pending = g02_pending;
@@ -20,8 +22,11 @@ bool g_flag389398 = true;          // 0x389398 (no reader found)
 std::array<float, 28> g_difficulty{}; // 0x389328
 
 // The constants of the schedule.
-constexpr float kSlotSpacing = 0.0333f;      // 0x311054 (0x3d086595)
-constexpr float kFramesPerSecond = 30.03f;   // 0x311050 (0x41f03d80)
+constexpr float kSlotSpacing = 0.0333f; // 0x311054 (0x3d086595)
+// 0x311050: 30.030029296875 (0x41f03d80), not the float nearest 30.03
+// (0x41f03d71): the slot count ftol(interval * this) differs for intervals
+// such as 0.0999f (3 slots, not 2).
+constexpr float kFramesPerSecond = std::bit_cast<float>(0x41f03d80u);
 constexpr float kRandomFraction = 0.1f;      // 0x2e8678
 constexpr float kTwoTo32 = 4294967296.0f;    // 0x2e98bc
 constexpr float kCollisionCameraRadius = 500.0f; // 0x43fa0000 (pushed)

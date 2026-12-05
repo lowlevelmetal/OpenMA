@@ -10,6 +10,9 @@
 #include "game/world/GlobalSettings.h"
 #include "game/world/MAGameState.h"
 
+#include <array>
+#include <bit>
+
 using namespace ma;
 using namespace ma::game;
 using namespace ma::game::test;
@@ -94,6 +97,30 @@ TEST_F(GameStateTest, ShouldUpdateAIModes) {
     s.beginFrame();
     EXPECT_EQ(s.aiUpdates(), 0);
     EXPECT_EQ(s.aiSlot(), 0);
+}
+
+// The first AI update of each brain is staggered by the frame's slot:
+// next = (float)(slot * 0.0333f + (float)now); the slot wraps at
+// ftol(interval * 30.030029f) (0x311050 is 0x41f03d80, not the float nearest
+// 30.03): an interval of 0x3dcc9860 (0.09990001f) gives 3 slots (2 with
+// 30.03f). Without a camera nor bit 8, the brain is then not updated.
+TEST_F(GameStateTest, ShouldUpdateAIStaggersBySlot) {
+    FakeTree tree;
+    engine::MoeEntity* unit = tree.add("MAMech", "unit", nullptr);
+    MAGameState& s = MAGameState::get();
+    s.beginFrame();
+    engine::gameTimer().reset(2.0);
+    float interval = std::bit_cast<float>(0x3dcc9860u);
+    std::array<float, 3> next{};
+    for (std::size_t i = 0; i < next.size(); ++i) {
+        AIScheduleView brain{unit, &interval, &next[i], 2};
+        EXPECT_FALSE(s.shouldUpdateAI(brain));
+        EXPECT_EQ(s.aiSlot(), i + 1 < next.size() ? static_cast<std::int32_t>(i + 1) : 0);
+        const float expected = static_cast<float>(static_cast<double>(i) * static_cast<double>(0.0333f) + 2.0);
+        EXPECT_EQ(next[i], expected);
+    }
+    EXPECT_EQ(s.aiUpdates(), 0);
+    engine::gameTimer().reset(0.0);
 }
 
 // ForgetEntity clears the first matching entry only.
