@@ -1,5 +1,6 @@
-// Tests on the retail movies (OPENMA_GAME_DATA, a folder of the disc's
-// files): the loose movies under Movie\ and the ones inside movies.mgf.
+// Tests on the retail movies (OPENMA_GAME_DATA, the disc image or a folder of
+// its files, read through the vfs module): the loose movies under Movie\ and
+// the ones inside movies.mgf.
 //
 //   RetailBink.EveryMovieDecodes  every frame and every audio packet of
 //                                 every movie decodes without error
@@ -19,6 +20,8 @@
 #include "TestData.h"
 #include "core/File.h"
 #include "core/StringUtil.h"
+#include "vfs/DirectoryFs.h"
+#include "vfs/MgfArchive.h"
 #include "video/BinkAudio.h"
 #include "video/BinkFile.h"
 #include "video/BinkVideo.h"
@@ -33,9 +36,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <format>
 #include <mutex>
 #include <random>
+#include <system_error>
 #include <thread>
 
 #ifdef _WIN32
@@ -56,61 +61,39 @@ namespace {
 struct RetailMovie {
     std::string name;
     std::shared_ptr<const RandomAccessFile> file;
-    std::filesystem::path path; // the loose file, empty inside movies.mgf
+    std::filesystem::path path; // the loose file on the host, empty in a disc image or movies.mgf
     bool loose = false;
 };
-
-// The movies inside an archive. TODO(vfs): read movies.mgf through the
-// archive reader once it lands; until then the movies are found by their
-// headers, which works because the archive stores them uncompressed.
-void findEmbedded(const std::filesystem::path& archive, std::vector<RetailMovie>& out) {
-    std::shared_ptr<const RandomAccessFile> mgf = OsFile::open(archive);
-    if (!mgf)
-        return;
-    const std::vector<std::byte> data = mgf->readAll();
-    std::size_t at = 0;
-    while (at + BinkFile::kFixedHeaderSize <= data.size()) {
-        const auto* hit = static_cast<const std::byte*>(std::memchr(data.data() + at, 'B', data.size() - at));
-        if (!hit)
-            break;
-        at = static_cast<std::size_t>(hit - data.data());
-        const auto rest = std::span(data).subspan(at);
-        if (rest.size() >= 3 && rest[1] == std::byte{'I'} && rest[2] == std::byte{'K'}) {
-            const auto bink = BinkFile::parse(rest);
-            if (bink && bink->fileSize() <= rest.size()) {
-                out.push_back({std::format("movies.mgf@{:#x}", at),
-                               std::make_shared<SubFile>(mgf, at, bink->fileSize()),
-                               {},
-                               false});
-                at += bink->fileSize();
-                continue;
-            }
-        }
-        ++at;
-    }
-}
 
 const std::vector<RetailMovie>& retailMovies() {
     static const std::vector<RetailMovie> movies = [] {
         std::vector<RetailMovie> list;
-        const auto* data = test::gameData();
-        if (!data || data->isImage)
+        const vfs::Vfs* disc = test::gameData();
+        const vfs::GameSource* source = test::gameSource();
+        if (!disc || !source)
             return list;
-        std::error_code ec;
-        for (const auto& top : std::filesystem::directory_iterator(data->path, ec)) {
-            const std::string name = str::fromPath(top.path().filename());
-            if (str::iequals(name, "Movie") && top.is_directory(ec)) {
-                for (const auto& e : std::filesystem::recursive_directory_iterator(top.path(), ec)) {
-                    if (e.is_regular_file(ec) && str::iendsWith(str::fromPath(e.path().filename()), ".bik")) {
-                        std::shared_ptr<const RandomAccessFile> f = OsFile::open(e.path());
-                        if (f)
-                            list.push_back(
-                                {str::fromPath(std::filesystem::relative(e.path(), data->path, ec)),
-                                 std::move(f), e.path(), true});
-                    }
-                }
-            } else if (str::iequals(name, "movies.mgf")) {
-                findEmbedded(top.path(), list);
+        const auto* folder = dynamic_cast<const vfs::DirectoryFs*>(source->files.get());
+        for (const vfs::EntryInfo& e : disc->listFiles()) {
+            if (!e.path.starts_with("movie/") || !str::iendsWith(e.path, ".bik"))
+                continue;
+            std::shared_ptr<const RandomAccessFile> f = disc->open(e.path);
+            if (!f)
+                continue;
+            std::filesystem::path host;
+            if (folder)
+                host = folder->hostPath(e.path).value_or(std::filesystem::path{});
+            list.push_back({e.path, std::move(f), std::move(host), true});
+        }
+        // The archive stores its movies uncompressed: each entry reads as a
+        // range of movies.mgf.
+        if (const auto archive = test::gameArchive("movies.mgf")) {
+            for (std::size_t i = 0; i < archive->entries().size(); ++i) {
+                const std::string path = archive->entryPath(i);
+                if (!str::iendsWith(path, ".bik"))
+                    continue;
+                std::shared_ptr<const RandomAccessFile> f = archive->openEntry(archive->entries()[i]);
+                if (f)
+                    list.push_back({"movies.mgf:" + path, std::move(f), {}, false});
             }
         }
         std::ranges::sort(list, {}, &RetailMovie::name);
@@ -122,8 +105,6 @@ const std::vector<RetailMovie>& retailMovies() {
 #define REQUIRE_RETAIL_MOVIES()                                                                              \
     do {                                                                                                     \
         MA_REQUIRE_GAME_DATA();                                                                              \
-        if (test::gameData()->isImage)                                                                       \
-            GTEST_SKIP() << "the movie tests read a folder of the disc's files (disc images need the vfs)";  \
         ASSERT_FALSE(retailMovies().empty()) << "no .bik under Movie\\ or in movies.mgf";                    \
     } while (0)
 
@@ -477,12 +458,21 @@ TEST(RetailBink, MatchesFFmpeg) {
         if (!bink)
             return err;
         std::filesystem::path input = m.path;
-        if (!m.loose) {
-            // ffmpeg reads a movie of the archive from a copy.
+        if (input.empty()) {
+            // ffmpeg reads a movie of the archive or the disc image from a
+            // copy, removed when the movie is done.
             input = temp.path() / (std::format("{}.bik", std::hash<std::string>{}(m.name)));
             if (!file::writeAtomic(input, m.file->readAll()))
                 return "cannot write a copy for ffmpeg";
         }
+        const struct RemoveCopy {
+            std::filesystem::path path;
+            ~RemoveCopy() {
+                std::error_code ec;
+                if (!path.empty())
+                    std::filesystem::remove(path, ec);
+            }
+        } removeCopy{m.path.empty() ? input : std::filesystem::path{}};
         std::string failure = compareVideo(m, *bink, input);
         if (failure.empty() && !bink->audioTracks().empty()) {
             const AudioResult c = compareAudio(m, *bink, input, true, false);

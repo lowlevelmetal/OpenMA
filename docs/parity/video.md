@@ -114,6 +114,6 @@ files in `XDemos\` use it), revision `b`, Bink 2.
 | `src/video/Movie.h`, `.cpp` | 150, 188 | O |
 | `src/video/MovieAudio.h`, `.cpp` | 174, 406 | M |
 | `tools/bikplay/main.cpp` | 439 | O |
-| `tests/video/test_video.cpp`, `test_video_retail.cpp`, `SyntheticBink.h` | 711, 647, 145 | O |
+| `tests/video/test_video.cpp`, `test_video_retail.cpp`, `SyntheticBink.h` | 711, 637, 145 | O |
 
 Summary: 10 inferred, 14 openma, 1 verified, 1 fixed; 4 missing.
