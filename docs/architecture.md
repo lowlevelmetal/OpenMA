@@ -15,7 +15,7 @@ core  vfs  fmt  platform  render  xgfx  input  audio  video  ui  net  game  app
 
 | Module | Status | Responsibility |
 |--------|--------|----------------|
-| core | skeleton | logging, INI settings, files (`RandomAccessFile`, `SubFile`), paths, strings, the platform-identical libm, the vector/matrix library (a D3DX-convention placeholder until the original's math is ported) |
+| core | partly ported | logging, INI settings, files (`RandomAccessFile`, `SubFile`), paths, strings, the platform-identical libm; ported from the original: the math module, vectors, matrices, transform and box geometry (`core/Math.h`), the MT19937 and C runtime random streams, the game clock and stopwatch, the command line and the launch-data store ([parity/core.md](parity/core.md)) |
 | vfs | planned | read-only sources of the game's files: the Xbox disc image (XDVDFS, XISO or full dump), a folder of the disc's files, the `.mgf` archives, the mount stack |
 | fmt | planned | readers of the game's formats: XBE certificate (as data), XPR textures, Granny `.gr2`, XACT `.xwb`/`.xsb`, `.d1Bank`, ... |
 | platform | skeleton | SDL3 window and display modes, raw keyboard/mouse/gamepad devices (rumble kept, no force feedback), clock and frame limiter, native dialogs, ImGui platform glue |

@@ -7,8 +7,8 @@ matters to the game, what in OpenMA ports or replaces it and how close the
 port is. The records are the project's map from the original to the port
 and its list of what is still missing.
 
-No records exist yet: the skeleton is class O throughout. Records start
-with the first ported subsystem.
+Records so far: [core](core.md) (the math library, random numbers, the
+game clock, the command line and the launch-data store).
 
 ## What a record cites
 
@@ -71,12 +71,11 @@ One record per area (`docs/parity/<area>.md`), with:
 
 1. its scope: the source files and the original's address ranges or
    classes it covers;
-2. a table, one row per OpenMA function (the row below shows the shape; no
-   such port exists yet):
+2. a table, one row per OpenMA function (the row below shows the shape):
 
    | OpenMA | MA | Verdict | Notes |
    | --- | --- | --- | --- |
-   | `game::Timer::tick` | `0x0001f280 Timer::Tick` | verified | 4-frame average, 0.2 s hitch rule, `_ftol` truncation to ms |
+   | `Timer::tick` | `0x0001f280 Timer::Tick` | verified | 4-frame average, 0.2 s hitch rule, `_ftol` truncation to ms |
 
 3. a "Missing" table: original functions in the area that nothing ports
    yet, with what porting them needs;
