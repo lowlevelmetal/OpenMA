@@ -21,7 +21,7 @@ subobj.md 8).
 | `src/engine/physics/MoeSubObject.h/.cpp` | 61 / 63 | P | MoeSubObject 0x002164f0-0x002169a9 |
 | `src/engine/physics/MoeDamageRange.h/.cpp` | 58 / 58 | P | MoeDamageRange 0x002169b0-0x00216e5f |
 | `src/engine/physics/RegisterE16.cpp`, `E16.regunit` | 19 / 1 | P | the two classes' factories |
-| `tests/engine/physics/*` | 908 | O | unit tests against values worked out from the listing; `test_retail_physics.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/engine/physics/*` | 1018 | O | unit tests against values worked out from the listing; `test_physics_polarity.cpp` pins the branch polarities NaNs, ties and boundary values expose (a negative or NaN network correction time, opposite overrides cancelling, the 0.005 snap, airborne strictly above 0.05, blocked at a horizontal speed of exactly 1); `test_retail_physics.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0xf10f0-0xf110e, 0x2164f0-0x216506,
 0x216570-0x216586, 0x2165d0-0x21676e, 0x2167d0-0x219dca,
@@ -200,3 +200,17 @@ Abs, WrapDegrees180, SqrtClamped, FastLength3, Atan2, SinCos),
 
 73 rows: verified 65, fixed 0, deviation 6, inferred 0, open 0, openma 2.
 79 of the unit's 80 functions ported; 0x0021746c is padding, not a function.
+
+Review: 40 of the ported functions were read again in REA's assembly
+against the port (all seven of the x87 review list; Step, IntegrateRotation,
+both impact halves and ApplyImpact, ResolveContacts, TurnRateLimit,
+ApplyGravity, Move, ClampToGround, CheckLanding, ComputeDriveVelocity,
+GetForwardSpeed, HasRateOverride, IsAirborne, ResetKinematicOverrides, the
+constructor, ApproachRate, both angle steppers, both angle-direction
+functions, ClampAngle, SetTargetAngle(s), SetAngleLimits, the throttle and
+turn commands, Cross, DampedSpring, SetAngularRates, InitFromBody, and
+MoeSubObject's CopyFrom, HandleMessage and LoadProperties), with the stack
+slots traced for every float store and every FCOMP/TEST AH pair checked for
+its NaN polarity; the vtables 0x2fd4b0, 0x3204e0, 0x320558 and their
+secondaries and the 29 constants were read from the bytes. No difference
+was found.
