@@ -1,0 +1,414 @@
+// Adapted from OpenMM2 (GPL-3.0-or-later, same author).
+#include "app/App.h"
+
+#include "app/Context.h"
+#include "app/FrameTiming.h"
+#include "app/GameData.h"
+#include "app/Screens.h"
+#include "core/Log.h"
+#include "core/Paths.h"
+#include "core/StringUtil.h"
+#include "core/Trace.h"
+#include "core/Version.h"
+#include "platform/Clock.h"
+#include "platform/Dialogs.h"
+#include "platform/ImGuiPlatform.h"
+#include "platform/Input.h"
+#include "platform/Platform.h"
+#include "render/ImageUtil.h"
+
+#include <SDL3/SDL_events.h>
+#include <imgui.h>
+
+#include <algorithm>
+#include <cfloat>
+#include <chrono>
+#include <cstdlib>
+#include <ctime>
+#include <filesystem>
+#include <format>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace ma::app {
+namespace {
+
+void applyCommandLine(const CommandLine& cl, render::DisplaySettings& d) {
+    if (cl.backend) {
+        render::Backend b;
+        if (render::parseBackend(*cl.backend, b))
+            d.backend = b;
+    }
+    if (cl.fullscreen)
+        d.windowMode = *cl.fullscreen ? platform::WindowMode::Borderless : platform::WindowMode::Windowed;
+    if (cl.width)
+        d.windowWidth = *cl.width;
+    if (cl.height)
+        d.windowHeight = *cl.height;
+    d.sanitize();
+}
+
+// A font shipped with OpenMA (cmake/Fonts.cmake): next to the executable
+// (Windows, build tree), in the shared data folder of a Unix install, or one
+// level up (multi-config build trees). Empty when missing.
+std::filesystem::path bundledFontPath(std::string_view fileName) {
+    const auto exe = paths::executableDir();
+    std::error_code ec;
+    for (const auto& dir : {exe / "fonts", exe.parent_path() / "share" / "openma" / "fonts",
+                            exe.parent_path() / "fonts" /* multi-config build trees: bin/<config>/ */}) {
+        const auto p = dir / str::toPath(fileName);
+        if (std::filesystem::is_regular_file(p, ec))
+            return p;
+    }
+    return {};
+}
+
+void setupImGui(Context& ctx) {
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    ImGuiIO& io = ImGui::GetIO();
+    io.IniFilename = nullptr;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad;
+    if (const auto font = bundledFontPath("LiberationSans-Regular.ttf"); !font.empty())
+        io.Fonts->AddFontFromFileTTF(str::fromPath(font).c_str(), 17.0f);
+    else
+        log::warn("ui: LiberationSans-Regular.ttf not found next to the executable; using ImGui's own font");
+    ImGui::StyleColorsDark();
+    ImGuiStyle& style = ImGui::GetStyle();
+    style.WindowRounding = 4.0f;
+    style.FrameRounding = 3.0f;
+    const float scale = ctx.window().displayScale();
+    style.ScaleAllSizes(scale);
+    style.FontScaleDpi = scale;
+    platform::imgui::init(ctx.window());
+    ctx.imgui = std::make_unique<render::ImGuiRenderer>(ctx.device());
+}
+
+// Uses the game data source given with --source or configured, when it is
+// usable.
+void useConfiguredSource(Context& ctx) {
+    const CommandLine& cl = ctx.commandLine;
+    const std::string path = cl.source ? *cl.source : configuredGameSource(ctx.settings);
+    if (path.empty() || cl.forceSetup)
+        return;
+    const auto check = checkGameSource(str::toPath(path));
+    if (!check.ok) {
+        log::warn("game data: {}", check.message);
+        return;
+    }
+    ctx.gameSource = *check.source;
+    log::info("game data: {}", check.source->describe());
+}
+
+// OpenMA's frame rate counter (F10): frames per second and milliseconds per
+// frame on a dark plate in the window's top right corner, above everything.
+void drawFpsCounter(double fps, double ms) {
+    const ImGuiIO& io = ImGui::GetIO();
+    const float size = std::max(16.0f, io.DisplaySize.y / 45.0f);
+    const std::string text = std::format("{:.0f} FPS  {:.1f} ms", fps, ms);
+    ImFont* font = ImGui::GetFont();
+    const ImVec2 extent = font->CalcTextSizeA(size, FLT_MAX, 0.0f, text.c_str());
+    const float pad = size * 0.35f;
+    const ImVec2 at{io.DisplaySize.x - extent.x - pad * 3.0f, pad * 2.0f};
+    // Green when smooth, yellow under 60, red under 30.
+    const ImU32 color = fps >= 60.0   ? IM_COL32(120, 255, 120, 255)
+                        : fps >= 30.0 ? IM_COL32(255, 220, 90, 255)
+                                      : IM_COL32(255, 100, 90, 255);
+    ImDrawList* list = ImGui::GetForegroundDrawList();
+    list->AddRectFilled({at.x - pad, at.y - pad * 0.6f}, {at.x + extent.x + pad, at.y + extent.y + pad * 0.6f},
+                        IM_COL32(0, 0, 0, 150), pad * 0.6f);
+    list->AddText(font, size, at, color, text.c_str());
+}
+
+// OpenMA: a frame's events go to Dear ImGui as they are read and to the
+// game's input (Context::input) once ImGui's frame has begun, in the same
+// order, when ImGuiIO::WantTextInput says whether a text box of ImGui's has
+// the keyboard (the setup screen's path, a value typed into a slider). The
+// keys typed into it are its own: the game sees them neither go down nor as
+// text, so neither the game nor F10-F12 act on them. It still sees every key
+// go up, so none it saw go down stays down. A text event's string is SDL's
+// until the next poll, so it is kept here (the game reads no other event's
+// pointers).
+class HeldEvents {
+public:
+    void add(const SDL_Event& e) {
+        m_events.push_back({e, e.type == SDL_EVENT_TEXT_INPUT && e.text.text ? e.text.text : ""});
+    }
+    void forward(platform::Input& input, bool imguiTyping) {
+        for (Held& h : m_events) {
+            if (imguiTyping && (h.event.type == SDL_EVENT_KEY_DOWN || h.event.type == SDL_EVENT_TEXT_INPUT))
+                continue;
+            if (h.event.type == SDL_EVENT_TEXT_INPUT)
+                h.event.text.text = h.text.c_str();
+            input.handleEvent(h.event);
+        }
+        m_events.clear();
+        input.updateDevices(); // as pollEvents does after the events
+    }
+
+private:
+    struct Held {
+        SDL_Event event;
+        std::string text;
+    };
+    std::vector<Held> m_events;
+};
+
+// F12's file: openma-<local date>-<local time>.png in `dir` (made if
+// missing), with -2, -3 ... added when that name is taken (several in one
+// second), so no picture is overwritten.
+std::filesystem::path screenshotPath(const std::filesystem::path& dir) {
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
+    const std::time_t now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    std::tm local{};
+#ifdef _WIN32
+    localtime_s(&local, &now);
+#else
+    localtime_r(&now, &local);
+#endif
+    char stamp[32] = {};
+    std::strftime(stamp, sizeof stamp, "%Y%m%d-%H%M%S", &local);
+    auto path = dir / std::format("openma-{}.png", stamp);
+    for (int n = 2; std::filesystem::exists(path, ec) && n < 1000; ++n)
+        path = dir / std::format("openma-{}-{}.png", stamp, n);
+    return path;
+}
+
+void saveCapture(render::Device& dev, const std::filesystem::path& path) {
+    render::Image image;
+    if (dev.readCapture(image) && render::writePng(path, image))
+        log::info("screenshot: {}", str::fromPath(path));
+    else
+        log::error("screenshot: capture failed");
+}
+
+} // namespace
+
+int run(const CommandLine& cl) {
+    if (!cl.logFile)
+        log::setFile(paths::userDataDir() / "openma.log");
+    log::info("{} {} starting", kProjectName, kProjectVersion);
+    // OpenMA hitch log (OPENMA_DEBUG_HITCHES): the engine's notes of slow work.
+    if (std::getenv("OPENMA_DEBUG_HITCHES"))
+        trace::setSink([](std::string_view what) { timing::note(what); });
+
+    Context ctx;
+    ctx.commandLine = cl;
+    ctx.settingsPath = cl.configPath ? str::toPath(*cl.configPath) : Settings::defaultPath();
+    ctx.settings.load(ctx.settingsPath);
+    ctx.display.load(ctx.settings.ini);
+    ctx.showFps = ctx.settings.ini.getBool("Display", "ShowFps", false);
+    applyCommandLine(cl, ctx.display);
+
+    std::string error;
+    platform::InitOptions init;
+    init.appVersion = kProjectVersion;
+    if (!platform::init(init, &error)) {
+        log::error("platform: {}", error);
+        platform::showMessage(platform::MessageKind::Error, "OpenMA", "Cannot initialise SDL:\n" + error);
+        return 1;
+    }
+
+    render::RendererConfig rc;
+    rc.settings = ctx.display;
+    rc.title = "OpenMA";
+    rc.pipelineCachePath = paths::userDataDir() / "vk_pipeline_cache.bin";
+    auto renderer = render::createRenderer(rc, &error);
+    if (!renderer) {
+        log::error("renderer: {}", error);
+        platform::showMessage(platform::MessageKind::Error, "OpenMA",
+                              "Cannot start Vulkan or OpenGL:\n" + error +
+                                  "\n\nUpdate your graphics driver, or start with --backend opengl.");
+        platform::shutdown();
+        return 1;
+    }
+    ctx.renderer = std::move(*renderer);
+    if (!ctx.renderer.fallbackReason.empty())
+        log::warn("renderer: {}", ctx.renderer.fallbackReason);
+    const auto& info = ctx.device().info();
+    log::info("renderer: {} on {}", info.apiVersion, info.deviceName);
+
+    setupImGui(ctx);
+    ctx.overlay = std::make_unique<render::Overlay2D>(ctx.device());
+
+    useConfiguredSource(ctx);
+    std::unique_ptr<Screen> screen = ctx.gameSource ? makeGameScreen(ctx) : makeSetupScreen(ctx);
+
+    platform::FrameClock clock;
+    platform::FrameLimiter limiter;
+    limiter.setTargetFps(ctx.display.frameCap);
+    int frame = 0;
+    bool active = true; // the window has the input focus
+    double fpsStart = -1.0, fpsShown = 0.0, msShown = 0.0; // the frame rate counter (F10)
+    int fpsFrames = 0;
+    HeldEvents held; // this frame's events for ctx.input (HeldEvents)
+    while (!ctx.quit) {
+        ctx.input.beginFrame();
+        const auto ev = platform::pollEvents(nullptr, [&held](const SDL_Event& e) {
+            platform::imgui::processEvent(e);
+            held.add(e);
+        });
+        if (ev.quitRequested)
+            ctx.quit = true;
+        if (ev.resized)
+            ctx.device().notifyResized();
+        if (ev.focusLost || ev.focusGained) {
+            const bool wasActive = active;
+            active = ctx.window().focused();
+            if (active && !wasActive)
+                screen->activated(ctx);
+        }
+        // TODO(game): the Xbox had no other application to switch to. Whether
+        // OpenMA pauses the game while its window is in the background is an
+        // OpenMA option ("pause in background", off in multiplayer), added
+        // with the game.
+
+        double dt = clock.tick();
+        // Development aid: OPENMA_DEBUG_FIXED_DT=<seconds> steps every frame
+        // by that much whatever the frame took, so runs with different
+        // settings reach the same moment on the same frame (comparison shots).
+        if (static const double fixedDt = [] {
+                const char* v = std::getenv("OPENMA_DEBUG_FIXED_DT");
+                return v ? std::atof(v) : 0.0;
+            }();
+            fixedDt > 0.0)
+            dt = fixedDt;
+
+        render::Device& dev = ctx.device();
+        bool begun = false;
+        {
+            const timing::Scope t("begin");
+            begun = dev.beginFrame();
+        }
+        if (!begun) {
+            held.forward(ctx.input, ImGui::GetIO().WantTextInput);
+            platform::sleepPrecise(0.01); // minimised
+            fpsStart = -1.0;
+            continue;
+        }
+        platform::imgui::newFrame();
+        ImGui::NewFrame();
+        held.forward(ctx.input, ImGui::GetIO().WantTextInput);
+        {
+            const timing::Scope t("update");
+            screen->update(ctx, dt);
+        }
+        // OpenMA: F10 toggles a frame rate counter in the top right corner ([Display] ShowFps; not in MA),
+        // averaged over half a second. F11 switches between a window and full screen (desktop). A screen may
+        // bind these keys itself (Screen::bindsKey).
+        if (ctx.input.keyPressed(platform::Key::F10) && !screen->bindsKey(platform::Key::F10)) {
+            ctx.showFps = !ctx.showFps;
+            ctx.saveSettings();
+        }
+        if (ctx.input.keyPressed(platform::Key::F11) && !screen->bindsKey(platform::Key::F11)) {
+            render::DisplaySettings next = ctx.display;
+            next.windowMode = next.windowMode == platform::WindowMode::Windowed ? platform::WindowMode::Borderless
+                                                                                : platform::WindowMode::Windowed;
+            next.sanitize();
+            const render::DisplaySettings old = ctx.display;
+            ctx.afterFrame.push_back([&ctx, old, next] { render::applyDisplaySettings(ctx.renderer, old, next); });
+            ctx.display = next;
+            ctx.saveSettings();
+        }
+        // The counter measures the frames by the clock (not dt, which is clamped and which
+        // OPENMA_DEBUG_FIXED_DT replaces), from the first frame drawn after being minimised (the frames
+        // counted before it are dropped with the time they took).
+        {
+            const double now = clock.elapsed();
+            if (fpsStart < 0.0) {
+                fpsStart = now;
+                fpsFrames = 0;
+            } else {
+                ++fpsFrames;
+            }
+            if (fpsFrames > 0 && now - fpsStart >= 0.5) {
+                fpsShown = fpsFrames / (now - fpsStart);
+                msShown = 1000.0 * (now - fpsStart) / fpsFrames;
+                fpsStart = now;
+                fpsFrames = 0;
+            }
+        }
+        if (fpsShown > 0.0 && ctx.showFps)
+            drawFpsCounter(fpsShown, msShown);
+        ImGui::Render();
+
+        if (screen->usesScene()) {
+            const timing::Scope t("scene");
+            screen->drawScene(ctx);
+        }
+        {
+            const timing::Scope t("overlay");
+            dev.beginOverlay({0, 0, 0, 1});
+            screen->drawOverlay(ctx);
+            ctx.imgui->render(ImGui::GetDrawData());
+            dev.endOverlay();
+        }
+
+        const bool lastFrame = cl.frames && frame + 1 >= *cl.frames;
+        // Development aid: OPENMA_DEBUG_SHOT_FRAMES=<first>-<last> saves those
+        // frames too, numbered by frame (with --screenshot), to look at what
+        // changes from one frame to the next (flicker).
+        int tag = -1;
+        if (static const auto range = [] {
+                std::pair<long long, long long> r{-1, -1};
+                if (const char* v = std::getenv("OPENMA_DEBUG_SHOT_FRAMES")) {
+                    const auto parts = str::split(v, '-');
+                    if (parts.size() == 2)
+                        r = {str::parseInt(parts[0]).value_or(-1), str::parseInt(parts[1]).value_or(-1)};
+                }
+                return r;
+            }();
+            static_cast<long long>(frame) >= range.first && static_cast<long long>(frame) <= range.second)
+            tag = frame;
+        // OpenMA: F12 saves a screenshot to <user data>/screenshots (unless the screen binds it).
+        const bool userShot = ctx.input.keyPressed(platform::Key::F12) && !screen->bindsKey(platform::Key::F12);
+        if (((lastFrame || tag >= 0) && cl.screenshot) || userShot)
+            dev.requestCapture();
+        // The settings can change the cap while running (a new target restarts the pacing, so only on a
+        // change).
+        if (limiter.targetFps() != static_cast<double>(ctx.display.frameCap))
+            limiter.setTargetFps(ctx.display.frameCap);
+        limiter.wait();
+        {
+            const timing::Scope t("end");
+            dev.endFrame();
+        }
+        timing::endFrame();
+        ++frame;
+
+        if (userShot)
+            saveCapture(dev, screenshotPath(paths::userDataDir() / "screenshots"));
+        if (tag >= 0 && !lastFrame && cl.screenshot) {
+            auto path = str::toPath(*cl.screenshot);
+            path.replace_filename(std::format("{}-{}{}", str::fromPath(path.stem()), tag,
+                                              str::fromPath(path.extension())));
+            saveCapture(dev, path);
+        }
+        if (lastFrame) {
+            if (cl.screenshot)
+                saveCapture(dev, str::toPath(*cl.screenshot));
+            ctx.quit = true;
+        }
+        for (auto& fn : std::exchange(ctx.afterFrame, {}))
+            fn();
+        if (ctx.nextScreen)
+            screen = std::move(ctx.nextScreen);
+    }
+
+    ctx.device().waitIdle();
+    screen.reset();
+    ctx.saveSettings();
+    ctx.imgui.reset();
+    ctx.overlay.reset();
+    platform::imgui::shutdown();
+    ImGui::DestroyContext();
+    ctx.renderer.device.reset();
+    ctx.renderer.window.reset();
+    platform::shutdown();
+    log::info("bye");
+    return 0;
+}
+
+} // namespace ma::app

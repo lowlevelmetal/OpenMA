@@ -1,0 +1,76 @@
+// Adapted from OpenMM2 (GPL-3.0-or-later, same author).
+#pragma once
+
+#include "app/CommandLine.h"
+#include "app/GameData.h"
+#include "app/Settings.h"
+#include "platform/Input.h"
+#include "render/DisplaySettings.h"
+#include "render/ImGuiRenderer.h"
+#include "render/Overlay2D.h"
+#include "render/Renderer.h"
+
+#include <filesystem>
+#include <functional>
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace ma::app {
+
+class Screen;
+
+// Long-lived state shared by all screens. Modules that land later add their
+// long-lived objects here (the mounted vfs, the virtual Xbox pads, the mixer
+// and audio device, the network session), each created in app::run.
+struct Context {
+    CommandLine commandLine;
+    Settings settings;
+    std::filesystem::path settingsPath;
+    render::DisplaySettings display;
+
+    render::Renderer renderer;
+    platform::Input input;
+    std::unique_ptr<render::Overlay2D> overlay;
+    std::unique_ptr<render::ImGuiRenderer> imgui;
+
+    // The game data source in use: set once a usable source was chosen
+    // (configured, --source or the setup screen). TODO(vfs): the mounted
+    // file system joins it here.
+    std::optional<GameSource> gameSource;
+
+    render::Device& device() { return *renderer.device; }
+    platform::Window& window() { return *renderer.window; }
+
+    // Work to run after the current frame is presented (e.g. applying new
+    // display settings outside of any render pass).
+    std::vector<std::function<void()>> afterFrame;
+
+    // Screen switching: set `nextScreen` to change screens at the end of the
+    // frame; set `quit` to leave the game.
+    std::unique_ptr<Screen> nextScreen;
+    bool quit = false;
+    // OpenMA: F10's frame rate counter ([Display] ShowFps, read at start).
+    bool showFps = false;
+
+    // Writes settings (including [Display]) to disk.
+    void saveSettings();
+};
+
+// One full-window state of the application: the setup screen, the game.
+// Per frame the app calls update() (inside an ImGui frame, so screens may use
+// ImGui), then drawScene() if usesScene(), then drawOverlay().
+class Screen {
+public:
+    virtual ~Screen() = default;
+    virtual void update(Context& ctx, double dt) = 0;
+    virtual bool usesScene() const { return false; }
+    virtual void drawScene(Context&) {}
+    virtual void drawOverlay(Context&) {}
+    // The window was activated again after another application had it.
+    virtual void activated(Context&) {}
+    // The screen binds the key itself (app::run then leaves F10-F12 to it).
+    virtual bool bindsKey(platform::Key) const { return false; }
+};
+
+} // namespace ma::app
