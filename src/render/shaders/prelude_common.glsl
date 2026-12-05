@@ -155,7 +155,10 @@ float ma_fogFactor(float depth) {
         return 1.0;
     float f;
     if (mode == 1) {
-        f = (maFixed.fogParams.y - depth) / (maFixed.fogParams.y - maFixed.fogParams.x);
+        // FOGSTART == FOGEND: the D3D library's slope of 8192 per unit
+        // (MA 0x0026dcb0), a step at the end rather than a division by 0.
+        float range = maFixed.fogParams.y - maFixed.fogParams.x;
+        f = range != 0.0 ? (maFixed.fogParams.y - depth) / range : (maFixed.fogParams.y - depth) * 8192.0;
     } else {
         float t = depth * maFixed.fogParams.z;
         f = exp(mode == 2 ? -t : -(t * t));
