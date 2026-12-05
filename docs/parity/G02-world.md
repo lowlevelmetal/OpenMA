@@ -13,8 +13,9 @@ Maps: gameobj.md 1-6, 9-12, 14, 16; boot.md 3.1, 4.2, 4.3, 6.5; files.md 8.2; nu
 The engine and game systems the World and the Game drive are mostly not ported yet (sound, renderer, text,
 fonts, effects, terrain, cameras, players, corporals, triggers, sound events). Their calls, and the reads
 and writes of their objects' fields, go through the pending stubs of `G02Pending.h`, which return neutral
-values: until E02 lands Game::Init stops at the sound step, as the original stops when a subsystem cannot
-be made. The level load, activation, reshaping, frame passes, deletes and unload run on the ported Moe
+values: until E06 lands Game::Init stops at the text manager's step (then at the sound step until E02
+lands, and at the font manager's until E06's SetLanguage answers), as the original stops when a subsystem
+cannot be made. The level load, activation, reshaping, frame passes, deletes and unload run on the ported Moe
 runtime with the classes not ported standing in as MoeEntity (retail test on Mission01).
 
 ## Functions
