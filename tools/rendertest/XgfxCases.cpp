@@ -430,6 +430,22 @@ void caseXgfxLighting(Ctx& c) {
         const Vec2 p = project(q.centre);
         c.probeXgfx(p.x, p.y, rgbOf(expect), q.what, 3);
     }
+
+    // D3DSHADE_FLAT: each triangle takes its first vertex's colour (the strip's
+    // second triangle, TR BL BR, takes TR's), on both backends.
+    x.SetRenderState(D3DRS_LIGHTING, 0);
+    x.SetRenderState(D3DRS_SHADEMODE, D3DSHADE_FLAT);
+    x.SetTransform(D3DTS_WORLD, Mat44::identity());
+    const D3DCOLOR tl = D3DCOLOR_ARGB(255, 220, 40, 40), tr = D3DCOLOR_ARGB(255, 40, 220, 40);
+    std::array<NV, 4> flat = facingQuad({3.0f, -1.8f, 10.0f}, 0.6f, D3DCOLOR_ARGB(255, 40, 40, 220));
+    flat[0].color = tl;
+    flat[1].color = tr;
+    drawUP(x, D3DPT_TRIANGLESTRIP, flat);
+    const Vec2 nearTl = project({3.0f - 0.4f, -1.8f + 0.4f, 10.0f});
+    const Vec2 nearBr = project({3.0f + 0.4f, -1.8f - 0.4f, 10.0f});
+    c.probeXgfx(nearTl.x, nearTl.y, rgbOf(rgbfOf(tl)), "flat shading, first triangle", 2);
+    c.probeXgfx(nearBr.x, nearBr.y, rgbOf(rgbfOf(tr)), "flat shading, second triangle", 2);
+    x.SetRenderState(D3DRS_SHADEMODE, D3DSHADE_GOURAUD);
     x.Present();
 }
 
