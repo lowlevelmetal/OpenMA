@@ -10,6 +10,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 
 namespace ma::model {
 namespace {
@@ -242,6 +243,25 @@ TEST(LocalPose, BlendsNormalisesAndFills) {
     EXPECT_EQ(pose.transform(2)->position, (Vec3{4, 0, 0}));
     EXPECT_FALSE(pose.endAccumulation(3, 1, &rest));
     EXPECT_FALSE(pose.endAccumulation(0, 4, &rest));
+}
+
+// MA 0x775e0: the second sample's quaternion is added negated unless the dot
+// product with the first is at least 0; a NaN dot product negates it too
+// (the compare's "below" flag is set when unordered).
+TEST(LocalPose, ANaNDotProductAddsTheQuaternionNegated) {
+    LocalPose pose(1);
+    pose.beginAccumulation();
+    Transform a;
+    a.orientation = {0.0f, 0.0f, 0.0f, 1.0f};
+    Transform b;
+    b.orientation = {std::numeric_limits<float>::quiet_NaN(), 0.0f, 0.6f, 0.8f};
+    pose.accumulate(0, 1.0f, a);
+    pose.accumulate(0, 0.5f, b);
+    const Quat& q = pose.entry(0).transform.orientation;
+    EXPECT_TRUE(std::isnan(q[0]));
+    EXPECT_EQ(q[1], 0.0f);
+    EXPECT_EQ(q[2], static_cast<float>(-0.5 * static_cast<double>(0.6f)));
+    EXPECT_EQ(q[3], static_cast<float>(-0.5 * static_cast<double>(0.8f) + 1.0));
 }
 
 // MA 0x52340: position as is, the rotation transposed for row vectors.

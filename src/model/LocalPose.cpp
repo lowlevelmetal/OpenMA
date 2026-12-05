@@ -65,12 +65,14 @@ void LocalPose::accumulate(int bone, float weight, const Transform& t) {
         for (std::size_t i = 0; i < 3; ++i)
             d.position[i] = st(x(weight) * x(t.position[i]) + x(d.position[i]));
         // The quaternion is added negated when it lies in the other
-        // hemisphere; the dot product is summed w first.
+        // hemisphere; the dot product is summed w first. The runtime tests
+        // the compare's "below" flag, which an unordered compare sets too,
+        // so a NaN dot product negates the weight as well.
         const double dot =
             ((x(d.orientation[3]) * x(t.orientation[3]) + x(d.orientation[2]) * x(t.orientation[2])) +
              x(d.orientation[1]) * x(t.orientation[1])) +
             x(d.orientation[0]) * x(t.orientation[0]);
-        const double w = dot < 0.0 ? -x(weight) : x(weight);
+        const double w = !(dot >= 0.0) ? -x(weight) : x(weight);
         for (std::size_t i = 0; i < 4; ++i)
             d.orientation[i] = st(w * x(t.orientation[i]) + x(d.orientation[i]));
         scaleAdd9(d.scaleShear, weight, t.scaleShear);
