@@ -1413,14 +1413,16 @@ void caseXgfxBuffers(Ctx& c) {
                                      {288, 256, 0.5f, 1, colors[1], 0, 0}}};
     x.DrawVerticesUP(D3DPT_QUADLIST, 4, quad.data(), sizeof(XV));
     c.probeXgfx(336, 208, rgbOf(rgbfOf(colors[1])), "quad list", 2);
-    // A line loop: the closing edge (left side) is drawn.
-    const std::array<XV, 4> loop = {{{432.5f, 160.5f, 0.5f, 1, colors[3], 0, 0},
-                                     {560.5f, 160.5f, 0.5f, 1, colors[3], 0, 0},
-                                     {560.5f, 288.5f, 0.5f, 1, colors[3], 0, 0},
-                                     {432.5f, 288.5f, 0.5f, 1, colors[3], 0, 0}}};
+    // A line loop: the closing edge (left side) is drawn. Odd back-buffer
+    // coordinates land on pixel centres of the half-size conformance target,
+    // so every sample is covered at any MSAA level.
+    const std::array<XV, 4> loop = {{{433.0f, 161.0f, 0.5f, 1, colors[3], 0, 0},
+                                     {561.0f, 161.0f, 0.5f, 1, colors[3], 0, 0},
+                                     {561.0f, 289.0f, 0.5f, 1, colors[3], 0, 0},
+                                     {433.0f, 289.0f, 0.5f, 1, colors[3], 0, 0}}};
     x.DrawVerticesUP(D3DPT_LINELOOP, 4, loop.data(), sizeof(XV));
-    c.probeXgfx(432.5f, 224, rgbOf(rgbfOf(colors[3])), "line loop, closing edge", 2);
-    c.probeXgfx(496, 160.5f, rgbOf(rgbfOf(colors[3])), "line loop, first edge", 2);
+    c.probeXgfx(433.0f, 224, rgbOf(rgbfOf(colors[3])), "line loop, closing edge", 2);
+    c.probeXgfx(496, 161.0f, rgbOf(rgbfOf(colors[3])), "line loop, first edge", 2);
     c.probeXgfx(496, 224, {0, 0, 0}, "line loop, inside", 2);
     x.SetStreamSource(0, nullptr, 0);
     x.SetIndices(nullptr, 0);
