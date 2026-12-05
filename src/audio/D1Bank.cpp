@@ -71,7 +71,7 @@ std::optional<D1Bank> D1Bank::open(std::shared_ptr<const RandomAccessFile> file,
     if (static_cast<std::uint64_t>(header->entryTableOffset) + header->entryTableSize > fileSize)
         return fail<D1Bank>(error, "d1Bank entry table runs past the end of the file");
     std::vector<std::byte> table(header->entryTableSize);
-    if (!file->readExact(header->entryTableOffset, table))
+    if (!table.empty() && !file->readExact(header->entryTableOffset, table))
         return fail<D1Bank>(error, "cannot read the d1Bank entry table");
     auto entries = parseD1BankEntries(table, header->entryCount, error);
     if (!entries)
@@ -117,7 +117,9 @@ std::uint64_t D1Bank::dataOffset(const D1BankEntry& entry) const {
 }
 
 std::span<const std::byte> D1Bank::residentData(const D1BankEntry& entry) const {
-    if (entry.streamed())
+    // open() checked this bank's entries; the check here keeps an entry from
+    // elsewhere (or a modified copy) inside the block.
+    if (entry.streamed() || static_cast<std::uint64_t>(entry.offset) + entry.size > m_resident.size())
         return {};
     return std::span<const std::byte>(m_resident).subspan(entry.offset, entry.size);
 }
@@ -127,7 +129,10 @@ std::size_t D1Bank::read(const D1BankEntry& entry, std::uint64_t pos, std::span<
         return 0;
     const std::size_t n = static_cast<std::size_t>(std::min<std::uint64_t>(out.size(), entry.size - pos));
     if (!entry.streamed()) {
-        const auto src = residentData(entry).subspan(static_cast<std::size_t>(pos), n);
+        const auto resident = residentData(entry);
+        if (resident.size() != entry.size)
+            return 0;
+        const auto src = resident.subspan(static_cast<std::size_t>(pos), n);
         std::copy(src.begin(), src.end(), out.begin());
         return n;
     }

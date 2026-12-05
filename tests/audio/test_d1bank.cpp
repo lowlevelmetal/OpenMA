@@ -145,6 +145,25 @@ TEST(D1Bank, OpensAndIndexesASyntheticBank) {
     EXPECT_EQ(pcm->frames(), 192u);
 }
 
+TEST(D1Bank, EntriesFromElsewhereAndEmptyBanks) {
+    const auto bank = D1Bank::open(memoryFile(buildBank(sampleEntries())));
+    ASSERT_TRUE(bank);
+    // A resident entry that is not this bank's reads nothing.
+    D1BankEntry foreign = bank->entries()[0];
+    foreign.offset = 100;
+    foreign.size = 5000;
+    std::vector<std::byte> out(64);
+    EXPECT_TRUE(bank->residentData(foreign).empty());
+    EXPECT_EQ(bank->read(foreign, 0, out), 0u);
+    EXPECT_FALSE(bank->readAll(foreign));
+
+    // A bank with no entries at all opens and finds nothing.
+    const auto empty = D1Bank::open(memoryFile(buildBank({})));
+    ASSERT_TRUE(empty);
+    EXPECT_TRUE(empty->entries().empty());
+    EXPECT_EQ(empty->findPath("\\Music\\Wrapper.wav"), nullptr);
+}
+
 TEST(D1Bank, TheLastEntryOfAHashWins) {
     auto entries = sampleEntries();
     entries[1].path = entries[0].path;

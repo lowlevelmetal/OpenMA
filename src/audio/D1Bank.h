@@ -83,10 +83,12 @@ public:
 
     // Absolute file offset of the entry's data.
     std::uint64_t dataOffset(const D1BankEntry& entry) const;
-    // A resident entry's bytes in the resident block; empty for streamed entries.
+    // A resident entry's bytes in the resident block; empty for streamed
+    // entries and for an entry that does not lie inside this bank's block.
     std::span<const std::byte> residentData(const D1BankEntry& entry) const;
     // Copies up to out.size() bytes of the entry's data starting `pos` bytes
-    // in, from the resident block or the file. Returns the bytes copied.
+    // in, from the resident block or the file. Returns the bytes copied (0
+    // for a resident entry outside this bank's block).
     std::size_t read(const D1BankEntry& entry, std::uint64_t pos, std::span<std::byte> out) const;
     // The whole data of an entry.
     std::optional<std::vector<std::byte>> readAll(const D1BankEntry& entry,
