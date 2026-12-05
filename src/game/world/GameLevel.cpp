@@ -198,7 +198,11 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
     if (player < 0 && carry != nullptr) {
         MoeEntityLibrary* lib = library();
         MoeEntity* playerEntity = lib->findFirstOfClass(*lib->root(), class_ids::MAPlayer());
-        MoeEntity* placeholder = pending::MAPlayer_GetVehicle(playerEntity);
+        MoeEntity* placeholder = playerEntity != nullptr ? pending::MAPlayer_GetVehicle(playerEntity) : nullptr;
+        if (placeholder == nullptr) { // OpenMA: the original faults (every level has a player's vehicle)
+            pending::CameraManager_InitPlayerCameras();
+            return true;
+        }
         const std::uint32_t newUid = placeholder->uid();
         const std::vector<std::uint32_t> sets = placeholder->setMemberships();
         const Vec3 position = pending::MACorporal_GetPosition(placeholder);

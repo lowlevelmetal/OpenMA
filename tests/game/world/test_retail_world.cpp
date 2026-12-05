@@ -143,6 +143,17 @@ TEST_F(RetailWorld, LoadActivateRunAndUnloadMission01) {
     EXPECT_TRUE(game.postUpdate(33, 33, false, 0));
     EXPECT_EQ(game_state::frameCounter(), frames + 1);
 
+    // A level change (RestartLevel(-1, 0) from PostUpdate): the level is
+    // loaded and activated again, without PostLoadLevel's reshaping.
+    Game::requestLevelChange("\\Missions\\Mission01.wdf", nullptr);
+    EXPECT_TRUE(game_state::levelChangeRequested());
+    EXPECT_TRUE(game.postUpdate(33, 66, false, 0));
+    EXPECT_FALSE(game_state::levelChangeRequested());
+    root = lib->root();
+    ASSERT_NE(root, nullptr);
+    EXPECT_EQ(static_cast<std::size_t>(countTree(*root)), stream->entities.size());
+    EXPECT_TRUE(root->hasFlag(engine::moe_flag::ExecuteEnabled));
+
     // Unload (slot 6): the tree goes, MAGameState with it.
     EXPECT_TRUE(game.reset());
     EXPECT_EQ(lib->root(), nullptr);
