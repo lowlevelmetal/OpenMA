@@ -11,6 +11,7 @@
 #include "engine/render/VertexShaderRef.h"
 #include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgTexture.h"
 #include "engine/render/mgVertexShader.h"
 #include "xgfx/XboxD3D.h"
@@ -286,4 +287,22 @@ TEST_F(RendererFixture, OverlayQuadShaderSettings) {
     EXPECT_EQ(shader->scaleX(), 2.0f);
     EXPECT_TRUE(shader->apply());
     shader->release();
+}
+
+// MA 0x000341a0 MaterialRenderState::SetBlend, MA 0x00033720 (the texture
+// binding's constructor).
+TEST(MaterialRenderStates, BlendModes) {
+    MaterialRenderState s;
+    s.bits = 0x3;
+    ASSERT_TRUE(s.setBlend(2));
+    EXPECT_EQ(s.bits, 0x3u | (2u << 2));
+    EXPECT_EQ(s.mask, 0x102u);
+    ASSERT_TRUE(s.setBlend(1));
+    EXPECT_EQ(s.bits, 0x3u | (1u << 2) | 0x400u);
+    ASSERT_TRUE(s.setBlend(9)); // only bits 4:2 are kept
+    EXPECT_EQ(s.bits & 0x1cu, (9u << 2) & 0x1cu);
+    EXPECT_NE(s.bits & 0x400u, 0u);
+    const MaterialTextureBinding binding;
+    EXPECT_EQ(binding.texture, nullptr);
+    EXPECT_TRUE(binding.flag);
 }

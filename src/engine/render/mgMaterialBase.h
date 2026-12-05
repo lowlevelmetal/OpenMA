@@ -20,10 +20,11 @@ namespace ma::engine {
 class mgTexture;
 
 // What slot 15 takes: a texture and a flag (BaseMaterial keeps the flag at
-// +0x9d).
+// +0x9d). MA 0x00033720 is its constructor: no texture, the flag set
+// (Terrain::UpdateMaterial, MA 0x00063aa0, makes one so).
 struct MaterialTextureBinding {
     mgTexture* texture = nullptr; // +0
-    bool flag = false;            // +4
+    bool flag = true;             // +4
 };
 
 class mgMaterialBase {

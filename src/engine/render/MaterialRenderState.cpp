@@ -6,6 +6,19 @@
 
 namespace ma::engine {
 
+// MA 0x000341a0 MaterialRenderState::SetBlend
+bool MaterialRenderState::setBlend(std::int32_t mode) {
+    const std::uint32_t field = static_cast<std::uint32_t>(mode) << 2;
+    bits ^= (field ^ bits) & kBlendMask;
+    mask |= kBlendSet;
+    if (mode == 3 || mode == 4 || mode == 2)
+        bits &= ~kZWrite;
+    else
+        bits |= kZWrite;
+    mask |= kBlendSet | kZWriteSet;
+    return true;
+}
+
 // MA 0x0003c330 RenderState::SetAlpha
 bool MaterialRenderState::setAlpha(float a) {
     if (static_cast<X87>(a) < 0.0)
