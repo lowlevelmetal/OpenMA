@@ -29,7 +29,8 @@ Missing table, original functions or areas nothing ports yet.
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
 | Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 68 | 54 | 0 | 9 | 2 | 0 | 3 | 2 |
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 73 | 2 | 7 | 1 | 0 | 2 | 3 |
-| All | | | 690 | 469 | 12 | 74 | 67 | 5 | 63 | 110 |
+| The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 104 | 0 | 8 | 0 | 0 | 4 | 4 |
+| All | | | 806 | 573 | 12 | 82 | 67 | 5 | 67 | 114 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
