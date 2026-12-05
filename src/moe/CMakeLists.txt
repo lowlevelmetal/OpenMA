@@ -3,6 +3,8 @@
 add_library(ma_moe STATIC
     Variant.cpp
     PropertyBag.cpp
+    EntityStream.cpp
+    DBNodeStream.cpp
     ClassTables.cpp
     ClassRegistry.cpp)
 target_link_libraries(ma_moe PUBLIC OpenMA::core)
