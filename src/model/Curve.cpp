@@ -117,7 +117,8 @@ void renormalize(float* q, double wUnrounded) {
         q[i] = st(s * x(q[i]));
 }
 
-// The degree-2 weights of MA 0x73cd0 / 0x73d80 (read from the assembly):
+// The degree-2 weights of MA 0x73cd0 / 0x73d80 / 0x73ea0 (read from the
+// assembly):
 // with the knots k0 = ti[-2] .. k3 = ti[1],
 //   l = (t - k1) stored, a = l / (k2 - k1) stored,
 //   b = (t - k0) / (k2 - k0), c = (a + b) - b a stored,
@@ -139,24 +140,32 @@ Quadratic quadraticWeights(const float* ti, float t) {
     return {1.0 - x(c), x(c) - d, d};
 }
 
-// MA 0x738b0 Granny::granny_basis_conversion::fn_738b0: the cubic weights,
-// written through pointers, so stored as floats. (No retail data; the order
-// of operations is the decompiler's.)
+// MA 0x738b0 Granny::granny_basis_conversion::fn_738b0 (read from the
+// assembly): the cubic weights, with the knots k0 = ti[-3] .. k5 = ti[2]. The
+// runtime stores most intermediate ratios to float stack slots (some of
+// them its own argument slots); the weights go out through pointers, so
+// they are floats too.
 std::array<float, 4> cubicWeights(const float* ti, float t) {
     const double k0 = x(ti[-3]), k1 = x(ti[-2]), k2 = x(ti[-1]), k3 = x(ti[0]), k4 = x(ti[1]), k5 = x(ti[2]);
     const double tt = x(t);
-    const double f1 = tt - k2;
-    const double f2 = f1 / (k3 - k2);
-    const double f4 = (tt - k1) / (k3 - k1);
-    const double f3 = f1 / (k4 - k2);
-    const double f7 = (tt - k0) / (k3 - k0);
-    const double f5 = (tt - k1) / (k4 - k1);
-    const double f1b = f1 / (k5 - k2);
-    const double f6 = (1.0 - f4) * (1.0 - f2);
-    const double f8 = f3 * f2;
-    const double f2b = (1.0 - f3) * f2 + (1.0 - f2) * f4;
-    return {st((1.0 - f7) * f6), st(f6 * f7 + (1.0 - f5) * f2b), st(f2b * f5 + (1.0 - f1b) * f8),
-            st(f8 * f1b)};
+    const double a = tt - k2;
+    const double b = tt - k1;
+    const float f2 = st(a / (k3 - k2));
+    const float f4 = st(b / (k3 - k1));
+    const float f3 = st(a / (k4 - k2));
+    const float f7 = st((tt - k0) / (k3 - k0));
+    const double f5 = b / (k4 - k1);
+    const float f1 = st(a / (k5 - k2));
+    const double f6 = (1.0 - x(f4)) * (1.0 - x(f2));
+    const double g = (1.0 - x(f2)) * x(f4);
+    const double h = (1.0 - x(f3)) * x(f2);
+    const float f8 = st(x(f3) * x(f2));
+    const float c0 = st((1.0 - x(f7)) * f6);
+    const float f9 = st(h + g);
+    const float c1 = st((1.0 - f5) * x(f9) + f6 * x(f7));
+    const float c2 = st((1.0 - x(f1)) * x(f8) + x(f9) * f5);
+    const float c3 = st(x(f8) * x(f1));
+    return {c0, c1, c2, c3};
 }
 
 // MA 0x743e0 Granny::granny_bspline::fn_743e0 dispatches through the table
@@ -171,8 +180,9 @@ void evaluate(int degree, int dimension, const float* ti, const float* pi, float
         std::copy_n(pi, d, out);
         return;
     case 1: {
-        // MA 0x73a90 / 0x73ae0 / 0x73b90 (no retail data; the order of
-        // operations is the decompiler's).
+        // MA 0x73a90 (dimension 3) and 0x73ae0 (4), read from the assembly:
+        // a and 1 - a stay on the stack; 0x73b90 (9) taken to be the same
+        // (no retail data).
         const double a = (x(t) - x(ti[-1])) / (x(ti[0]) - x(ti[-1]));
         const double b = 1.0 - a;
         double last = 0.0;
@@ -187,15 +197,11 @@ void evaluate(int degree, int dimension, const float* ti, const float* pi, float
     case 2: {
         const Quadratic w = quadraticWeights(ti, t);
         double last = 0.0;
+        // MA 0x73cd0 (dimension 3), 0x73d80 (4) and 0x73ea0 (9, whose last
+        // component Ghidra splits off as 0x73fc0), all read from the
+        // assembly: summed from the oldest control on.
         for (int i = 0; i < d; ++i) {
-            if (d == 9) {
-                // MA 0x73ea0: summed from the knot's own control back (the
-                // decompiler's order; no retail data).
-                last = (w.w2 * x(pi[i]) + w.w1 * x(pi[i - d])) + w.w0 * x(pi[i - 2 * d]);
-            } else {
-                // MA 0x73cd0 (dimension 3) and 0x73d80 (dimension 4).
-                last = (w.w0 * x(pi[i - 2 * d]) + w.w1 * x(pi[i - d])) + w.w2 * x(pi[i]);
-            }
+            last = (w.w0 * x(pi[i - 2 * d]) + w.w1 * x(pi[i - d])) + w.w2 * x(pi[i]);
             out[i] = st(last);
         }
         if (d == 4)
@@ -203,13 +209,14 @@ void evaluate(int degree, int dimension, const float* ti, const float* pi, float
         return;
     }
     case 3: {
-        // MA 0x74050 / 0x74110 / 0x74240 (no retail data; the order of
-        // operations is the decompiler's).
+        // MA 0x74050 (dimension 3) and 0x74110 (4), read from the assembly:
+        // summed from the oldest control on; 0x74240 (9) taken to be the
+        // same (no retail data).
         const auto c = cubicWeights(ti, t);
         double last = 0.0;
         for (int i = 0; i < d; ++i) {
-            last = ((x(c[3]) * x(pi[i]) + x(c[2]) * x(pi[i - d])) + x(c[1]) * x(pi[i - 2 * d])) +
-                   x(c[0]) * x(pi[i - 3 * d]);
+            last = ((x(c[0]) * x(pi[i - 3 * d]) + x(c[1]) * x(pi[i - 2 * d])) + x(c[2]) * x(pi[i - d])) +
+                   x(c[3]) * x(pi[i]);
             out[i] = st(last);
         }
         if (d == 4)

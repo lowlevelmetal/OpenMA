@@ -19,7 +19,7 @@ function and operation by operation (class P), as `_critic2` item 2 asks.
 | `src/model/FileInfo.h/.cpp` | 198 / 415 | M | typed views by member name (F); name matching and lookups (P: `0x79170`, `0x72300`, `0x72810`) |
 | `src/model/Transform.h/.cpp` | 84 / 235 | P | granny_transform, quaternion/matrix helpers (`0x77af0-0x78340`, `0x734a0`, `0x766c0`) |
 | `src/model/BasisConversion.h/.cpp` | 62 / 131 | P | `0x73500`, `0x73800`, `0x73740`, `0x737b0`, `0x720d0` and their helpers; `0x510f0`'s request |
-| `src/model/Curve.h/.cpp` | 51 / 296 | P | `0x75100`, `0x74490`, `0x74500`, `0x743e0` and the evaluators `0x739c0-0x74240` |
+| `src/model/Curve.h/.cpp` | 51 / 303 | P | `0x75100`, `0x74490`, `0x74500`, `0x743e0` and the evaluators `0x739c0-0x74240` |
 | `src/model/LocalPose.h/.cpp` | 72 / 159 | P | `0x77760`, `0x77520`, `0x77590`, `0x775d0`, `0x775e0`, `0x77790`, `0x773c0`, `0x77440`; SceneMgr's `0x52340` |
 | `src/model/Control.h/.cpp` | 133 / 161 | P | granny_control (`0x74820-0x74ea0`) |
 | `src/model/ModelInstance.h/.cpp` | 96 / 138 | P | model instances, bindings, the controlled-animation callbacks (`0x73160-0x73470`, `0x74f00`, `0x74f50`, `0x751b0`, `0x75590-0x75740`) |
@@ -149,9 +149,11 @@ function is, for the next names pass.
 | `evaluate` degree 0 | `0x739c0`, `0x739d0`, `0x739f0`, `0x73a10` | | verified | Copy. |
 | `evaluate` degree 2, dimension 3 | `0x73cd0` | | verified | asm: l and a and c stored as floats; weights 1 - c, c - d, d; summed from the oldest control. Used by 267 retail curves. |
 | `evaluate` degree 2, dimension 4 | `0x73d80` | | verified | asm: as 0x73cd0, then one Newton step with the unrounded w. Used by 3,635 retail curves. |
-| `evaluate` degree 2, dimension 9 | `0x73ea0` | | open | Pseudo suggests the sum starts from the newest control; weights taken as 0x73cd0's. No retail data. |
-| `evaluate` degree 1, dimensions 3, 4, 9 | `0x73a90`, `0x73ae0`, `0x73b90` | | open | Pseudo only. No retail data. |
-| `evaluate` degree 3, dimensions 3, 4, 9 | `0x74050`, `0x74110`, `0x74240`, weights `0x738b0` | | open | Pseudo only (the weights are stored floats, certain). No retail data. |
+| `evaluate` degree 2, dimension 9 | `0x73ea0` (its last component split off by Ghidra as `0x73fc0`) | | verified | asm: the same weights and order as 0x73cd0 (the pseudocode shows the sums reordered). No retail data. |
+| `evaluate` degree 1, dimensions 3, 4 | `0x73a90`, `0x73ae0` | | verified | asm: a and 1 - a on the stack; dimension 4 renormalised like `0x73d80`. No retail data. |
+| `evaluate` degree 1, dimension 9 | `0x73b90` | | open | Taken to follow 0x73a90; not read from the assembly. No retail data. |
+| `evaluate` degree 3, dimensions 3, 4 | `0x74050`, `0x74110`, weights `0x738b0` | | verified | asm: most ratios and the weights stored as floats (the pseudocode hides which); summed from the oldest control (the pseudocode shows the reverse). No retail data. |
+| `evaluate` degree 3, dimension 9 | `0x74240` | | open | Taken to follow 0x74050; not read from the assembly. No retail data. |
 
 ### Local pose (P)
 
@@ -162,6 +164,7 @@ function is, for the next names pass.
 | `LocalPose::boneCount` | `0x73360` | GetLocalPoseBoneCount | verified | |
 | `LocalPose::beginAccumulation` | `0x775d0` | BeginLocalPoseAccumulation | verified | |
 | `LocalPose::accumulate` | `0x775e0`, `0x773c0`, `0x77440` | AccumulateLocalTransform, ScaledAdd3x3, Scale3x3 | verified | asm: first sample of a traversal copies at weight exactly 1, scales otherwise; later ones add, quaternion negated when the dot (w first) is negative. |
+| `getBoneTransformMatrix` | `0x52340 GetBoneTransformMatrix` | | verified | SceneMgr code kept with the pose: the position, and the transposed rotation matrix of the orientation in a 4x4 with no translation (pseudo: plain copies). |
 | `getBoneTransformMatrix` | `0x52340 GetBoneTransformMatrix` | | verified | SceneMgr code kept with the pose: the position, and the transposed rotation matrix of the orientation in a 4x4 with no translation (pseudo: plain copies). |
 | `LocalPose::endAccumulation` | `0x77790` | EndLocalPoseAccumulation | deviation | asm: untouched bones take the rest transform; below 0.2 the rest is blended in up to 0.2; count != 1 or weight != 1.0 (bits) divides (x by the unrounded reciprocal, y, z and the scale/shear by its float), normalises the quaternion. A rest skeleton shorter than the range leaves those entries as they are (the runtime reads past its bones). |
 
@@ -219,7 +222,7 @@ function is, for the next names pass.
 
 ## Summary
 
-Rows: verified 56, deviation 6, open 4, openma 1 (67 rows).
+Rows: verified 60, deviation 6, open 3, openma 1 (70 rows).
 
 Tests: `tests/model/test_gr2_file.cpp` (reader, type tree, walker, typed
 views, malformed input), `test_curve.cpp` (search and every degree and
