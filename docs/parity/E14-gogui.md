@@ -188,7 +188,7 @@ projection within one double ulp of it could differ).
 | MA | What |
 | --- | --- |
 | `0x000699ee` | two `nop` bytes of padding after GoGuiComponent::DeclareAttributes (read as bytes) |
-| `0x000681d0` | TerrainVertexShader::SetColor: called only by Terrain::CreateCellMesh (`0x000648d0`, unit E13) on the vertex shader object whose constructor (`0x00068000`) E13 ports; it stores the colour's four bytes at +0x10..+0x13 and then the alpha byte again as `ftol(alpha * 0.25f)` (0x002eba2c). Reassigned to E13 (its address only falls in E14's range) |
+| `0x000681d0` | TerrainVertexShader::SetColor: called only by Terrain::CreateCellMesh (`0x000648d0`, unit E13) on the vertex shader object whose constructor (`0x00068000`) E13 ports; it stores the colour's four bytes at +0x10..+0x13 and then the alpha byte again as `ftol(alpha * 0.25f)` (0x002eba2c). Reassigned to E13 (its address only falls in E14's range). The plan's segment rule (`local/work/scripts/port/segments.py`) now starts E14 at 0x00068210, so the next regeneration of the plan lists it under E13 |
 
 ## Tests
 
