@@ -6,6 +6,7 @@
 #include "input/Channels.h"
 
 #include <bit>
+#include <system_error>
 
 namespace ma::input {
 namespace {
@@ -14,6 +15,10 @@ namespace {
 constexpr std::uint32_t kRecordLimit = 20;
 // The in-memory buffer of a file recording is written out past this size.
 constexpr std::size_t kFlushBytes = 64 * 1024;
+// OpenMA reads a playback file whole (the original streams it with fread),
+// so a larger file is refused rather than allocated: 1 GiB is days of
+// recording at the at most 168 bytes a frame takes.
+constexpr std::uintmax_t kMaxPlaybackBytes = std::uintmax_t{1} << 30;
 
 std::uint32_t low32(std::uint64_t v) {
     return static_cast<std::uint32_t>(v);
@@ -70,12 +75,18 @@ void InputRecorder::decide() {
     // live (mode 1). The original reads the switches from the command line
     // and puts the file on D:\.
     if (!m_playbackPath.empty()) {
-        if (auto bytes = file::readBinary(m_playbackPath)) {
+        std::error_code ec;
+        const std::uintmax_t size = std::filesystem::file_size(m_playbackPath, ec);
+        if (!ec && size > kMaxPlaybackBytes) {
+            log::warn("input: the input recording {} is too large ({} bytes); not playing it back",
+                      str::fromPath(m_playbackPath), size);
+        } else if (auto bytes = file::readBinary(m_playbackPath)) {
             log::info("input: playing back {} ({} bytes)", str::fromPath(m_playbackPath), bytes->size());
             startPlayback(std::move(*bytes));
             return;
+        } else {
+            log::warn("input: cannot read the input recording {}", str::fromPath(m_playbackPath));
         }
-        log::warn("input: cannot read the input recording {}", str::fromPath(m_playbackPath));
     }
     if (!m_recordPath.empty()) {
         m_file.open(m_recordPath, std::ios::binary | std::ios::trunc);
