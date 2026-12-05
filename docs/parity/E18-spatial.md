@@ -77,7 +77,7 @@ FastLength3 callers `0x001fb2d0`, `0x001fb320` and the `_ftol` callers
 | `classify` | `0x0021ee90 Circle::Classify` | verified | (cell, query); d² = dx² + dz² unrounded |
 | `rayCircle` | `0x0021ef00` (unnamed) | verified | x87 (transcendental list: FSQRT through Math::Sqrt): projection, distance², r² stored; the root of float(rr - h); t stored |
 | `classifySpherePlane` | `0x001f9440 Frustum::ClassifySpherePlane` | verified | ((nz cz + ny cy) + nx cx) + d unrounded |
-| `classifySphere`, `frustumCullCounters` | `0x001f9490 Frustum::ClassifySphere` | verified | the near plane inline with the same sum; counters 0x4f7fe0, 0x4f7fdc, 0x4f7fd8, 0x4f7fd4, 0x4f7fd0, 0x4f7fcc per plane |
+| `classifySphere`, `frustumCullCounters` | `0x001f9490 Frustum::ClassifySphere` | fixed | the near plane inline with the same sum; counters 0x4f7fe0, 0x4f7fdc, 0x4f7fd8, 0x4f7fd4, 0x4f7fd0, 0x4f7fcc per plane. Fixed in review: only the first five planes' results (1 or 2) are ORed into the answer, the last plane's (planes[5], +0x98) is tested for Outside and dropped, so a sphere only it cuts is Inside; the port had ORed all six |
 | `Frustum::cornerPoints` | `0x0021ed50 Frustum::GetCornerPoints` | verified | lines (4,2), (2,5), (5,3), (3,4) with 0x001f8d40, cut by the near then the far plane (0x001f9080, Ray::PointAt); the results of both tests ignored as in the original (zero-initialised here where the original reads uninitialised stack) |
 | `BoundingVolume::~BoundingVolume` | `0x0004c7b0 Sphere::`scalar deleting dtor'` → `BoundingVolume::`scalar deleting dtor'`, `0x001fb430` (unnamed) → `BoundingVolume::~BoundingVolume` | verified | the base resets its vtable |
 | `BoundingVolume::mergeBounds` | `0x001fa7a0` (unnamed) | verified | Sphere::Merge of the world spheres (SceneNode::UpdateBounds, mgFX) |
@@ -202,7 +202,7 @@ Core-owned helpers this unit calls that core has not ported:
 
 ## Summary
 
-verified 94, fixed 0, deviation 0, inferred 0, open 0, openma 3 (rows;
+verified 93, fixed 1, deviation 0, inferred 0, open 0, openma 3 (rows;
 several rows cover more than one function); 15 STLport functions and one
 inlined push_back replaced by std::vector; 7 functions ported by core;
 missing 2 (other units' functions this unit calls through pending stubs).

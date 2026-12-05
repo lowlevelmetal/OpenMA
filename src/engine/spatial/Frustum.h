@@ -45,8 +45,9 @@ Containment classifySpherePlane(const Sphere& sphere, const Plane& plane);
 
 // MA 0x001f9490 Frustum::ClassifySphere: the planes in order; the first that
 // has the sphere outside ends the test (Outside) and counts one in its cull
-// counter. Inside when every plane has the sphere inside, Intersects when any
-// cuts it.
+// counter. Intersects when any of the first five planes cuts it, else Inside:
+// the original drops the last plane's (planes[5]) Intersects, so a sphere
+// only that plane cuts is Inside (kept).
 Containment classifySphere(const Sphere& sphere, const Frustum& frustum);
 
 // The per-plane cull counters ClassifySphere bumps (MA 0x4f7fe0 for the near

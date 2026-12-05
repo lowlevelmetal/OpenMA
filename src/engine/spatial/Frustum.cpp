@@ -33,7 +33,10 @@ Containment classifySpherePlane(const Sphere& sphere, const Plane& plane) {
 // MA 0x001f9490 Frustum::ClassifySphere
 Containment classifySphere(const Sphere& sphere, const Frustum& frustum) {
     // The original tests the near plane inline with the same sum as
-    // ClassifySpherePlane, then calls it for the other five.
+    // ClassifySpherePlane, then calls it for the other five. It ORs the
+    // results (1 Intersects, 2 Inside) of the first five planes only: the
+    // last plane's result is tested for Outside and then dropped, so a
+    // sphere that only planes[5] cuts comes back Inside.
     bool cut = false;
     for (std::size_t i = 0; i < frustum.planes.size(); ++i) {
         const Containment c = classifySpherePlane(sphere, frustum.planes[i]);
@@ -41,7 +44,8 @@ Containment classifySphere(const Sphere& sphere, const Frustum& frustum) {
             ++frustumCullCounters()[i];
             return Containment::Outside;
         }
-        cut = cut || c == Containment::Intersects;
+        if (i + 1 < frustum.planes.size())
+            cut = cut || c == Containment::Intersects;
     }
     return cut ? Containment::Intersects : Containment::Inside;
 }

@@ -290,6 +290,20 @@ TEST(SpatialFrustum, ClassifySphere) {
     EXPECT_EQ(classifySpherePlane(s, f.planes[0]), Containment::Inside);
 }
 
+// MA 0x001f9490: only the first five planes' results are ORed; a sphere cut
+// by the last plane (planes[5], y = 5) alone is Inside, one cut by planes[4]
+// (y = -5) alone Intersects.
+TEST(SpatialFrustum, ClassifySphereDropsLastPlaneCut) {
+    const Frustum f = boxFrustum();
+    Sphere s;
+    s.set({0, 5, 5}, 1.0f);
+    EXPECT_EQ(classifySpherePlane(s, f.planes[5]), Containment::Intersects);
+    EXPECT_EQ(classifySphere(s, f), Containment::Inside);
+    s.set({0, -5, 5}, 1.0f);
+    EXPECT_EQ(classifySpherePlane(s, f.planes[4]), Containment::Intersects);
+    EXPECT_EQ(classifySphere(s, f), Containment::Intersects);
+}
+
 // MA 0x0021ed50: the four edges cut by the near plane, then by the far plane.
 TEST(SpatialFrustum, CornerPoints) {
     std::vector<Vec3> corners;
