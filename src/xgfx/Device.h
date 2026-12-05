@@ -26,6 +26,12 @@
 //
 // Errors never throw: methods that can fail return false, a null handle or
 // a null pointer, and lastError() says why.
+//
+// Ownership: resources (textures, buffers, image surfaces) belong to the
+// caller (the unique_ptrs the Create* methods return) and must not outlive
+// the device. The device keeps plain pointers to what is bound (textures,
+// the stream, the index buffer, the render target and depth surface) and
+// counts no references: unbind a resource before destroying it.
 
 #include "core/Math.h"
 #include "render/Device.h"
