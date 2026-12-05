@@ -13,7 +13,8 @@ std::filesystem::path executableDir();
 //   Linux:   $XDG_CONFIG_HOME/openma (default ~/.config/openma)
 std::filesystem::path userConfigDir();
 
-// Per-user data directory for saves, imported game data and logs (created on demand).
+// Per-user data directory for the log, screenshots, the pipeline cache and
+// later the saves (created on demand).
 //   Windows: %LOCALAPPDATA%\OpenMA
 //   Linux:   $XDG_DATA_HOME/openma (default ~/.local/share/openma)
 std::filesystem::path userDataDir();
