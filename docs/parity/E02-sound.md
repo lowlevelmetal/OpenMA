@@ -235,7 +235,7 @@ unordered case as "less").
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `mulDiv` | XAPI `0x001f4570 MulDiv` | verified | class M (a replaced library whose result matters): \|a\| · \|b\| + (\|c\| SAR 1), -1 when the high dword reaches \|c\| (also for c = 0), the sign from the operands', -1 for a positive result with bit 31 or a negative one past INT32_MIN |
+| `mulDiv` | XAPI `0x001f4570 MulDiv` | fixed | class M (a replaced library whose result matters): \|a\| · \|b\| + (\|c\| SAR 1), -1 when the high dword reaches \|c\| (also for c = 0), the sign from the operands', -1 when the unsigned quotient has bit 31 set whatever the sign. Review fix: a negative quotient of exactly 2^31 returned INT32_MIN; the library's NEG then JG refuses it (NEG of 0x80000000 sets SF and OF), so it is -1 (no volume reaches it) |
 | `audio::volumeToMillibels` | `0x00033570 VolumeToMillibels` (in this unit's list) | verified | ported by the audio module ([audio](audio.md)); used here |
 | `registerE02` | | openma | the unit has no class in the registries and no static initialiser |
 
@@ -261,8 +261,8 @@ manager's drive files.
 ## Tests
 
 - `test_muldiv`: rounding of halves for every sign, the volume products,
-  the -1 failures, INT32_MIN operands (the arithmetic SAR of the
-  denominator's half).
+  the -1 failures, INT32_MIN operands (a quotient of 2^31 refused with
+  either sign, the arithmetic SAR of the denominator's half).
 - `test_sound_mgr`: constructor defaults and the refusals before Init;
   Init's failures and the forgotten master volumes after Shutdown; the
   pools, the headroom and the digital output; doppler and headroom ranges;
@@ -294,7 +294,7 @@ manager's drive files.
 
 ## Summary
 
-137 rows: verified 114, fixed 0, deviation 16, inferred 1, open 0, openma 6.
+137 rows: verified 113, fixed 1, deviation 16, inferred 1, open 0, openma 6.
 All 182 functions of the unit's list are ported (the five bodies without a
 function that are padding have nothing to port, the sixth is
 WaveBankStream::Update); the STLport helpers among them are std:: containers.

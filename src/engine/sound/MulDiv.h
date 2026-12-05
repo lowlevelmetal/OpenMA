@@ -13,10 +13,10 @@ namespace ma::engine {
 // product, rounded half away from zero (half the denominator's magnitude is
 // added to the product's magnitude before the unsigned division), the sign
 // from the three operands' signs. -1 when the denominator is 0, when the
-// quotient does not fit in 32 bits, and when a positive result has its top
-// bit set or a negative one would be below INT32_MIN. A denominator of
-// INT32_MIN rounds with half of its negated pattern shifted arithmetically,
-// as the library does.
+// quotient does not fit in 32 bits, and when the unsigned quotient has its
+// top bit set, whatever the result's sign (so a result of INT32_MIN is -1
+// too). A denominator of INT32_MIN rounds with half of its negated pattern
+// shifted arithmetically, as the library does.
 std::int32_t mulDiv(std::int32_t number, std::int32_t numerator, std::int32_t denominator);
 
 } // namespace ma::engine

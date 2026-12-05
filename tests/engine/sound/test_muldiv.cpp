@@ -45,16 +45,21 @@ TEST(SoundMulDiv, FailsWithMinusOne) {
     EXPECT_EQ(mulDiv(0, 0, 0), -1);
     EXPECT_EQ(mulDiv(0x10000, 0x10000, 1), -1);  // the high dword reaches the divisor
     EXPECT_EQ(mulDiv(kMax, 2, 1), -1);           // a positive result with the top bit set
-    EXPECT_EQ(mulDiv(kMax, 2, -1), -1);          // a negative one below INT32_MIN
+    EXPECT_EQ(mulDiv(kMax, 2, -1), -1);          // a negative one past INT32_MIN
     EXPECT_EQ(mulDiv(kMax, 1, 1), kMax);
 }
 
-// INT32_MIN: its magnitude is 2^31; a negative quotient of 2^31 is INT32_MIN
-// itself, and as a denominator its half is the negated pattern shifted
-// arithmetically (0xc0000000), as the library computes it.
+// INT32_MIN: its magnitude is 2^31. A quotient of 2^31 fails with either
+// sign: negated it is 0x80000000, and the library's JG after the NEG takes it
+// (NEG of 0x80000000 sets SF and OF alike), so INT32_MIN is never a result.
+// As a denominator its half is the negated pattern shifted arithmetically
+// (0xc0000000), as the library computes it.
 TEST(SoundMulDiv, Int32MinOperands) {
-    EXPECT_EQ(mulDiv(kMin, 1, 1), kMin);
-    EXPECT_EQ(mulDiv(kMin, -1, 1), -1); // +2^31 does not fit
+    EXPECT_EQ(mulDiv(kMin, 1, 1), -1);          // -2^31 refused
+    EXPECT_EQ(mulDiv(-0x40000000, 2, 1), -1);   // -2^31 refused
+    EXPECT_EQ(mulDiv(-0x40000000, 2, 2), -0x40000000);
+    EXPECT_EQ(mulDiv(-kMax, 1, 1), -kMax);      // the most negative result
+    EXPECT_EQ(mulDiv(kMin, -1, 1), -1);         // +2^31 does not fit
     EXPECT_EQ(mulDiv(0x40000000, 2, kMin), -2); // (2^31 + 0xc0000000) / 2^31 = 2, negated
 }
 

@@ -18,12 +18,16 @@ std::int32_t mulDiv(std::int32_t number, std::int32_t numerator, std::int32_t de
     if (static_cast<std::uint32_t>(product >> 32) >= c)
         return -1; // the quotient overflows (or the denominator is 0)
     const auto quotient = static_cast<std::uint32_t>(product / c);
-    if (negativeNumber == (negativeNumerator == negativeDenominator)) {
-        // An odd number of negative operands: a negative result.
-        const auto result = static_cast<std::int32_t>(0u - quotient);
-        return result > 0 ? -1 : result;
-    }
-    return (quotient & 0x80000000u) != 0 ? -1 : static_cast<std::int32_t>(quotient);
+    // A quotient with its top bit set fails whatever the sign: a positive
+    // result is refused on its sign bit (JS); a negative one is negated and
+    // refused when the signed compare says greater than zero (JG), which NEG
+    // of 0x80000000 also satisfies (it sets both SF and OF), so INT32_MIN is
+    // never returned.
+    if ((quotient & 0x80000000u) != 0)
+        return -1;
+    const auto magnitude = static_cast<std::int32_t>(quotient);
+    // An odd number of negative operands: a negative result.
+    return negativeNumber == (negativeNumerator == negativeDenominator) ? -magnitude : magnitude;
 }
 
 } // namespace ma::engine
