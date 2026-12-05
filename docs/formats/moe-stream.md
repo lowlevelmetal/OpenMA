@@ -56,7 +56,7 @@ stream otherwise.
 | 12 | colour | 4 | 0xAARRGGBB (`GroupColor`, `LightColor`, ...) |
 | 13 | blob | any | whole embedded files: MGIc images (`TerrainHeight Field`, `ImpassableBitmap`) and, in the 5 Frosty multiplayer levels, a DBNode stream (see [dbnode-stream.md](dbnode-stream.md)) |
 | 14 | rotation | 12 | three words, stored with tag 0x201 (`RoadRotation`, `TranslateRotation`) |
-| 15 and above | | | rejected (the reader has no case for them) |
+| 15, 17 and above | | | rejected (the reader has no case for them) |
 | 16 | bool | 1 | retail values are 0 and 1 |
 
 The original reads strings into a 516-byte stack buffer and writes the
