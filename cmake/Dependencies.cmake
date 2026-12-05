@@ -126,9 +126,35 @@ if(OPENMA_ENABLE_VULKAN)
         GIT_TAG v3.4.0
         GIT_SHALLOW TRUE
         SYSTEM)
-    FetchContent_MakeAvailable(VulkanHeaders volk VulkanMemoryAllocator)
+    # glslang: GLSL to SPIR-V at runtime for the shaders the device compiles
+    # (render::Device::createShader). Always built from source, the same
+    # release as the headers, without its optimiser, tools or HLSL front end.
+    set(GLSLANG_TESTS OFF)
+    set(GLSLANG_ENABLE_INSTALL OFF)
+    set(ENABLE_GLSLANG_BINARIES OFF)
+    set(ENABLE_HLSL OFF)
+    set(ENABLE_OPT OFF)
+    set(ENABLE_SPVREMAPPER OFF)
+    set(ENABLE_CTEST OFF)
+    set(BUILD_EXTERNAL OFF)
+    set(ALLOW_EXTERNAL_SPIRV_TOOLS OFF)
+    FetchContent_Declare(glslang
+        GIT_REPOSITORY https://github.com/KhronosGroup/glslang.git
+        GIT_TAG vulkan-sdk-1.4.363.0
+        GIT_SHALLOW TRUE
+        SYSTEM)
+    FetchContent_MakeAvailable(VulkanHeaders volk VulkanMemoryAllocator glslang)
     target_link_libraries(volk PUBLIC Vulkan::Headers)
     target_link_libraries(VulkanMemoryAllocator INTERFACE Vulkan::Headers)
+    # glslang's own warnings are not ours to fix.
+    foreach(_glslang_target glslang glslang-default-resource-limits OSDependent GenericCodeGen MachineIndependent SPIRV)
+        if(TARGET ${_glslang_target})
+            get_target_property(_aliased ${_glslang_target} ALIASED_TARGET)
+            if(NOT _aliased)
+                target_compile_options(${_glslang_target} PRIVATE $<IF:$<CXX_COMPILER_ID:MSVC>,/w,-w>)
+            endif()
+        endif()
+    endforeach()
 endif()
 
 # --- stb: header-only libraries (stb_truetype for fonts) --------------------
