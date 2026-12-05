@@ -31,7 +31,8 @@ Missing table, original functions or areas nothing ports yet.
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 73 | 2 | 7 | 1 | 0 | 2 | 3 |
 | The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 104 | 0 | 8 | 0 | 0 | 4 | 4 |
 | Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 3 |
-| All | | | 888 | 641 | 12 | 87 | 69 | 5 | 74 | 117 |
+| Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 97 | 93 | 1 | 0 | 0 | 0 | 3 | 2 |
+| All | | | 985 | 734 | 13 | 87 | 69 | 5 | 77 | 119 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
