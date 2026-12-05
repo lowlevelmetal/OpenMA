@@ -4,8 +4,10 @@
 #include "moe/EntityLibrary.h"
 
 #include <format>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace ma::moe {
 namespace {
@@ -24,8 +26,15 @@ std::string quoted(std::string_view s) {
     return out + '"';
 }
 
+// Two spaces per level; past kMaxIndent levels (retail trees stay under 16)
+// the level is written as a number, so a malformed stream that chains every
+// entity cannot make the dump quadratic in size.
+constexpr int kMaxIndent = 40;
+
 std::string indent(int depth) {
-    return std::string(static_cast<std::size_t>(depth) * 2, ' ');
+    if (depth <= kMaxIndent)
+        return std::string(static_cast<std::size_t>(depth) * 2, ' ');
+    return std::format("{}[{}] ", std::string(kMaxIndent * 2, ' '), depth);
 }
 
 std::string classLabel(ClassFamily family, std::uint32_t id) {
@@ -133,26 +142,43 @@ std::string dumpEntityStream(const EntityStream& stream, const DumpOptions& opti
         recordOf.emplace(loaded.entities[i], i);
 
     std::unordered_set<const Entity*> visited;
-    const auto printEntity = [&](auto&& self, const Entity* e, int depth) -> void {
-        if (!e || !visited.insert(e).second)
-            return;
-        const std::size_t i = recordOf.at(e);
-        const auto& record = stream.entities[i];
+    const auto printOne = [&](const Entity* e, int depth) {
+        const auto& record = stream.entities[recordOf.at(e)];
         out += std::format("{}{} {} uid {:#x} (file {:#x})\n", indent(depth),
                            classLabel(ClassFamily::Moe, record.classId), quoted(e->description()), e->uid(),
                            e->fileUid());
         if (options.properties)
             for (const auto& p : record.properties)
                 appendProperty(out, p, depth + 2, options);
-        for (const Entity* c = e->child(); c; c = c->sibling()) {
-            if (visited.contains(c))
-                break; // a cycle in the links
-            self(self, c, depth + 1);
+    };
+    // Depth first, children in child/sibling order; an explicit stack, as the
+    // links of a malformed stream can chain every entity.
+    struct Frame {
+        const Entity* nextChild;
+        int depth;
+    };
+    std::vector<Frame> stack;
+    const auto printEntity = [&](const Entity* e, int depth) {
+        if (!e || !visited.insert(e).second)
+            return;
+        printOne(e, depth);
+        stack.push_back({e->child(), depth});
+        while (!stack.empty()) {
+            const Entity* c = stack.back().nextChild;
+            if (!c || visited.contains(c)) { // the end of the siblings, or a cycle in the links
+                stack.pop_back();
+                continue;
+            }
+            stack.back().nextChild = c->sibling();
+            const int childDepth = stack.back().depth + 1;
+            visited.insert(c);
+            printOne(c, childDepth);
+            stack.push_back({c->child(), childDepth});
         }
     };
 
     if (loaded.root)
-        printEntity(printEntity, loaded.root, 0);
+        printEntity(loaded.root, 0);
     else
         out += "(no root entity)\n";
     bool header = false;
@@ -163,7 +189,7 @@ std::string dumpEntityStream(const EntityStream& stream, const DumpOptions& opti
             out += "not reachable from the root:\n";
             header = true;
         }
-        printEntity(printEntity, e, 1);
+        printEntity(e, 1);
     }
     return out;
 }
@@ -196,9 +222,7 @@ std::string dumpDBNodeStream(const DBNodeStream& stream, const DumpOptions& opti
     };
 
     std::vector<bool> visited(stream.objects.size(), false);
-    const auto printObject = [&](auto&& self, std::size_t i, int d) -> void {
-        if (visited[i])
-            return;
+    const auto printOne = [&](std::size_t i, int d) {
         visited[i] = true;
         const auto& record = stream.objects[i];
         const std::string description = bags[i].get("Description", Variant::makeString("")).asString();
@@ -207,16 +231,38 @@ std::string dumpDBNodeStream(const DBNodeStream& stream, const DumpOptions& opti
         if (options.properties)
             for (const auto& p : record.properties)
                 appendProperty(out, p, d + 2, options);
-        for (auto c = linked(i, childKey); c && !visited[*c]; c = linked(*c, siblingKey))
-            self(self, *c, d + 1);
+    };
+    // Depth first, children in CompChild/CompSibling order; an explicit stack,
+    // as the links of a malformed stream can chain every object.
+    struct Frame {
+        std::optional<std::size_t> nextChild;
+        int depth;
+    };
+    std::vector<Frame> stack;
+    const auto printObject = [&](std::size_t i, int d) {
+        if (visited[i])
+            return;
+        printOne(i, d);
+        stack.push_back({linked(i, childKey), d});
+        while (!stack.empty()) {
+            const auto c = stack.back().nextChild;
+            if (!c || visited[*c]) { // the end of the siblings, or a cycle in the links
+                stack.pop_back();
+                continue;
+            }
+            stack.back().nextChild = linked(*c, siblingKey);
+            const int childDepth = stack.back().depth + 1;
+            printOne(*c, childDepth);
+            stack.push_back({linked(*c, childKey), childDepth});
+        }
     };
 
     // Roots first (no parent among the objects), in stream order, then the rest.
     for (std::size_t i = 0; i < stream.objects.size(); ++i)
         if (!linked(i, parentKey))
-            printObject(printObject, i, depth + 1);
+            printObject(i, depth + 1);
     for (std::size_t i = 0; i < stream.objects.size(); ++i)
-        printObject(printObject, i, depth + 1);
+        printObject(i, depth + 1);
     return out;
 }
 
