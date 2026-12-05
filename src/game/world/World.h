@@ -95,6 +95,9 @@ public:
     virtual std::uint32_t slot9(std::uint32_t a, std::int32_t b) = 0;
     // slot 10 (+0x28) MA 0x001af4f0 MANetGame::OnKillMessage (MechArmor::ApplyDamage).
     virtual std::uint32_t sendKill(std::int32_t a, std::uint16_t b, std::uint32_t c, std::uint16_t d) = 0;
+    // slot 11 (+0x2c) MA 0x001af680: the "it" player chosen
+    // (MAGame::PickRandomPlayer).
+    virtual std::uint32_t announceIt(engine::MoeEntity* player, std::uint8_t flag) = 0;
     // slot 12 (+0x30) MA 0x001abd80 (MAMover::DeactivateDefense).
     virtual std::uint32_t sendDefense(std::uint32_t a, std::uint8_t b) = 0;
     // slot 14 (+0x38) MA 0x001af400: relays a trigger that fired (MATrigger::Fire).
@@ -105,9 +108,6 @@ public:
     virtual std::int32_t timeLimitSeconds() = 0;
     // slot 18 (+0x48) MA 0x001ac890 (PlayerController::OnBlack).
     virtual void slot18() = 0;
-    // slot 11 (+0x2c) MA 0x001af680: the "it" player chosen
-    // (MAGame::PickRandomPlayer).
-    virtual std::uint32_t announceIt(engine::MoeEntity* player, std::uint8_t flag) = 0;
 
 protected:
     NetGameHook() = default;
