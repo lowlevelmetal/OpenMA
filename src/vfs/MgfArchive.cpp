@@ -21,6 +21,27 @@ bool validIndex(std::int32_t index, std::size_t count) {
     return index == -1 || (index >= 0 && static_cast<std::size_t>(index) < count);
 }
 
+// Reads `bytes` bytes at `offset` a piece at a time. A packed archive's size
+// is only what its header claims, so a damaged table size could otherwise
+// cost an allocation of up to that size (about 1.4 GB from a file of 140 KB)
+// before the first block that cannot be inflated stops the read; this way
+// the memory used never runs far ahead of the bytes actually read.
+template <class T>
+bool readTable(const RandomAccessFile& file, std::uint64_t offset, std::uint32_t bytes, std::vector<T>& out) {
+    static_assert(sizeof(T) == 1);
+    constexpr std::size_t kPiece = std::size_t(1) << 20;
+    out.clear();
+    out.reserve(std::min<std::size_t>(bytes, kPiece));
+    while (out.size() < bytes) {
+        const std::size_t done = out.size();
+        const std::size_t n = std::min<std::size_t>(kPiece, bytes - done);
+        out.resize(done + n);
+        if (!file.readExact(offset + done, std::as_writable_bytes(std::span(out).subspan(done, n))))
+            return false;
+    }
+    return true;
+}
+
 } // namespace
 
 std::shared_ptr<MgfArchive> MgfArchive::openArchive(const std::filesystem::path& path, std::string* error,
@@ -103,8 +124,8 @@ bool MgfArchive::load(bool readTree, std::string* error) {
         setError(error, "the file table lies past the end of the archive");
         return false;
     }
-    std::vector<std::byte> table(h.fileTableBytes);
-    if (!m_data->readExact(h.fileTableOffset, table)) {
+    std::vector<std::byte> table;
+    if (!readTable(*m_data, h.fileTableOffset, h.fileTableBytes, table)) {
         setError(error, "cannot read the file table");
         return false;
     }
@@ -140,13 +161,12 @@ bool MgfArchive::loadTree(std::string* error) {
         setError(error, "the directory tree lies past the end of the archive");
         return false;
     }
-    std::vector<std::byte> table(h.nodeTableBytes);
-    if (!m_data->readExact(h.nodeTableOffset, table)) {
+    std::vector<std::byte> table;
+    if (!readTable(*m_data, h.nodeTableOffset, h.nodeTableBytes, table)) {
         setError(error, "cannot read the node table");
         return false;
     }
-    m_strings.resize(h.stringBytes);
-    if (!m_data->readExact(h.stringOffset, std::as_writable_bytes(std::span(m_strings)))) {
+    if (!readTable(*m_data, h.stringOffset, h.stringBytes, m_strings)) {
         setError(error, "cannot read the string table");
         return false;
     }
