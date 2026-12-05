@@ -10,7 +10,6 @@
 #include <span>
 #include <string>
 #include <unordered_map>
-#include <unordered_set>
 #include <vector>
 
 namespace ma::vfs {
@@ -83,12 +82,8 @@ private:
 
     XdvdfsImage() = default;
     bool load(std::string* error);
-    // Reads a directory table and, depth first, the tables of its folders.
-    // `tables` holds the sectors of the tables read so far: a damaged image
-    // whose folders name one table twice would otherwise be walked without
-    // end.
-    bool readDirectory(std::uint32_t sector, std::uint32_t size, const std::string& prefix, int depth,
-                       std::unordered_set<std::uint32_t>& tables, std::string* error);
+    // Reads the directory tables, from the root folder by folder.
+    bool readTree(std::string* error);
 
     std::shared_ptr<const RandomAccessFile> m_image;
     std::string m_label;

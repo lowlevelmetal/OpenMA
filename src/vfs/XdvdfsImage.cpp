@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <deque>
 #include <format>
 #include <unordered_set>
 
@@ -91,9 +92,8 @@ bool XdvdfsImage::load(std::string* error) {
     m_fileCount = 0;
     m_directoryCount = 0;
     m_entries.emplace("", Entry{m_partition + std::uint64_t(m_rootSector) * kSectorSize, m_rootSize, true});
-    std::unordered_set<std::uint32_t> tables;
     m_filesPastEnd = 0;
-    if (!readDirectory(m_rootSector, m_rootSize, "", 0, tables, error))
+    if (!readTree(error))
         return false;
     // A cut image: those files do not open.
     if (m_filesPastEnd)
@@ -151,60 +151,79 @@ bool XdvdfsImage::parseDirectory(std::span<const std::byte> table, std::vector<D
     return true;
 }
 
-bool XdvdfsImage::readDirectory(std::uint32_t sector, std::uint32_t size, const std::string& prefix,
-                                int depth, std::unordered_set<std::uint32_t>& tables, std::string* error) {
-    if (depth > kMaxDepth) {
-        setError(error, std::format("folders nested deeper than {} at '{}'", kMaxDepth, prefix));
-        return false;
-    }
-    // An empty folder has no table.
-    if (size == 0)
-        return true;
-    if (!tables.insert(sector).second) {
-        setError(error, std::format("the folder '{}' reuses the table at sector {}", prefix, sector));
-        return false;
-    }
-    const std::uint64_t offset = m_partition + std::uint64_t(sector) * kSectorSize;
-    // Checked before the table is allocated: a damaged size could ask for 4 GiB.
-    if (offset + size > m_image->size()) {
-        setError(error, std::format("the folder '{}' (sector {}, {} bytes) lies past the end of the image",
-                                    prefix, sector, size));
-        return false;
-    }
-    std::vector<std::byte> table(size);
-    if (!m_image->readExact(offset, table)) {
-        setError(error,
-                 std::format("cannot read the folder '{}' (sector {}, {} bytes)", prefix, sector, size));
-        return false;
-    }
-    std::vector<DirectoryEntry> entries;
-    std::string parseError;
-    if (!parseDirectory(table, entries, &parseError)) {
-        setError(error, std::format("folder '{}': {}", prefix, parseError));
-        return false;
-    }
-    for (const DirectoryEntry& e : entries) {
-        // A name that would not survive as a path component is skipped.
-        if (e.name == "." || e.name == ".." ||
-            e.name.find_first_of(std::string_view("/\\\0", 3)) != std::string::npos) {
-            log::warn("vfs: {}: skipping the entry '{}' in '{}'", m_label, e.name, prefix);
-            continue;
+bool XdvdfsImage::readTree(std::string* error) {
+    // Folder by folder, breadth first: only one table and its entries are
+    // held at a time, whatever the depth.
+    struct Folder {
+        std::uint32_t sector;
+        std::uint32_t size;
+        std::string path;
+        int depth;
+    };
+    std::deque<Folder> pending{{m_rootSector, m_rootSize, "", 0}};
+    // The sectors of the tables read so far: a damaged image whose folders
+    // name one table twice would otherwise be walked without end.
+    std::unordered_set<std::uint32_t> tables;
+    while (!pending.empty()) {
+        const Folder folder = std::move(pending.front());
+        pending.pop_front();
+        const std::string& prefix = folder.path;
+        if (folder.depth > kMaxDepth) {
+            setError(error, std::format("folders nested deeper than {} at '{}'", kMaxDepth, prefix));
+            return false;
         }
-        const std::string key = prefix.empty() ? str::lower(e.name) : prefix + "/" + str::lower(e.name);
-        const bool isDirectory = (e.attributes & kAttributeDirectory) != 0;
-        const Entry entry{m_partition + std::uint64_t(e.sector) * kSectorSize, e.size, isDirectory};
-        if (!m_entries.try_emplace(key, entry).second) {
-            log::warn("vfs: {}: '{}' appears twice", m_label, key);
+        // An empty folder has no table.
+        if (folder.size == 0)
             continue;
+        if (!tables.insert(folder.sector).second) {
+            setError(error,
+                     std::format("the folder '{}' reuses the table at sector {}", prefix, folder.sector));
+            return false;
         }
-        if (isDirectory) {
-            ++m_directoryCount;
-            if (!readDirectory(e.sector, e.size, key, depth + 1, tables, error))
+        const std::uint64_t offset = m_partition + std::uint64_t(folder.sector) * kSectorSize;
+        // Checked before the table is allocated: a damaged size could ask for 4 GiB.
+        if (offset + folder.size > m_image->size()) {
+            setError(error,
+                     std::format("the folder '{}' (sector {}, {} bytes) lies past the end of the image",
+                                 prefix, folder.sector, folder.size));
+            return false;
+        }
+        std::vector<DirectoryEntry> entries;
+        {
+            std::vector<std::byte> table(folder.size);
+            if (!m_image->readExact(offset, table)) {
+                setError(error, std::format("cannot read the folder '{}' (sector {}, {} bytes)", prefix,
+                                            folder.sector, folder.size));
                 return false;
-        } else {
-            ++m_fileCount;
-            if (entry.offset + entry.size > m_image->size())
-                ++m_filesPastEnd;
+            }
+            std::string parseError;
+            if (!parseDirectory(table, entries, &parseError)) {
+                setError(error, std::format("folder '{}': {}", prefix, parseError));
+                return false;
+            }
+        }
+        for (const DirectoryEntry& e : entries) {
+            // A name that would not survive as a path component is skipped.
+            if (e.name == "." || e.name == ".." ||
+                e.name.find_first_of(std::string_view("/\\\0", 3)) != std::string::npos) {
+                log::warn("vfs: {}: skipping the entry '{}' in '{}'", m_label, e.name, prefix);
+                continue;
+            }
+            const std::string key = prefix.empty() ? str::lower(e.name) : prefix + "/" + str::lower(e.name);
+            const bool isDirectory = (e.attributes & kAttributeDirectory) != 0;
+            const Entry entry{m_partition + std::uint64_t(e.sector) * kSectorSize, e.size, isDirectory};
+            if (!m_entries.try_emplace(key, entry).second) {
+                log::warn("vfs: {}: '{}' appears twice", m_label, key);
+                continue;
+            }
+            if (isDirectory) {
+                ++m_directoryCount;
+                pending.push_back({e.sector, e.size, key, folder.depth + 1});
+            } else {
+                ++m_fileCount;
+                if (entry.offset + entry.size > m_image->size())
+                    ++m_filesPastEnd;
+            }
         }
     }
     return true;
