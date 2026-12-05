@@ -1,0 +1,110 @@
+#pragma once
+
+// The input module's front: OpenMA's four virtual Xbox controllers, fed
+// every frame from the keyboard, the mouse and the SDL gamepads through
+// the [Controls] bindings, and the original's input layer reading them
+// (InputLayer.h). app::Context holds one; the app samples the devices and
+// sends the rumble each frame, and the ported game calls the input layer
+// where the original called Input::Update, the channel readers and Rumble.
+//
+// Development aids: OPENMA_DEBUG_INPUT_PLAYBACK=<file> plays back an input
+// recording (the original's /Si switch), OPENMA_DEBUG_INPUT_RECORD=<file>
+// records one (/So); see Recorder.h.
+
+#include "input/Bindings.h"
+#include "input/InputLayer.h"
+#include "input/VirtualPad.h"
+#include "input/XInputState.h"
+
+#include <cstdint>
+#include <span>
+#include <vector>
+
+namespace ma {
+class IniFile;
+}
+
+namespace ma::platform {
+class Input;
+}
+
+namespace ma::input {
+
+// Which devices may drive the controllers this frame.
+struct InputFocus {
+    bool active = true;    // the window has the input focus (else no keys, mouse or rumble)
+    bool keyboard = true;  // the keyboard is not typing into OpenMA's own interface
+    bool mouse = true;     // the mouse is not over OpenMA's own interface
+    bool mouseLook = true; // mouse movement moves the right stick (the game screen clears it while the
+                           // pointer is free, so reaching for OpenMA's windows does not turn the torso)
+};
+
+// One rumble request for an SDL gamepad: what Pads::applyRumble sends.
+struct RumbleRequest {
+    std::size_t pad = 0; // index into platform::Input::gamepads()
+    float low = 0.0f;    // the Xbox controller's left (heavy) motor, 0..1
+    float high = 0.0f;   // its right (light) motor
+    std::uint32_t durationMs = 0;
+    bool operator==(const RumbleRequest&) const = default;
+};
+
+class Pads {
+public:
+    Pads();
+    Pads(const Pads&) = delete;
+    Pads& operator=(const Pads&) = delete;
+
+    // [Controls] in openma.ini.
+    void loadSettings(const IniFile& ini);
+    void saveSettings(IniFile& ini) const;
+    ControlSettings& settings() { return m_settings; }
+    const ControlSettings& settings() const { return m_settings; }
+
+    // Builds the four ports' reports from the devices (`dt`: this frame's
+    // seconds, for the mouse). Once per frame, after the events.
+    void sample(const platform::Input& in, double dt, InputFocus focus = {});
+    // The same from a keyboard and mouse sample and a list of gamepads (for
+    // tests and tools).
+    void sample(const KeyboardMouseSample& keyboardMouse, const std::vector<platform::GamepadState>& gamepads,
+                double dt, InputFocus focus = {});
+
+    // Sends each SDL gamepad the motor speeds of the port it feeds
+    // (planRumble), or stops it when vibration is off or the window is
+    // inactive.
+    void applyRumble(platform::Input& in, bool active = true);
+    // What applyRumble would send now: a request per pad whose motors
+    // change, and again every second while they run (each request lasts
+    // two seconds, so a stalled frame stops the motors instead of leaving
+    // them on). Remembers what it planned.
+    std::vector<RumbleRequest> planRumble(const std::vector<platform::GamepadState>& gamepads, bool active);
+
+    // The virtual controllers as the last sample left them.
+    const PortStates& ports() const { return m_ports; }
+    const XInputPort& port(int p) const;
+    // The port each of the last sample's gamepads feeds (in the order of
+    // platform::Input::gamepads()), -1 for none.
+    const std::vector<int>& gamepadPorts() const { return m_gamepadPorts; }
+
+    InputLayer& layer() { return m_layer; }
+    const InputLayer& layer() const { return m_layer; }
+
+    static constexpr std::uint32_t kRumbleRequestMs = 2000;
+    static constexpr double kRumbleRefreshSeconds = 1.0;
+
+private:
+    struct SentRumble {
+        std::uint32_t padId = 0;
+        XboxPad::Motors motors;
+        double sentAt = 0.0;
+    };
+
+    ControlSettings m_settings;
+    PortStates m_ports{};
+    std::vector<int> m_gamepadPorts;
+    MouseStick m_mouse;
+    InputLayer m_layer;
+    std::vector<SentRumble> m_sent;
+    double m_time = 0.0;
+};
+
+} // namespace ma::input
