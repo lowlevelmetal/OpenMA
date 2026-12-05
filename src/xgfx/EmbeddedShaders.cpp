@@ -88,10 +88,9 @@ std::optional<D3DPIXELSHADERDEF> loadEmbeddedPixelShader(const XbeImage& xbe, st
         return std::nullopt;
     }
     D3DPIXELSHADERDEF def;
-    std::uint32_t* d = &def.PSAlphaInputs[0];
     for (std::size_t i = 0; i < sizeof(def) / 4; ++i) {
         const std::uint32_t v = loadLE<std::uint32_t>(bytes.data() + i * 4);
-        std::memcpy(reinterpret_cast<std::byte*>(d) + i * 4, &v, 4);
+        std::memcpy(reinterpret_cast<std::byte*>(&def) + i * 4, &v, 4);
     }
     for (const EmbeddedPixelShader& p : kEmbeddedPixelShaders) {
         if (p.address == address && (def.PSCombinerCount & 0xFF) != p.combiners) {

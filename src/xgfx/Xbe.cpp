@@ -82,16 +82,18 @@ std::optional<XbeImage> XbeImage::load(const std::filesystem::path& path, std::s
 }
 
 std::optional<std::filesystem::path> XbeImage::findGameXbe(const std::filesystem::path& folder) {
+    // Iterated with error codes throughout (a range-for's increment throws).
     std::error_code ec;
     std::optional<std::filesystem::path> xbe;
-    for (const auto& e : std::filesystem::directory_iterator(folder, ec)) {
-        if (!e.is_regular_file(ec))
+    for (std::filesystem::directory_iterator it(folder, ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code fileEc;
+        if (!it->is_regular_file(fileEc))
             continue;
-        const std::string name = str::fromPath(e.path().filename());
+        const std::string name = str::fromPath(it->path().filename());
         if (str::iequals(name, "default.bak"))
-            return e.path();
+            return it->path();
         if (str::iequals(name, "default.xbe"))
-            xbe = e.path();
+            xbe = it->path();
     }
     return xbe;
 }
@@ -101,7 +103,7 @@ std::span<const std::byte> XbeImage::read(std::uint32_t va, std::size_t size) co
         if (va < s.virtualAddress)
             continue;
         const std::uint64_t offset = std::uint64_t{va} - s.virtualAddress;
-        if (offset + size <= s.rawSize)
+        if (offset <= s.rawSize && size <= s.rawSize - offset) // no wrap for any size
             return std::span<const std::byte>(m_bytes).subspan(
                 s.rawAddress + static_cast<std::size_t>(offset), size);
     }
