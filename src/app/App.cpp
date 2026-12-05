@@ -92,13 +92,13 @@ void useConfiguredSource(Context& ctx) {
     const std::string path = cl.source ? *cl.source : configuredGameSource(ctx.settings);
     if (path.empty() || cl.forceSetup)
         return;
-    const auto check = checkGameSource(str::toPath(path));
+    auto check = checkGameSource(str::toPath(path));
     if (!check.ok) {
         log::warn("game data: {}", check.message);
         return;
     }
-    ctx.gameSource = *check.source;
     log::info("game data: {}", check.source->describe());
+    ctx.useGameSource(std::move(*check.source));
 }
 
 // OpenMA's frame rate counter (F10): frames per second and milliseconds per

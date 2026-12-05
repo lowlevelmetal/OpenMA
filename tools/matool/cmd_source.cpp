@@ -1,57 +1,61 @@
-// matool source: describe a game data source.
-//
-// PLACEHOLDER until the vfs module lands: it recognises a folder of the
-// disc's files by the files the app requires (default.xbe and Common.mgf,
-// app::requiredDiscFiles), notes a default.bak (the original XBE kept next
-// to a media-patched default.xbe), and says that a disc image needs the
-// XDVDFS reader. The vfs work replaces the body with
-// vfs::probeGameSource (identification by the XBE certificate's title id,
-// the mount, the file list) and adds ls/cat/extract.
+// Adapted from OpenMM2 (GPL-3.0-or-later, same author).
+// matool source: identify a game data source (vfs::probeGameSource), or list
+// the sources found on this computer.
 #include "Command.h"
 #include "core/StringUtil.h"
+#include "vfs/GameSource.h"
 
-#include <filesystem>
+#include <algorithm>
 #include <print>
-#include <system_error>
-#include <utility>
 
 namespace ma::tool {
 namespace {
 
 int cmdSource(std::span<char* const> args) {
+    if (args.empty()) {
+        const auto found = vfs::suggestGameSources();
+        if (found.empty())
+            std::println(stderr, "no MechAssault disc image or folder found in the usual places");
+        for (const auto& p : found)
+            std::println("{}", str::fromPath(p));
+        return found.empty() ? 1 : 0;
+    }
     if (args.size() != 1) {
-        std::println(stderr, "usage: matool source <source>");
+        std::println(stderr, "usage: matool source [<source>]");
         return 2;
     }
-    const std::filesystem::path path = str::toPath(args[0]);
-    std::error_code ec;
-    if (std::filesystem::is_regular_file(path, ec)) {
-        std::println(
-            "{}: a file of {} bytes; reading disc images needs the vfs module (XDVDFS), not built yet",
-            args[0], std::filesystem::file_size(path, ec));
+    std::string error;
+    auto source = vfs::probeGameSource(str::toPath(args[0]), &error);
+    if (!source) {
+        std::println(stderr, "error: {}", error);
         return 1;
     }
-    if (!std::filesystem::is_directory(path, ec)) {
-        std::println(stderr, "{}: no such file or folder", args[0]);
+    std::println("{}", source->describe());
+    if (source->kind == vfs::GameSource::Kind::DiscImage)
+        std::println("  XDVDFS game partition at 0x{:x}", source->partitionOffset);
+    if (source->identity)
+        std::println("  identified by {}: \"{}\", title id 0x{:08X} ({}), version 0x{:08X}, disk {}",
+                     source->identityFile, source->identity->titleName, source->identity->titleId,
+                     vfs::formatTitleId(source->identity->titleId), source->identity->version,
+                     source->identity->diskNumber);
+    for (const std::string& name : vfs::requiredDiscFiles()) {
+        const bool missing = std::ranges::find(source->missing, name) != source->missing.end();
+        std::println("  {:<18} {}", name, missing ? "MISSING" : "present");
+    }
+    if (!source->usable()) {
+        std::println("not usable: {}", source->problem());
         return 1;
     }
-    bool usable = true;
-    for (const auto& [name, required] :
-         {std::pair{"default.xbe", true}, {"Common.mgf", true}, {"default.bak", false}}) {
-        // The disc's names are matched without regard to case.
-        bool present = false;
-        for (const auto& e : std::filesystem::directory_iterator(path, ec))
-            if (str::iequals(str::fromPath(e.path().filename()), name) && e.is_regular_file(ec))
-                present = true;
-        std::println("  {:<12} {}", name, present ? "present" : required ? "missing" : "absent (optional)");
-        usable = usable && (present || !required);
-    }
-    std::println("{}: {}", args[0],
-                 usable ? "looks like a folder of the disc's files" : "not a MechAssault disc folder");
-    return usable ? 0 : 1;
+    // The full check: the source opens and the boot archives read.
+    const auto check = vfs::checkGameSource(str::toPath(args[0]));
+    if (check.ok && check.source && check.source->files)
+        std::println("  archives: {}", vfs::packagePaths(*check.source->files).size());
+    std::println("{}", check.message);
+    return check.ok ? 0 : 1;
 }
 
-const Registrar reg({"source", "<source>", "describe a game data source (placeholder until the vfs module)",
+const Registrar reg({"source", "[<source>]",
+                     "identify a game data source (no argument: list the sources found on this computer)",
                      &cmdSource});
 
 } // namespace

@@ -16,7 +16,7 @@ core  vfs  fmt  platform  render  xgfx  input  audio  video  ui  net  game  app
 | Module | Status | Responsibility |
 |--------|--------|----------------|
 | core | partly ported | logging, INI settings, files (`RandomAccessFile`, `SubFile`), paths, strings, the platform-identical libm; ported from the original: the math module, vectors, matrices, transform and box geometry (`core/Math.h`), the MT19937 and C runtime random streams, the game clock and stopwatch, the command line and the launch-data store ([parity/core.md](parity/core.md)) |
-| vfs | planned | read-only sources of the game's files: the Xbox disc image (XDVDFS, XISO or full dump), a folder of the disc's files, the `.mgf` archives, the mount stack |
+| vfs | ported | read-only sources of the game's files: the Xbox disc image (XDVDFS, XISO or full dump), a folder of the disc's files, the `.mgf` archives (plain and packed), the mount stack; the engine's file layer (path rules, `FileManager`, `StreamIO`, `FileCache`), see `docs/parity/files.md` |
 | fmt | planned | readers of the game's formats: XBE certificate (as data), XPR textures, Granny `.gr2`, XACT `.xwb`/`.xsb`, `.d1Bank`, ... |
 | platform | skeleton | SDL3 window and display modes, raw keyboard/mouse/gamepad devices (rumble kept, no force feedback), clock and frame limiter, native dialogs, ImGui platform glue |
 | render | skeleton | the RHI: `Device` with Vulkan 1.1 and OpenGL 3.3 backends (automatic Vulkan -> OpenGL fallback), scene target with MSAA and render scale, composite, `Overlay2D`, ImGui renderer, screenshots, `[Display]` settings |
@@ -34,12 +34,16 @@ core  vfs  fmt  platform  render  xgfx  input  audio  video  ui  net  game  app
 The original game is never modified or executed. At startup the configured
 game data source (`[GameData] Source` in the user's `openma.ini`, `--source`
 for one run, or an installer's `openma-install.ini`) is checked
-(`app::checkGameSource`): the disc image, or a folder holding the disc's
-files. Until the `vfs` module lands, only folders are accepted, and a
-folder is taken for the disc when it holds `default.xbe` and `Common.mgf`
-(`app/GameData.cpp` has the seam for images). The `vfs` module identifies
-the disc by the title id in the XBE's certificate. The XBE is only ever
-read as data: it is never loaded as code, and no protection is bypassed.
+(`vfs::checkGameSource`): the disc image, or a folder holding the disc's
+files. The source is identified by the title id in the certificate of
+`default.bak` when present (the original executable kept next to a
+media-patched `default.xbe`), else `default.xbe`, and must hold
+`Common.mgf`, `text.mgf`, `movies.mgf` and `Audio/SFX.d1Bank`, names
+matched without regard to case. The XBE is only ever read as data: it is
+never loaded as code, and no protection is bypassed. The source's root is
+mounted in `app::Context` (`disc`); the game's file layer maps it as `D:`
+and reads the packed archives in place instead of copying them to a cache
+drive as the Xbox did.
 
 ## The main loop
 
