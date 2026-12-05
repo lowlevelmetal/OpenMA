@@ -10,6 +10,7 @@
 #include "core/StringUtil.h"
 #include "core/Trace.h"
 #include "core/Version.h"
+#include "input/ControlsPage.h"
 #include "platform/Clock.h"
 #include "platform/Dialogs.h"
 #include "platform/ImGuiPlatform.h"
@@ -322,6 +323,17 @@ int run(const CommandLine& cl) {
     std::unique_ptr<Screen> screen = ctx.gameSource ? makeGameScreen(ctx) : makeSetupScreen(ctx);
     ctx.settingsPage = std::make_unique<ui::SettingsPage>(settingsContext(ctx, screen));
     ui::addStandardTabs(*ctx.settingsPage);
+    // The input module's Controls page takes the placeholder's place on the settings page; it has its own
+    // reset to the default bindings.
+    input::ControlsPageState controls;
+    ctx.settingsPage->addTab(
+        "Controls", ui::kControlsTabOrder,
+        [&ctx, &controls](ui::TabContext& t) {
+            input::drawControlsPage(controls, ctx.pads, ctx.input);
+            if (controls.takeChanged())
+                t.changed();
+        },
+        false);
     // Development aid: OPENMA_DEBUG_SETTINGS=<tab> opens the settings page at the start on that tab (its name
     // or its number from 1), for pictures of it (with --frames and --screenshot).
     if (const char* tab = std::getenv("OPENMA_DEBUG_SETTINGS"))
@@ -385,7 +397,9 @@ int run(const CommandLine& cl) {
         held.forward(ctx.input, ImGui::GetIO().WantTextInput);
         // OpenMA: F2 or a gamepad's Guide button opens and closes the settings page, over any screen. The
         // game stands still while it is open, and (an OpenMA option) while another window has the focus.
-        if (ui::SettingsPage::toggleRequested(ctx.input, screen->bindsKey(platform::Key::F2)))
+        // While the Controls tab waits for a key or button to bind, F2 and Guide are left to it.
+        if (!controls.capturingInput() &&
+            ui::SettingsPage::toggleRequested(ctx.input, screen->bindsKey(platform::Key::F2)))
             ctx.settingsPage->toggle();
         ctx.gamePaused = ctx.settingsPage->pausesGame(active);
         // The virtual Xbox controllers from this frame's devices; the keys and the mouse stay with Dear ImGui

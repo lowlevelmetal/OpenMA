@@ -122,7 +122,7 @@ void drawControlsPlaceholderTab(TabContext& t) {
     Rows& r = t.rows;
     r.section("Controls");
     r.note("The controls page (the keyboard, the mouse and gamepads for each player, laid out as the Xbox "
-           "controller) comes with the input module.");
+           "controller) is the input module's; this host has not added it.");
     if (const platform::Input* in = t.settings.input) {
         r.section("Gamepads");
         if (in->gamepads().empty())
@@ -285,8 +285,8 @@ void addStandardTabs(SettingsPage& page) {
     page.addTab("Video", kVideoTabOrder, [video](TabContext& t) { drawVideoTab(t, *video); });
     auto audio = std::make_shared<AudioTabState>();
     page.addTab("Audio", kAudioTabOrder, [audio](TabContext& t) { drawAudioTab(t, *audio); });
-    // TODO(input): the input module's ma::input::drawControlsPage takes this place (the integrator calls
-    // page.addTab("Controls", kControlsTabOrder, ...), which replaces the placeholder).
+    // app::run puts the input module's page (ma::input::drawControlsPage) in this place with
+    // page.addTab("Controls", kControlsTabOrder, ...); the placeholder serves hosts without it.
     page.addTab("Controls", kControlsTabOrder, drawControlsPlaceholderTab, false);
     page.addTab("Game", kGameTabOrder, drawGameTab);
     auto data = std::make_shared<GameDataTabState>();
