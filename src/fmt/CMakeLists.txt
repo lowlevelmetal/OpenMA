@@ -8,6 +8,10 @@ add_library(ma_fmt STATIC
     PicImage.cpp
     DdsImage.cpp
     TextTable.cpp
-    Font.cpp)
+    Font.cpp
+    EnginePath.cpp
+    Geometry.cpp
+    Mesh.cpp
+    Material.cpp)
 target_link_libraries(ma_fmt PUBLIC OpenMA::core)
 add_library(OpenMA::fmt ALIAS ma_fmt)
