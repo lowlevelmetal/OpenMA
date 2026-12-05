@@ -135,7 +135,8 @@ private:
     std::vector<std::byte> m_resident;                   // +0x10 (+0x14 its size)
     std::uint32_t m_refCount = 0;                        // +0x18
     std::vector<WaveBankEntry> m_entries;                // +0x20 (+0x1c the count)
-    std::unordered_map<std::uint32_t, std::size_t> m_index; // +0x24, name hash -> entry
+    // +0x24, name hash -> entry (an STLport hash_map, operator[] MA 0x00032e50)
+    std::unordered_map<std::uint32_t, std::size_t> m_index;
 };
 
 } // namespace ma::engine

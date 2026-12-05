@@ -460,7 +460,8 @@ bool WaveBankStream::setMixBinVolumes(std::int32_t frontLeft, std::int32_t front
     return ok;
 }
 
-// MA 0x00032830 WaveBankStream::Update (stream thread, under the lock): the
+// MA 0x00032830 WaveBankStream::Update (no Ghidra function; Ghidra's
+// MA 0x00032860 is its middle) (stream thread, under the lock): the
 // fade; a pause request carried out; the reads collected; free packets read
 // and read packets submitted while the stream plays; at the end of the data
 // a stop once DirectSound has played everything, and closing down once it

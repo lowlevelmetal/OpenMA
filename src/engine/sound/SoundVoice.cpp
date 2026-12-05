@@ -244,7 +244,9 @@ bool SoundVoice::setMixBinLevels(std::int32_t frontLeft, std::int32_t frontRight
 }
 
 // MA 0x00030610 SoundVoice::SetVolume: event volume x master volume / 0xffff,
-// halved when ducked, unless the volume follows the manual attenuation.
+// halved when ducked, unless the volume follows the manual attenuation. The
+// table lookup MA 0x00033570 VolumeToMillibels is the audio module's
+// audio::volumeToMillibels.
 bool SoundVoice::setVolume(std::int32_t volume) {
     if ((m_flags & kAllocated) == 0)
         return false;

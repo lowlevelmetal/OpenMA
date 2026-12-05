@@ -273,7 +273,9 @@ private:
 
     std::list<SoundStream*> m_streams;                      // +0x00, guarded by the sound lock
     std::list<WaveBankBase*> m_waveBanks;                   // +0x04
-    std::unordered_map<std::int32_t, std::int32_t> m_masterVolumes; // +0x08, volume type -> 0..0xffff
+    // +0x08, volume type -> 0..0xffff. Both hash maps are STLport hash_maps
+    // in the original (operator[] MA 0x0002f3c0, shared by the two).
+    std::unordered_map<std::int32_t, std::int32_t> m_masterVolumes;
     mem::Heap* m_heap = nullptr;                            // +0x1c "SoundMgr"
     Vec3 m_listenerPosition;                                // +0x20
     Vec3 m_listenerFront{0.0f, 0.0f, 1.0f};                 // +0x2c
