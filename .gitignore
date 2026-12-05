@@ -11,6 +11,9 @@ compile_commands.json
 # derived from the retail executable.
 /local/
 
+# Claude Code worktrees of parallel agents
+/.claude/
+
 # Editors
 .vscode/
 .idea/

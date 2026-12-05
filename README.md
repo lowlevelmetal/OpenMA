@@ -8,7 +8,9 @@ weapons, AI, missions and multiplayer rules) is reimplemented function by
 function from the original game, so it plays as it did on the Xbox. On top of
 that, OpenMA adds:
 
-- a Vulkan renderer with an automatic OpenGL fallback, at any resolution
+- a Vulkan renderer with an automatic OpenGL fallback, at any resolution and
+  any frame rate, uncapped included (the game itself keeps the original's
+  timing, so it plays the same at every frame rate)
 - keyboard and mouse controls, and generic controller support laid out like
   the original Xbox controller
 - a settings page for controls, video, audio and gameplay options

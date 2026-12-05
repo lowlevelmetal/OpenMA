@@ -4,8 +4,8 @@ Open source (GPL-3.0) reimplementation of MechAssault (Day 1 Studios /
 Microsoft Game Studios, Xbox, 2002). Goals, in priority order: accuracy and
 preservation of the original game's behaviour, then portability (64-bit Linux
 and Windows), then modern conveniences (any resolution, Vulkan with an OpenGL
-fallback, keyboard and mouse, generic controllers laid out like the Xbox
-controller, a settings page).
+fallback, any frame rate including uncapped, keyboard and mouse, generic
+controllers laid out like the Xbox controller, a settings page).
 
 ## Hard rules
 
@@ -55,6 +55,11 @@ controller, a settings page).
   (`// Adapted from OpenMM2 (GPL-3.0-or-later, same author).`) and drop or
   re-justify any MM2/Angel citation it carries: an MM2 function is no
   evidence for MechAssault.
+
+- The game logic always runs at the original's cadence (one game frame per two
+  NTSC fields, fed through the ported `Timer::Tick`); drawing runs at any rate
+  and blends between game frames. Nothing drawn may feed back into the game.
+  See "Frame rate" in `docs/architecture.md`.
 
 ## Layout
 

@@ -53,6 +53,60 @@ measures its own frame time (a smoothed variable step fed to the game in
 whole milliseconds); that rule is ported with the game, not imposed by
 `platform::FrameClock`, which only paces OpenMA's own screens.
 
+## Frame rate: the game's clock and drawing between its frames
+
+OpenMA can draw at any frame rate, uncapped included, without changing how
+the game plays.
+
+The original ran its whole frame (input, game update, drawing, menus,
+sound) once per presented frame. It presented every second vertical blank
+(present interval `0x80000002`): about 29.97 frames a second on an NTSC
+console. Its timer (MA 0x1f280 `Timer::Tick`) turns the measured interval into
+a whole number of milliseconds by truncation. Game behaviour depends on that
+step:
+
+- At 144 frames a second a 6.94 ms frame becomes 6 ms, so the game runs
+  14% slow.
+- Above 1000 frames a second the step is 0.
+- Rates, decays and snaps tuned at 33 ms change at other steps.
+
+So OpenMA separates the two halves of the original frame:
+
+- **Game frames** run everything the original frame did except drawing:
+  input, `Game::Update`, the execute pass, messages, deletes, menus' and the
+  HUD's logic, sound. They run on a virtual clock that advances in the
+  original's cadence: one game frame every two NTSC fields, 1001/30000 s.
+  The ported `Timer::Tick` reads that clock, so it sees the same intervals the
+  console produced and hands the game the same steps (33 ms, the original's
+  truncation included). Real time decides how many game frames are due. An
+  accumulator runs up to a few game frames per drawn frame. When the machine
+  falls further behind, the original's own rule applies: one game frame with
+  the real elapsed time, so the game slows the way it did on the console.
+- **Drawn frames** happen at the display rate the settings page selects:
+  - *Original (30 Hz)*, the default, draws once per game frame, exactly as
+    the console did.
+  - 60, 120 and 144 Hz.
+  - *Unlimited*, with vsync on or off.
+
+  Between two game frames a drawn frame blends every drawn state from the
+  previous game frame's to the current one by `alpha` (time since the last
+  game frame / the game frame's length). This follows OpenMM2's StepHistory
+  (`game/Interpolation.h` in OpenMM2):
+  - scene nodes' world matrices: positions lerped, orientations slerped,
+    scales lerped, and a move larger than a jump limit drawn without blending
+  - the cameras
+  - the Granny animation sample times
+  - particle positions and sizes
+  - time-driven sprite and UV animation
+
+  Menus and the HUD show the state of the last game frame.
+
+Drawing never feeds back into a game frame, so the game's behaviour is the
+same at every display rate. That is what the parity records check. The
+cost is the same as in OpenMM2: what is drawn lags real time by up to one
+game frame. Simulating at the display rate instead would change the game, so
+it is not offered by default.
+
 ## Accuracy
 
 Behaviour is reproduced from evidence, in this order:
