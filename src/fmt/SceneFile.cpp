@@ -5,6 +5,7 @@
 #include "fmt/EnginePath.h"
 #include "fmt/Scan.h"
 
+#include <algorithm>
 #include <bit>
 #include <cmath>
 #include <format>
@@ -462,10 +463,18 @@ void markSource(NodeDesc& node, const std::string& path) {
             markSource(child, path);
 }
 
-std::optional<NodeDesc> loadTreeFile(const std::string& path, const NodeSource& source, int depth,
-                                     std::string* error) {
-    if (depth > kMaxFileDepth) {
+// `open` holds the files being loaded above this one (lower case): OpenMA
+// refuses a file that names itself or an including file as a child, where the
+// original recurses until its stack runs out.
+std::optional<NodeDesc> loadTreeFile(const std::string& path, const NodeSource& source,
+                                     std::vector<std::string>& open, std::string* error) {
+    if (static_cast<int>(open.size()) > kMaxFileDepth) {
         fail(error, std::format("{}: child files nested more than {} deep", path, kMaxFileDepth));
+        return std::nullopt;
+    }
+    const std::string key = str::lower(path);
+    if (std::find(open.begin(), open.end(), key) != open.end()) {
+        fail(error, std::format("{}: a child file includes itself", path));
         return std::nullopt;
     }
     const auto bytes = source.read ? source.read(path) : std::nullopt;
@@ -482,19 +491,26 @@ std::optional<NodeDesc> loadTreeFile(const std::string& path, const NodeSource& 
     std::optional<IniFile> bv;
     const std::string bvPath = dir + parts.name + ".bv";
     if (source.exists && source.exists(bvPath)) {
-        if (const auto bvBytes = source.read ? source.read(bvPath) : std::nullopt) {
-            bv.emplace();
-            bv->parse(*bvBytes);
+        // A .bv that exists but does not open fails the file, as in the
+        // original.
+        const auto bvBytes = source.read ? source.read(bvPath) : std::nullopt;
+        if (!bvBytes) {
+            fail(error, std::format("{}: cannot open", bvPath));
+            return std::nullopt;
         }
+        bv.emplace();
+        bv->parse(*bvBytes);
     }
     std::string childError;
+    open.push_back(key);
     auto file = readParsed(
         ini, bv ? &*bv : nullptr,
         [&](const std::string& child, std::string* err) {
-            return loadTreeFile(joinPath(dir, child), source, depth + 1, err);
+            return loadTreeFile(joinPath(dir, child), source, open, err);
         },
         [&](const std::string& rel) { return source.exists && source.exists(joinPath(dir, rel)); },
         &childError);
+    open.pop_back();
     if (!file) {
         fail(error, std::format("{}: {}", path, childError));
         return std::nullopt;
@@ -555,7 +571,8 @@ std::optional<NodeFile> readNodeFile(std::span<const std::byte> node,
 }
 
 std::optional<NodeDesc> loadNodeTree(const std::string& path, const NodeSource& source, std::string* error) {
-    return loadTreeFile(path, source, 0, error);
+    std::vector<std::string> open;
+    return loadTreeFile(path, source, open, error);
 }
 
 // MA 0x4cff0 SceneNode::LoadBoundingVolume (the reads), MA 0x4db60

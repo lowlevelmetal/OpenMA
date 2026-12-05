@@ -337,3 +337,43 @@ TEST(SceneFile, TreesFollowChildFiles) {
     EXPECT_FALSE(loadNodeTree("Models\\Tank\\Tank.NODE", source, &error));
     EXPECT_NE(error.find("Turret.node: cannot open"), std::string::npos) << error;
 }
+
+// A child file that names itself (or an including file) is refused, where the
+// original recurses until its stack runs out; a .bv that exists but does not
+// open fails its file, as in the original.
+TEST(SceneFile, TreesRefuseFilesThatIncludeThemselves) {
+    std::map<std::string, std::string> files;
+    files["a\\Loop.node"] =
+        kHeader + section("Loop", "NODE", 2, "child = \"Inner.node\"\r\nchild = \"Inner.node\"\r\n");
+    files["a\\Inner.node"] = kHeader + section("Inner", "NODE", 1, "child = \"LOOP.node\"\r\n");
+    bool bvReadable = true;
+    NodeSource source;
+    source.read = [&](const std::string& path) -> std::optional<std::vector<std::byte>> {
+        if (path.ends_with(".bv") && !bvReadable)
+            return std::nullopt;
+        const auto it = std::find_if(files.begin(), files.end(), [&](const auto& f) {
+            return std::equal(f.first.begin(), f.first.end(), path.begin(), path.end(),
+                              [](char x, char y) { return std::tolower(x) == std::tolower(y); });
+        });
+        if (it == files.end())
+            return std::nullopt;
+        const auto b = bytesOf(it->second);
+        return std::vector<std::byte>(b.begin(), b.end());
+    };
+    source.exists = [&](const std::string& path) {
+        return source.read(path).has_value() || path.ends_with(".bv");
+    };
+    std::string error;
+    EXPECT_FALSE(loadNodeTree("a\\Loop.node", source, &error));
+    bvReadable = false;
+    files["a\\Inner.node"] = kHeader + section("Inner", "NODE", 0);
+    EXPECT_FALSE(loadNodeTree("a\\Loop.node", source, &error));
+    EXPECT_NE(error.find("Loop.bv: cannot open"), std::string::npos) << error;
+    bvReadable = true;
+    files["a\\Loop.bv"] = "[Loop]\r\nbv = sphere, 0, 0, 0, 1\r\n";
+    files["a\\Inner.bv"] = "";
+    ASSERT_TRUE(loadNodeTree("a\\Loop.node", source, &error)) << error;
+    files["a\\Inner.node"] = kHeader + section("Inner", "NODE", 1, "child = \"LOOP.node\"\r\n");
+    EXPECT_FALSE(loadNodeTree("a\\Loop.node", source, &error));
+    EXPECT_NE(error.find("includes itself"), std::string::npos) << error;
+}
