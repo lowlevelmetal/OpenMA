@@ -84,4 +84,9 @@ X87 MTRandom::randFloatRange(float lo, float hi) {
     return (static_cast<X87>(hi) * f + lo) - f * lo;
 }
 
+CrtRand& crtRand() {
+    static CrtRand stream;
+    return stream;
+}
+
 } // namespace ma
