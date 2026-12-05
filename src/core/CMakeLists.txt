@@ -15,7 +15,8 @@ add_library(ma_core STATIC
     Matrix.cpp
     Transform.cpp
     Geometry.cpp
-    Random.cpp)
+    Random.cpp
+    Timer.cpp)
 target_include_directories(ma_core PUBLIC
     "${PROJECT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated")
