@@ -41,6 +41,20 @@ std::unique_ptr<MoeEntity> MoeEntity::create() {
     return std::make_unique<MoeEntity>();
 }
 
+// The class name an entity is compared by: its class's (slot 20), or, for a
+// stand-in, the name of the class it stands in for (OpenMA: until that class
+// is ported, a stand-in answers GetClassInfo as a MoeEntity, and every
+// stand-in would match every other).
+namespace {
+std::string_view comparedClassName(const MoeEntity& e) {
+    if (e.standInFor() != 0) {
+        if (const moe::ClassInfo* info = moe::findClass(moe::ClassFamily::Moe, e.standInFor()))
+            return info->name;
+    }
+    return e.classInfo()->name;
+}
+} // namespace
+
 // MA 0x0006e300 MoeEntity::ResolveTemplate (slot 2)
 bool MoeEntity::validate(void* /*context*/, std::string& error) {
     MoeEntityLibrary* templates = m_library ? m_library->templateLibrary() : nullptr;
@@ -50,8 +64,8 @@ bool MoeEntity::validate(void* /*context*/, std::string& error) {
             error = "Entity has a missing template (check global library)";
             return false;
         }
-        const std::string mine(classInfo()->name);
-        if (!str::iequals(tpl->classInfo()->name, mine)) {
+        const std::string mine(comparedClassName(*this));
+        if (!str::iequals(comparedClassName(*tpl), mine)) {
             error = "Entity template does not match class";
             return false;
         }

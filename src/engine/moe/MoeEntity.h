@@ -77,7 +77,8 @@ public:
     // the template must exist there (FindByUID through the UID map) and have
     // this entity's class name (compared without case); otherwise `error`
     // says why and the answer is false. Every implementation seen ignores
-    // the first argument, whose type is not known.
+    // the first argument, whose type is not known. (OpenMA: a stand-in is
+    // compared by the class it stands in for.)
     virtual bool validate(void* context, std::string& error);
     // slot 3 (+0x0c) IsValidParent(parent): MA 0x00071750 (true; the copies
     // MA 0x00070d30, 0x0012db10 and 0x00131af0 fill other classes' slot).

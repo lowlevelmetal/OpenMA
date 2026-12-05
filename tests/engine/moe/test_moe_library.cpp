@@ -238,6 +238,18 @@ TEST_F(MoeLibrary, Templates) {
     EXPECT_FALSE(wrong->validate(nullptr, error));
     EXPECT_EQ(error, "Entity has a missing template (check global library)");
 
+    // Stand-ins compare by the classes they stand in for, not as MoeEntity.
+    MoeEntity* mechTpl = global.createEntity(classId("MAMech"));
+    mechTpl->setUid(0x502);
+    global.registerUid(*mechTpl);
+    MoeEntity* mech = level.createEntity(classId("MAMech"));
+    mech->setTemplateId(0x502);
+    EXPECT_TRUE(mech->validate(nullptr, error));
+    MoeEntity* tank = level.createEntity(classId("MATank"));
+    tank->setTemplateId(0x502);
+    EXPECT_FALSE(tank->validate(nullptr, error));
+    EXPECT_EQ(error, "Entity template does not match class");
+
     MoeEntity* made = level.instantiateByUid(0x500, true);
     ASSERT_NE(made, nullptr);
     EXPECT_STREQ(made->typeName(), "Entity Set");
