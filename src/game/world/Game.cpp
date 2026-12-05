@@ -361,7 +361,12 @@ bool Game::reset() {
     delete MAGameState::instance();
     World& world = World::get();
     pending::ResourceCache_Clear(world.resourceCache());
+    engine::mgfx::ParticleModule* particles = World::get().particles();
+    if (particles != nullptr)
+        pending::ParticleEmitters_SetTeardown(true);
     world.endLevelScene();
+    if (particles != nullptr)
+        pending::ParticleEmitters_SetTeardown(false);
     const int leaked = engine::mem::countBlocks(g_allocSerial, nullptr, 0);
     if (leaked > 1) {
         const auto blocks = engine::mem::dumpBlocks(g_allocSerial, nullptr, 0);

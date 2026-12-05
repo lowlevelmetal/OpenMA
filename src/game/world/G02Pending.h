@@ -172,6 +172,11 @@ void FxModule_Destroy(void* module);
 void FxManager_RegisterModule(engine::mgfx::Manager* fx, void* module, int kind);
 // MA 0x0005cbe0 mgFX::Manager::Update
 void FxManager_Update(engine::mgfx::Manager* fx);
+// The byte 0x5253e0 that MA 0x00211940
+// mgFX::NodeParticleEmitter::~NodeParticleEmitter tests before releasing its
+// particles: Game::UnloadLevel sets it around the level scene's end when the
+// World has a particle module.
+void ParticleEmitters_SetTeardown(bool on);
 
 // --- E10 scene node types ---------------------------------------------------------------
 // The light node's slot 47 (+0xbc, its kind: 2 is the one the blob shadows

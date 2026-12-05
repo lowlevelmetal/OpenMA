@@ -218,6 +218,10 @@ void FxManager_Update(engine::mgfx::Manager* /*fx*/) {
     MA_PENDING(0x0005cbe0, "mgFX::Manager::Update");
 }
 
+void ParticleEmitters_SetTeardown(bool /*on*/) {
+    MA_PENDING(0x00211940, "mgFX::NodeParticleEmitter teardown flag 0x5253e0");
+}
+
 std::int32_t LightNode_Kind(engine::SceneNode* /*light*/) {
     MA_PENDING(0x00133560, "light node slot 47 (+0xbc)");
     return {};
