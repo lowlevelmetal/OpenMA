@@ -15,15 +15,15 @@ function and operation by operation (class P), as `_critic2` item 2 asks.
 
 | File | Lines | Class | Covers |
 |---|---|---|---|
-| `src/model/Gr2File.h/.cpp` | 257 / 614 | F | file header, sections, relocations, type tree, type sizes, generic walker (`0x76e30` and callees, `0x72660`, `0x72730`, `0x72870`, `0x72a70`) |
-| `src/model/FileInfo.h/.cpp` | 198 / 415 | M | typed views by member name (F); name matching and lookups (P: `0x79170`, `0x72300`, `0x72810`) |
+| `src/model/Gr2File.h/.cpp` | 262 / 643 | F | file header, sections, relocations, type tree, type sizes, generic walker (`0x76e30` and callees, `0x72660`, `0x72730`, `0x72870`, `0x72a70`) |
+| `src/model/FileInfo.h/.cpp` | 198 / 458 | M | typed views by member name (F); name matching and lookups (P: `0x79170`, `0x72300`, `0x72810`) |
 | `src/model/Transform.h/.cpp` | 84 / 235 | P | granny_transform, quaternion/matrix helpers (`0x77af0-0x78340`, `0x734a0`, `0x766c0`) |
 | `src/model/BasisConversion.h/.cpp` | 62 / 131 | P | `0x73500`, `0x73800`, `0x73740`, `0x737b0`, `0x720d0` and their helpers; `0x510f0`'s request |
 | `src/model/Curve.h/.cpp` | 51 / 303 | P | `0x75100`, `0x74490`, `0x74500`, `0x743e0` and the evaluators `0x739c0-0x74240` |
-| `src/model/LocalPose.h/.cpp` | 72 / 159 | P | `0x77760`, `0x77520`, `0x77590`, `0x775d0`, `0x775e0`, `0x77790`, `0x773c0`, `0x77440`; SceneMgr's `0x52340` |
+| `src/model/LocalPose.h/.cpp` | 72 / 161 | P | `0x77760`, `0x77520`, `0x77590`, `0x775d0`, `0x775e0`, `0x77790`, `0x773c0`, `0x77440`; SceneMgr's `0x52340` |
 | `src/model/Control.h/.cpp` | 133 / 161 | P | granny_control (`0x74820-0x74ea0`) |
-| `src/model/ModelInstance.h/.cpp` | 96 / 138 | P | model instances, bindings, the controlled-animation callbacks (`0x73160-0x73470`, `0x74f00`, `0x74f50`, `0x751b0`, `0x75590-0x75740`) |
-| `src/model/X87.h` | 38 | O | how x87 arithmetic is reproduced (double with PC=53, rounding at stores, chop FISTP) |
+| `src/model/ModelInstance.h/.cpp` | 96 / 139 | P | model instances, bindings, the controlled-animation callbacks (`0x73160-0x73470`, `0x74f00`, `0x74f50`, `0x751b0`, `0x75590-0x75740`) |
+| `src/model/X87.h` | 49 | O | how x87 arithmetic is reproduced (double with PC=53, rounding at stores, chop FISTP) and 32-bit integer ADD/SUB (wrapping) |
 | `tools/matool/cmd_gr2.cpp` | 336 | O | `matool gr2` (info, tree, sample) |
 | `tests/model/*` | | O | unit tests, retail tests, the test-only archive reader |
 
@@ -98,15 +98,23 @@ Names in the second column are those of `local/re/names/_merged.tsv`
 (placeholders for most Granny internals); the proposed name says what the
 function is, for the next names pass.
 
+Re-read from the assembly in review, constants included: `0x52340`,
+`0x73410`, `0x73500`, `0x73d80`, `0x743e0` and its table, `0x74490`,
+`0x74500`, `0x74940`, `0x749f0`, `0x74ad0`, `0x74b50`, `0x74c70`,
+`0x74cd0`, `0x74e20`, `0x74f50`, `0x75100`, `0x751b0`, `0x775d0`,
+`0x775e0`, `0x77790`, `0x77de0`, `0x77eb0`, `0x77f60`, `0x780c0`, `0x78200`.
+All agree with the port except `0x775e0` on a NaN dot product (fixed
+below).
+
 ### File reading (F)
 
 | OpenMA | MA | Proposed name | Verdict | Notes |
 |---|---|---|---|---|
-| `Gr2File::parse` | `0x76e90 Granny::granny_file::fn_76e90`, `0x76e30`, `0x76bf0`, `0x76ac0 Granny::ReadFileHeader`, `0x72660 Granny::CheckFileMagic`, `0x76760`, `0x76940`, `0x72730` | ReadEntireFile, ReadFileHeader, ReadFileSection, FixupFileSection, ApplyRelocations | deviation | Same layout, magic, header-format check, empty sections without memory, relocation rule (null into an empty section; a later relocation of the same place wins). OpenMA refuses what the runtime would handle and no retail file has: another revision (runtime warns and reads), compressed sections (runtime: Oodle0), byte-swapped files. Every offset is bounds checked; the runtime trusts them. The CRC is computed and exposed; the runtime ignores it. |
-| `Gr2File::typeSize`, `memberSize` | `0x72870`, `0x72a70`, `0x72940` | GetTotalObjectSize, GetMemberTypeSize, GetMemberArrayWidth | verified | Inline: the type's size, width ignored; others unit size x max(width, 1); unit sizes from the table at `0x348700`. A type containing itself has no size (the runtime would recurse forever). |
+| `Gr2File::parse` | `0x76e90 Granny::granny_file::fn_76e90`, `0x76e30`, `0x76bf0`, `0x76ac0 Granny::ReadFileHeader`, `0x72660 Granny::CheckFileMagic`, `0x76760`, `0x76940`, `0x72730` | ReadEntireFile, ReadFileHeader, ReadFileSection, FixupFileSection, ApplyRelocations | deviation | Same layout, magic, header-format check, empty sections without memory, relocation rule (null into an empty section; a later relocation of the same place wins). OpenMA refuses what the runtime would handle and no retail file has: another revision (runtime warns and reads), compressed sections (runtime: Oodle0), byte-swapped files, sections whose expanded sizes add up to more than the file (retail: at most 94%; the bound keeps a small file from allocating gigabytes). Every offset is bounds checked; the runtime trusts them. The CRC is computed and exposed; the runtime ignores it. |
+| `Gr2File::typeSize`, `memberSize`, `memberSizes` | `0x72870`, `0x72a70`, `0x72940` | GetTotalObjectSize, GetMemberTypeSize, GetMemberArrayWidth | deviation | Inline: the type's size, width ignored; others unit size x max(width, 1); unit sizes from the table at `0x348700`. A type containing itself has no size (the runtime would recurse forever), nor has one nested inline more than 256 deep (the runtime recurses without a limit; retail files nest two deep; a deeper chain in a malformed file would exhaust the stack). |
 | `Gr2File::members`, `pointer`, `string` | (the record layout the functions above read) | | verified | 32-byte records ended by type 0; a pointer is null unless a relocation sets it. |
 | `fields`, `findField`, `referencedObjects`, `walk` | | | openma | Generic access to the type tree (the runtime reads objects in place through compiled-in structs). |
-| `readFileInfo`, `loadFileInfo` | `0x725f0 Granny::granny_file_info::fn_725f0` | GetFileInfo | verified | The root object. Members found by name, which is what the runtime's conversion (`0x76670`) does for a foreign type tag; with the retail tag the runtime uses the root in place. Refuses curves whose controls do not match their knots or whose degree is outside 0..3 (the runtime would read out of bounds or log and leave garbage). |
+| `readFileInfo`, `loadFileInfo` | `0x725f0 Granny::granny_file_info::fn_725f0` | GetFileInfo | deviation | The root object. Members found by name, which is what the runtime's conversion (`0x76670`) does for a foreign type tag; with the retail tag the runtime uses the root in place. Refuses curves whose controls do not match their knots or whose degree is outside 0..3 (the runtime would read out of bounds or log and leave garbage), and files whose shared references decode to more than 4 times their size (the runtime follows pointers in place and copies nothing; OpenMA decodes copies, so a malformed file referencing one array thousands of times could exhaust memory; retail files use at most a quarter of that budget). |
 | `namesEqualNoCase` | `0x79170 Granny::granny_memory::fn_79170`, `0x79160` | StringsAreEqualLowercase, ConvertToLowercase | verified | 'A'..'Z' fold only; the runtime also takes two null names as equal. |
 | `findBoneByName` | `0x72300 Granny::granny_misc::fn_72300` | FindBoneByName | verified | Index left at the bone count when not found; untouched for a null skeleton. |
 | `findTrackGroupForModel` | `0x72810 Granny::granny_file_info::fn_72810` | FindTrackGroupForModel | verified | First match; a null track group never matches (the runtime would dereference it). |
@@ -164,8 +172,7 @@ function is, for the next names pass.
 | `LocalPose::boneCount` | `0x73360` | GetLocalPoseBoneCount | verified | |
 | `LocalPose::beginAccumulation` | `0x775d0` | BeginLocalPoseAccumulation | verified | |
 | `LocalPose::accumulate` | `0x775e0`, `0x773c0`, `0x77440` | AccumulateLocalTransform, ScaledAdd3x3, Scale3x3 | fixed | asm: first sample of a traversal copies at weight exactly 1, scales otherwise; later ones add, quaternion negated unless the dot (w first) is at least 0. Fixed in review: the runtime tests only the compare's "below" flag, which an unordered compare also sets, so a NaN dot product negates too (the port had kept the sign). |
-| `getBoneTransformMatrix` | `0x52340 GetBoneTransformMatrix` | | verified | SceneMgr code kept with the pose: the position, and the transposed rotation matrix of the orientation in a 4x4 with no translation (pseudo: plain copies). |
-| `getBoneTransformMatrix` | `0x52340 GetBoneTransformMatrix` | | verified | SceneMgr code kept with the pose: the position, and the transposed rotation matrix of the orientation in a 4x4 with no translation (pseudo: plain copies). |
+| `getBoneTransformMatrix` | `0x52340 GetBoneTransformMatrix` | | verified | SceneMgr code kept with the pose: the position, and the transposed rotation matrix of the orientation in a 4x4 with no translation (asm: plain copies; re-read in review). |
 | `LocalPose::endAccumulation` | `0x77790` | EndLocalPoseAccumulation | deviation | asm: untouched bones take the rest transform; below 0.2 the rest is blended in up to 0.2; count != 1 or weight != 1.0 (bits) divides (x by the unrounded reciprocal, y, z and the scale/shear by its float), normalises the quaternion. A rest skeleton shorter than the range leaves those entries as they are (the runtime reads past its bones). |
 
 ### Controls (P)
@@ -222,7 +229,7 @@ function is, for the next names pass.
 
 ## Summary
 
-Rows: verified 60, deviation 6, open 3, openma 1 (70 rows).
+Rows: verified 56, deviation 8, fixed 1, open 3, openma 1 (69 rows).
 
 Tests: `tests/model/test_gr2_file.cpp` (reader, type tree, walker, typed
 views, malformed input), `test_curve.cpp` (search and every degree and
