@@ -4,13 +4,16 @@
 // the table says, with its parent and its factory, in that slot. Nothing read
 // from the executable is kept.
 #include "TestData.h"
+#include "engine/bootstrap/Registry.h"
 #include "engine/bootstrap/StaticInitTable.h"
+#include "engine/bootstrap/StaticObjects.h"
 #include "moe/ClassRegistry.h"
 #include "xgfx/Xbe.h"
 
 #include <gtest/gtest.h>
 
 #include <cstring>
+#include <map>
 #include <optional>
 #include <string>
 
@@ -87,6 +90,20 @@ std::optional<std::uint32_t> operand(const xgfx::XbeImage& xbe, std::uint32_t at
 
 constexpr std::uint32_t kRuntimeClassRegister = 0x0001d670; // RuntimeClass::Register(desc, &idGlobal)
 constexpr std::uint32_t kEntityTypeRegister = 0x0006d060;   // EntityType::RegisterThunk(info)
+constexpr std::uint32_t kMgTimerCtor = 0x000241c0;          // mgTimer::mgTimer(start)
+constexpr std::uint32_t kMTRandomCtor = 0x001f71c0;         // MTRandom::MTRandom()
+constexpr std::uint32_t kMeasureCycles = 0x0002cff0;        // Cpu::MeasureCyclesPerSecond
+
+// The address operand of the instruction at `at` if it begins with `opcode` and
+// the ModRM byte `modrm` (an absolute address: mod 00, r/m 101).
+std::optional<std::uint32_t> memOperand(const xgfx::XbeImage& xbe, std::uint32_t at, std::uint8_t opcode,
+                                        std::uint8_t modrm) {
+    const auto op = u8(xbe, at);
+    const auto m = u8(xbe, at + 1);
+    if (!op || *op != opcode || !m || *m != modrm)
+        return std::nullopt;
+    return u32(xbe, at + 2);
+}
 
 } // namespace
 
@@ -146,4 +163,63 @@ TEST(RetailStaticInit, ClassRegistrationsMatch) {
         ++checked;
     }
     EXPECT_EQ(checked, 246);
+}
+
+// Unit B01's own static initialisers (engine/bootstrap/StaticObjects.h)
+// construct what StaticObjects says, at the addresses its comments cite: each
+// stopwatch stub runs mgTimer::mgTimer(false) on its timer, each MT19937 stub
+// MTRandom::MTRandom on its stream, slot 10 stores 1.0 / the measured rate as
+// a double, slot 9 stores the time-stamp counter twice. Every initialiser
+// registerB01 adds is checked.
+TEST(RetailStaticInit, B01ObjectsMatch) {
+    REQUIRE_XBE();
+    const auto& xbe = *gameXbe();
+    // The object each constructor slot constructs (MA addresses).
+    std::map<int, std::uint32_t> object = {
+        {28, 0x00367510}, {29, 0x00367548}, {30, 0x00367578}, {31, 0x003675a8}, {32, 0x003675d8},
+        {34, 0x003679c8}, {296, 0x003893a0}, {297, 0x003893d0}, {377, 0x005254c8},
+    };
+    for (int i = 0; i < 7; ++i)
+        object[11 + i] = 0x003663a8u + 0x30u * static_cast<std::uint32_t>(i);
+
+    Registry r;
+    statics::addStaticInitialisers(r);
+    int checked = 0;
+    for (const StaticInitialiser& init : r.staticInitialisers()) {
+        const std::uint32_t stub = init.stub;
+        if (init.slot == 9) {
+            // RDTSC; push the atexit routine; the counter into 0x33d8e0 and 0x33d900.
+            EXPECT_EQ(u8(xbe, stub), 0x0F);
+            EXPECT_EQ(u8(xbe, stub + 1), 0x31);
+            EXPECT_EQ(operand(xbe, stub + 7, 0xA3), 0x0033d8e0u);
+            EXPECT_EQ(memOperand(xbe, stub + 12, 0x89, 0x15), 0x0033d8e4u);
+            EXPECT_EQ(operand(xbe, stub + 18, 0xA3), 0x0033d900u);
+            EXPECT_EQ(memOperand(xbe, stub + 23, 0x89, 0x15), 0x0033d904u);
+        } else if (init.slot == 10) {
+            // call Cpu::MeasureCyclesPerSecond; FDIVR m64 [1.0]; FSTP m64 [0x365388].
+            EXPECT_EQ(callTarget(xbe, stub), kMeasureCycles);
+            const auto one = memOperand(xbe, stub + 5, 0xDC, 0x3D);
+            ASSERT_TRUE(one);
+            const auto bytes = xbe.read(*one, 8);
+            ASSERT_EQ(bytes.size(), 8u);
+            double value = 0.0;
+            std::memcpy(&value, bytes.data(), 8);
+            EXPECT_EQ(value, 1.0);
+            EXPECT_EQ(memOperand(xbe, stub + 11, 0xDD, 0x1D), 0x00365388u);
+        } else if (init.slot == 34 || init.slot == 377) {
+            // mov ecx, stream; call MTRandom::MTRandom.
+            ASSERT_TRUE(object.contains(init.slot));
+            EXPECT_EQ(operand(xbe, stub, 0xB9), object[init.slot]) << init.slot;
+            EXPECT_EQ(callTarget(xbe, stub + 5), kMTRandomCtor) << init.slot;
+        } else {
+            // push 0; mov ecx, timer; call mgTimer::mgTimer.
+            ASSERT_TRUE(object.contains(init.slot)) << "no expectation for slot " << init.slot;
+            EXPECT_EQ(u8(xbe, stub), 0x6A) << init.slot;
+            EXPECT_EQ(u8(xbe, stub + 1), 0x00) << init.slot;
+            EXPECT_EQ(operand(xbe, stub + 2, 0xB9), object[init.slot]) << init.slot;
+            EXPECT_EQ(callTarget(xbe, stub + 7), kMgTimerCtor) << init.slot;
+        }
+        ++checked;
+    }
+    EXPECT_EQ(checked, 18);
 }

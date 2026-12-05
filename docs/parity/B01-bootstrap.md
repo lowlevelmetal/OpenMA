@@ -23,7 +23,7 @@ rate).
 | `src/core/Pending.h/.cpp` | 42 / 45 | O | `MA_PENDING` |
 | `cmake/PortModules.cmake`, `src/{engine,nal,game}/CMakeLists.txt` | 119 | O | globbed module sources, the `.regunit` generator |
 | `tools/re/gen_static_init_table.py` | 146 | O | generates `StaticInitTable.cpp` from `local/re/maps/numerics.md` 9.4, checked against `src/moe/ClassTables.cpp` |
-| `tests/engine/bootstrap/*`, `tests/engine/core/test_game_clock.cpp`, `tests/game/bootstrap/*`, `tests/core/test_pending.cpp`, `tests/cmake/*` | 1036 | O | unit tests; `test_retail_static_init.cpp` is gated on `OPENMA_GAME_DATA`; `cmake.RegunitGlob` configures and builds a small project twice |
+| `tests/engine/bootstrap/*`, `tests/engine/core/test_game_clock.cpp`, `tests/game/bootstrap/*`, `tests/core/test_pending.cpp`, `tests/cmake/*` | 1112 | O | unit tests; `test_retail_static_init.cpp` is gated on `OPENMA_GAME_DATA`; `cmake.RegunitGlob` configures and builds a small project twice |
 
 Original address ranges (B01's functions): 0x2341b0-0x2341ce,
 0x2341f0-0x234436, 0x234480-0x234518, 0x234540-0x234556, 0x235020-0x23503e,
@@ -38,7 +38,11 @@ all 379 slot entries against the table, and for each of the 246 class
 registrations that its stub pushes the descriptor (or class info) and the
 id global the table names and calls the registrar, and that the descriptor
 holds the class's name, its parent's name and the factory address of the
-moe class table. No byte of the executable is kept.
+moe class table. `RetailStaticInit.B01ObjectsMatch` checks each of the 18
+initialisers `registerB01` adds against its stub: the timer or stream it
+passes to `mgTimer::mgTimer(false)` or `MTRandom::MTRandom`, slot 10's
+`1.0 / Cpu::MeasureCyclesPerSecond()` stored at 0x365388, slot 9's counter
+stored at 0x33d8e0 and 0x33d900. No byte of the executable is kept.
 
 Review (B01 reviewer): the 51 stubs were read with REA (assembly for every
 stub that constructs one of B01's objects or stores data, pseudocode for the
