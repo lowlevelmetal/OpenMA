@@ -301,6 +301,8 @@ bool MoePathGraph::readQuadrants(fmt::IniFile& ini) {
 bool MoePathGraph::readNodes(fmt::IniFile& ini) {
     if (!ini.findSection("[Params]"))
         return false;
+    // The original scans the count into its argument's slot, so an empty
+    // value (-1) leaves the IniFile's address there.
     std::int32_t count = 0;
     if (ini.scan("Nodes:", "%d", &count) == 0 || !ini.findSection("[Nodes]"))
         return false;

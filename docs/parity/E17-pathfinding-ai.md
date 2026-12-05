@@ -12,7 +12,7 @@ brains (G11) and its 26 states (G12, G42) derive from these.
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/engine/ai/MoePathNode.h/.cpp` | 125 / 206 | P | `MoePathNode` (vtable 0x320694, 0x34 bytes), `MoePathQuadrant` (vtable 0x32070c, 0x8c bytes), `pathDistance` |
-| `src/engine/ai/MoePathGraph.h/.cpp` | 147 / 319 | P | `MoePathGraph` (vtable 0x320648, 0x3c bytes): load, save, links, nearest node, the query scratch vector of slot 376 |
+| `src/engine/ai/MoePathGraph.h/.cpp` | 147 / 321 | P | `MoePathGraph` (vtable 0x320648, 0x3c bytes): load, save, links, nearest node, the query scratch vector of slot 376 |
 | `src/engine/ai/MoeAStar.h/.cpp` | 127 / 231 | P | `MoeAStar` (vtable 0x3204ac, 0x60 bytes): Search, the open list's heap, the records |
 | `src/engine/ai/MoePath.h/.cpp` | 45 / 37 | P | `MoePath` (0x20 bytes) |
 | `src/engine/ai/MoeAIStateMachine.h/.cpp` | 144 / 208 | P | `MoeAIStateMachine` (vtable 0x3206a0), `MoeAIState` (0x3206b4), `MoeAIBrainRoot` (0x32065c) |
@@ -114,8 +114,8 @@ Search, and MemoryUsage's result at the end of Load.
 | `MoePathGraph::findNearestNode` | `0x0021a170 MoePathGraph::FindNearestNode` | verified | arguments: position (by value), type (0 any), radius; start at 100000 (`0x47c35000`); x87 above. Null without a database (while E18 is pending, always) |
 | `MoePathGraph::setTypeOfOwnedNodes` | `0x0021a2e0` | verified | MACorporal::UpdatePathBlockers (0x000e85c0) passes its UID, its position, 100 and type 0 |
 | `MoePathGraph::memoryUsage` | `0x00219ff0` | verified | 4 per quadrant, not per node, as the original |
-| `MoePathGraph::readQuadrants` | `0x0021a990 MoePathGraph::ReadQuadrants` | verified | read before the nodes, so a quadrant's entries never resolve in a load (the original's order) |
-| `MoePathGraph::readNodes` (with the hash insert `0x0021ab80`) | `0x0021aca0 MoePathGraph::ReadNodes`, `0x0021ab80` | verified | each node added, then entered by id (a repeated id: the last wins), then every listed node linked |
+| `MoePathGraph::readQuadrants` | `0x0021a990 MoePathGraph::ReadQuadrants` | verified | read before the nodes, so a quadrant's entries never resolve in a load (the original's order). An empty count value (scanned as -1) reads no quadrant; the original's count is then an uninitialised local (never in the data) |
+| `MoePathGraph::readNodes` (with the hash insert `0x0021ab80`) | `0x0021aca0 MoePathGraph::ReadNodes`, `0x0021ab80` | verified | each node added, then entered by id (a repeated id: the last wins), then every listed node linked. An empty count value reads no node; the original scans the count into its argument's slot, which then still holds the IniFile's address (never in the data) |
 | `MoePathGraph::constructQueryScratch` | `0x00237da0 StaticInit_Object_5254b8` (slot 376) | verified | the vector 0x5254b8 FindNearestNode and 0x21a2e0 fill |
 | `MoePathGraph::allNodes` | | openma | the nodes owned |
 | `MoeAStar::MoeAStar` | `0x00216470` | verified | the process's solver (0x384984); the record hash sized for 2000; the stopwatch on B01's tick source |
