@@ -2,13 +2,19 @@
 
 #include "core/Transform.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgTexture.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
+#include "game/world/EntityAccess.h"
+#include "game/world/G02Pending.h"
 #include "game/world/Game.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
+
+#include <bit>
 
 namespace ma::game {
 
@@ -18,11 +24,11 @@ using engine::SceneNode;
 
 namespace {
 
-std::vector<SceneNode*> g_queryScratch;           // 0x387c08
-std::vector<pending::BlobShadowRecord> g_records; // 0x387c14
-std::vector<SceneNode*> g_casters;                // 0x387c20
-std::uint32_t g_casterCount = 0;                  // 0x3849c4
-std::uint32_t g_stat3849c0 = 0;                   // 0x3849c0
+std::vector<SceneNode*> g_queryScratch;    // 0x387c08
+std::vector<BlobShadow::Record> g_records; // 0x387c14
+std::vector<SceneNode*> g_casters;         // 0x387c20
+std::uint32_t g_casterCount = 0;           // 0x3849c4
+std::uint32_t g_stat3849c0 = 0;            // 0x3849c0
 
 constexpr float kOne = 1.0f;           // 0x2e8dc0
 constexpr float kHalf = 0.5f;          // 0x2e9e64
@@ -35,7 +41,7 @@ constexpr std::uint8_t kNearAlpha = 0x60;
 std::vector<SceneNode*>& BlobShadow::queryScratch() {
     return g_queryScratch;
 }
-std::vector<pending::BlobShadowRecord>& BlobShadow::records() {
+std::vector<BlobShadow::Record>& BlobShadow::records() {
     return g_records;
 }
 std::vector<SceneNode*>& BlobShadow::casters() {
@@ -58,21 +64,21 @@ void BlobShadow::constructQueryScratch() {
 // 0x000ccdd0, 0x000cce20, 0x000ccfc0, 0x000cd0c0, 0x000cd190, 0x000cd500,
 // 0x000cd691) are STLport's vector of the 0x1c-byte records.
 void BlobShadow::constructRecords() {
-    g_records.assign(0x200, pending::BlobShadowRecord{});
+    g_records.assign(0x200, Record{});
 }
 
 // MA 0x000cbd30
 bool BlobShadow::setShadowTypeCB(MoeEntity& entity, bool alternate) {
-    if (!entity.isKindOf(class_ids::MAEntity()) || pending::MAEntity_Field78(&entity) != 1)
+    if (!entity.isKindOf(class_ids::MAEntity()) || entity_access::shadowReceiverType(&entity) != 1)
         return true;
     if (entity.isKindOf(class_ids::MARoad())) {
         if (auto* node = static_cast<SceneNode*>(pending::MARoad_11d1c0(&entity)))
             node->setShadowType(alternate ? 1 : 5);
     }
     if (entity.isKindOf(class_ids::MACorporal())) {
-        if (SceneNode* node = pending::MACorporal_SceneNode(&entity)) {
+        if (SceneNode* node = entity_access::sceneNode(&entity)) {
             if (alternate) {
-                pending::MACorporal_e5dc0(&entity);
+                entity_access::applyShadowType(&entity);
                 return true;
             }
             node->setShadowType(5);
@@ -83,12 +89,12 @@ bool BlobShadow::setShadowTypeCB(MoeEntity& entity, bool alternate) {
 
 // MA 0x000cbcd0
 bool BlobShadow::setReceiveTypeCB(MoeEntity& entity, bool alternate) {
-    if (!entity.isKindOf(class_ids::MAEntity()) || pending::MAEntity_Field74(&entity) == 0)
+    if (!entity.isKindOf(class_ids::MAEntity()) || entity_access::shadowCasterType(&entity) == 0)
         return true;
     if (entity.isKindOf(class_ids::MACorporal())) {
-        if (SceneNode* node = pending::MACorporal_SceneNode(&entity)) {
+        if (SceneNode* node = entity_access::sceneNode(&entity)) {
             if (alternate) {
-                pending::MACorporal_e5dc0(&entity);
+                entity_access::applyShadowType(&entity);
                 return true;
             }
             node->setShadowType(1);
@@ -127,8 +133,8 @@ bool BlobShadow::init() {
         engine::traversePostOrder(*library->root(), [](MoeEntity& e) { return setShadowTypeCB(e, false); });
         engine::traversePostOrder(*library->root(), [](MoeEntity& e) { return setReceiveTypeCB(e, false); });
     }
-    void* texture = nullptr;
-    pending::Renderer_LoadTexture(pending::Renderer_Get(), "Terrain/spot.tif", &texture);
+    engine::mgTexture* texture = nullptr;
+    engine::mgD3DRenderer::get()->findTexture("Terrain/spot.tif", &texture); // MA 0x00033620, slot 16
     SceneNode* light = scene != nullptr ? findShadowLight(scene->root()) : nullptr;
     pending::Terrain_SetShadowLight(light);
     if (scene != nullptr)
@@ -187,9 +193,8 @@ bool BlobShadow::gatherCasters(engine::SceneMgr* scene, SceneNode* camera, std::
 }
 
 // MA 0x000cdf20 (assembly checked)
-void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters,
-                              std::vector<pending::BlobShadowRecord>& records, void* /*terrain*/,
-                              float alpha) {
+void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters, std::vector<Record>& records,
+                              void* /*terrain*/, float alpha) {
     const float invX = static_cast<float>(kOne / pending::Terrain_GetWorldSizeX());
     const float invZ = static_cast<float>(kOne / pending::Terrain_GetWorldSizeZ());
     records.clear();
@@ -203,7 +208,7 @@ void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters,
         const float maxHeight = pending::BlobCaster_MaxHeight(node);
         if (!(hf <= maxHeight))
             continue;
-        pending::BlobShadowRecord record;
+        Record record;
         record.u = static_cast<float>(static_cast<X87>(world.x) * invX);
         record.height = hf;
         record.used = true;
@@ -239,12 +244,29 @@ void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters,
 }
 
 // MA 0x000ce1a0
-void BlobShadow::drawSpots(engine::SceneMgr* /*scene*/, void* terrain, void* texture, float alpha) {
+void BlobShadow::drawSpots(engine::SceneMgr* /*scene*/, void* terrain, engine::mgTexture* texture,
+                           float alpha) {
     g_casterCount = static_cast<std::uint32_t>(g_casters.size());
     g_stat3849c0 = 0;
     buildRecords(g_casters, g_records, terrain, alpha);
-    pending::Renderer_DrawBlobShadows(pending::Renderer_Get(), g_records.data(),
-                                      static_cast<std::uint32_t>(g_records.size()), texture);
+    // The renderer's DrawScreenOverlays (slot 47, +0xbc) reads the records
+    // as its ScreenOverlay: the same 0x1c bytes, the colour bytes a D3DCOLOR.
+    std::vector<engine::ScreenOverlay> spots(g_records.size());
+    for (std::size_t i = 0; i < g_records.size(); ++i) {
+        const Record& r = g_records[i];
+        engine::ScreenOverlay& spot = spots[i];
+        spot.x = r.u;
+        spot.unknown4 = std::bit_cast<std::uint32_t>(r.height);
+        spot.y = r.v;
+        spot.color = static_cast<std::uint32_t>(r.rgba[0]) | static_cast<std::uint32_t>(r.rgba[1]) << 8 |
+                     static_cast<std::uint32_t>(r.rgba[2]) << 16 |
+                     static_cast<std::uint32_t>(r.rgba[3]) << 24;
+        spot.scaleX = r.sizeU;
+        spot.scaleY = r.sizeV;
+        spot.enabled = r.used;
+    }
+    engine::mgD3DRenderer::get()->drawScreenOverlays(spots.data(), static_cast<std::int32_t>(spots.size()),
+                                                     texture); // MA 0x00033620, slot 47
 }
 
 // MA 0x000ce220

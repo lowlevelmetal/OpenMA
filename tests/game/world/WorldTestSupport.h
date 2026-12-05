@@ -21,7 +21,9 @@
 namespace ma::game::test {
 
 // An entity of class `name` (its class info is the registered class's),
-// appending its description to a shared log on Update and Execute.
+// appending its description to a shared log on Update and Execute. Not for
+// a class whose port has landed when the code under test reads its members
+// (MAEntity, MACorporal and their subclasses are cast to): use the class.
 class FakeEntity : public engine::MoeEntity {
 public:
     FakeEntity(std::string_view className, std::string description, std::vector<std::string>* log = nullptr)

@@ -194,6 +194,10 @@ public:
     // IsDone (the callback MA 0x00214360).
     static int countRespondDone(MoeEntity& root, std::int32_t state);
 
+    // +0xb4: the scene node the sub-modifier is bound to (MAModSubObject's
+    // GetNode sets it; World::RemoveModifiersUnderNode reads it).
+    SceneNode* boundNode() const { return m_node; }
+
 protected:
     bool m_enabled = true;                 // +0x94
     std::string m_subObjectName;           // +0x98

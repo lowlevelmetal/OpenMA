@@ -10,6 +10,10 @@
 #include "engine/moe/MoeEntityModifier.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/scene/SceneNode.h"
+#include "engine/sound/SoundMgr.h"
+#include "game/subobj/MAModSubObject.h"
+#include "game/subobj/MAModSubObjectEffect.h"
+#include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
@@ -67,13 +71,13 @@ bool World::loadGlobalLibraries() {
     }
 
     if (m_sound != nullptr) {
-        pending::SoundMgr_LoadWaveBank(m_sound, "D:\\Audio\\SFX.d1Bank");
+        m_sound->loadWaveBank("D:\\Audio\\SFX.d1Bank"); // MA 0x0002f920
         char path[260];
         std::snprintf(path, sizeof path, "D:\\Audio\\SFX_%s.d1Bank", settings::languageName(gameLanguage()));
-        pending::SoundMgr_LoadWaveBank(m_sound, path);
-        pending::SoundMgr_LoadWaveBank(m_sound, "D:\\Audio\\Music.d1Bank");
-        pending::SoundMgr_LoadWaveBank(m_sound, "D:\\Audio\\MusicB.d1Bank");
-        pending::SoundMgr_LoadWaveBank(m_sound, "D:\\Audio\\MusicC.d1Bank");
+        m_sound->loadWaveBank(path);
+        m_sound->loadWaveBank("D:\\Audio\\Music.d1Bank");
+        m_sound->loadWaveBank("D:\\Audio\\MusicB.d1Bank");
+        m_sound->loadWaveBank("D:\\Audio\\MusicC.d1Bank");
     }
     return true;
 }
@@ -84,7 +88,7 @@ bool World::loadMTBCB(MoeEntity& entity) {
         return true;
     if (entity.parent() != nullptr && entity.parent()->isExactly(class_ids::MASpawner()))
         return true;
-    pending::MACorporal_LoadMTB(&entity);
+    entity_access::loadMtb(&entity);
     return true;
 }
 
@@ -107,7 +111,7 @@ void World::loadMTBsInTree(MoeEntity& root) {
 bool World::attachWeaponLoadoutCB(MoeEntity& entity, MoeEntityLibrary* /*context*/) {
     if (!entity.isKindOf(class_ids::MACorporal()))
         return true;
-    const std::uint32_t loadoutTemplate = pending::MACorporal_LoadoutTemplate(&entity);
+    const std::uint32_t loadoutTemplate = entity_access::weaponLoadoutUid(&entity);
     if (loadoutTemplate == 0)
         return true;
     for (MoeEntity* c = entity.child(); c != nullptr; c = c->sibling()) {
@@ -190,8 +194,12 @@ bool World::bindSubObjectCB(MoeEntity& entity) {
     MoeEntity* first = entity.child();
     if (first == nullptr)
         return true;
-    if (engine::SceneNode* node = pending::MAModSubObject_SceneNode(first);
-        node != nullptr && node->owner() == nullptr) {
+    // Slot 29 (+0x74) MA 0x00122b30 MAModSubObject::GetNode. OpenMA: a
+    // stand-in of a modifier class not ported yet has none.
+    engine::SceneNode* node = nullptr;
+    if (first->isKindOf(class_ids::MAModSubObject()))
+        node = static_cast<MAModSubObject*>(first)->node();
+    if (node != nullptr && node->owner() == nullptr) {
         node->setOwner(&entity);
         return true;
     }
@@ -220,7 +228,7 @@ void World::postLoadLevel(MoeEntityLibrary* library) {
 // MA 0x000c7b50 World::RemoveRedundantEntityCB
 bool World::removeRedundantEntityCB(MoeEntity& entity) {
     if (entity.isExactly(class_ids::MAModSubObjectEffect()) &&
-        pending::MAModSubObjectEffect_Byte0f1(&entity)) {
+        static_cast<MAModSubObjectEffect&>(entity).rainOnly()) { // +0xf1
         MoeEntityLibrary* library = entity.library();
         if (library->root() != nullptr &&
             library->findFirstOfClass(*library->root(), class_ids::MAEnvironment()) != nullptr) {
@@ -301,11 +309,11 @@ bool World::noIterationCB(MoeEntity& entity, MoeEntity* list) {
     if (!entity.isExactly(class_ids::MACorporal())) {
         // A strict subclass stays when it is destructible, a mover, flagged
         // with bit 26, collidable or a sky.
-        if (!pending::MACorporal_Indestructible(&entity))
+        if (!entity_access::indestructible(&entity))
             return true;
         if (entity.isKindOf(class_ids::MAMover()))
             return true;
-        if (((pending::MACorporal_Flags(&entity) >> 26) & 1u) != 0)
+        if (((entity_access::flags(&entity) >> 26) & 1u) != 0)
             return true;
         if (entity.isCollidable())
             return true;
@@ -318,11 +326,11 @@ bool World::noIterationCB(MoeEntity& entity, MoeEntity* list) {
         return true;
     if (entity.findChildOfClass(class_ids::MAMover()) != nullptr)
         return true;
-    if (!entity.isCollidable() && ((pending::MACorporal_Flags(&entity) >> 30) & 1u) == 0 &&
+    if (!entity.isCollidable() && ((entity_access::flags(&entity) >> 30) & 1u) == 0 &&
         !entity.isKindOf(class_ids::MAPowerUp()) && !entity.isKindOf(class_ids::MABuilding())) {
         // Not collidable: the scene node stays as static geometry and the
         // entity goes.
-        if (engine::SceneNode* node = pending::MACorporal_SceneNode(&entity)) {
+        if (engine::SceneNode* node = entity_access::sceneNode(&entity)) {
             pending::MACorporal_SetFlag19(&entity, false);
             node->setOwner(nullptr);
         }
@@ -396,7 +404,7 @@ bool resetModifierCallback(MoeEntity& entity) {
 // arguments are made and ignored.
 bool World::attachModifierTree(MoeEntity* corporal, MoeEntity* reference, bool activate) {
     static_cast<engine::MoeEntityReference*>(reference)->setReferenced(corporal);
-    pending::MACorporal_SetModifierReference(corporal, reference);
+    entity_access::setModifierTree(corporal, reference);
     reference->attachTo(corporal, true);
     engine::traversePreOrder(*reference,
                              [corporal](MoeEntity& e) { return bindModifierTargetCallback(e, corporal); });
@@ -418,7 +426,7 @@ namespace {
 bool removeModifierUnderNodeCB(MoeEntity& entity, engine::SceneNode* node) {
     if (!entity.isKindOf(class_ids::MoeEntitySubModifier()))
         return true;
-    engine::SceneNode* n = pending::SubModifier_BoundNode(&entity);
+    engine::SceneNode* n = static_cast<engine::MoeEntitySubModifier&>(entity).boundNode(); // +0xb4
     if (n == nullptr)
         return true;
     while (n != node) {

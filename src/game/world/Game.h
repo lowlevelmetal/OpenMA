@@ -22,6 +22,10 @@
 #include <string>
 #include <string_view>
 
+namespace ma::engine {
+class mgTexture;
+}
+
 namespace ma::game {
 
 class MusicController;
@@ -229,9 +233,9 @@ engine::MoeEntity* carryEntity();               // 0x3849ec
 const std::string& pendingMission();            // 0x387af0
 std::uint32_t respawnMask();                    // 0x3849e4
 const RespawnRecord& respawnRecord(int player); // 0x387b00
-void* shadowTexture();                          // 0x387acc
+engine::mgTexture* shadowTexture();             // 0x387acc
 bool blobShadowsOn();                           // 0x387ad0
-void setBlobShadows(void* texture, bool on);
+void setBlobShadows(engine::mgTexture* texture, bool on);
 // The tracked-node list MA 0x000e9820 empties (0x387e08 flag, 0x387e0c
 // vector of UIDs); MACorporal (G04, MA 0x000e9e50) fills it.
 void trackNode(std::uint32_t uid);

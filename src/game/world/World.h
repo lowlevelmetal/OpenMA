@@ -27,6 +27,10 @@
 #include <string_view>
 #include <vector>
 
+namespace ma::audio {
+class Mixer;
+} // namespace ma::audio
+
 namespace ma::input {
 class InputLayer;
 } // namespace ma::input
@@ -47,7 +51,7 @@ class TextManager;
 class TextTable;
 class FontManager;
 class TextWriter;
-class MeshResource;
+class mgMesh;
 namespace mgfx {
 class Manager;
 class ParticleModule;
@@ -398,6 +402,13 @@ public:
     // OpenMA: the language GetGameLanguage answers ([Audio] Language; the
     // original's comes from the console), English by default.
     static void setGameLanguage(settings::Language language);
+    // OpenMA: what InitSound gives the SoundMgr it makes before its Init (unit
+    // E02's setMixer, setXboxAudioConfig; the file manager is the World's):
+    // the app's mixer (without one Init fails, as DirectSoundCreate would)
+    // and what XGetAudioFlags and XGetAVPack answer (by default a stereo
+    // console).
+    static void setSoundOutput(std::shared_ptr<audio::Mixer> mixer, std::uint32_t audioFlags = 0,
+                               std::uint32_t avPack = 0);
     static settings::Language gameLanguage();
     // MA 0x00201190 GetGameLanguage: 1 English, 3 German, 4 French.
     static int gameLanguageCode();
@@ -414,7 +425,7 @@ private:
     vfs::FileCache* m_fileCache = nullptr;                     // +0x20
     vfs::FileManager* m_files = nullptr;                       // +0x24
     engine::mgD3DRenderer* m_renderer = nullptr;               // +0x28
-    engine::MeshResource* m_shardMesh = nullptr;               // +0x2c
+    engine::mgMesh* m_shardMesh = nullptr;                     // +0x2c
     engine::FontManager* m_fontManager = nullptr;              // +0x30
     std::vector<MpMissionEntry> m_mpMissions;                  // +0x34
     bool m_levelSceneBegun = false;                            // +0x40

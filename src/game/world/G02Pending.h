@@ -34,9 +34,7 @@ class TextTable;
 class FontManager;
 class mgFont;
 class TextWriter;
-class MeshLoader;
-class MeshResource;
-class MoePhysicsBody;
+class mgMesh;
 namespace mgfx {
 class Manager;
 class ParticleModule;
@@ -56,59 +54,10 @@ namespace g02_pending {
 
 using engine::MoeEntity;
 
-// --- E02 mgSound --------------------------------------------------------------
-// MA 0x0002f9d0 SoundMgr::SoundMgr (0xb8 bytes); null until E02 lands.
-engine::SoundMgr* SoundMgr_Create();
-// MA 0x0002f4f0 SoundMgr::Init(0)
-bool SoundMgr_Init(engine::SoundMgr* sound);
-// MA 0x0002f430 SoundMgr::~SoundMgr (and the delete)
-void SoundMgr_Destroy(engine::SoundMgr* sound);
-// MA 0x0002e030 SoundMgr::SetDopplerFactor
-void SoundMgr_SetDopplerFactor(engine::SoundMgr* sound, float factor);
-// MA 0x0002f730 SoundMgr::SetMasterVolume(channel, volume)
-void SoundMgr_SetMasterVolume(engine::SoundMgr* sound, int channel, std::uint32_t volume);
-// MA 0x0002f920 SoundMgr::LoadWaveBank
-void SoundMgr_LoadWaveBank(engine::SoundMgr* sound, std::string_view path);
-
-// --- E03 renderer -------------------------------------------------------------------
-// MA 0x00033670 Renderer::GetChecked: the renderer (asserted non-null).
-engine::mgD3DRenderer* Renderer_GetChecked();
-// MA 0x00033620 Renderer::Get
-engine::mgD3DRenderer* Renderer_Get();
-// MA 0x00033640 mgRenderer::Destroy, after the renderer's slot 1 (+0x04).
-void Renderer_ShutdownAndDestroy();
-// The renderer's slots the progress bar and the blob shadows use: Clear
-// (+0x54), BeginScene (+0x4c), EndScene (+0x50), Present (+0x58), LoadTexture
-// (+0x40) and the blob-shadow batch (+0xbc). MA 0x000354f0 Renderer::Init is
-// the renderer's first slot; they are cited by it.
-void Renderer_Clear(engine::mgD3DRenderer* renderer, std::uint32_t flags, std::uint32_t color, float z,
-                    std::uint32_t stencil);
-void Renderer_BeginScene(engine::mgD3DRenderer* renderer);
-void Renderer_EndScene(engine::mgD3DRenderer* renderer);
-void Renderer_Present(engine::mgD3DRenderer* renderer);
-bool Renderer_LoadTexture(engine::mgD3DRenderer* renderer, std::string_view path, void** texture);
-// The texture's slot 10 (+0x28): MA 0x0003c500 (mgD3DTexture, E05), its
-// Release.
-void Texture_Release(void* texture);
-struct BlobShadowRecord {
-    float u = 0.0f;            // +0x00 world x / terrain width
-    float height = 0.0f;       // +0x04 above the ground
-    float v = 0.0f;            // +0x08 1 - world z / terrain depth
-    std::uint8_t rgba[4] = {}; // +0x0c
-    float sizeU = 0.0f;        // +0x10
-    float sizeV = 0.0f;        // +0x14
-    bool used = false;         // +0x18
-};
-void Renderer_DrawBlobShadows(engine::mgD3DRenderer* renderer, const BlobShadowRecord* records,
-                              std::uint32_t count, void* texture);
-
 // --- E04 meshes ---------------------------------------------------------------------
-// The renderer's slot 9 (+0x24, MA 0x00033970, E03), LoadMesh: MA
-// 0x00039ce0 (E04) finds or loads the mesh resource by the path's CRC.
-bool MeshLoader_Load(engine::mgD3DRenderer* renderer, std::string_view path, engine::MeshResource** out);
-// The mesh resource's slot +0x74 (its release; the resource is MA
-// 0x00039ce0's).
-void MeshResource_Release(engine::MeshResource* mesh);
+// The mesh's slot 29 (+0x74, MA 0x0003c500), its Release (the mesh is the one
+// the renderer's FindMesh gave, MA 0x00039ce0's).
+void Mesh_Release(engine::mgMesh* mesh);
 
 // --- E06 text, fonts, 2D --------------------------------------------------------------
 // MA 0x0021c7d0 (E06, 0xc bytes): the text manager World+0x50.
@@ -211,31 +160,6 @@ X87 Terrain_GetWorldSizeX();
 X87 Terrain_GetWorldSizeZ();
 X87 Terrain_GetHeight(const Vec3& position);
 
-// --- E16 physics -------------------------------------------------------------------------
-// MoePhysicsBody fields (MA 0x00217d90 MoePhysicsBody::MoePhysicsBody):
-// +0x04 previous position, +0x30 heading, +0x48 position, +0xd0 a third
-// position, +0xfc heading again, +0x261/+0x262 the kinematic bytes the AI
-// throttle sets.
-Vec3 MoePhysicsBody_Position(engine::MoePhysicsBody* body);
-void MoePhysicsBody_SetPreviousPosition(engine::MoePhysicsBody* body, const Vec3& position);
-void MoePhysicsBody_SetPositionD0(engine::MoePhysicsBody* body, const Vec3& position);
-void MoePhysicsBody_SetHeading30(engine::MoePhysicsBody* body, float heading);
-void MoePhysicsBody_SetHeadingFc(engine::MoePhysicsBody* body, float heading);
-void MoePhysicsBody_SetKinematic(engine::MoePhysicsBody* body);
-// MoeSubObject +0x74 (MA 0x002165d0 MoeSubObject::MoeSubObject): the name of
-// the scene node it binds to.
-void MoeSubObject_SetSceneNodeName(MoeEntity* subObject, const std::string& name);
-
-// --- G22 sub-object modifiers -----------------------------------------------------------
-// MAModSubObject (MA 0x001225f0 MAModSubObject::MAModSubObject): slot 29
-// (+0x74), the scene node it acts on; and the scene node a sub-modifier is
-// bound to (MoeEntitySubModifier +0xb4, which E15 keeps without an accessor).
-engine::SceneNode* MAModSubObject_SceneNode(MoeEntity* modifier);
-engine::SceneNode* SubModifier_BoundNode(MoeEntity* modifier);
-// MAModSubObjectEffect (MA 0x00120f40): the byte +0xf1 (an effect dropped
-// when the environment's effects are off).
-bool MAModSubObjectEffect_Byte0f1(MoeEntity* effect);
-
 // --- G01 App ---------------------------------------------------------------------------------
 // MA 0x00015ea0 LoadingScreen::LoadingScreen(path, flag) (0x78 bytes)
 LoadingScreen* LoadingScreen_Create(std::string_view path, bool flag);
@@ -297,40 +221,10 @@ void MechAssaultSettings_CopyFrom(SettingsCopy& settings, MoeEntity* source);
 // draw RenderPlayerHUDs calls.
 void PlayerController_DrawHud(PlayerController* controller);
 
-// --- G04 gameplay entity base ----------------------------------------------------------------
-// MACorporal (MA 0x000eb280 MACorporal::MACorporal) and MAEntity (MA
-// 0x00103400 MAEntity::MAEntity).
-engine::MoePhysicsBody* MACorporal_GetPhysicsBody(MoeEntity* corporal); // MA 0x000e5e30
-Vec3 MACorporal_GetPosition(MoeEntity* corporal);                       // MA 0x000e7700
-X87 MACorporal_GetHeading(MoeEntity* corporal);                         // MA 0x000e7760
-void MACorporal_SetPosition(MoeEntity* corporal, const Vec3& position); // MA 0x000e76b0
-void MACorporal_SetHeading(MoeEntity* corporal, float heading);         // MA 0x000e7790
-void MACorporal_LoadMTB(MoeEntity* corporal);                           // MA 0x000e9b20 (0, 0)
-void MACorporal_e8570(MoeEntity* mech);                                 // MA 0x000e8570
-void MACorporal_SetState(MoeEntity* corporal, int state);               // MA 0x000e96d0
-void MACorporal_e5dc0(MoeEntity* corporal);                             // MA 0x000e5dc0
-void MACorporal_SetFlag19(MoeEntity* corporal, bool on);                // MA 0x000c6c90 (G08): +0x9c bit 19
-std::int32_t MACorporal_Hp(MoeEntity* corporal);                        // +0x88
-std::uint32_t MACorporal_Nation(MoeEntity* corporal);                   // +0x90
-bool MACorporal_Indestructible(MoeEntity* corporal);                    // +0x94
-std::uint32_t MACorporal_Flags(MoeEntity* corporal);                    // +0x9c
-void MACorporal_SetFlags(MoeEntity* corporal, std::uint32_t flags);     // +0x9c
-engine::SceneNode* MACorporal_SceneNode(MoeEntity* corporal);           // +0xa8
-std::uint32_t MACorporal_LoadoutTemplate(MoeEntity* corporal);          // +0xb8
-void MACorporal_SetLoadout(MoeEntity* corporal, std::uint32_t templateUid,
-                           MoeEntity* loadout);                                  // +0xb8, +0xbc
-void MACorporal_SetModifierReference(MoeEntity* corporal, MoeEntity* reference); // +0xc0
-float MACorporal_CollisionInterval(MoeEntity* corporal);                         // +0x114
-float MACorporal_NextCollision(MoeEntity* corporal);                             // +0x118
-void MACorporal_SetNextCollision(MoeEntity* corporal, float time);               // +0x118
-std::uint32_t MACorporal_CollisionAlways(MoeEntity* corporal);                   // +0x11c
-// MAEntity +0x74 and +0x78 (the blob-shadow kinds BlobShadow::Init reads).
-std::uint32_t MAEntity_Field74(MoeEntity* entity);
-std::int32_t MAEntity_Field78(MoeEntity* entity);
-// MAEntity slot 24 (+0x60) GetPosition, MACorporal slot 34 (+0x88), MAMover
-// slot 42 (+0xa8) and MAMech slot 58 (+0xe8).
-Vec3 MAEntity_Position(MoeEntity* entity);
-void MACorporal_Slot34(MoeEntity* corporal, int player);
+// --- G05, G07, G08: MACorporal's subclasses and weapons --------------------------------------
+// MA 0x000c6c90 (G08): MACorporal +0x9c bit 19.
+void MACorporal_SetFlag19(MoeEntity* corporal, bool on);
+// MAMover slot 42 (+0xa8) and MAMech slot 58 (+0xe8).
 void* MAMover_Slot42(MoeEntity* mover);
 float MAMover_Slot42Range(void* object); // its +0x188
 bool MAMech_Slot58(MoeEntity* mech);
@@ -345,10 +239,6 @@ float MALevelStart_Orientation(MoeEntity* start);
 float MALevelStart_RandomDistance(MoeEntity* start);
 std::int32_t MALevelStart_TeamIndex(MoeEntity* start);
 std::vector<std::uint32_t> MALevelStart_SpawnPoints();
-// MA 0x001032f0 Nation::ToTeamIndex
-int Nation_ToTeamIndex(std::uint32_t nation);
-// MA 0x00104cb0 MAEntity::ActivateCB: slot 9, then SetExecuteEnabled(true).
-bool MAEntity_ActivateCB(MoeEntity& entity);
 // The MATerrain instance 0x387d34 (G17, MA 0x000debc0) and 0x387d38.
 MoeEntity* Terrain_Instance();
 void* Terrain_RenderObject();

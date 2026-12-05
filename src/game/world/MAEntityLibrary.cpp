@@ -1,6 +1,6 @@
 #include "game/world/MAEntityLibrary.h"
 
-#include "game/world/G02Pending.h"
+#include "engine/physics/MoeSubObject.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
 #include "moe/Variant.h"
@@ -27,7 +27,7 @@ void MAEntityLibrary::onEntityLoaded(engine::MoeEntity& entity, const moe::Prope
     const moe::Variant fallback = moe::Variant::makeString("");
     const std::string name = bag.get("SceneNode", fallback).asString();
     if (!name.empty())
-        g02_pending::MoeSubObject_SetSceneNodeName(&entity, name);
+        static_cast<engine::MoeSubObject&>(entity).setName(name); // +0x74
 }
 
 // MA 0x00181970 MAEntityLibrary::RemapClassId

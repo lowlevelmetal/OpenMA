@@ -335,6 +335,12 @@ public:
     // --- fields --------------------------------------------------------------------
     std::uint32_t corporalFlags() const { return m_corporalFlags; }
     void setCorporalFlags(std::uint32_t flags) { m_corporalFlags = flags; }
+    // MA 0x000cec00 (unnamed; OpenMA: MACorporal::SetFlag12), emitted among
+    // the Game's code (game/world/CorporalFlags.cpp): bit 12 of the flags
+    // (+0x9c), the visual-sync opt-out MAGameState::ShouldSyncVisual tests,
+    // set to `on`. MAModSubObjectMoeEFX::Update (G23) and
+    // MAPowerupDrop::SpawnPowerups (G21) call it.
+    void setFlag12(bool on);
     const CorporalPhysicsInfo* physicsInfo() const { return m_physicsInfo.get(); }
     engine::SceneNode* sceneNode() const { return m_node; }
     std::int32_t collisionType() const { return m_collisionType; }
@@ -354,6 +360,18 @@ public:
     std::int32_t lastAttacker() const { return m_lastAttacker; }
     void setLastAttacker(std::int32_t index) { m_lastAttacker = index; }
     float lastCollisionTime() const { return m_lastCollisionTime; }
+    // +0x114, +0x118, +0x11c as MAGameState's collision schedule reads and
+    // writes them (MA 0x00181ba0, 0x00181e70, 0x00181ef0): the interval
+    // between collision checks, the time of the next one, and 0 for a
+    // corporal checked every frame.
+    float collisionInterval() const { return m_unknown114; }
+    void setLastCollisionTime(float time) { m_lastCollisionTime = time; }
+    std::int32_t collisionThrottled() const { return m_unknown11c; }
+    // +0xb8 and +0xbc, as Game::ApplyPlayerWeaponLoadout sets them.
+    void setWeaponLoadout(std::uint32_t templateUid, engine::MoeEntity* loadout) {
+        m_weaponLoadoutUid = templateUid;
+        m_weaponLoadout = loadout;
+    }
     const std::string& modelPath() const { return m_modelPath; }
     const std::string& mtbPath() const { return m_mtbPath; }
     const std::string& soundEvent() const { return m_soundEvent; }
@@ -397,17 +415,17 @@ protected:
     std::uint32_t m_weaponBits = 0;                                    // +0x108
     std::uint32_t m_weaponValue = 0;                                   // +0x10c
     std::int32_t m_lastAttacker = -1;                                  // +0x110 the attacker's player index
-    float m_unknown114 = 0.1f;                                         // +0x114 (no reader found)
-    float m_lastCollisionTime = 0;                                     // +0x118
-    std::int32_t m_unknown11c = 1;                                     // +0x11c (0 under a player)
-    std::string m_modelPath;                                           // +0x120 Corporal3DObj
-    std::string m_mtbPath;                                             // +0x12c CorporalMTB
-    std::string m_soundEvent;                                          // +0x138 SoundEvent
-    std::uint32_t m_ignoredUid = 0;                                    // +0x144
-    std::uint32_t m_spawnerUid = 0;                                    // +0x148
-    std::int32_t m_shadowType = 0;                                     // +0x14c CorporalShadowType
-    Vec3 m_toppleDirection;                                            // +0x150 (not set by the constructor)
-    float m_burnStartHitPoints = 0;                                    // +0x15c (not set by the constructor)
+    float m_unknown114 = 0.1f;      // +0x114 (MAGameState: the collision interval)
+    float m_lastCollisionTime = 0;  // +0x118
+    std::int32_t m_unknown11c = 1;  // +0x11c (0 under a player: checked every frame)
+    std::string m_modelPath;        // +0x120 Corporal3DObj
+    std::string m_mtbPath;          // +0x12c CorporalMTB
+    std::string m_soundEvent;       // +0x138 SoundEvent
+    std::uint32_t m_ignoredUid = 0; // +0x144
+    std::uint32_t m_spawnerUid = 0; // +0x148
+    std::int32_t m_shadowType = 0;  // +0x14c CorporalShadowType
+    Vec3 m_toppleDirection;         // +0x150 (not set by the constructor)
+    float m_burnStartHitPoints = 0; // +0x15c (not set by the constructor)
     // +0x160: the road nodes (the tools build fills it); its STLport helpers
     // (MA 0x000e9ae0, 0x000ea320, 0x000eb130, 0x000eb230) are std::vector's.
     std::vector<RoadNode*> m_roadNodes;
@@ -421,5 +439,9 @@ protected:
     std::int32_t m_respondCount = 0;      // +0x180
     std::uint32_t m_unknown184 = 0;       // +0x184 (an owned object; no writer found)
 };
+
+// The entity as an MACorporal: null when it is none (OpenMA: a stand-in of
+// a subclass not ported yet is a plain MoeEntity, and is none).
+MACorporal* asCorporal(engine::MoeEntity* entity);
 
 } // namespace ma::game

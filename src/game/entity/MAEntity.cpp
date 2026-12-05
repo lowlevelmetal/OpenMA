@@ -162,4 +162,8 @@ std::uint32_t MAEntity::findEnvironmentUid() const {
     return 0;
 }
 
+MAEntity* asMAEntity(engine::MoeEntity* entity) {
+    return entity && entity->isKindOf(engine::classId("MAEntity")) ? static_cast<MAEntity*>(entity) : nullptr;
+}
+
 } // namespace ma::game

@@ -4,6 +4,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 
@@ -99,6 +100,18 @@ MAGameState::~MAGameState() {
     g_instance = nullptr;
 }
 
+namespace {
+// The body's two kinematic bytes (+0x261 position, +0x262 angles) set: the
+// unit is not stepped by its AI this frame. OpenMA: a unit without a body
+// (MAPhysicsBody, unit G07, pending) has none to set.
+void setKinematic(engine::MoePhysicsBody* body) {
+    if (body == nullptr)
+        return;
+    body->setKinematic(true);
+    body->setKinematicRotation(true);
+}
+} // namespace
+
 // MA 0x00181ac0 MAGameState::BeginFrame
 void MAGameState::beginFrame() {
     engine::statics::aiUpdateStopwatch().reset();
@@ -124,7 +137,10 @@ bool MAGameState::isNearActiveCamera(MoeEntity* entity, float radius) {
     for (void* camera : pending::CameraManager_Cameras()) {
         if (camera == nullptr || !pending::Camera_Active(camera))
             continue;
-        const Vec3 body = pending::MoePhysicsBody_Position(pending::MACorporal_GetPhysicsBody(entity));
+        // The body's position (+0x48). OpenMA: without a body (MAPhysicsBody,
+        // unit G07, pending) the corporal's own position.
+        const engine::MoePhysicsBody* physics = entity_access::body(entity);
+        const Vec3 body = physics != nullptr ? physics->state().position : entity_access::position(entity);
         const Vec3 cam = pending::Camera_Position(camera);
         const X87 dx = static_cast<X87>(cam.x) - body.x;
         const X87 dy = static_cast<X87>(cam.y) - body.y;
@@ -142,18 +158,18 @@ bool MAGameState::isNearActiveCamera(MoeEntity* entity, float radius) {
 // MA 0x00181ba0 MAGameState::RescheduleCollision: the base is rounded to
 // float (spilled) before the random part is added.
 void MAGameState::rescheduleCollision(MoeEntity* corporal) {
-    const float interval = pending::MACorporal_CollisionInterval(corporal);
+    const float interval = entity_access::collisionInterval(corporal);
     const float base = static_cast<float>(engine::gameTimer().gameTime() + interval);
     const X87 u = unsignedToX87(m_random.randMod(5));
     const X87 next = u * interval * kRandomFraction + base;
-    pending::MACorporal_SetNextCollision(corporal, static_cast<float>(next));
+    entity_access::setCollisionTime(corporal, static_cast<float>(next));
 }
 
 // MA 0x00181e70 MAGameState::IsCollisionDue
 bool MAGameState::isCollisionDue(MoeEntity* corporal) {
-    if (pending::MACorporal_CollisionAlways(corporal) == 0)
+    if (entity_access::collisionThrottled(corporal) == 0)
         return true;
-    const std::uint32_t flags = pending::MACorporal_Flags(corporal);
+    const std::uint32_t flags = entity_access::flags(corporal);
     if (((flags >> 13) & 1u) == 0)
         return false;
     if (((flags >> 8) & 1u) == 0 && !isNearActiveCamera(corporal, kCollisionCameraRadius))
@@ -161,15 +177,15 @@ bool MAGameState::isCollisionDue(MoeEntity* corporal) {
     if (corporal->isExactly(class_ids::MAMech()) && pending::MAMech_Slot58(corporal))
         return true;
     // Due when the scheduled time is not later than the game time (ordered).
-    return static_cast<X87>(pending::MACorporal_NextCollision(corporal)) <= engine::gameTimer().gameTime();
+    return static_cast<X87>(entity_access::collisionTime(corporal)) <= engine::gameTimer().gameTime();
 }
 
 // MA 0x00181ef0 MAGameState::ShouldProcessCollision
 bool MAGameState::shouldProcessCollision(MoeEntity* corporal) {
-    if (pending::MACorporal_NextCollision(corporal) == 0.0f) {
-        const float interval = pending::MACorporal_CollisionInterval(corporal);
+    if (entity_access::collisionTime(corporal) == 0.0f) {
+        const float interval = entity_access::collisionInterval(corporal);
         const X87 first = static_cast<X87>(m_collisionSlot) * kSlotSpacing + engine::gameTimer().gameTime();
-        pending::MACorporal_SetNextCollision(corporal, static_cast<float>(first));
+        entity_access::setCollisionTime(corporal, static_cast<float>(first));
         ++m_collisionSlot;
         if (m_collisionSlot >= ftol32(static_cast<X87>(interval) * kFramesPerSecond))
             m_collisionSlot = 0;
@@ -193,7 +209,7 @@ void MAGameState::rescheduleAI(const AIScheduleView& brain) {
 // MA 0x00181d30 MAGameState::ShouldUpdateAI
 bool MAGameState::shouldUpdateAI(const AIScheduleView& brain) {
     if (!g_aiEnabled) {
-        pending::MoePhysicsBody_SetKinematic(pending::MACorporal_GetPhysicsBody(brain.unit));
+        setKinematic(entity_access::body(brain.unit)); // +0x261, +0x262
         return false;
     }
     if (brain.mode == 0) {
@@ -210,8 +226,8 @@ bool MAGameState::shouldUpdateAI(const AIScheduleView& brain) {
             m_aiSlot = 0;
     }
     if (!isNearActiveCamera(brain.unit, m_cameraRadius) &&
-        ((pending::MACorporal_Flags(brain.unit) >> 8) & 1u) == 0) {
-        pending::MoePhysicsBody_SetKinematic(pending::MACorporal_GetPhysicsBody(brain.unit));
+        ((entity_access::flags(brain.unit) >> 8) & 1u) == 0) {
+        setKinematic(entity_access::body(brain.unit)); // +0x261, +0x262
         return false;
     }
     // Mode 1 updates whenever it is near; otherwise when the time has come
@@ -225,10 +241,10 @@ bool MAGameState::shouldUpdateAI(const AIScheduleView& brain) {
 
 // MA 0x00181f80 (named maybe_MAGameState::ShouldSyncVisual)
 bool MAGameState::shouldSyncVisual(MoeEntity* corporal) {
-    if (pending::MACorporal_SceneNode(corporal) == nullptr)
+    if (entity_access::sceneNode(corporal) == nullptr)
         return false;
     if (!engine::MoeEntityLibrary::editorMode()) {
-        const std::uint32_t flags = pending::MACorporal_Flags(corporal);
+        const std::uint32_t flags = entity_access::flags(corporal);
         if (((flags >> 12) & 1u) != 0)
             return false;
         if (((flags >> 17) & 1u) == 0 && ((flags >> 8) & 1u) == 0 &&

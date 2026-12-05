@@ -2,6 +2,7 @@
 // screen after a level load and the multiplayer lobby's allowed-mech lists.
 #include "core/Timer.h"
 #include "engine/core/GameTimer.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "game/world/G02Pending.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
@@ -141,9 +142,10 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
             pageStart -= pages.back();
             pages.pop_back();
         }
-        engine::mgD3DRenderer* renderer = pending::Renderer_GetChecked();
-        pending::Renderer_Clear(renderer, 0x17, 0x600000, 1.0f, 0);
-        pending::Renderer_BeginScene(renderer);
+        engine::mgD3DRenderer* renderer = nullptr;
+        engine::mgD3DRenderer::getChecked(&renderer); // MA 0x00033670
+        renderer->clear(0x17, 0x600000, 1.0f, 0);     // slot 21
+        renderer->beginScene();                       // slot 19
         pending::TextWriter_Draw(writer, kLeft, kTop, scale, widen(kTitle));
         std::snprintf(line, sizeof line, kSeeFile, std::string(logFile).c_str());
         pending::TextWriter_DrawFormatted(writer, kLeft, lineHeight + kTop, scale, widen(line));
@@ -188,9 +190,11 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
             pages.push_back(it - pageStart);
             pageStart = it;
         }
-        pending::Renderer_EndScene(pending::Renderer_GetChecked());
+        engine::mgD3DRenderer::getChecked(&renderer);
+        renderer->endScene(); // slot 20
         pending::Sprite2D_FlushAll();
-        pending::Renderer_Present(pending::Renderer_GetChecked());
+        engine::mgD3DRenderer::getChecked(&renderer);
+        renderer->present(); // slot 22
         if (startPressed)
             break;
     }

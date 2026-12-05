@@ -10,7 +10,9 @@
 #include "engine/moe/MoeMsg.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
+#include "game/entity/Nation.h"
 #include "game/world/BlobShadow.h"
+#include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/Game.h"
 #include "game/world/GameClassIds.h"
@@ -205,14 +207,14 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
         }
         const std::uint32_t newUid = placeholder->uid();
         const std::vector<std::uint32_t> sets = placeholder->setMemberships();
-        const Vec3 position = pending::MACorporal_GetPosition(placeholder);
-        const X87 heading = pending::MACorporal_GetHeading(placeholder);
+        const Vec3 position = entity_access::position(placeholder);
+        const X87 heading = entity_access::heading(placeholder);
         MoeEntity* parent = placeholder->parent();
         lib->destroyEntityTree(*placeholder);
         const std::uint32_t oldUid = carry->uid();
         carry->setUid(newUid);
-        pending::MACorporal_SetPosition(carry, position);
-        pending::MACorporal_SetHeading(carry, static_cast<float>(heading));
+        entity_access::setPosition(carry, position);
+        entity_access::setHeading(carry, static_cast<float>(heading));
         for (std::uint32_t uid : sets)
             carry->addSetMembership(static_cast<engine::MoeEntitySet*>(lib->findByUid(uid, true)));
         engine::traversePostOrder(*carry, [oldUid, newUid, carry](MoeEntity& e) {
@@ -220,7 +222,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
         });
         carry->attachTo(parent, false);
         if (carry->isKindOf(class_ids::MAMech()))
-            pending::MACorporal_Slot34(carry, player);
+            entity_access::slot34(carry, player);
         for (MoeEntity* p = carry; p != nullptr; p = p->parent()) {
             if (p->isKindOf(class_ids::MAPlayer())) {
                 pending::MAPlayer_SetLives(p, savedLives);
@@ -245,8 +247,8 @@ MoeEntity* Game::spawnPlayerVehicle(std::int32_t player, bool respawn, std::uint
     MoeEntity* old = pending::MAPlayer_GetVehicle(playerEntity);
     if (old == nullptr || !old->isKindOf(class_ids::MAMech()))
         return nullptr;
-    const Vec3 position = pending::MACorporal_GetPosition(old);
-    const X87 heading = pending::MACorporal_GetHeading(old);
+    const Vec3 position = entity_access::position(old);
+    const X87 heading = entity_access::heading(old);
     const std::uint32_t oldUid = old->uid();
     if (templateUid == 0) {
         templateUid = old->templateId();
@@ -263,8 +265,8 @@ MoeEntity* Game::spawnPlayerVehicle(std::int32_t player, bool respawn, std::uint
     lib->eraseUid(*vehicle);
     vehicle->setUid(oldUid);
     lib->registerUid(*vehicle);
-    pending::MACorporal_SetPosition(vehicle, position);
-    pending::MACorporal_SetHeading(vehicle, static_cast<float>(heading));
+    entity_access::setPosition(vehicle, position);
+    entity_access::setHeading(vehicle, static_cast<float>(heading));
     engine::traversePostOrder(
         *vehicle, [spawnedUid, oldUid](MoeEntity& e) { return replaceSetMemberCB(e, spawnedUid, oldUid); });
     for (std::uint32_t uid : sets)
@@ -272,11 +274,11 @@ MoeEntity* Game::spawnPlayerVehicle(std::int32_t player, bool respawn, std::uint
     if (vehicle->isExactly(class_ids::MAMech()))
         applyPlayerWeaponLoadout(player, vehicle);
     if (respawn) {
-        engine::traversePreOrder(*vehicle, &pending::MAEntity_ActivateCB);
+        engine::traversePreOrder(*vehicle, &MAEntity::activateCB);
         pending::MAPlayer_DestroyCameraController(playerEntity);
     }
     if (vehicle->isExactly(class_ids::MAMech()))
-        pending::MACorporal_e8570(vehicle);
+        entity_access::clonePowerupDrops(vehicle);
     MoeEntity* camera = lib->findByUid(pending::MAPlayer_CameraUid(playerEntity), true);
     if (camera != nullptr && camera->isKindOf(class_ids::MACamera())) {
         pending::MACamera_Retarget(camera);
@@ -300,7 +302,7 @@ void Game::applyPlayerWeaponLoadout(std::int32_t player, MoeEntity* vehicle) {
     }
     MoeEntity* clone = lib->cloneTree(*loadout, nullptr);
     clone->attachTo(vehicle, true);
-    pending::MACorporal_SetLoadout(vehicle, clone->templateId(), clone);
+    entity_access::setWeaponLoadout(vehicle, clone->templateId(), clone);
 }
 
 // MA 0x000cbc70 Game::ConsumePlayerLife (the settings come back through the
@@ -361,7 +363,7 @@ void Game::computeRespawnPoint(RespawnRecord& record, MoeEntity* player, const V
     }
     if (spawn == nullptr) {
         record.mode = 1;
-        const Vec3 p = pending::MAEntity_Position(player);
+        const Vec3 p = entity_access::dummyPosition(player);
         record.x = p.x;
         record.y = p.y;
         record.z = p.z;
@@ -373,7 +375,7 @@ void Game::computeRespawnPoint(RespawnRecord& record, MoeEntity* player, const V
         record.headingDeg = 0.0f;
         return;
     }
-    const Vec3 p = pending::MAEntity_Position(spawn);
+    const Vec3 p = entity_access::dummyPosition(spawn);
     const float radius =
         static_cast<float>(static_cast<X87>(pending::MALevelStart_RandomDistance(spawn)) * kHalf);
     const auto count = static_cast<std::int32_t>(pending::PlayerList_Players().size());
@@ -405,9 +407,12 @@ void Game::processRespawnRequests() {
         MoeEntity* player = pending::PlayerList_GetPlayer(i, nullptr);
         pending::MAPlayer_SetRespawnTime(player, static_cast<float>(engine::gameTimer().gameTime()));
         if (pending::MAPlayer_GetVehicle(player) != nullptr) {
-            engine::MoePhysicsBody* body =
-                pending::MACorporal_GetPhysicsBody(pending::MAPlayer_GetVehicle(player));
-            pending::MAPlayer_SetDeathPosition(player, pending::MoePhysicsBody_Position(body));
+            // The body's position (+0x48). OpenMA: a vehicle without a body
+            // (MAPhysicsBody, unit G07, pending) gives its own position.
+            MoeEntity* old = pending::MAPlayer_GetVehicle(player);
+            const engine::MoePhysicsBody* body = entity_access::body(old);
+            pending::MAPlayer_SetDeathPosition(player, body != nullptr ? body->state().position
+                                                                       : entity_access::position(old));
         }
         const RespawnRecord& record = g_respawn[static_cast<std::size_t>(i)];
         if (record.mode == 0) {
@@ -420,16 +425,21 @@ void Game::processRespawnRequests() {
             spawnPlayerVehicle(i, true, tpl, true);
             MoeEntity* vehicle = pending::MAPlayer_GetVehicle(player);
             const Vec3 position{record.x, record.y, record.z};
-            pending::MACorporal_SetPosition(vehicle, position);
-            engine::MoePhysicsBody* body = pending::MACorporal_GetPhysicsBody(vehicle);
-            pending::MoePhysicsBody_SetPreviousPosition(body, position);
-            pending::MoePhysicsBody_SetPositionD0(pending::MACorporal_GetPhysicsBody(vehicle), position);
-            pending::MACorporal_SetHeading(vehicle, record.headingDeg);
-            pending::MoePhysicsBody_SetHeading30(pending::MACorporal_GetPhysicsBody(vehicle),
-                                                 record.headingDeg);
-            pending::MoePhysicsBody_SetHeadingFc(pending::MACorporal_GetPhysicsBody(vehicle),
-                                                 record.headingDeg);
-            if (engine::SceneNode* node = pending::MACorporal_SceneNode(vehicle)) {
+            entity_access::setPosition(vehicle, position);
+            // The body's previous state (+0x04) and network target (+0xd0)
+            // take the position and the heading too (OpenMA: a vehicle may
+            // have no body until unit G07 lands).
+            engine::MoePhysicsBody* body = entity_access::body(vehicle);
+            if (body != nullptr) {
+                body->prevState().position = position;
+                body->netState().position = position;
+            }
+            entity_access::setHeading(vehicle, record.headingDeg);
+            if (body != nullptr) {
+                body->prevState().heading = record.headingDeg; // +0x30
+                body->netState().heading = record.headingDeg;  // +0xfc
+            }
+            if (engine::SceneNode* node = entity_access::sceneNode(vehicle)) {
                 node->setPosition(position);
                 Transform rotation;
                 rotation.setEuler(static_cast<float>(static_cast<X87>(record.headingDeg) * kRadiansPerDegree),
@@ -468,7 +478,7 @@ bool Game::isSpawnPointOccupied(const Vec3& position, float radius) {
         return false;
     for (void* hit : hits) {
         auto* owner = static_cast<MoeEntity*>(static_cast<engine::SceneNode*>(hit)->owner());
-        if (owner != nullptr && owner->isKindOf(class_ids::MAMech()) && pending::MACorporal_Hp(owner) != 0)
+        if (owner != nullptr && owner->isKindOf(class_ids::MAMech()) && entity_access::hitPoints(owner) != 0)
             return true;
     }
     return false;
@@ -478,7 +488,7 @@ bool Game::isSpawnPointOccupied(const Vec3& position, float radius) {
 // vector; the draw is the game RNG's (0x384980, seeded from the clock).
 std::uint32_t Game::pickTeamSpawnPoint(MoeEntity* mech) {
     World::get();
-    const int team = pending::Nation_ToTeamIndex(pending::MACorporal_Nation(mech));
+    const int team = nation::toTeamIndex(entity_access::nation(mech));
     bool ignoreOccupancy = false;
     for (;;) {
         std::vector<std::uint32_t> candidates;
@@ -494,7 +504,7 @@ std::uint32_t Game::pickTeamSpawnPoint(MoeEntity* mech) {
             if (!ignoreOccupancy) {
                 const float radius =
                     static_cast<float>(static_cast<X87>(pending::MALevelStart_RandomDistance(spawn)) * kHalf);
-                if (isSpawnPointOccupied(pending::MAEntity_Position(spawn), radius))
+                if (isSpawnPointOccupied(entity_access::dummyPosition(spawn), radius))
                     continue;
             }
             candidates.push_back(i);

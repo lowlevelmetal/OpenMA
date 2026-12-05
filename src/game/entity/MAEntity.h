@@ -134,4 +134,8 @@ protected:
 // by zero in the original, gives 0.
 std::int32_t hitPercentOf(std::int32_t value, std::int32_t maximum);
 
+// The entity as an MAEntity: null when it is none (OpenMA: a stand-in of a
+// subclass not ported yet is a plain MoeEntity, and is none).
+MAEntity* asMAEntity(engine::MoeEntity* entity);
+
 } // namespace ma::game

@@ -160,7 +160,6 @@ public:
     bool listening() const { return m_listening; }
     bool bindPending() const { return m_bindPending; }
     bool wasInRange() const { return m_wasInRange; }
-    engine::SceneNode* boundNode() const { return m_node; }
 
     // The distance ShouldRun culls at (0x44160000).
     static constexpr float kCullRadius = 600.0f;

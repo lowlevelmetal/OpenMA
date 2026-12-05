@@ -66,10 +66,6 @@ std::vector<g04::CollisionContact> s_contacts;
 std::vector<g04::CollisionContact> s_accepted;
 std::vector<g04::CollisionContact> s_separation;
 
-MACorporal* asCorporal(MoeEntity* e) {
-    return e && e->isKindOf(classId("MACorporal")) ? static_cast<MACorporal*>(e) : nullptr;
-}
-
 // A message's sender (or receiver) as an entity: the receiver interface
 // sits at +0x24 of an entity.
 MoeEntity* entityOf(engine::MoeMsgReceiver* r) {
@@ -1230,6 +1226,10 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
         pending::World_netReportFire(this, pending::PlayerTargeting_getTargetList(hud), group, netMode,
                                      netValue);
     }
+}
+
+MACorporal* asCorporal(MoeEntity* entity) {
+    return entity && entity->isKindOf(classId("MACorporal")) ? static_cast<MACorporal*>(entity) : nullptr;
 }
 
 } // namespace ma::game

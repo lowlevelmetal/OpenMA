@@ -5,6 +5,7 @@
 #include "WorldTestSupport.h"
 #include "core/Random.h"
 #include "engine/core/GameTimer.h"
+#include "game/entity/MACorporal.h"
 #include "game/world/GameRandom.h"
 #include "game/world/GlobalSettings.h"
 #include "game/world/MAGameState.h"
@@ -102,10 +103,12 @@ TEST_F(GameStateTest, ShouldUpdateAIModes) {
 // next = (float)(slot * 0.0333f + (float)now); the slot wraps at
 // ftol(interval * 30.030029f) (0x311050 is 0x41f03d80, not the float nearest
 // 30.03): an interval of 0x3dcc9860 (0.09990001f) gives 3 slots (2 with
-// 30.03f). Without a camera nor bit 8, the brain is then not updated.
+// 30.03f). Without a camera nor bit 8 of its flags, the unit (unit G04's
+// MACorporal, as the brain's unit is one) is then not updated.
 TEST_F(GameStateTest, ShouldUpdateAIStaggersBySlot) {
-    FakeTree tree;
-    engine::MoeEntity* unit = tree.add("MAMech", "unit", nullptr);
+    MACorporal corporal;
+    ASSERT_EQ(corporal.corporalFlags() & 0x100u, 0u);
+    engine::MoeEntity* unit = &corporal;
     MAGameState& s = MAGameState::get();
     s.beginFrame();
     engine::gameTimer().reset(2.0);

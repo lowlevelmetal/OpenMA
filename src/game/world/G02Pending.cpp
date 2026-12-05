@@ -6,86 +6,8 @@
 
 namespace ma::game::g02_pending {
 
-engine::SoundMgr* SoundMgr_Create() {
-    MA_PENDING(0x0002f9d0, "SoundMgr::SoundMgr");
-    return {};
-}
-
-bool SoundMgr_Init(engine::SoundMgr* /*sound*/) {
-    MA_PENDING(0x0002f4f0, "SoundMgr::Init");
-    return false;
-}
-
-void SoundMgr_Destroy(engine::SoundMgr* /*sound*/) {
-    MA_PENDING(0x0002f430, "SoundMgr::~SoundMgr");
-}
-
-void SoundMgr_SetDopplerFactor(engine::SoundMgr* /*sound*/, float /*factor*/) {
-    MA_PENDING(0x0002e030, "SoundMgr::SetDopplerFactor");
-}
-
-void SoundMgr_SetMasterVolume(engine::SoundMgr* /*sound*/, int /*channel*/, std::uint32_t /*volume*/) {
-    MA_PENDING(0x0002f730, "SoundMgr::SetMasterVolume");
-}
-
-void SoundMgr_LoadWaveBank(engine::SoundMgr* /*sound*/, std::string_view /*path*/) {
-    MA_PENDING(0x0002f920, "SoundMgr::LoadWaveBank");
-}
-
-engine::mgD3DRenderer* Renderer_GetChecked() {
-    MA_PENDING(0x00033670, "Renderer::GetChecked");
-    return {};
-}
-
-engine::mgD3DRenderer* Renderer_Get() {
-    MA_PENDING(0x00033620, "Renderer::Get");
-    return {};
-}
-
-void Renderer_ShutdownAndDestroy() {
-    MA_PENDING(0x00033640, "mgRenderer::Destroy");
-}
-
-void Renderer_Clear(engine::mgD3DRenderer* /*renderer*/, std::uint32_t /*flags*/, std::uint32_t /*color*/,
-                    float /*z*/, std::uint32_t /*stencil*/) {
-    MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0x54 Clear)");
-}
-
-void Renderer_BeginScene(engine::mgD3DRenderer* /*renderer*/) {
-    MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0x4c BeginScene)");
-}
-
-void Renderer_EndScene(engine::mgD3DRenderer* /*renderer*/) {
-    MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0x50 EndScene)");
-}
-
-void Renderer_Present(engine::mgD3DRenderer* /*renderer*/) {
-    MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0x58 Present)");
-}
-
-bool Renderer_LoadTexture(engine::mgD3DRenderer* /*renderer*/, std::string_view /*path*/,
-                          void** /*texture*/) {
-    MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0x40 LoadTexture)");
-    return false;
-}
-
-void Texture_Release(void* /*texture*/) {
-    MA_PENDING(0x0003c500, "mgD3DTexture slot 10 Release");
-}
-
-void Renderer_DrawBlobShadows(engine::mgD3DRenderer* /*renderer*/, const BlobShadowRecord* /*records*/,
-                              std::uint32_t /*count*/, void* /*texture*/) {
-    MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0xbc blob shadows)");
-}
-
-bool MeshLoader_Load(engine::mgD3DRenderer* /*renderer*/, std::string_view /*path*/,
-                     engine::MeshResource** /*out*/) {
-    MA_PENDING(0x00033970, "mgD3DRenderer slot 9 LoadMesh (to MA 0x00039ce0, E04)");
-    return false;
-}
-
-void MeshResource_Release(engine::MeshResource* /*mesh*/) {
-    MA_PENDING(0x00039ce0, "E04 mesh resource (slot +0x74 release)");
+void Mesh_Release(engine::mgMesh* /*mesh*/) {
+    MA_PENDING(0x0003c500, "mgMesh slot 29 Release (E04)");
 }
 
 engine::TextManager* TextManager_Create() {
@@ -277,50 +199,6 @@ X87 Terrain_GetHeight(const Vec3& /*position*/) {
     return {};
 }
 
-Vec3 MoePhysicsBody_Position(engine::MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x00217d90, "MoePhysicsBody +0x48");
-    return {};
-}
-
-void MoePhysicsBody_SetPreviousPosition(engine::MoePhysicsBody* /*body*/, const Vec3& /*position*/) {
-    MA_PENDING(0x00217d90, "MoePhysicsBody +0x04");
-}
-
-void MoePhysicsBody_SetPositionD0(engine::MoePhysicsBody* /*body*/, const Vec3& /*position*/) {
-    MA_PENDING(0x00217d90, "MoePhysicsBody +0xd0");
-}
-
-void MoePhysicsBody_SetHeading30(engine::MoePhysicsBody* /*body*/, float /*heading*/) {
-    MA_PENDING(0x00217d90, "MoePhysicsBody +0x30");
-}
-
-void MoePhysicsBody_SetHeadingFc(engine::MoePhysicsBody* /*body*/, float /*heading*/) {
-    MA_PENDING(0x00217d90, "MoePhysicsBody +0xfc");
-}
-
-void MoePhysicsBody_SetKinematic(engine::MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x00217d90, "MoePhysicsBody +0x261/+0x262");
-}
-
-void MoeSubObject_SetSceneNodeName(MoeEntity* /*subObject*/, const std::string& /*name*/) {
-    MA_PENDING(0x002165d0, "MoeSubObject +0x74");
-}
-
-engine::SceneNode* MAModSubObject_SceneNode(MoeEntity* /*modifier*/) {
-    MA_PENDING(0x001225f0, "MAModSubObject slot 29");
-    return {};
-}
-
-engine::SceneNode* SubModifier_BoundNode(MoeEntity* /*modifier*/) {
-    MA_PENDING(0x001225f0, "MAModSubObject (the sub-modifier's node +0xb4)");
-    return {};
-}
-
-bool MAModSubObjectEffect_Byte0f1(MoeEntity* /*effect*/) {
-    MA_PENDING(0x00120f40, "MAModSubObjectEffect +0xf1");
-    return false;
-}
-
 LoadingScreen* LoadingScreen_Create(std::string_view /*path*/, bool /*flag*/) {
     MA_PENDING(0x00015ea0, "LoadingScreen::LoadingScreen");
     return {};
@@ -503,127 +381,8 @@ void PlayerController_DrawHud(PlayerController* /*controller*/) {
     MA_PENDING(0x00197720, "PlayerController slot 7");
 }
 
-engine::MoePhysicsBody* MACorporal_GetPhysicsBody(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000e5e30, "MACorporal::GetPhysicsBody");
-    return {};
-}
-
-Vec3 MACorporal_GetPosition(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000e7700, "MACorporal::GetPosition");
-    return {};
-}
-
-X87 MACorporal_GetHeading(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000e7760, "MACorporal::GetHeading");
-    return {};
-}
-
-void MACorporal_SetPosition(MoeEntity* /*corporal*/, const Vec3& /*position*/) {
-    MA_PENDING(0x000e76b0, "MACorporal::SetPosition");
-}
-
-void MACorporal_SetHeading(MoeEntity* /*corporal*/, float /*heading*/) {
-    MA_PENDING(0x000e7790, "MACorporal::SetHeading");
-}
-
-void MACorporal_LoadMTB(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000e9b20, "MACorporal::LoadMTB");
-}
-
-void MACorporal_e8570(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000e8570, "MACorporal 0xe8570");
-}
-
-void MACorporal_SetState(MoeEntity* /*corporal*/, int /*state*/) {
-    MA_PENDING(0x000e96d0, "MACorporal 0xe96d0");
-}
-
-void MACorporal_e5dc0(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000e5dc0, "MACorporal 0xe5dc0");
-}
-
 void MACorporal_SetFlag19(MoeEntity* /*corporal*/, bool /*on*/) {
     MA_PENDING(0x000c6c90, "MACorporal +0x9c bit 19 (0xc6c90)");
-}
-
-std::int32_t MACorporal_Hp(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x88");
-    return {};
-}
-
-std::uint32_t MACorporal_Nation(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x90");
-    return {};
-}
-
-bool MACorporal_Indestructible(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x94");
-    return false;
-}
-
-std::uint32_t MACorporal_Flags(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x9c");
-    return {};
-}
-
-void MACorporal_SetFlags(MoeEntity* /*corporal*/, std::uint32_t /*flags*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x9c (set)");
-}
-
-engine::SceneNode* MACorporal_SceneNode(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0xa8");
-    return {};
-}
-
-std::uint32_t MACorporal_LoadoutTemplate(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0xb8");
-    return {};
-}
-
-void MACorporal_SetLoadout(MoeEntity* /*corporal*/, std::uint32_t /*templateUid*/, MoeEntity* /*loadout*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0xb8/+0xbc");
-}
-
-void MACorporal_SetModifierReference(MoeEntity* /*corporal*/, MoeEntity* /*reference*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0xc0");
-}
-
-float MACorporal_CollisionInterval(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x114");
-    return {};
-}
-
-float MACorporal_NextCollision(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x118");
-    return {};
-}
-
-void MACorporal_SetNextCollision(MoeEntity* /*corporal*/, float /*time*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x118");
-}
-
-std::uint32_t MACorporal_CollisionAlways(MoeEntity* /*corporal*/) {
-    MA_PENDING(0x000eb280, "MACorporal +0x11c");
-    return {};
-}
-
-std::uint32_t MAEntity_Field74(MoeEntity* /*entity*/) {
-    MA_PENDING(0x00103400, "MAEntity +0x74");
-    return {};
-}
-
-std::int32_t MAEntity_Field78(MoeEntity* /*entity*/) {
-    MA_PENDING(0x00103400, "MAEntity +0x78");
-    return {};
-}
-
-Vec3 MAEntity_Position(MoeEntity* /*entity*/) {
-    MA_PENDING(0x00103400, "MAEntity slot 24 (+0x60)");
-    return {};
-}
-
-void MACorporal_Slot34(MoeEntity* /*corporal*/, int /*player*/) {
-    MA_PENDING(0x000eb280, "MACorporal slot 34 (+0x88)");
 }
 
 void* MAMover_Slot42(MoeEntity* /*mover*/) {
@@ -672,16 +431,6 @@ std::int32_t MALevelStart_TeamIndex(MoeEntity* /*start*/) {
 std::vector<std::uint32_t> MALevelStart_SpawnPoints() {
     MA_PENDING(0x0017a480, "MALevelStart (the spawn points 0x389270)");
     return {};
-}
-
-int Nation_ToTeamIndex(std::uint32_t /*nation*/) {
-    MA_PENDING(0x001032f0, "Nation::ToTeamIndex");
-    return {};
-}
-
-bool MAEntity_ActivateCB(MoeEntity& /*entity*/) {
-    MA_PENDING(0x00104cb0, "MAEntity::ActivateCB");
-    return false;
 }
 
 MoeEntity* Terrain_Instance() {

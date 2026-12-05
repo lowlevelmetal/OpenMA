@@ -8,9 +8,13 @@
 #include "engine/core/Memory.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeMsg.h"
+#include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgTexture.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
+#include "engine/sound/SoundMgr.h"
 #include "game/world/BlobShadow.h"
+#include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/GlobalSettings.h"
@@ -28,24 +32,24 @@ using engine::MoeEntity;
 
 namespace {
 
-Game* g_game = nullptr;                    // 0x387ad4
-std::uint32_t g_passMask = 0;              // 0x387ae4
-std::uint32_t g_divisorA = 0;              // 0x387adc
-std::uint32_t g_divisorB = 0;              // 0x387ae0
-std::uint32_t g_frameCounter = 0;          // 0x3849e0
-bool g_staggerA = false;                   // 0x3849dd
-bool g_staggerB = false;                   // 0x3849de
-bool g_cameraValid = false;                // 0x3849d4
-Vec3 g_cameraPosition;                     // 0x387bf0
-bool g_unloading = false;                  // 0x387ad8
-bool g_activating = false;                 // 0x387aed
-void* g_pathDb = nullptr;                  // 0x387ae8
-std::uint32_t g_allocSerial = 0;           // 0x3849d8
-void* g_shadowTexture = nullptr;           // 0x387acc
-bool g_blobShadows = false;                // 0x387ad0
-bool g_unloadContinue = true;              // 0x3849dc
-bool g_trackedEnabled = false;             // 0x387e08
-std::vector<std::uint32_t> g_trackedNodes; // 0x387e0c
+Game* g_game = nullptr;                       // 0x387ad4
+std::uint32_t g_passMask = 0;                 // 0x387ae4
+std::uint32_t g_divisorA = 0;                 // 0x387adc
+std::uint32_t g_divisorB = 0;                 // 0x387ae0
+std::uint32_t g_frameCounter = 0;             // 0x3849e0
+bool g_staggerA = false;                      // 0x3849dd
+bool g_staggerB = false;                      // 0x3849de
+bool g_cameraValid = false;                   // 0x3849d4
+Vec3 g_cameraPosition;                        // 0x387bf0
+bool g_unloading = false;                     // 0x387ad8
+bool g_activating = false;                    // 0x387aed
+void* g_pathDb = nullptr;                     // 0x387ae8
+std::uint32_t g_allocSerial = 0;              // 0x3849d8
+engine::mgTexture* g_shadowTexture = nullptr; // 0x387acc
+bool g_blobShadows = false;                   // 0x387ad0
+bool g_unloadContinue = true;                 // 0x3849dc
+bool g_trackedEnabled = false;                // 0x387e08
+std::vector<std::uint32_t> g_trackedNodes;    // 0x387e0c
 
 } // namespace
 
@@ -129,13 +133,13 @@ std::uint32_t game_state::respawnMask() {
 const RespawnRecord& game_state::respawnRecord(int player) {
     return g_respawn[static_cast<std::size_t>(player)];
 }
-void* game_state::shadowTexture() {
+engine::mgTexture* game_state::shadowTexture() {
     return g_shadowTexture;
 }
 bool game_state::blobShadowsOn() {
     return g_blobShadows;
 }
-void game_state::setBlobShadows(void* texture, bool on) {
+void game_state::setBlobShadows(engine::mgTexture* texture, bool on) {
     g_shadowTexture = texture;
     g_blobShadows = on;
 }
@@ -195,7 +199,7 @@ Game::Game() {
 // MA 0x000cba90 Game::~Game: the shadow texture released (its slot 10).
 Game::~Game() {
     if (g_shadowTexture != nullptr)
-        pending::Texture_Release(g_shadowTexture);
+        g_shadowTexture->release(); // slot 10 (MA 0x0003c500, E04's mgD3DTexture)
     g_shadowTexture = nullptr;
     g_blobShadows = false;
     pending::MusicController_Destroy(m_music);
@@ -226,9 +230,10 @@ bool Game::init() {
         volumes = GlobalSettings::kDefaults;
         GlobalSettings::setVolumes(volumes);
     }
-    pending::SoundMgr_SetMasterVolume(world.soundMgr(), 0, volumes.sfx);
-    pending::SoundMgr_SetMasterVolume(world.soundMgr(), 2, volumes.music);
-    pending::SoundMgr_SetMasterVolume(world.soundMgr(), 1, volumes.speech);
+    engine::SoundMgr* sound = world.soundMgr();
+    sound->setMasterVolume(0, static_cast<std::int32_t>(volumes.sfx)); // MA 0x0002f730
+    sound->setMasterVolume(2, static_cast<std::int32_t>(volumes.music));
+    sound->setMasterVolume(1, static_cast<std::int32_t>(volumes.speech));
     if (!world.initFontManager(0, nullptr) || !world.initFonts())
         return false;
     pending::MovieManager_Get(world.soundMgr());
@@ -431,7 +436,7 @@ bool Game::unloadEntityCB(MoeEntity& entity) {
         g_unloadContinue = false;
     }
     if (entity.isKindOf(class_ids::MAPrecipitation())) {
-        if (engine::SceneNode* node = pending::MACorporal_SceneNode(&entity)) {
+        if (engine::SceneNode* node = entity_access::sceneNode(&entity)) {
             engine::SceneMgr* scene = World::get().sceneMgr();
             node->detach();
             if (engine::RootNode* root = scene->root())
@@ -452,13 +457,14 @@ bool Game::initProgressPreHook(MoeEntity& entity, int /*phase*/) {
     Game* game = g_game;
     if (game->m_initTotal == 0)
         game->m_initTotal = entity.countTree();
-    engine::mgD3DRenderer* renderer = pending::Renderer_GetChecked();
-    pending::Renderer_Clear(renderer, 0x17, 0, 1.0f, 0);
-    pending::Renderer_BeginScene(renderer);
+    engine::mgD3DRenderer* renderer = nullptr;
+    engine::mgD3DRenderer::getChecked(&renderer); // MA 0x00033670
+    renderer->clear(0x17, 0, 1.0f, 0);            // slot 21
+    renderer->beginScene();                       // slot 19
     game->drawInitProgressBar();
-    pending::Renderer_EndScene(renderer);
+    renderer->endScene(); // slot 20
     pending::Sprite2D_FlushAll();
-    pending::Renderer_Present(renderer);
+    renderer->present(); // slot 22
     return true;
 }
 
@@ -507,7 +513,7 @@ void Game::renderPlayerHUDs() {
             }
         }
         PlayerController* controller = pending::MAPlayer_Controller(player);
-        if (controller != nullptr && vehicle != nullptr && pending::MACorporal_Hp(vehicle) > 0)
+        if (controller != nullptr && vehicle != nullptr && entity_access::hitPoints(vehicle) > 0)
             pending::PlayerController_DrawHud(controller);
     }
 }
@@ -523,7 +529,7 @@ void Game::refreshTrackedNodeFlags() {
         MoeEntity* entity = library->findByUid(uid, true);
         if (entity == nullptr)
             continue;
-        if (engine::SceneNode* node = pending::MACorporal_SceneNode(entity)) {
+        if (engine::SceneNode* node = entity_access::sceneNode(entity)) {
             engine::MaterialRenderState state = node->renderState();
             state.mask &= 0xffefffffu;
             state.bits &= 0xffffe7ffu;

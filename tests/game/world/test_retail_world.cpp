@@ -11,6 +11,7 @@
 #include "WorldTestSupport.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "fmt/MissionTables.h"
+#include "game/entity/MACorporal.h"
 #include "game/world/MAGame.h"
 #include "game/world/MAGameState.h"
 #include "moe/EntityStream.h"
@@ -106,9 +107,10 @@ TEST_F(RetailWorld, LoadActivateRunAndUnloadMission01) {
     EXPECT_GT(active, 1);
     EXPECT_TRUE(root->hasFlag(engine::moe_flag::ExecuteEnabled));
 
-    // The reshaping: with the classes standing in, only the group sets (E15's
-    // MoeGroupSet) move, in pre-order, under the no-iteration list appended
-    // to the root.
+    // The reshaping: under the no-iteration list appended to the root move,
+    // in pre-order, the group sets (E15's MoeGroupSet) and the static
+    // corporals (unit G04's MACorporal, exactly) that are collidable or
+    // flagged bit 30; the other classes still stand in.
     std::vector<const MoeEntity*> sets;
     std::function<void(const MoeEntity&)> findSets = [&](const MoeEntity& e) {
         for (const MoeEntity* c = e.child(); c; c = c->sibling()) {
@@ -131,10 +133,21 @@ TEST_F(RetailWorld, LoadActivateRunAndUnloadMission01) {
     const MoeEntity* list = root->child();
     while (list->sibling())
         list = list->sibling();
-    std::vector<const MoeEntity*> moved;
-    for (const MoeEntity* c = list->child(); c; c = c->sibling())
-        moved.push_back(c);
-    EXPECT_EQ(moved, sets);
+    std::vector<const MoeEntity*> movedSets;
+    std::size_t movedCorporals = 0;
+    for (const MoeEntity* c = list->child(); c; c = c->sibling()) {
+        if (c->isKindOf(engine::classId("MoeGroupSet"))) {
+            movedSets.push_back(c);
+            continue;
+        }
+        ASSERT_TRUE(c->isExactly(engine::classId("MACorporal"))) << c->description();
+        const auto* corporal = static_cast<const MACorporal*>(c);
+        EXPECT_TRUE(corporal->isCollidable() || (corporal->corporalFlags() & 0x40000000u) != 0)
+            << c->description();
+        ++movedCorporals;
+    }
+    EXPECT_EQ(movedSets, sets);
+    EXPECT_GT(movedCorporals, 0u);
 
     // One frame: Update, then PostUpdate (Execute pass, messages, deletes).
     const std::uint32_t frames = game_state::frameCounter();

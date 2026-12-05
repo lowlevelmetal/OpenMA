@@ -11,9 +11,12 @@
 #include "engine/core/RuntimeObj.h"
 #include "engine/moe/AppBase.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/SceneMgr.h"
+#include "engine/sound/SoundMgr.h"
 #include "engine/spatial/LQTSDS.h"
 #include "fmt/MissionTables.h"
+#include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/GameRandom.h"
@@ -254,6 +257,19 @@ input::InputLayer* World::inputLayer() {
     return g_input;
 }
 
+namespace {
+std::shared_ptr<audio::Mixer> g_soundMixer;
+std::uint32_t g_audioFlags = 0;
+std::uint32_t g_avPack = 0;
+} // namespace
+
+void World::setSoundOutput(std::shared_ptr<audio::Mixer> mixer, std::uint32_t audioFlags,
+                           std::uint32_t avPack) {
+    g_soundMixer = std::move(mixer);
+    g_audioFlags = audioFlags;
+    g_avPack = avPack;
+}
+
 void World::setGameLanguage(settings::Language language) {
     g_language = language;
 }
@@ -285,7 +301,7 @@ World::~World() {
     m_globalLibrary.reset();
     m_windowTable.reset();
     if (m_shardMesh != nullptr) {
-        pending::MeshResource_Release(m_shardMesh);
+        pending::Mesh_Release(m_shardMesh);
         m_shardMesh = nullptr;
     }
     for (engine::TextTable*& table : m_stringTables) {
@@ -342,12 +358,13 @@ World::~World() {
         m_fx = nullptr;
     }
     if ((m_owned & kOwnsRenderer) != 0 && m_renderer != nullptr) {
-        pending::Renderer_ShutdownAndDestroy();
+        m_renderer->shutdown();           // slot 1
+        engine::mgD3DRenderer::destroy(); // MA 0x00033640
         m_renderer = nullptr;
         m_owned &= ~kOwnsRenderer;
     }
     if ((m_owned & kOwnsSound) != 0 && m_sound != nullptr) {
-        pending::SoundMgr_Destroy(m_sound);
+        delete m_sound; // MA 0x0002f430 SoundMgr::~SoundMgr
         m_sound = nullptr;
         m_owned &= ~kOwnsSound;
     }
@@ -429,7 +446,7 @@ bool World::initTextManager(int language) {
 // MA 0x000c6cb0 (named maybe_World::InitRenderLink)
 bool World::initRenderLink(engine::mgD3DRenderer* renderer) {
     if (renderer == nullptr) {
-        m_renderer = pending::Renderer_GetChecked();
+        engine::mgD3DRenderer::getChecked(&m_renderer); // MA 0x00033670
         m_owned |= kOwnsRenderer;
         return true;
     }
@@ -478,15 +495,17 @@ bool World::initSound(engine::SoundMgr* sound) {
         m_owned &= ~kOwnsSound;
         return true;
     }
-    m_sound = pending::SoundMgr_Create();
-    if (m_sound == nullptr)
-        return false;
-    if (pending::SoundMgr_Init(m_sound)) {
-        pending::SoundMgr_SetDopplerFactor(m_sound, 0.33f); // 0x3ea8f5c3
+    m_sound = new engine::SoundMgr(); // MA 0x0002f9d0 (0xb8 bytes)
+    // OpenMA: what the original's Init asked the system for.
+    m_sound->setMixer(g_soundMixer);
+    m_sound->setFileManager(m_files);
+    m_sound->setXboxAudioConfig(g_audioFlags, g_avPack);
+    if (m_sound->init()) {                // MA 0x0002f4f0
+        m_sound->setDopplerFactor(0.33f); // MA 0x0002e030; 0x3ea8f5c3
         m_owned |= kOwnsSound;
         return true;
     }
-    pending::SoundMgr_Destroy(m_sound);
+    delete m_sound; // MA 0x0002f430
     m_sound = nullptr;
     return false;
 }
@@ -571,8 +590,11 @@ bool World::endLevelScene() {
 
 // MA 0x000c7870 World::PreloadShardMesh: the mesh loader's LoadMesh (slot +0x24).
 bool World::preloadShardMesh() {
-    return pending::MeshLoader_Load(m_renderer, "\\Models\\Buildings\\Shards\\Shard01\\Meshes\\Shard01.mesh",
-                                    &m_shardMesh);
+    if (m_renderer == nullptr) // OpenMA: a World without a renderer loads no mesh
+        return false;
+    // The renderer's slot 9 FindMesh (MA 0x00033970), which finds or loads
+    // the mesh (MA 0x00039ce0, unit E04).
+    return m_renderer->findMesh("\\Models\\Buildings\\Shards\\Shard01\\Meshes\\Shard01.mesh", &m_shardMesh);
 }
 
 // MA 0x000c6d10
@@ -658,7 +680,7 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
     MoeEntity* vehicle = pending::MAPlayer_GetVehicle(entity);
     if (vehicle == nullptr)
         return;
-    pending::MACorporal_SetState(vehicle, 3);
+    entity_access::refillWeaponGroups(vehicle, 3);
     if (vehicle->isKindOf(class_ids::MAMech()) && pending::MAMech_HasArmor(vehicle)) {
         // Every location's HP back to its maximum (MechArmor::SetCurHP of
         // GetMaxHP, locations 0-5); with both arms alive (3 and 2) the arm

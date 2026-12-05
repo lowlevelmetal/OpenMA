@@ -12,7 +12,6 @@
 // zero records first) and the casters gathered 0x387c20.
 
 #include "engine/moe/MoeEntity.h"
-#include "game/world/G02Pending.h"
 
 #include <cstdint>
 #include <vector>
@@ -20,11 +19,26 @@
 namespace ma::engine {
 class SceneMgr;
 class SceneNode;
+class mgTexture;
 } // namespace ma::engine
 
 namespace ma::game {
 
 namespace BlobShadow {
+
+// One spot (0x1c bytes), the record the renderer's DrawScreenOverlays (slot
+// 47, +0xbc) takes as its ScreenOverlay: the spot's place in the terrain's
+// texture space, its height above the ground (the renderer does not read
+// it), its colour bytes (a D3DCOLOR), its size and whether it is drawn.
+struct Record {
+    float u = 0.0f;            // +0x00 world x / terrain width
+    float height = 0.0f;       // +0x04 above the ground
+    float v = 0.0f;            // +0x08 1 - world z / terrain depth
+    std::uint8_t rgba[4] = {}; // +0x0c
+    float sizeU = 0.0f;        // +0x10
+    float sizeV = 0.0f;        // +0x14
+    bool used = false;         // +0x18
+};
 
 // MA 0x000ccc00 BlobShadow::Init: without an environment that lists shadow
 // casters, the lightmap pass off and no blob shadows. Otherwise every
@@ -59,20 +73,20 @@ bool gatherCasters(engine::SceneMgr* scene, engine::SceneNode* camera, std::vect
 // it is a light that casts a blob shadow, then its active children's.
 bool collectCasters(engine::SceneNode* node, std::vector<engine::SceneNode*>& out);
 // MA 0x000ce1a0 (unnamed; OpenMA: DrawSpots(scene, terrain, texture))
-void drawSpots(engine::SceneMgr* scene, void* terrain, void* texture, float alpha = 1.0f);
+void drawSpots(engine::SceneMgr* scene, void* terrain, engine::mgTexture* texture, float alpha = 1.0f);
 // MA 0x000cdf20 (unnamed; OpenMA: BuildRecords(casters, records, terrain)):
 // a record for each caster above the ground and not higher than its
 // maximum: the spot's texture position, its size and colour, fading from
 // the near size and colour at the minimum height to the far ones at the
 // maximum (alpha 96 at the minimum).
-void buildRecords(const std::vector<engine::SceneNode*>& casters,
-                  std::vector<g02_pending::BlobShadowRecord>& records, void* terrain, float alpha = 1.0f);
+void buildRecords(const std::vector<engine::SceneNode*>& casters, std::vector<Record>& records, void* terrain,
+                  float alpha = 1.0f);
 
 // The static vectors (slots 139 and 140: MA 0x00235240 and MA 0x00235260,
 // with MA 0x000cd1e0 and MA 0x000cd290 their constructors).
-std::vector<engine::SceneNode*>& queryScratch();       // 0x387c08
-std::vector<g02_pending::BlobShadowRecord>& records(); // 0x387c14
-std::vector<engine::SceneNode*>& casters();            // 0x387c20
+std::vector<engine::SceneNode*>& queryScratch(); // 0x387c08
+std::vector<Record>& records();                  // 0x387c14
+std::vector<engine::SceneNode*>& casters();      // 0x387c20
 void constructQueryScratch();
 void constructRecords();
 // The statistics 0x3849c4 (casters drawn) and 0x3849c0.
