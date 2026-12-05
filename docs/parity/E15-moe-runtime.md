@@ -117,9 +117,9 @@ declared (two MA classes draw their helper in it).
 | `MoeEntityLibrary::allocateUid` | `0x0006c030 MoeEntityLibrary::AllocateUID` | verified | both modes (list walk skipping flag 0x8000, UID map); the editor's rescan from the highest UID kept |
 | `MoeEntityLibrary::allocateKey`, `registerByKey`, `findByKey`, `eraseKey` | `0x0006bfd0`, `0x0006c6b0 RegisterByKey38`, `0x0006bed0 FindInMap54`, `0x0006c540` | verified | the key map +0x50 and the counter +0x18 |
 | `MoeEntityLibrary::findByUid`, `findInUidMap`, `findByFileUid`, `findTemplate` | `0x0006bf50 FindByUID`, `0x0006bf10 FindInUIDMap`, `0x0006bf90 FindByFileUID`, `0x0006c280` | verified | |
-| `MoeEntityLibrary::registerUid`, `eraseUid` | `0x0006c750` (named RegisterFileUID; it fills the UID map), `0x0006c5a0` | verified | erasure by key, whatever entity the entry names |
+| `MoeEntityLibrary::registerUid`, `eraseUid` | `0x0006c750 MoeEntityLibrary::RegisterUID` (named RegisterFileUID before; it fills the UID map), `0x0006c5a0` | verified | erasure by key, whatever entity the entry names |
 | `MoeEntityLibrary::findFirstOfClass` | `0x0006bdc0 FindFirstOfClass`, callback `0x0006bd20` | verified | bytes read: (root, id); post-order, exact class, first stops the walk |
-| `MoeEntityLibrary::countOfClassName` | `0x0006cca0` (named FindFirstOfClassName), callback `0x0006bc60` | verified | it counts; renamed |
+| `MoeEntityLibrary::countOfClassName` | `0x0006cca0 MoeEntityLibrary::CountOfClassName` (named FindFirstOfClassName before), callback `0x0006bc60` | verified | it counts; renamed |
 | `MoeEntityLibrary::applyTemplate` | `0x0006c120 MoeEntityLibrary::ApplyTemplate` | verified | assembly read: CopyFrom(template, true) |
 | `MoeEntityLibrary::load` | `0x0006bbf0 MoeEntityLibrary::Load`, `0x00070a00 LoadFile`, `0x00070ad0 LoadFile_thunk` | deviation | StreamIO flags 9 / 0x89; the file read whole, then `moe::readEntityStream` (framing of 0x00070270, F:moe) and `instantiate`. On a malformed stream nothing is created (the original creates, then destroys the entities flagged 0x2), as in the moe module. The "header only" flag 0x36876c is honoured and cleared after the first entity, and on an error. The file manager is a parameter (the original's singleton) |
 | `MoeEntityLibrary::instantiate` | `0x00070270 MoeEntityStream::Read` (F:moe), the instantiation half | verified | file-UID map emptied, records created with flag 0x2, UIDs (bag UID int32 0; reallocated below 0x100 or on a list collision; later duplicate owns the file UID), LoadBaseProperties(true), root, LoadProperties + OnEntityLoaded, flag 0x2 cleared, map emptied. `moe::EntityLibrary::instantiate` ports the same steps for the moe module's stand-in entities |
@@ -138,7 +138,7 @@ declared (two MA classes draw their helper in it).
 | `MoeEntitySet::copyFrom` | `0x00070f70` | deviation | the members are copied only from a set (the original copies src's +0x74 vector whatever src is) |
 | `MoeEntitySet::classInfo`, `MoeGroupSet::classInfo` | `0x00070e80`, `0x00070cb0` | verified | |
 | `MoeEntitySet::saveProperties`, `loadProperties` | `0x000711d0`, `0x000713e0` | verified | MoeEntitySetCount (int32) and MoeEntitySetMember%d (uint32); zero UIDs skipped on load |
-| `MoeEntitySet::addMember`, `removeMember` | `0x00071160` (named MoeEntity::AddSetMembership), `0x00070f20` | verified | |
+| `MoeEntitySet::addMember`, `removeMember` | `0x00071160 MoeEntitySet::AddMember` (named MoeEntity::AddSetMembership before), `0x00070f20` | verified | |
 | `MoeGroupSet::MoeGroupSet`, `create`, `~MoeGroupSet` | `0x00070cc0`, `0x00070d80 MoeGroupSet::Create`, `0x00070cf0`, `0x00070e60` | verified | flags (flags & ~0xa0) \| 8 |
 | `MoeGroupSet::isValidParent` | `0x00070d40` | verified | the parent has no parent |
 | (no override: the base's bodies) | `0x00070e90` (slot 2 of sets, modifiers: MoeEntity::Validate), `0x00070d10` (slot 9: ResolveSetMembers), `0x00070d20` (slot 10), `0x00070d30`, `0x0012db10`, `0x00131af0` (true: slot 3, the sets' +0x20 slots), `0x00214170` (MoeEntitySubModifier slot 9: MoeEntityModifier::Reset) | verified | separate copies of the bases' bodies; the port inherits them |

@@ -168,14 +168,14 @@ void sceneRendererRenderView(SceneRenderer* renderer, SceneNode* root, SDS* sds,
 SceneCollisionQuery* sceneCollisionQueryCreate(SDS* sds, SceneNode* root) {
     (void)sds;
     (void)root;
-    MA_PENDING(0x000516a0, "SceneRayQuery::SceneRayQuery (SceneMgr +0x18)");
+    MA_PENDING(0x000516a0, "SceneCollisionQuery::SceneCollisionQuery (SceneMgr +0x18)");
     return nullptr;
 }
 
 SceneRayQuery* sceneRayQueryCreate(SDS* sds, SceneNode* root) {
     (void)sds;
     (void)root;
-    MA_PENDING(0x00051e00, "SceneSphereQuery::SceneSphereQuery (SceneMgr +0x1c)");
+    MA_PENDING(0x00051e00, "SceneRayQuery::SceneRayQuery (SceneMgr +0x1c)");
     return nullptr;
 }
 

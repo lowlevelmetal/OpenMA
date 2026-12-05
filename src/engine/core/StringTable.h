@@ -24,7 +24,7 @@ class StringTable {
 public:
     // MA 0x000282b0: a 256 KiB pool in "mgCore\StringResource".
     StringTable();
-    // MA 0x00028310 (named StringTable::StringTable): a pool of `capacity`
+    // MA 0x00028310 StringTable::StringTable: a pool of `capacity`
     // bytes charged to `heap`, "mgCore\StringResource" when null (made if
     // missing); both go through MA 0x00027d50.
     StringTable(std::uint32_t capacity, mem::Heap* heap);
@@ -37,7 +37,7 @@ public:
     // (found by CRC-32 of its bytes from the seed, case-sensitive). The pool
     // grows by 0x10000 bytes when the string does not fit. 0 for null.
     std::int32_t add(const char* text);
-    // MA 0x00028210 (named StringTable::GetAt): add() of the string at an
+    // MA 0x00028210 StringTable::AddFrom: add() of the string at an
     // offset of another table (null when out of its range).
     std::int32_t addFrom(std::int32_t offset, const StringTable& other);
     // MA 0x00027e10: the string at an offset; null unless 0 < offset < used.

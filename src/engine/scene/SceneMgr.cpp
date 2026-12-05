@@ -29,7 +29,7 @@ bool animationMgrUpdate(AnimationMgr* mgr, std::uint32_t dtMs) {
 
 // --- SceneMgrObserver ------------------------------------------------------------
 
-// MA 0x00052010 SceneObserver::Notify (the subject is the node's +0x14)
+// MA 0x00052010 SceneMgrObserver::Notify (the subject is the node's +0x14)
 bool SceneMgrObserver::notify(Subject* subject, std::int32_t event) {
     SceneNode* node = static_cast<SceneNode*>(subject);
     switch (static_cast<SceneEvent>(event)) {
@@ -243,7 +243,7 @@ bool SceneMgr::unregisterCamera(SceneNode* camera) {
     return true;
 }
 
-// MA 0x0004b900 SceneMgr::ClearCameraList
+// MA 0x0004b900 (an /OPT:ICF STLport list<T*>::clear) on the camera list
 void SceneMgr::clearCameraList() {
     m_cameras.clear();
 }
@@ -280,7 +280,7 @@ bool SceneMgr::setShadowColor(const std::uint8_t* rgba) {
     return pending::sceneRendererSetShadowColor(m_sceneRenderer, rgba);
 }
 
-// MA 0x0004b740 (SceneMgr::Forward_21b390 in the name table)
+// MA 0x0004b740 SceneMgr::SetShadowAngle (low-confidence name)
 bool SceneMgr::setShadowAngle(float radians) {
     return pending::setFloatAt20(m_sceneRenderer, radians);
 }
@@ -330,12 +330,12 @@ void SceneMgr::getGlobalParams(float* a, float* b) {
 
 // --- SceneMgr: queries ----------------------------------------------------------------------
 
-// MA 0x0004b7a0 SceneMgr::QueryA
+// MA 0x0004b7a0 SceneMgr::CollisionQueryA
 std::int32_t SceneMgr::queryA(void* a, void* b) {
     return pending::sceneCollisionQueryRunA(m_collisionQuery, a, b);
 }
 
-// MA 0x0004b7b0 SceneMgr::QueryB
+// MA 0x0004b7b0 SceneMgr::CollisionQueryB
 void SceneMgr::queryB(void* a, void* b) {
     pending::sceneCollisionQueryRunB(m_collisionQuery, a, b);
 }

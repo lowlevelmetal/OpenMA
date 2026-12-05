@@ -309,7 +309,7 @@ MoeEntity* MoeEntityLibrary::findByFileUid(std::uint32_t fileUid) const {
     return it == m_fileUidMap.end() ? nullptr : it->second;
 }
 
-// MA 0x0006bed0 (named MoeEntityLibrary::FindInMap54)
+// MA 0x0006bed0 MoeEntityLibrary::FindByKey
 MoeEntity* MoeEntityLibrary::findByKey(std::uint32_t key) const {
     const auto it = m_keyMap.find(key);
     return it == m_keyMap.end() ? nullptr : it->second;
@@ -336,7 +336,7 @@ MoeEntity* MoeEntityLibrary::findFirstOfClass(MoeEntity& root, std::uint32_t cla
     return g_found;
 }
 
-// MA 0x0006cca0 (named MoeEntityLibrary::FindFirstOfClassName), with the
+// MA 0x0006cca0 MoeEntityLibrary::CountOfClassName, with the
 // callback MA 0x0006bc60 (unnamed): _stricmp of the class names. The name's
 // hash (MA 0x0006f450 MoeHash::HashName) must be a registered class.
 int MoeEntityLibrary::countOfClassName(std::string_view name) {
@@ -353,12 +353,12 @@ int MoeEntityLibrary::countOfClassName(std::string_view name) {
     return g_count;
 }
 
-// MA 0x0006c750 (named MoeEntityLibrary::RegisterFileUID)
+// MA 0x0006c750 MoeEntityLibrary::RegisterUID
 void MoeEntityLibrary::registerUid(MoeEntity& entity) {
     m_uidMap[entity.uid()] = &entity;
 }
 
-// MA 0x0006c6b0 (named MoeEntityLibrary::RegisterByKey38)
+// MA 0x0006c6b0 MoeEntityLibrary::RegisterByKey
 void MoeEntityLibrary::registerByKey(MoeEntity* entity) {
     if (!entity)
         return;

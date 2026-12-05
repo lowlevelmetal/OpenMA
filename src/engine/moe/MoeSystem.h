@@ -85,7 +85,7 @@ public:
     // afterwards); the result becomes the library's root. False when nothing
     // loaded.
     virtual bool loadRoot(std::string_view path);
-    // slot 8 (+0x20) MA 0x0006b9f0 MoeSystem::Init (CreateLibrary): the old
+    // slot 8 (+0x20) MA 0x0006b9f0 MoeSystem::CreateLibrary: the old
     // library deleted, a new MoeEntityLibrary; true.
     virtual bool createLibrary();
 

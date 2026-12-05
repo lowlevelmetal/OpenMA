@@ -25,9 +25,9 @@ public:
     // slot 1 (+0x04) MA 0x0006b910: the count (an identical-code folded
     // `mov eax, [ecx+4]` the map names MoeSystem::GetLibrary).
     virtual int refCount() const { return m_refCount; }
-    // slot 2 (+0x08) MA 0x0002d770 (named SerializeObj::AddRef).
+    // slot 2 (+0x08) MA 0x0002d770 RefCountedResource::AddRef.
     virtual void addRef();
-    // slot 3 (+0x0c) MA 0x0002d780 (named SerializeObj::Release): one
+    // slot 3 (+0x0c) MA 0x0002d780 RefCountedResource::Release: one
     // reference fewer; below one the object deletes itself. Returns the new
     // count.
     virtual int release();

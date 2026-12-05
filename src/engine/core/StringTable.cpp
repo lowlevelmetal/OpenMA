@@ -87,7 +87,7 @@ std::int32_t StringTable::add(const char* text) {
     return offset;
 }
 
-// MA 0x00028210 (named StringTable::GetAt)
+// MA 0x00028210 StringTable::AddFrom
 std::int32_t StringTable::addFrom(std::int32_t offset, const StringTable& other) {
     return add(other.at(offset));
 }

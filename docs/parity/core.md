@@ -133,17 +133,21 @@ precision on GCC x86-64, which the game's PC=53 arithmetic is not).
 
 ## Missing
 
+The engine math library above core's range is unit E18's
+([E18-spatial.md](E18-spatial.md)): the collision volumes
+(0x001f8a80-0x001fb4f0), `0x001f95b0` (Math::PointTriangleDistSq, named
+SegmentTriangleIntersect before), `0x001fa320` (Math::RayMeshIntersect,
+named OBB::FitPoints before), the ray and box tests `0x001f9cf0`,
+`0x001fa130`, `0x001fb2b0` and the box face normal `0x001fae10`; they left
+this table when E18 was merged.
+
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x001f95b0 Math::SegmentTriangleIntersect` (low-confidence name) | in fact the squared distance from a point to a triangle, Eberly's seven-region form: (P, V0, V1, V2, float* s, float* t), E0 = V1 - V0 kept on the x87 stack, E1 = V2 - V0 and D = V0 - P stored as floats, a, b, c, d, e, f stored as floats, det = Abs(a c - b b); returns Math::Abs of the float squared distance and stores s and t when the pointers are set. Used by the building hole cutter 0x001a3e90, 0x001a9270, 0x001a9570 | a port of the region branches with the same float spills (read, not yet written) |
-| `0x001fa320 OBB::FitPoints` with `0x001f9170`, `0x001fa230` | fits a box to a point list (0x00054350, the scene) | its helpers (covariance, eigenvectors) read and ported |
-| `0x001f9cf0` with `0x001f76a0`, `0x001fa130`, `0x001fb2b0` | a 1 KB volume test called through vtables (calls Plane::Set and 0x001f90e0) | identification with the scene's volume classes |
-| `0x001fae10` | 1.2 KB frame product used by `0x001fb4f0` (OBBVolume) | the scene record |
-| `0x001f71e0` | 660 bytes, no callers in the export | identification |
-| `0x001f8a80-0x001fb4f0` CompoundVolume, SphereVolume, OBBVolume, Sphere::Set/Merge, Frustum::ClassifySphere(Plane) | the collision volumes | belong to the scene module |
+| `0x001f76a0`, `0x001f8660` | the box classes' vtable slot 1 (vtables 0x2eba0c, 0x2eba14), the ray and box test without a normal | a port; unit E18's `rayHitsObb` (0x001fa130) computes the same and stands in for it |
+| `0x001f71e0` | the eight corner points of a box, slot 0 of the box vtables 0x2eba04, 0x2eba0c, 0x2eba14 (called through them: unit E07's Volume::ExpandAABB 0x0004d680 calls it through a pending stub) | a port into core's `Obb` |
 | `0x000224d0 LaunchStore::LoadFromLaunchData`, `0x000225c0 Create`, `0x00022660 Get` | reading XGetLaunchInfo's block at boot, the singleton | the app's soft relaunch (it owns where the store comes from) |
 | `0x0001c5f0` FrameClock and `0x0001c560` | the frame clock with its record/playback file | the app's main loop |
 
 ## Summary
 
-verified 71, fixed 2, deviation 5, openma 5 (rows; several rows cover more than one function), missing 8 areas.
+verified 71, fixed 2, deviation 5, openma 5 (rows; several rows cover more than one function), missing 4 areas.

@@ -154,7 +154,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `SceneMgrObserver` | `0x00052060`, `0x00052010`, `0x00052080` | verified | Added, Removed, Moved |
 | `SceneObserver` | `0x00051ff0` (its body `0x0018d8c0`) | verified | |
 | `Subject` | `0x00203180`, `0x002031b0`, `0x002031e0`, `0x00035d90` (ICF), `0x002031c0`, `0x00203110` | verified | list order; Detach removes every entry; NotifyAll reads the next entry first |
-| `volumeOperatorNew` | `0x0004c750` (named SceneNode::SetBoundingVolumeFromSphere) | deviation | Volume::operator new: the "Math\Volume" heap created on first use with flag 0x1000 (E01's `mem::createHeap`); E18's volumes (`BoundingVolume::operator new`, the clones included) allocate through it; the memory is the C++ allocator's |
+| `volumeOperatorNew` | `0x0004c750 Volume::operator new` (named SceneNode::SetBoundingVolumeFromSphere before) | deviation | Volume::operator new: the "Math\Volume" heap created on first use with flag 0x1000 (E01's `mem::createHeap`); E18's volumes (`BoundingVolume::operator new`, the clones included) allocate through it; the memory is the C++ allocator's |
 
 ### Owned elsewhere, not code, or reassigned
 

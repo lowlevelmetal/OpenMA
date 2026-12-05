@@ -58,8 +58,8 @@ public:
     // list emptied, then MoeEntitySetCount entries, zero UIDs skipped.
     bool loadProperties(const moe::PropertyBag& bag) override;
 
-    // MA 0x00071160 (named MoeEntity::AddSetMembership; OpenMA:
-    // MoeEntitySet::AddMember): appends the entity's UID unless listed.
+    // MA 0x00071160 MoeEntitySet::AddMember: appends the entity's UID unless
+    // listed.
     void addMember(const MoeEntity* entity);
     // MA 0x00070f20 (unnamed; OpenMA: RemoveMember): erases the first entry
     // with the entity's UID.

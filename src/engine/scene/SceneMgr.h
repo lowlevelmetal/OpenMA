@@ -45,11 +45,11 @@ struct SceneQueryResult;
 // bytes, constructor MA 0x00052060).
 class SceneMgrObserver : public SceneObserver {
 public:
-    // MA 0x00052060 SceneObserver::SceneObserver
+    // MA 0x00052060 SceneMgrObserver::SceneMgrObserver
     explicit SceneMgrObserver(SceneMgr* sceneMgr) : m_sceneMgr(sceneMgr) {}
     // slot 0 MA 0x00052080
     ~SceneMgrObserver() override = default;
-    // slot 1 MA 0x00052010 SceneObserver::Notify: Added -> AddNode, Removed ->
+    // slot 1 MA 0x00052010 SceneMgrObserver::Notify: Added -> AddNode, Removed ->
     // RemoveNode, Moved -> UpdateNodeInSDS; false for anything else.
     bool notify(Subject* subject, std::int32_t event) override;
 
@@ -149,13 +149,13 @@ public:
     bool updateNodeInSds(SceneNode* node);
     // MA 0x0004b9c0 SceneMgr::UnregisterCamera
     bool unregisterCamera(SceneNode* camera);
-    // MA 0x0004b900 SceneMgr::ClearCameraList
+    // MA 0x0004b900 (an /OPT:ICF STLport list<T*>::clear, DummySDS's too) on
+    // the camera list
     void clearCameraList();
     // MA 0x0004c620 SceneMgr::ResetStats
     static void resetStats();
 
-    // MA 0x000501b0 (SceneRenderer::RenderViews, which the name table calls
-    // SceneMgr::RenderViews): each active camera of the list drawn by the
+    // MA 0x000501b0 SceneRenderer::RenderViews: each active camera of the list drawn by the
     // scene renderer, then the renderer's world matrix back to identity.
     static bool renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, SDS* sds,
                             const std::list<SceneNode*>& cameras);

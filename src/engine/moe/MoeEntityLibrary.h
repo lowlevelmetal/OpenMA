@@ -164,7 +164,7 @@ public:
     // MA 0x0006bf90 MoeEntityLibrary::FindByFileUID: the entity a stream UID
     // was loaded as (the map only holds entries while a stream loads).
     MoeEntity* findByFileUid(std::uint32_t fileUid) const;
-    // MA 0x0006bed0 (named MoeEntityLibrary::FindInMap54; OpenMA: FindByKey)
+    // MA 0x0006bed0 MoeEntityLibrary::FindByKey
     MoeEntity* findByKey(std::uint32_t key) const;
     // MA 0x0006c280 (unnamed; OpenMA: FindTemplate): the template library's
     // UID-map entry, null without a template library.
@@ -172,16 +172,16 @@ public:
     // MA 0x0006bdc0 MoeEntityLibrary::FindFirstOfClass(root, classId): the
     // first entity of root's tree, post-order, whose class is exactly the id.
     MoeEntity* findFirstOfClass(MoeEntity& root, std::uint32_t classId);
-    // MA 0x0006cca0 (named MoeEntityLibrary::FindFirstOfClassName; it counts:
-    // OpenMA CountOfClassName): the number of entities of the root's tree
+    // MA 0x0006cca0 MoeEntityLibrary::CountOfClassName: the number of
+    // entities of the root's tree
     // whose class name equals `name` without case; 0 when no class has that
     // name or there is no root.
     int countOfClassName(std::string_view name);
 
-    // MA 0x0006c750 (named MoeEntityLibrary::RegisterFileUID; it enters the
-    // entity's UID into the UID map: OpenMA RegisterUID)
+    // MA 0x0006c750 MoeEntityLibrary::RegisterUID: enters the entity's UID
+    // into the UID map.
     void registerUid(MoeEntity& entity);
-    // MA 0x0006c6b0 (named MoeEntityLibrary::RegisterByKey38): enters the
+    // MA 0x0006c6b0 MoeEntityLibrary::RegisterByKey: enters the
     // entity under its key (+0x38) unless the key map has the key already.
     void registerByKey(MoeEntity* entity);
 

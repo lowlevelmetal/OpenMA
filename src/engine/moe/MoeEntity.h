@@ -187,11 +187,11 @@ public:
     // (QueueDelete) or takes it out again (UnqueueDelete).
     void setPendingDelete(bool pending);
 
-    // MA 0x0006d6f0 (named MoeEntity::FindChildOfClass): the first child that
+    // MA 0x0006d6f0 MoeEntity::FindChildOfClass: the first child that
     // is kind of the class.
     MoeEntity* findChildOfClass(std::uint32_t classId) const;
-    // MA 0x0006d760 (named MoeEntity::FindNextChildOfClass; OpenMA:
-    // FindNextSiblingOfClass): the first later sibling, from the next one on,
+    // MA 0x0006d760 MoeEntity::FindNextSiblingOfClass: the first later
+    // sibling, from the next one on,
     // that is kind of the class.
     MoeEntity* findNextSiblingOfClass(std::uint32_t classId) const;
     // MA 0x0006d7d0 (unnamed; OpenMA: FindPrevSiblingOfClass): among the

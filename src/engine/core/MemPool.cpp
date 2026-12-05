@@ -56,7 +56,7 @@ MemPool::MemPool(std::uint32_t blockSize, std::uint32_t count) {
 
 MemPool::~MemPool() = default;
 
-// MA 0x00027bb0 (named MemPool::Grow)
+// MA 0x00027bb0 MemPool::Grow
 std::byte* MemPool::grow(std::uint32_t blockSize, std::uint32_t count) {
     // VirtualAlloc(MEM_COMMIT, PAGE_READWRITE): zeroed pages.
     std::byte* page = new (std::nothrow) std::byte[m_pageBytes]();
