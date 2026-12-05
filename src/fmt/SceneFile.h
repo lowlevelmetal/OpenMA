@@ -95,9 +95,12 @@ struct LightmapDesc {
     float maxRadius = 0.0f;
     Rgb8 minColor;
     Rgb8 maxColor;
-    // The alpha bytes when the loader writes them: 255 with a default colour,
-    // the glow colour's alpha (128) when derived from a glow; nullopt when
-    // left as they were.
+    // The alpha bytes when the loader gives them a known value: 255 with a
+    // default colour, the glow colour's alpha (128) when derived from a glow
+    // with light_glow_color. nullopt when the value is not defined: left as
+    // it was (an explicit colour), the glow's unset alpha byte, or, for a
+    // light without a glow, the top byte of the IniFile pointer the original
+    // passes in the same stack slot.
     std::optional<std::uint8_t> minAlpha;
     std::optional<std::uint8_t> maxAlpha;
 };

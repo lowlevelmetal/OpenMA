@@ -99,7 +99,10 @@ have a root with `num_children = 0` followed by 46 unread sections.
   (`LoadLightmapParams` `0x5b680`):
   * without `light_lightmap`: on when the light is on or has a glow;
     heights 2..30, radii 8..48; colours from the glow's: minimum = each
-    channel halved (truncated), maximum = three quarters of that;
+    channel halved (truncated), maximum = three quarters of that (`_ftol`
+    of `byte * 0.5f`, then of `byte * 0.75f`); the alpha bytes take the
+    glow colour's alpha, and for a light without a glow (colour 0, 0, 0) the
+    top byte of the IniFile pointer argument, which shares the stack slot;
   * `light_lightmap = false`: off, nothing else written;
   * `light_lightmap = true`: on; `light_lightmap_min_radius`, `_max_radius`,
     `_min_height`, `_max_height` (default 5 each), `_min_color` and

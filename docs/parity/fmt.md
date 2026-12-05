@@ -117,6 +117,7 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `fmt::splitPath` | `0x285f0 Path::Split` (with the C runtime's `_splitpath`, replaced) | verified | `/` to `\`; `_splitpath` by its documented behaviour |
+| `fmt::cSplitPath` | the C runtime's `_splitpath` (replaced), called directly by `0x207160` and `0xb7b40` | inferred | its documented behaviour: `\` and `/` both end the directory and are kept |
 | `fmt::joinPath`, `directoryOf` | | openma | the tools' and tests' join of relative names; `.` and `..` collapsed (inferred; the engine's rule is the file layer's, `0x28720 Path::MakeAbsolute`) |
 | `fmt::vertexStride` | `0x40380 VertexData::GetStride` | verified | UVn = n sets |
 | `fmt::parseFvfFlags` | `0x33b80 ParseFVFFlagsString` | verified | `strstr` per name |
@@ -138,13 +139,14 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | `parseMipmapping`, `parseParams` | `0x40070` (BASE), `0x44e80` + `0x44db0` (DETAIL), `0x445a0` + `0x444b0` (DETAIL_BLENDED), `0x43d80` (BUMP), `0x43510` (ENV), `0x43050` (ANIMATED), `0x71750` (SOLID, internal) | verified | textures named, not loaded; ANIMATED's random draws are recorded (`animRateScanned`, `animRandomStartScanned`) for the runtime to make |
 | `MaterialDesc`, `MaterialRenderState` defaults | ctors `0x3cdb0`, `0x3d530`, `0x3d550`, `0x3fa60`, `0x44e00`, `0x448a0`, `0x43ba0`, `0x432b0`, `0x42e60`, `0x458d0` | verified | DETAIL_BLENDED's passes are 1 (the Xbox has pixel shaders; the 4-pass fallback is the renderer's) |
 | `fmt::MaterialRenderState::setAlpha` | `0x3c330 RenderState::SetAlpha` | verified | |
-| `fmt::MaterialDesc::animFrames` | the frame loop of `0x43050` | verified | `"%s %02d%s"` without the folder |
+| `fmt::MaterialDesc::animFrame` | the frame loop of `0x43050` | verified | `"%s %02d%s"` without the folder |
+| `fmt::MaterialDesc::animFrames` | the frame loop of `0x43050` | deviation | lists at most 4096 names (`kMaxListedAnimFrames`; retail asks for 64 at most); the original tries every number up to `animMaxFrameNum` |
 | `fmt::textureAlphaBits` | `0x3efa0` | verified | linear formats count 0 |
 | `fmt::applyPostLoad` | `0x3fd20`, `0x43640`, `0x444a0` | verified | |
 | `ftolLow32` (Material.cpp, SceneFile.cpp) | `0x1d0a50 _ftol` (C runtime, replaced) | inferred | truncation; NaN and overflow give the integer indefinite |
 | `fmt::materialTypeName` | | openma | |
 | `fmt::readNodeFile` | `0x50ae0 SceneNodeFactory::LoadNodeFile` | deviation | bytes in, the `.bv` bytes from the caller; `child` files left pending |
-| `fmt::loadNodeTree` | `0x50ae0`, recursively through `0x4cef0` | deviation | files through a `NodeSource`; child files nested deeper than 64 fail (the original recurses without limit) |
+| `fmt::loadNodeTree` | `0x50ae0`, recursively through `0x4cef0` | deviation | files through a `NodeSource`; child files nested deeper than 64, or naming a file being loaded above them, fail (the original recurses without limit); a `.bv` that exists but does not open fails the file as in the original (review fix: it was ignored) |
 | `NodeReader::createAndLoad` | `0x50a80 SceneNodeFactory::CreateAndLoad` | verified | |
 | `NodeReader::createByTypeName` | `0x506b0 SceneNodeFactory::CreateByTypeName` | verified | next section, `_stricmp`, 3DOBJECT default, light types |
 | `NodeReader::load` | `0x4c5a0 SceneNode::Load` | verified | PostLoad (bounds from meshes, bone binding) is the runtime's |
@@ -154,7 +156,7 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | `NodeReader::loadAnimation` | `0x58f00`, `0x58d30`, `0x58b80`, `0x58b30`, defaults `0x58c00` | verified | |
 | `NodeReader::loadLight` | `0x5bd40 LightNode::LoadExtra`, `0x57250`, `0x575c0`, `0x5bea0 SetOn` | verified | |
 | `NodeReader::loadGlow` | `0x5c4f0 LightGlow::Load`, defaults `0x5c080` | verified | the glow's texture and material are the renderer's |
-| `NodeReader::loadLightmap` | `0x5b680 LightNode::LoadLightmapParams` | verified | alpha bytes the original leaves as they were are `nullopt` |
+| `NodeReader::loadLightmap` | `0x5b680 LightNode::LoadLightmapParams` | verified | alpha bytes without a defined value are `nullopt` (without a glow the original stores the top byte of its IniFile pointer argument) |
 | SwitchLOD keys in `loadExtra` | `0x57d80 SwitchLODNode::LoadExtra`, defaults `0x57de0` | verified | |
 | `NodeReader::loadChildren` | `0x4cef0 SceneNode::LoadChildren` | verified | `child` lines, then the next sections |
 | `fmt::readNodeBounds` | `0x4cff0 SceneNode::LoadBoundingVolume`, `0x4db60 ParseBoundingVolume` | verified | all volumes or none |
@@ -164,15 +166,15 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | `fmt::nodeTypeName`, `forEachNode` | | openma | |
 | `fmt::readMovieDesc(IniFile&)` | `0x2066b0 MovieDesc::Load` | verified | |
 | `loadBink` (MovieDesc.cpp) | `0x2078b0 BinkMovie::Load` | verified | the file's existence and opening are the caller's |
-| `fmt::MovieDesc::sourcePath` | `0x207160 MovieDesc::BuildSourcePath` | verified | the display rate and language are parameters |
+| `fmt::MovieDesc::sourcePath` | `0x207160 MovieDesc::BuildSourcePath` | fixed | the display rate and language are parameters; `_splitpath` on the value as written (review fix: it went through `Path::Split`, which turns `/` into `\`) |
 | `parseImageType`, `parseAudioType` | `0x207310`, `0x207490` | verified | |
 | `parseFrameRate`, `parseFrameTime` | `0x2069a0`, `0x2069f0`, `0x207c50`, `0x207ca0` | verified | `1.0f / fps`, `ms * 0.001f` |
 | `loadSprite` | `0x208250 SpriteMovie::Load`, `0x208080 LoadFrames`, `0x207ce0 ParseSize` | verified | frame textures named |
 | `fmt::readMovieDesc(span)` | | deviation | bytes in (`IniFile::Load` and the folder push are the caller's) |
-| `fmt::readRoadFile` | `0x11ff30 RoadDef::Load` | deviation | a missing `[attachments]` `nPoints` reads none (the original's count is uninitialised); a missing `model` key fails (the original reads through a null pointer) |
+| `fmt::readRoadFile` | `0x11ff30 RoadDef::Load` | deviation | a missing `[attachments]` `nPoints` reads none (the original's count is uninitialised); an `nPoints` above the file's line count fails (the original pushes that many rays, repeating the last); a missing `model` key fails (the original reads through a null pointer) |
 | `parseRoads` (RoadFile.cpp) | `0x11faa0 RoadDef::ParseRoadsSection` | verified | an error empties the points |
 | `parseType`, `parseFlags` | `0x11d590`, `0x11d1e0` | verified | |
-| `fmt::RoadFile::modelPath` | `0x11e890 RoadDef::ReadModelPath` | verified | the rain test is a parameter |
+| `fmt::RoadFile::modelPath` | `0x11e890 RoadDef::ReadModelPath` | fixed | the rain test is a parameter; an empty value gives an empty path (review fix: it gave the folder) |
 | `fmt::readPathGraph` | `0x21ae50 MoePathGraph::Load`, `0x21a990 ReadQuadrants`, `0x21aca0 ReadNodes` | verified | ids not linked (the runtime's) |
 | `readNode`, `readQuadrant` (PathGraph.cpp) | `0x21b820 MoePathNode::Read`, `0x21c5b0` | verified | |
 | `fmt::readCfx` | `0x5fd70 mgFX::Sequencer::Load`, `0x5f820 LoadChunk` | deviation | a wrong version fails with a reason (the original returns quietly); an empty string chunk or a track under 4 bytes is refused (the original loops or over-reads); a chunk running past the end stops the read (`truncated`) |
@@ -218,8 +220,8 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 ## Summary
 
 Containers, textures, text and fonts: verified 30, fixed 0, deviation 14,
-inferred 6, open 0, openma 4. Scene assets: verified 51, fixed 0, deviation
-9, inferred 2, open 0, openma 6. All: verified 81, fixed 0, deviation 23,
-inferred 8, open 0, openma 10. Every deviation takes bytes instead of a file
+inferred 6, open 0, openma 4. Scene assets: verified 49, fixed 2, deviation
+10, inferred 3, open 0, openma 6. All: verified 79, fixed 2, deviation 24,
+inferred 9, open 0, openma 10. Every deviation takes bytes instead of a file
 or refuses malformed data the original would mishandle; none changes what
 the retail files give.
