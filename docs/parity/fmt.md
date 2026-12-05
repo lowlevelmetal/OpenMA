@@ -129,7 +129,7 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | `fmt::readMesh(IniFile&)` | `0x41880 mgMesh::ParseIni` | verified | the key reads in order; loading the parts is the caller's |
 | `fmt::readMesh(span)` | `0x41ab0 mgMesh::LoadFile` | deviation | bytes in; the folder push is the caller's |
 | `fmt::readMaterial(IniFile&)` | `0x3aa70 MaterialManager::LoadMaterialFile`, `0x3a7f0 MaterialFactory::CreateFromIni`, `0x3cf40 mgMaterial::Load` | verified | exact type compare, version rules, required keys; textures named, not loaded |
-| file version in `readMaterial`, `fileVersionOf` (SceneFile.cpp) | `0x50a20 IniFile::GetFileVersion` | verified | 1.0 without `[fileinfo]`, 0 without `file_version` |
+| `IniFile::getFileVersion`, the file version in `readMaterial`, `fileVersionOf` (SceneFile.cpp) | `0x50a20 IniFile::GetFileVersion` | verified | 1.0 without `[fileinfo]`, 0 without `file_version` |
 | `parseDiffuse` (Material.cpp) | `0x3c970 mgMaterial::ParseDiffuse`, `0x3c5c0`, `0x3c610` | verified | low bytes; * 1/255 and * 1/510 as float constants, double intermediates (x87 PC=53) |
 | `parseSpecular` | `0x3ca30 mgMaterial::ParseSpecular`, `0x3c660` | verified | byte * strength * 1/255 in that order |
 | `parseTwoSided` | `0x3cb00 mgMaterial::ParseTwoSided` | verified | |

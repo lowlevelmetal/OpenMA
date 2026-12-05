@@ -424,11 +424,7 @@ private:
 // MA 0x50a20 IniFile::GetFileVersion: 1.0 without [fileinfo], 0 when the
 // section has no file_version.
 float fileVersionOf(IniFile& ini) {
-    if (!ini.findSection("[fileinfo]"))
-        return 1.0f;
-    float version = 0.0f;
-    ini.scan("file_version", " %f", &version);
-    return version;
+    return ini.getFileVersion();
 }
 
 // MA 0x50ae0 SceneNodeFactory::LoadNodeFile after the file is open.

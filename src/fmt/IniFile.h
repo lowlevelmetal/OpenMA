@@ -94,6 +94,10 @@ public:
     // uninitialised buffer; OpenMA tests the empty string, giving false.)
     bool getBool(std::string_view key, bool& out);
 
+    // MA 0x50a20 IniFile::GetFileVersion: [fileinfo] file_version; 1.0
+    // without [fileinfo], 0 when the section has no file_version.
+    float getFileVersion();
+
     // Typed conveniences over scan() with the formats the original's callers
     // use; each returns the scan() result.
     int getInt(std::string_view key, int& out) { return scan(key, "%d", &out); }

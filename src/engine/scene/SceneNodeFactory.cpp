@@ -1,0 +1,204 @@
+#include "engine/scene/SceneNodeFactory.h"
+
+#include "core/StringUtil.h"
+#include "engine/scene/E07Pending.h"
+#include "engine/scene/SceneNode.h"
+#include "fmt/IniFile.h"
+#include "vfs/FileManager.h"
+#include "vfs/Path.h"
+#include "vfs/StreamIO.h"
+
+#include <cstddef>
+#include <string>
+#include <vector>
+
+namespace ma::engine {
+
+namespace {
+
+// MA 0x001ff000 IniFile::Parse(StreamIO): the whole stream (GetSize, then
+// one Read whose result is not checked), split into lines.
+void parseStream(fmt::IniFile& ini, vfs::StreamIO& stream) {
+    std::vector<std::byte> bytes(stream.size());
+    if (!bytes.empty())
+        stream.read(bytes);
+    ini.parse(bytes);
+}
+
+// A node class made in its "SceneMgr\SceneNode" block (MA 0x0004b5c0). The
+// constructors of the classes other units port are pending (they give
+// nullptr).
+SceneNode* lightWithLight(SceneNode* node) {
+    // OpenMA: the original calls slot 49 on the node whatever the allocation
+    // gave.
+    if (node != nullptr)
+        pending::lightNodeCreateLight(node);
+    return node;
+}
+
+} // namespace
+
+// MA 0x00050240 SceneNodeFactory::SceneNodeFactory
+SceneNodeFactory::SceneNodeFactory(mgD3DRenderer* renderer, AnimationMgr* animationMgr)
+    : m_renderer(renderer), m_animationMgr(animationMgr) {}
+
+// MA 0x00050260 SceneNodeFactory::CreateObject3D
+bool SceneNodeFactory::createObject3D(SceneNode** out, void* mesh) {
+    *out = pending::object3DCreate(m_renderer);
+    if (*out == nullptr)
+        return false;
+    if (mesh == nullptr || pending::object3DAddMesh(*out, mesh, true))
+        return true;
+    (*out)->destroyTree();
+    // OpenMA: the original leaves the destroyed node in *out.
+    *out = nullptr;
+    return false;
+}
+
+// MA 0x00050340 SceneNodeFactory::CreateCamera
+bool SceneNodeFactory::createCamera(SceneNode** out) {
+    *out = pending::cameraNodeCreate(m_renderer);
+    return *out != nullptr;
+}
+
+// MA 0x000503f0 SceneNodeFactory::CreateDirectionalLight
+void SceneNodeFactory::createDirectionalLight(SceneNode** out) {
+    *out = lightWithLight(pending::directionalLightNodeCreate(m_renderer));
+}
+
+// MA 0x000504a0 SceneNodeFactory::CreatePointLight
+void SceneNodeFactory::createPointLight(SceneNode** out) {
+    *out = lightWithLight(pending::pointLightNodeCreate(m_renderer));
+}
+
+// MA 0x00050550 SceneNodeFactory::CreateSpotLight
+void SceneNodeFactory::createSpotLight(SceneNode** out) {
+    *out = lightWithLight(pending::spotLightNodeCreate(m_renderer));
+}
+
+// MA 0x00050600 SceneNodeFactory::CreateFakeLight
+void SceneNodeFactory::createFakeLight(SceneNode** out) {
+    *out = lightWithLight(pending::fakeLightNodeCreate(m_renderer));
+}
+
+// MA 0x000506b0 SceneNodeFactory::CreateByTypeName (the type names compared
+// with _stricmp). The original's error report (MA 0x00011a10) is compiled
+// out.
+SceneNode* SceneNodeFactory::createByTypeName(fmt::IniFile& ini, float version) {
+    (void)version;
+    if (!ini.nextSection())
+        return nullptr;
+    std::string type;
+    if (ini.scan("type", " %s", &type) == 0)
+        type = "3DOBJECT";
+    if (str::iequals(type, "NODE"))
+        return new SceneNode();
+    if (str::iequals(type, "3DOBJECT"))
+        return pending::object3DCreate(m_renderer);
+    if (str::iequals(type, "ANIMNODE"))
+        return pending::animNodeCreate(m_animationMgr);
+    if (str::iequals(type, "FACING"))
+        return pending::facingNodeCreate(m_renderer);
+    if (str::iequals(type, "SWITCHBASIC"))
+        return pending::switchNodeCreate();
+    // SWITCH and SWITCHLOD make the same LOD switch.
+    if (str::iequals(type, "SWITCH") || str::iequals(type, "SWITCHLOD"))
+        return pending::switchLodNodeCreate();
+    if (str::iequals(type, "LIGHT")) {
+        std::string lightType;
+        if (ini.scan("light_type", " %s", &lightType) == 0)
+            return nullptr;
+        SceneNode* node = nullptr;
+        if (str::iequals(lightType, "point")) {
+            createPointLight(&node);
+            return node;
+        }
+        if (str::iequals(lightType, "spot")) {
+            createSpotLight(&node);
+            return node;
+        }
+        if (str::iequals(lightType, "fake")) {
+            createFakeLight(&node);
+            return node;
+        }
+    }
+    return nullptr;
+}
+
+// MA 0x00050a80 SceneNodeFactory::CreateAndLoad
+bool SceneNodeFactory::createAndLoad(fmt::IniFile& ini, float version, fmt::IniFile* bv, SceneNode** out) {
+    *out = createByTypeName(ini, version);
+    if (*out == nullptr)
+        return false;
+    const bool loaded = (*out)->load(ini, version, bv, this);
+    if (!loaded) {
+        (*out)->destroyTree();
+        *out = nullptr;
+    }
+    return loaded;
+}
+
+// MA 0x00050ae0 SceneNodeFactory::LoadNodeFile
+bool SceneNodeFactory::loadNodeFile(std::string_view path, SceneNode** out) {
+    *out = nullptr;
+    bool loaded = false;
+    // Path::Split: the folder, the name and the extension (_splitpath: the
+    // extension from the name's last '.').
+    std::string folder;
+    std::string file;
+    if (auto parts = vfs::path::split(path)) {
+        folder = std::move(parts->dir);
+        file = std::move(parts->file);
+    }
+    const auto dot = file.rfind('.');
+    const std::string name = dot == std::string::npos ? file : file.substr(0, dot);
+    const std::string extension = dot == std::string::npos ? std::string{} : file.substr(dot);
+    vfs::CurrentDirectory* cwd = m_files != nullptr ? &m_files->currentDirectory() : nullptr;
+    if (cwd != nullptr)
+        cwd->push(folder);
+
+    fmt::IniFile ini;
+    pending::frameHashTableGet();
+    const std::uint32_t openFlags = m_fileFlags == 1 ? 0x89u : 0x09u;
+    vfs::StreamIO stream;
+    const bool opened = stream.open(m_files, name + extension, openFlags);
+    pending::frameHashTableGet();
+    if (opened) {
+        parseStream(ini, stream);
+        const float version = ini.getFileVersion();
+        // Refused only below 2 (ordered): a NaN version loads, as in the
+        // original's comparison.
+        if (!(version < 2.0f)) {
+            const std::string bvName = name + ".bv";
+            if (m_files == nullptr || !m_files->exists(bvName)) {
+                loaded = createAndLoad(ini, version, nullptr, out);
+            } else {
+                fmt::IniFile bv;
+                pending::frameHashTableGet();
+                vfs::StreamIO bvStream;
+                const bool bvOpened = bvStream.open(m_files, bvName, 0x89);
+                pending::frameHashTableGet();
+                if (bvOpened) {
+                    pending::frameHashTableGet();
+                    parseStream(bv, bvStream);
+                    pending::frameHashTableGet();
+                    loaded = createAndLoad(ini, version, &bv, out);
+                }
+            }
+        }
+    }
+    if (cwd != nullptr)
+        cwd->pop();
+    return loaded;
+}
+
+// MA 0x00050da0 SceneNodeFactory::LoadNodeFileWithFlags
+bool SceneNodeFactory::loadNodeFileWithFlags(std::string_view path, SceneNode** out, std::uint32_t flags) {
+    m_fileFlags = flags;
+    pending::frameHashTableGet();
+    const bool loaded = loadNodeFile(path, out);
+    pending::frameHashTableGet();
+    return loaded;
+}
+
+} // namespace ma::engine

@@ -58,4 +58,13 @@ X87 Vec3::setNormalized(const Vec3& v) {
     return len;
 }
 
+// MA 0x0004c6d0 Vector3::NearlyEqual
+bool Vec3::nearlyEqual(const Vec3& o, float tolerance) const {
+    const float dx = static_cast<float>(static_cast<X87>(x) - o.x);
+    const float dy = static_cast<float>(static_cast<X87>(y) - o.y);
+    const float dz = static_cast<float>(static_cast<X87>(z) - o.z);
+    // Each test fails on "above or unordered".
+    return math::abs(dx) <= tolerance && math::abs(dy) <= tolerance && math::abs(dz) <= tolerance;
+}
+
 } // namespace ma
