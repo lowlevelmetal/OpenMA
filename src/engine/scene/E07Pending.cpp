@@ -7,40 +7,7 @@
 
 namespace ma::engine::pending {
 
-// --- E03/E05 -----------------------------------------------------------------------
-
-bool rendererCreateDirectionalLight(mgD3DRenderer* renderer, D3DLight** light) {
-    (void)renderer;
-    (void)light;
-    MA_PENDING(0x000339a0, "mgD3DRenderer slot +0x98 (CreateDirectionalLight)");
-    return false;
-}
-
-void rendererDestroyLight(mgD3DRenderer* renderer, D3DLight* light) {
-    (void)renderer;
-    (void)light;
-    MA_PENDING(0x000339e0, "mgD3DRenderer slot +0xac (DestroyLight)");
-}
-
-void rendererSetWorldMatrix(mgD3DRenderer* renderer, const Mat44& world) {
-    (void)renderer;
-    (void)world;
-    MA_PENDING(0x00034280, "mgD3DRenderer::SetWorldMatrix");
-}
-
-void rendererSetFogEnable(mgD3DRenderer* renderer, bool enable) {
-    (void)renderer;
-    (void)enable;
-    MA_PENDING(0x00034d30, "mgD3DRenderer::SetFogEnable");
-}
-
-void rendererSetFog(mgD3DRenderer* renderer, const std::uint32_t* color, float start, float end) {
-    (void)renderer;
-    (void)color;
-    (void)start;
-    (void)end;
-    MA_PENDING(0x00034d50, "mgD3DRenderer::SetFog");
-}
+// --- E05 -----------------------------------------------------------------------------
 
 void lightEnable(D3DLight* light, bool enable) {
     (void)light;

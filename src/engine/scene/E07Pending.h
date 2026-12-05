@@ -27,16 +27,7 @@ struct SceneQueryResult;
 
 namespace pending {
 
-// --- E03/E05: the renderer and its lights ----------------------------------------------
-// mgD3DRenderer slot +0x98: makes the global directional light.
-bool rendererCreateDirectionalLight(mgD3DRenderer* renderer, D3DLight** light);
-// mgD3DRenderer slot +0xac: frees a light.
-void rendererDestroyLight(mgD3DRenderer* renderer, D3DLight* light);
-// mgD3DRenderer slot +0x74: SetWorldMatrix.
-void rendererSetWorldMatrix(mgD3DRenderer* renderer, const Mat44& world);
-// mgD3DRenderer slots +0xc0 SetFogEnable and +0xc4 SetFog(colour, start, end).
-void rendererSetFogEnable(mgD3DRenderer* renderer, bool enable);
-void rendererSetFog(mgD3DRenderer* renderer, const std::uint32_t* color, float start, float end);
+// --- E05: the renderer's lights ----------------------------------------------------------
 // The light's slots +0x08 Enable, +0x10 SetColor, +0x14 GetColor.
 void lightEnable(D3DLight* light, bool enable);
 void lightSetColor(D3DLight* light, const std::uint32_t* color);

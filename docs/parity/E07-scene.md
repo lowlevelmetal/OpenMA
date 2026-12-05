@@ -20,7 +20,7 @@ Maps: `local/re/maps/scene.md` 1-4, `vtables.md` 7.1, `census.md` 4.10.
 | `src/engine/scene/Subject.h/.cpp` | 69 / 29 | P | Subject, SceneObserver |
 | `src/engine/scene/VolumeHeap.h/.cpp` | 20 / 29 | P | Volume::operator new (0x4c750) |
 | `src/engine/scene/SceneQuery.h` | 58 | P | the query and result records the node slots read and fill |
-| `src/engine/scene/SceneTypes.h` | 41 | O | forward declarations and a data stand-in of other units' classes |
+| `src/engine/scene/SceneTypes.h` | 35 | O | forward declarations of other units' classes (MaterialRenderState comes from E03's header) |
 | `src/engine/scene/E07Pending.h/.cpp` | 133 / 339 | O | the pending stubs (PLAN 4.7) |
 | `src/engine/scene/Blend.h/.cpp` | 27 / 160 | O | blendTransform, isJump (adapted from OpenMM2) for drawing between game frames |
 | `tests/engine/scene/*` | 1163 | O | unit tests; `test_retail_scene_nodes.cpp` is gated on `OPENMA_GAME_DATA` |
@@ -172,8 +172,8 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E07Pending.cpp`) | SceneRenderer, the queries, Object3D (E08), including the SceneRenderer's +0x20 setter (`0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach); the node types, AnimationMgr (E10); the renderer and its light (E03/E05); MaterialRenderState (E05); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`) | the owning units; each replaces its stubs |
-| `MaterialRenderState` in `SceneTypes.h` | a data stand-in for E05's MaterialRenderState | replaced by that class when E05 lands |
+| the pending stubs (`E07Pending.cpp`) | SceneRenderer, the queries, Object3D (E08), including the SceneRenderer's +0x20 setter (`0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach); the node types, AnimationMgr (E10); the renderer's light (E05; the renderer's own calls are direct since E03 landed); MaterialRenderState (E05); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`) | the owning units; each replaces its stubs |
+| `MaterialRenderState` | the stand-in once in `SceneTypes.h` is now unit E03's struct (`engine/render/MaterialRenderState.h`); its constructor (`0x0003d530`) and Merge (`0x0003d570`) are E05's and pending | E05 extends that struct |
 | `dumpState` | the field dump of PLAN 4.5 | core's StateWriter (not there yet) |
 
 ## Summary

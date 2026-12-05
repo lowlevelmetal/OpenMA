@@ -24,8 +24,11 @@ class Registry;
 namespace statics {
 
 // MA 0x00234210 StaticInit_ProfileStartTsc (slot 9, 0x33d8e0 and 0x33d900):
-// the time-stamp counter's reading at static construction. Read only by the
-// exit-time profiling report, which never runs in retail.
+// the time-stamp counter's reading at static construction. 0x33d8e0 is the
+// start of the stopwatch 0x33d8d8, which runs from its initial data (the
+// running byte is 1): the renderer's Present (MA 0x000338a0) reads its
+// elapsed seconds (engine::bootStopwatchSeconds), and the exit-time profiling
+// report, which never runs in retail, reads it too.
 std::int64_t profileStartTicks();
 
 // MA 0x00234240 StaticInit_SecondsPerCycle (slot 10, 0x365388): seconds per
