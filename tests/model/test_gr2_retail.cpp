@@ -54,7 +54,7 @@ bool finite(std::span<const float> v) {
 }
 
 TEST(Gr2Retail, EveryDistinctFileParsesWithAMatchingCrc) {
-    MA_REQUIRE_GAME_DATA_FOLDER();
+    MA_REQUIRE_GAME_DATA();
     std::string error;
     const auto raw = test::distinctRetailFiles(".gr2", error);
     ASSERT_TRUE(error.empty()) << error;
@@ -99,7 +99,7 @@ TEST(Gr2Retail, EveryDistinctFileParsesWithAMatchingCrc) {
 // The curve formats the retail animations use: none, constant (one knot) and
 // degree 2 with one control per knot, knots from 0 to the duration.
 TEST(Gr2Retail, CurveFormats) {
-    MA_REQUIRE_GAME_DATA_FOLDER();
+    MA_REQUIRE_GAME_DATA();
     std::map<std::string, int> formats;
     std::size_t fewestKnots = 1000;
     for (const Loaded& l : retail()) {
@@ -207,7 +207,7 @@ void checkCurve(const std::string& where, const Curve& c, int dim, float duratio
 }
 
 TEST(Gr2Retail, EveryAnimationSamplesAndMatchesItsKeys) {
-    MA_REQUIRE_GAME_DATA_FOLDER();
+    MA_REQUIRE_GAME_DATA();
     int checked = 0;
     for (const Loaded& l : retail()) {
         for (const Animation* a : l.info.animations) {
@@ -231,7 +231,7 @@ TEST(Gr2Retail, EveryAnimationSamplesAndMatchesItsKeys) {
 // skeleton's model; every animation with a track group for that model
 // played looping, its clock advanced, the pose sampled.
 TEST(Gr2Retail, TheGamePipelineRunsOnEverySkeleton) {
-    MA_REQUIRE_GAME_DATA_FOLDER();
+    MA_REQUIRE_GAME_DATA();
     std::string error;
     auto raw = test::distinctRetailFiles(".gr2", error);
     ASSERT_TRUE(error.empty()) << error;

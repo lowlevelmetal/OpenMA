@@ -28,11 +28,5 @@ foreach(module IN LISTS OPENMA_MODULES)
         # runtime transcendental function.
         target_compile_definitions(test_core PRIVATE OPENMA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     endif()
-    if(module STREQUAL "model")
-        # model's retail tests inflate the disc's packed .mgf archives
-        # themselves until the vfs module mounts the game data for tests
-        # (TODO(vfs) in TestData.h).
-        target_link_libraries(test_model PRIVATE OpenMA::miniz)
-    endif()
     gtest_discover_tests(test_${module} DISCOVERY_MODE PRE_TEST)
 endforeach()
