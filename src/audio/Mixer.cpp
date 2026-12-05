@@ -75,6 +75,7 @@ struct Mixer::Voice {
     struct Packet {
         std::vector<std::int16_t> samples;
         std::size_t frames = 0;
+        int channels = 0; // of the format it was decoded in (setFormat may change the stream's)
         std::shared_ptr<PacketStatus> status;
     };
 
@@ -340,9 +341,8 @@ bool Mixer::setVolume(VoiceHandle h, std::int32_t millibels) {
     return true;
 }
 
+// DSOUND 0x29260a: stored unchecked (the XDK documents 0..10000).
 bool Mixer::setHeadroom(VoiceHandle h, std::uint32_t millibels) {
-    if (millibels > 10000)
-        return false;
     std::lock_guard lock(m_mutex);
     Voice* v = lookup(h);
     if (!v)
@@ -588,7 +588,8 @@ bool Mixer::process(VoiceHandle h, std::span<const std::byte> packet, std::share
     Voice::Packet p;
     if (!decodeAppend(v->format, packet, p.samples))
         return false;
-    p.frames = p.samples.size() / v->format.channels;
+    p.channels = v->format.channels;
+    p.frames = p.samples.size() / static_cast<std::size_t>(p.channels);
     p.status = std::move(status);
     if (p.status)
         p.status->store(kPacketPending);
@@ -684,13 +685,21 @@ void Mixer::computeGains(Voice& v, const ds3d::Listener& listener) {
                 continue; // I3DL2 and effect sends: stored, not rendered
             std::int64_t l = level + v.binVolume[bin];
             if (threeD) {
+                // DSOUND 0x296fc9 sums the 3D terms of the centre and 3D bins
+                // in 32 bits and keeps the sum only when it is negative
+                // (else 0); the other bins get the distance term as it is.
+                const auto panned = [base](std::int32_t panTerm) -> std::int64_t {
+                    const auto sum = static_cast<std::int32_t>(static_cast<std::uint32_t>(base) +
+                                                               static_cast<std::uint32_t>(panTerm));
+                    return sum < 0 ? sum : 0;
+                };
                 if (bin == mixbin::kFrontCenter)
                     // Open: DSOUND 0x29546e feeds the centre of a voice whose
                     // fifth bin is the centre from tables over +-45 degrees
                     // of azimuth and elevation; not ported, so silent.
-                    l += base + kMinMillibels;
+                    l += panned(kMinMillibels);
                 else if (bin >= mixbin::k3DFrontLeft && bin <= mixbin::k3DBackRight)
-                    l += base + pan[bin - mixbin::k3DFrontLeft];
+                    l += panned(pan[bin - mixbin::k3DFrontLeft]);
                 else
                     l += base;
             }
@@ -773,15 +782,23 @@ void Mixer::renderVoice(Voice& v, int frames, float* speakers) {
             }
             const Voice::Packet& p = v.packets.front();
             const auto idx = static_cast<std::size_t>(v.position >> 32);
-            const std::int16_t* a = p.samples.data() + idx * channels;
+            // A packet keeps the channel count it was decoded with; channels
+            // it does not have are silent.
+            const std::int16_t* a = p.samples.data() + idx * static_cast<std::size_t>(p.channels);
             const std::int16_t* b = a;
-            if (idx + 1 < p.frames)
-                b = a + channels;
-            else if (v.packets.size() > 1 && v.packets[1].frames > 0)
+            int bChannels = p.channels;
+            if (idx + 1 < p.frames) {
+                b = a + p.channels;
+            } else if (v.packets.size() > 1 && v.packets[1].frames > 0) {
                 b = v.packets[1].samples.data();
+                bChannels = v.packets[1].channels;
+            }
             const float frac = static_cast<float>(v.position & 0xFFFFFFFFu) * (1.0f / 4294967296.0f);
-            for (int c = 0; c < channels; ++c)
-                src[produced * channels + c] = (a[c] + (b[c] - a[c]) * frac) * kSampleScale;
+            for (int c = 0; c < channels; ++c) {
+                const int sa = c < p.channels ? a[c] : 0;
+                const int sb = c < bChannels ? b[c] : 0;
+                src[produced * channels + c] = (sa + (sb - sa) * frac) * kSampleScale;
+            }
             v.position += step32;
         }
         // A packet that ended exactly at the block's end completes now.

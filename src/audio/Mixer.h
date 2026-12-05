@@ -168,7 +168,7 @@ public:
     // --- IDirectSoundBuffer and IDirectSoundStream ------------------------
     bool setFormat(VoiceHandle voice, const WaveFormat& format);
     bool setVolume(VoiceHandle voice, std::int32_t millibels);
-    bool setHeadroom(VoiceHandle voice, std::uint32_t millibels); // 0..10000
+    bool setHeadroom(VoiceHandle voice, std::uint32_t millibels); // unchecked, as the library
     bool setMixBins(VoiceHandle voice, std::span<const MixBinVolume> bins);
     bool setMixBinVolumes(VoiceHandle voice, std::span<const MixBinVolume> bins);
     // Routes the voice into a mix-in buffer (0: back to no bins at all, as

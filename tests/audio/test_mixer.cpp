@@ -108,7 +108,11 @@ TEST(Mixer, VolumeAndHeadroomAreMillibels) {
     ASSERT_TRUE(m.setVolume(h, kMinMillibels));
     settle(m);
     EXPECT_EQ(speaker(render(m, OutputLayout::Surround51), 0, FL), 0.0f);
-    EXPECT_FALSE(m.setHeadroom(h, 10001));
+    // DSOUND 0x29260a stores any headroom, past the documented 10000 too.
+    ASSERT_TRUE(m.setVolume(h, 0));
+    EXPECT_TRUE(m.setHeadroom(h, 12000));
+    settle(m);
+    EXPECT_EQ(speaker(render(m, OutputLayout::Surround51), 0, FL), 0.0f);
 }
 
 TEST(Mixer, MixBinsChooseTheSpeakers) {
@@ -327,6 +331,34 @@ TEST(Mixer, StreamsPlayQueuedPacketsInOrder) {
     // Buffer calls do not apply to streams.
     EXPECT_FALSE(m.play(h, 0));
     EXPECT_FALSE(m.setBufferData(h, constant(1, 48000, 10, 0)));
+}
+
+// A queued packet keeps the format it was submitted in when the stream is
+// re-formatted (the game re-formats pooled streams after flushing them).
+TEST(Mixer, StreamPacketsKeepTheirChannelCount) {
+    Mixer m;
+    StreamDesc d;
+    d.format = WaveFormat::pcm(1, 48000, 16);
+    const VoiceHandle h = m.createStream(d);
+    ASSERT_NE(h, 0u);
+    ASSERT_TRUE(m.setHeadroom(h, 0));
+    std::vector<std::byte> mono(2 * 64);
+    for (std::size_t i = 0; i < 64; ++i)
+        mono[2 * i + 1] = std::byte{0x40}; // 16384
+    auto status = std::make_shared<PacketStatus>(0u);
+    ASSERT_TRUE(m.process(h, mono, status));
+    ASSERT_TRUE(m.setFormat(h, WaveFormat::pcm(6, 48000, 16)));
+    // Two bins for six channels leave every channel without one (DSOUND
+    // 0x296fc9: 2 / 6 = 0 bins per channel); one bin per speaker then.
+    const MixBinVolume six[] = {{0, 0}, {1, 0}, {2, 0}, {3, 0}, {4, 0}, {5, 0}};
+    ASSERT_TRUE(m.setMixBins(h, six));
+    const auto s = render(m, OutputLayout::Surround51, 100);
+    // The packet's one channel on the six-channel stream's first bin (front
+    // left), the rest silent, and no more than its 64 frames.
+    EXPECT_FLOAT_EQ(speaker(s, 0, FL), kHalf);
+    EXPECT_EQ(speaker(s, 0, FR), 0.0f);
+    EXPECT_EQ(speaker(s, 64, FL), 0.0f);
+    EXPECT_EQ(status->load(), kPacketSuccess);
 }
 
 TEST(Mixer, StreamsDecodeAdpcmPackets) {
