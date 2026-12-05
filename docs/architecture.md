@@ -35,10 +35,11 @@ The original game is never modified or executed. At startup the configured
 game data source (`[GameData] Source` in the user's `openma.ini`, `--source`
 for one run, or an installer's `openma-install.ini`) is checked
 (`app::checkGameSource`): the disc image, or a folder holding the disc's
-files. The XBE is read as data only (its certificate identifies the disc);
-it is never loaded as code, and no protection is bypassed. Until the `vfs`
-module lands, only folders are accepted (`app/GameData.cpp` has the seam for
-images).
+files. Until the `vfs` module lands, only folders are accepted, and a
+folder is taken for the disc when it holds `default.xbe` and `Common.mgf`
+(`app/GameData.cpp` has the seam for images). The `vfs` module identifies
+the disc by the title id in the XBE's certificate. The XBE is only ever
+read as data: it is never loaded as code, and no protection is bypassed.
 
 ## The main loop
 

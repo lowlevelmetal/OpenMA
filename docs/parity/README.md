@@ -71,7 +71,8 @@ One record per area (`docs/parity/<area>.md`), with:
 
 1. its scope: the source files and the original's address ranges or
    classes it covers;
-2. a table, one row per OpenMA function:
+2. a table, one row per OpenMA function (the row below shows the shape; no
+   such port exists yet):
 
    | OpenMA | MA | Verdict | Notes |
    | --- | --- | --- | --- |
@@ -94,11 +95,16 @@ including those reached only through vtables, the static-initialiser table
 and callbacks) gets a row in one subsystem record saying whether it is
 
 - **ported** (by which OpenMA function),
-- **replaced** (by OpenMA's own code: the XDK library sections, D3D8,
-  DSOUND, XPP, XNET/XONLINE, BINK, WMADEC and the C runtime, wholesale),
+- **replaced** (by OpenMA's own code or a library: the code linked into
+  `.text` from libraries, such as the C runtime and STL, XAPI, RAD Granny
+  and zlib, wholesale),
 - **not needed** (with the evidence: debug-only, unreachable in retail,
   development tools), or
 - **open** (still to port).
+
+The library sections outside `.text` (D3D, D3DX, XGRPH, DSOUND, WMADEC,
+DOLBY, XPP, XNET, XONLINE and the BINK sections) are replaced wholesale
+and get one row per section.
 
 ## Cross-cutting themes
 
