@@ -105,15 +105,15 @@ files in `XDemos\` use it), revision `b`, Bink 2.
 | File | Lines | Class |
 | --- | --- | --- |
 | `src/video/BitReader.h` | 92 | F |
-| `src/video/BinkFile.h`, `.cpp` | 140, 241 | F |
+| `src/video/BinkFile.h`, `.cpp` | 141, 249 | F |
 | `src/video/BinkTables.inc` | 624 | F |
 | `src/video/BinkVideo.h`, `.cpp` | 64, 1240 | F |
 | `src/video/BinkAudio.h`, `.cpp` | 62, 329 | F |
 | `src/video/FloatDct.h`, `.cpp` | 54, 373 | F |
-| `src/video/YuvFrame.h`, `.cpp` | 37, 95 | O |
-| `src/video/Movie.h`, `.cpp` | 147, 178 | O |
-| `src/video/MovieAudio.h`, `.cpp` | 156, 383 | M |
+| `src/video/YuvFrame.h`, `.cpp` | 37, 98 | O |
+| `src/video/Movie.h`, `.cpp` | 150, 188 | O |
+| `src/video/MovieAudio.h`, `.cpp` | 174, 406 | M |
 | `tools/bikplay/main.cpp` | 439 | O |
-| `tests/video/test_video.cpp`, `test_video_retail.cpp`, `SyntheticBink.h` | 612, 587, 145 | O |
+| `tests/video/test_video.cpp`, `test_video_retail.cpp`, `SyntheticBink.h` | 711, 647, 145 | O |
 
 Summary: 10 inferred, 14 openma, 1 verified, 1 fixed; 4 missing.

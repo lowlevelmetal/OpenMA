@@ -208,6 +208,10 @@ of the disc's files):
 - `MAIntro.bik` through `Movie`: frames follow the clock, the 5.1 sound
   keeps up and ends with the announced length, and a seek gives the same
   picture as decoding straight through.
+- By hand, with `bikplay --yuv` and `--pcm` against `ffmpeg -cpuflags 0`:
+  every frame of `MAendCin.bik` (2880) and `Wasteland_Tease.bik` (NTSC,
+  English) and the sound of tracks 1 to 3 of `MAOpCin.bik` (PAL, German)
+  are bit-identical too.
 
 The transform's tables are computed with OpenMA's own `libm` so they are
 the same on every platform; `test_video` checks they equal glibc's (the C
