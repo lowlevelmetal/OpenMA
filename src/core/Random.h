@@ -94,4 +94,12 @@ private:
     std::uint32_t m_state = 1;
 };
 
+// The process's one rand() stream: the main thread's holdrand, which every
+// caller of MA 0x001d2934 shares in call order (MoeAIState::SelectBestSubState
+// 0x0021be20, MAGame::PickRandomPlayer 0x000c7db0, EventInstance::StartChildren
+// 0x00183750 and the mgFX emitters 0x0020f920, 0x0020ff80, 0x00212530,
+// 0x002127a0, 0x002128e0). The AI's choices therefore depend on how many
+// particles were emitted before them, as in the original.
+CrtRand& crtRand();
+
 } // namespace ma

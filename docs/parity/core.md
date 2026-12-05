@@ -115,7 +115,7 @@ precision on GCC x86-64, which the game's PC=53 arithmetic is not).
 | `MTRandom::next` | `0x001f6fa0 MTRandom::Next`, `0x001f70d0 RandRaw` | verified | one word per call; the published mt19937int.c sequence |
 | `MTRandom::randMod`, `randRange` | `0x001f70a0`, `0x001f70b0` | verified | unsigned remainders; OpenMA returns 0 / lo where the original divides by zero |
 | `MTRandom::randFloat`, `randFloatRange` | `0x001f70e0`, `0x001f7110` | fixed | the scale is 1/(2^32 - 1) (the double at 0x31a608), not 2^-32 as the boot and numerics maps say: the ranges are closed. Found by the retail-gated constant test |
-| `CrtRand` | `0x001d2934 rand` | verified | 214013, 2531011, (s >> 16) & 0x7fff, seed 1; one shared stream (the game never calls srand) |
+| `CrtRand`, `crtRand()` | `0x001d2934 rand` | verified | 214013, 2531011, (s >> 16) & 0x7fff, seed 1; one shared stream (the game never calls srand), `crtRand()`, which every caller of rand uses in call order (added with unit E17, its first caller) |
 | `Timer::tick` | `0x0001f280 Timer::Tick` | verified | the frame clock's reading is a parameter |
 | `Timer::step`, `reset`, `fps`, `setTimeScale` | `0x0001f1b0`, `0x0001f0e0`, `0x0001eff0`, `0x0001f180` | verified | |
 | `realClockSeconds` | `0x0001f070 Clock::Seconds` | deviation | the steady clock instead of QueryPerformanceCounter, same seconds-as-double shape |
