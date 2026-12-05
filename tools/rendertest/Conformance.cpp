@@ -8,6 +8,7 @@
 // depth rules), with a small tolerance for the GPU's rounding.
 
 #include "Conformance.h"
+#include "ConformanceContext.h"
 
 #include "core/Log.h"
 #include "core/StringUtil.h"
@@ -31,13 +32,9 @@
 
 using namespace ma;
 using namespace ma::render;
+using namespace conformance;
 
 namespace {
-
-constexpr std::uint32_t kWidth = 320;
-constexpr std::uint32_t kHeight = 240;
-constexpr float kW = 320.0f;
-constexpr float kH = 240.0f;
 
 // --- Shaders ---------------------------------------------------------------------
 
@@ -113,15 +110,26 @@ constexpr const char* Normal = "vec4 c = vec4(vNormal * 0.5 + 0.5, 1.0);";
 constexpr const char* User = "vec4 c = vColor * u.tint[1] + u.tint[0];";
 } // namespace Frag
 
-// --- Geometry ----------------------------------------------------------------------
+} // namespace
 
-// XYZRHW | DIFFUSE | TEX1.
-struct TV {
-    float x, y, z, rhw;
-    std::uint32_t color;
-    float u, v;
-};
-constexpr std::uint32_t kFvfT = Fvf::XYZRHW | Fvf::Diffuse | Fvf::texCount(1);
+ShaderHandle conformance::Ctx::shader(const char* body, TextureKind tex0, const char* extra) {
+    ShaderDesc d;
+    d.vertexSource = kVertex;
+    d.fragmentSource = std::string(kFragmentHead) + extra + "\nvoid main() {\n    " + body +
+                       "\n    ma_alphaTest(c.a);\n    oColor = ma_applyFog(c, vDepth);\n}\n";
+    d.textures = {tex0, TextureKind::None, TextureKind::None, TextureKind::None};
+    d.debugName = body;
+    std::string error;
+    const ShaderHandle h = m_dev.createShader(d, &error);
+    if (!h)
+        m_errors.push_back("shader: " + error);
+    m_shaders.push_back(h);
+    return h;
+}
+
+namespace {
+
+// --- Geometry ----------------------------------------------------------------------
 
 // XYZRHW | DIFFUSE | TEX1 with a 3D texture coordinate.
 struct TV3 {
@@ -168,109 +176,6 @@ SamplerDesc pointClamp() {
     s.addressU = s.addressV = s.addressW = AddressMode::Clamp;
     return s;
 }
-
-struct Rgb {
-    int r = 0, g = 0, b = 0;
-};
-
-struct Probe {
-    int x, y;
-    Rgb expected;
-    int tolerance;
-    std::string what;
-};
-
-// One case's resources and probes.
-class Ctx {
-public:
-    explicit Ctx(Device& dev) : m_dev(dev) {}
-    ~Ctx() {
-        for (TextureHandle t : m_textures)
-            m_dev.destroyTexture(t);
-        for (BufferHandle b : m_buffers)
-            m_dev.destroyBuffer(b);
-        for (ShaderHandle s : m_shaders)
-            m_dev.destroyShader(s);
-    }
-    Ctx(const Ctx&) = delete;
-    Ctx& operator=(const Ctx&) = delete;
-
-    Device& dev() { return m_dev; }
-    std::vector<Probe>& probes() { return m_probes; }
-    std::vector<std::string>& errors() { return m_errors; }
-
-    TextureHandle texture(const TextureDesc& desc, std::span<const TextureData> data = {}) {
-        const TextureHandle h = m_dev.createTexture(desc, data);
-        if (!h)
-            m_errors.push_back("cannot create texture " + desc.debugName);
-        m_textures.push_back(h);
-        return h;
-    }
-    BufferHandle buffer(BufferKind kind, std::span<const std::byte> data) {
-        const BufferHandle h = m_dev.createBuffer(kind, data.size(), data.data());
-        m_buffers.push_back(h);
-        return h;
-    }
-    ShaderHandle shader(const char* body, TextureKind tex0 = TextureKind::Tex2D, const char* extra = "") {
-        ShaderDesc d;
-        d.vertexSource = kVertex;
-        d.fragmentSource = std::string(kFragmentHead) + extra + "\nvoid main() {\n    " + body +
-                           "\n    ma_alphaTest(c.a);\n    oColor = ma_applyFog(c, vDepth);\n}\n";
-        d.textures = {tex0, TextureKind::None, TextureKind::None, TextureKind::None};
-        d.debugName = body;
-        std::string error;
-        const ShaderHandle h = m_dev.createShader(d, &error);
-        if (!h)
-            m_errors.push_back("shader: " + error);
-        m_shaders.push_back(h);
-        return h;
-    }
-
-    void probe(int x, int y, Rgb rgb, std::string what, int tolerance = 4) {
-        m_probes.push_back({x, y, rgb, tolerance, std::move(what)});
-    }
-
-    // Starts the scene with a clear and the default viewport.
-    void scene(Rgb clearColor = {64, 96, 128}) {
-        ClearValues cv;
-        cv.color = {clearColor.r / 255.0f, clearColor.g / 255.0f, clearColor.b / 255.0f, 1.0f};
-        m_dev.beginScene(cv);
-    }
-
-    template <class V>
-    void drawVerts(std::span<const V> verts, std::uint32_t fvf, const PipelineState& state, ShaderHandle sh,
-                   const std::array<TextureBinding, kMaxTextureStages>& textures = {},
-                   const FixedState& fixed = {}, std::span<const std::uint16_t> indices = {},
-                   const DrawCall* proto = nullptr) {
-        DrawCall c = proto ? *proto : DrawCall{};
-        c.state = state;
-        c.shader = sh;
-        c.layout = *VertexLayout::fromFvf(fvf);
-        c.vertices = m_dev.uploadTransient(BufferKind::Vertex, verts);
-        if (!indices.empty()) {
-            c.indices = m_dev.uploadTransient(BufferKind::Index, indices);
-            c.count = static_cast<std::uint32_t>(indices.size());
-        } else {
-            c.count = static_cast<std::uint32_t>(verts.size());
-        }
-        c.textures = textures;
-        c.fixed = fixed;
-        m_dev.draw(c);
-    }
-    void draw(std::span<const TV> verts, const PipelineState& state, ShaderHandle sh,
-              const std::array<TextureBinding, kMaxTextureStages>& textures = {},
-              const FixedState& fixed = {}) {
-        drawVerts(verts, kFvfT, state, sh, textures, fixed);
-    }
-
-private:
-    Device& m_dev;
-    std::vector<TextureHandle> m_textures;
-    std::vector<BufferHandle> m_buffers;
-    std::vector<ShaderHandle> m_shaders;
-    std::vector<Probe> m_probes;
-    std::vector<std::string> m_errors;
-};
 
 std::array<TextureBinding, kMaxTextureStages> stage0(TextureHandle t, SamplerDesc s = pointClamp()) {
     std::array<TextureBinding, kMaxTextureStages> b{};
@@ -1760,6 +1665,14 @@ const Case kCases[] = {
     {"primitives", casePrimitives, 0.005},
     {"layouts", caseLayouts},
     {"builtin", caseBuiltin, 0.002},
+    {"xgfx-lighting", caseXgfxLighting, 0.002},
+    {"xgfx-stages", caseXgfxStages, 0.002},
+    {"xgfx-fog", caseXgfxFog, 0.002},
+    {"xgfx-stencil", caseXgfxStencil, 0.002},
+    {"xgfx-points", caseXgfxPoints, 0.005},
+    {"xgfx-vprogram", caseXgfxVertexProgram, 0.005},
+    {"xgfx-combiners", caseXgfxCombiners, 0.002},
+    {"xgfx-targets", caseXgfxTargets, 0.002},
 };
 
 struct CaseResult {

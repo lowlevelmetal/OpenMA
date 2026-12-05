@@ -136,7 +136,8 @@ installing it system-wide via `VK_ADD_LAYER_PATH`.
 test) renders one 320x240 image per RHI feature case (texture formats, mip
 chains, cube maps, render targets, copies, depth, stencil, blending, alpha
 test, fog, culling and fill modes, points and sprites, primitive types,
-vertex layouts, the built-in shaders) through both backends, checks probe
+vertex layouts, the built-in shaders, and the `xgfx-*` cases that draw
+through the Direct3D 8 layer) through both backends, checks probe
 pixels against values computed on the CPU and compares the two images
 (`--out dir` writes them and their difference, `--case name` runs one,
 `--msaa n` uses a multisampled scene, `--validation` turns on the debug

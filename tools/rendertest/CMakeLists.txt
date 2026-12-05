@@ -1,7 +1,7 @@
 # Adapted from OpenMM2 (GPL-3.0-or-later, same author).
-if(TARGET ma_render)
-    add_executable(rendertest main.cpp Conformance.cpp)
-    target_link_libraries(rendertest PRIVATE OpenMA::render)
+if(TARGET ma_render AND TARGET ma_xgfx)
+    add_executable(rendertest main.cpp Conformance.cpp XgfxCases.cpp)
+    target_link_libraries(rendertest PRIVATE OpenMA::render OpenMA::xgfx)
     if(MINGW)
         # The project builds with UNICODE, so SDL_main provides wmain/wWinMain;
         # MinGW only uses those entry points with -municode.
