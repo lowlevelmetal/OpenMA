@@ -1,0 +1,638 @@
+// The World singleton: construction, the subsystems, the small services and
+// the multiplayer mission table (local/re/maps/gameobj.md 2, boot.md 3.1).
+// The level-load helpers are in WorldLoad.cpp.
+#include "game/world/World.h"
+
+#include "core/GameSettings.h"
+#include "core/Log.h"
+#include "core/Random.h"
+#include "engine/ai/MoeAStar.h"
+#include "engine/bootstrap/Registry.h"
+#include "engine/core/RuntimeObj.h"
+#include "engine/moe/AppBase.h"
+#include "engine/moe/MoeEntityLibrary.h"
+#include "engine/scene/SceneMgr.h"
+#include "engine/spatial/LQTSDS.h"
+#include "fmt/MissionTables.h"
+#include "game/world/G02Pending.h"
+#include "game/world/GameClassIds.h"
+#include "game/world/GameRandom.h"
+#include "vfs/FileCache.h"
+#include "vfs/FileManager.h"
+#include "vfs/StreamIO.h"
+
+#include <array>
+#include <cstdio>
+
+namespace ma::game {
+
+namespace pending = g02_pending;
+using engine::MoeEntity;
+
+namespace {
+
+World* g_world = nullptr;                    // 0x384978
+settings::Language g_language = settings::Language::English; // OpenMA
+vfs::FileManager* g_defaultFiles = nullptr;  // OpenMA: FileManager::Get's singleton
+bool g_noIterationDescend = false;           // 0x384975 (WorldLoad.cpp writes it)
+std::uint32_t g_itVoiceHandle = 0;           // 0x38497c
+
+// The ownership bits of +0x0c.
+constexpr std::uint32_t kOwnsFx = 0x01;
+constexpr std::uint32_t kOwnsFiles = 0x02;
+constexpr std::uint32_t kOwnsRenderer = 0x04;
+constexpr std::uint32_t kOwnsScene = 0x08;
+constexpr std::uint32_t kOwnsSound = 0x10;
+constexpr std::uint32_t kOwnsFonts = 0x20;
+constexpr std::uint32_t kOwnsFileCache = 0x40;
+
+// The classes MA 0x000c8b90 World::World constructs and destroys, in its
+// order: the Moe runtime's, the ChatterBox objects (RuntimeClass family, made
+// in the "ChatterBox\ChatterObj" heap their operator new creates), then the
+// game's entity classes.
+constexpr std::array<std::string_view, 149> kInstantiatedClasses = {
+    "MoeEntityReference", "MoeDamageRange", "MoeEntityModifier", "MoeSubObject", "MoeEntitySubModifier",
+    "MoeGroupSet", "MoeEntitySet", "ChatterObj", "ChatterObjEvent", "ChatterObjectMusicEvent",
+    "ChatterObject2DEvent", "ChatterObject3DEvent", "ChatterObject3DMixEvent", "ChatterObjWav", "MarkerInfo",
+    "ArtTestEntity", "MAEntity", "MARoot", "MAMover", "MAGroup", "MADummyObj", "MACorporal", "MATemplate",
+    "MALevelChange", "MACorporalDestroyed", "MALevelStart", "MACrateGenerator", "MAResourceUpdate",
+    "MAObjectiveType", "MAWaypointGroup", "MAWaypoint", "MATrigger", "MATriggerPoint", "MATriggerRadius",
+    "MATriggerTimer", "MATriggerDestroyed", "MATriggerHeight", "MATriggerGameTime", "MATriggerNationRadius",
+    "MATriggerStatCompare", "MechAssaultSettings", "MAAction", "MAActionAttribute", "MAActionNewZone",
+    "MAActionMovie", "MAActionSound", "MAActionLights", "MAActionGameCondition", "MAActionResponse",
+    "MAActionAI", "MAActionCamera", "MAActionMoeEFX", "MAActionRemoveEntity", "MAActionMissionVariableSet",
+    "MAActionPopupMenu", "MAActionNation", "MAActionDropShip", "MAActionNationWin", "MAActionStatInc",
+    "MAActionBroadcast", "MAActionSwitchModel", "MAPowerUp", "MANoIteration", "MAModifierHolder",
+    "MASeldomIterate", "MAModModelReplace", "MAModSubObjectSound", "MAModSubObject", "MAModSubObjectRotate",
+    "MAModSubObjectOrient", "MAModSubObjectBlink", "MAModSubObjectEffect", "MAModSubObjectPhysics",
+    "MAModSubObjectScale", "MAModSubObjectState", "MAModSubObjectBlend", "MAModSubObjectKillEntity",
+    "MAModSubObjectPosition", "MAModSubObjectTerrainHit", "MAModSubObjectTreeRustle",
+    "MAModSubObjectAlphaFalloff", "MAModMechHeatSink", "MAModSubObjPosSnap", "MAModSubObjRotRecoil",
+    "MAModSubObjPosRecoil", "MAModSubObjectDiffuse", "MAModSubObjectElevator", "MAModSubObjectShow",
+    "MAModSubObjectLensFilter", "MAModSubObjRotSnap", "MAModSubObjectMoeEFX", "MAModSubObjectSpawn",
+    "MAModSubObjectCamShake", "MAModSubObjectMoveFX", "MAModSubObjectDecalStamp", "MAModSubObjectUVAnimate",
+    "MAModSubObjectShield", "MASubObjRespondTranslate", "MASubObjRespondRotate", "MASubObjRespondSound",
+    "MASubObjRespondEffect", "MAInput", "MACamera", "MACameraFirst", "MACameraThird", "MACameraSpiral",
+    "MACameraFree", "MACameraPan", "MATerrain", "MATerrainInfo", "MAMech", "MAVehicle", "MATank", "MATurret",
+    "MAPerson", "MAFlyer", "MAElemental", "MAEnvironment", "MAEnvState", "MADirectionalLight", "MARoad",
+    "MARoadGroup", "MAPathDB", "MABuilding", "MASpotLight", "MAPointLight", "MAEffect", "MAEffectShield",
+    "MAWindow", "MARubble", "MASky", "MASky2", "MAProjectile", "MABarrel", "MAWpnGrp", "MAWeaponLoadout",
+    "MAWpnGrpRef", "MABuildingDestroyed", "MACloud", "MAPrecipitation", "MAAIGroup", "MABehavior", "MAEvent",
+    "MAPatrol", "MAAttack", "MADefend", "MAFollow", "MASpawner", "MAEffectCluster",
+};
+
+// One object of the class, constructed and destroyed at once.
+void instantiateOnce(std::string_view name) {
+    engine::Registry& registry = engine::registry();
+    const std::uint32_t id = engine::classId(name);
+    if (const engine::MoeFactory create = registry.moeFactory(id)) {
+        std::unique_ptr<MoeEntity> object = create();
+        return;
+    }
+    if (const engine::RuntimeFactory create = registry.runtimeFactory(id)) {
+        std::unique_ptr<engine::RuntimeObj> object = create();
+    }
+}
+
+} // namespace
+
+// MA 0x000cb000 World::Get
+World& World::get() {
+    if (g_world == nullptr)
+        g_world = new World();
+    return *g_world;
+}
+
+World* World::instance() {
+    return g_world;
+}
+
+// MA 0x000cb420 World::Destroy
+void World::destroy() {
+    delete g_world;
+    g_world = nullptr;
+}
+
+void World::setFileManager(vfs::FileManager* files) {
+    g_defaultFiles = files;
+}
+
+vfs::FileManager* World::defaultFileManager() {
+    return g_defaultFiles;
+}
+
+namespace {
+input::InputLayer* g_input = nullptr;
+} // namespace
+
+void World::setInputLayer(input::InputLayer* input) {
+    g_input = input;
+}
+
+input::InputLayer* World::inputLayer() {
+    return g_input;
+}
+
+void World::setGameLanguage(settings::Language language) {
+    g_language = language;
+}
+
+settings::Language World::gameLanguage() {
+    return g_language;
+}
+
+bool World::noIterationDescend() {
+    return g_noIterationDescend;
+}
+
+namespace world_detail {
+void setNoIterationDescend(bool on) {
+    g_noIterationDescend = on;
+}
+} // namespace world_detail
+
+// MA 0x000c8b90 World::World. The ResourceCache at +0x58 (MA 0x000fcef0) is
+// G27's.
+World::World() {
+    m_resourceCache = pending::ResourceCache_Create();
+    for (std::string_view name : kInstantiatedClasses)
+        instantiateOnce(name);
+}
+
+// MA 0x000cadc0 World::~World
+World::~World() {
+    m_globalLibrary.reset();
+    m_windowTable.reset();
+    if (m_shardMesh != nullptr) {
+        pending::MeshResource_Release(m_shardMesh);
+        m_shardMesh = nullptr;
+    }
+    for (engine::TextTable*& table : m_stringTables) {
+        if (table != nullptr) {
+            pending::TextTable_Release(table);
+            table = nullptr;
+        }
+    }
+    if (m_textManager != nullptr) {
+        pending::TextManager_Destroy(m_textManager);
+        m_textManager = nullptr;
+    }
+    if (m_textWriter != nullptr) {
+        pending::TextWriter_Destroy(m_textWriter);
+        m_textWriter = nullptr;
+    }
+    if ((m_owned & kOwnsScene) != 0 && m_scene != nullptr) {
+        m_scene->shutdown();
+        delete m_scene;
+        m_owned &= ~kOwnsScene;
+        m_scene = nullptr;
+        m_sds.reset();
+    }
+    if ((m_owned & kOwnsFonts) != 0 && m_fontManager != nullptr) {
+        pending::FontManager_Destroy(m_fontManager);
+        m_owned &= ~kOwnsFonts;
+        m_fontManager = nullptr;
+    }
+    // The original clears bit 1 here instead of bit 6 (a slip with no effect:
+    // the file manager's step below tests bit 1 and the word is not used
+    // after the destructor).
+    if ((m_owned & kOwnsFileCache) != 0 && m_fileCache != nullptr) {
+        m_ownedFileCache.reset();
+        m_owned &= ~kOwnsFiles;
+        m_fileCache = nullptr;
+    }
+    if ((m_owned & kOwnsFiles) != 0 && m_files != nullptr) {
+        // MA 0x00026840 FileManager::Destroy: OpenMA's file manager belongs to
+        // the app (vfs keeps no singleton); the World only lets go of it.
+        m_owned &= ~kOwnsFiles;
+        m_files = nullptr;
+    }
+    if ((m_owned & kOwnsFx) != 0 && m_fx != nullptr) {
+        if (m_stdCtrl != nullptr) {
+            pending::FxModule_Destroy(m_stdCtrl);
+            m_stdCtrl = nullptr;
+        }
+        if (m_particles != nullptr) {
+            pending::FxModule_Destroy(m_particles);
+            m_particles = nullptr;
+        }
+        pending::FxManager_Destroy(m_fx);
+        m_owned &= ~kOwnsFx;
+        m_fx = nullptr;
+    }
+    if ((m_owned & kOwnsRenderer) != 0 && m_renderer != nullptr) {
+        pending::Renderer_ShutdownAndDestroy();
+        m_renderer = nullptr;
+        m_owned &= ~kOwnsRenderer;
+    }
+    if ((m_owned & kOwnsSound) != 0 && m_sound != nullptr) {
+        pending::SoundMgr_Destroy(m_sound);
+        m_sound = nullptr;
+        m_owned &= ~kOwnsSound;
+    }
+    // The path solver 0x384984 (MA 0x00215f40 MoeAStar::~MoeAStar, E17's),
+    // made by the path code on first use.
+    engine::MoeAStar::destroyInstance();
+    // The game RNG 0x384980 (MA 0x001206c0 GameRandom::~GameRandom).
+    GameRandom::destroy();
+    // The ResourceCache (MA 0x000fce50) and the mission table (MA 0x000c8a10,
+    // STLport's vector destructor).
+    pending::ResourceCache_Destroy(m_resourceCache);
+    m_resourceCache = nullptr;
+}
+
+// MA 0x000c6d90 World::InitFileCache
+bool World::initFileCache(vfs::FileCache* cache) {
+    if (cache != nullptr) {
+        m_fileCache = cache;
+        m_owned &= ~kOwnsFileCache;
+        return true;
+    }
+    if (m_fileCache == nullptr) {
+        // MA 0x00021b10 FileCache::Init: OpenMA's cache is the original's
+        // cache-disabled case (vfs/FileCache.h).
+        m_ownedFileCache = std::make_unique<vfs::FileCache>();
+        m_fileCache = m_ownedFileCache.get();
+    }
+    m_owned |= kOwnsFileCache;
+    return true;
+}
+
+// MA 0x000c7710 World::MountCoreArchives
+bool World::mountCoreArchives(vfs::FileManager* files) {
+    if (files != nullptr) {
+        m_files = files;
+        m_owned &= ~kOwnsFiles;
+        return true;
+    }
+    // MA 0x00026790 FileManager::Get, 0x000267a0 FileManager::Create: the
+    // app's file manager (vfs keeps no singleton). Its constructor did
+    // InitPools(false, "\"); SetFlag4(0) is the packages' default.
+    m_files = g_defaultFiles;
+    if (m_files == nullptr)
+        return false;
+    std::string error;
+    if (!m_files->addPackage("D:\\Movies.mgf", &error))
+        log::warn("world: D:\\Movies.mgf: {}", error);
+    if (!m_files->addPackage("D:\\Text.mgf", &error))
+        log::warn("world: D:\\Text.mgf: {}", error);
+    m_owned |= kOwnsFiles;
+    return true;
+}
+
+namespace {
+
+} // namespace
+
+// MA 0x00201190 GetGameLanguage: OpenMA's [Audio] language, as the code
+// the original's language names map to (1 English, 3 German, 4 French).
+int World::gameLanguageCode() {
+    switch (g_language) {
+    case settings::Language::French:
+        return 4;
+    case settings::Language::German:
+        return 3;
+    case settings::Language::English:
+        break;
+    }
+    return 1;
+}
+
+// MA 0x000c6ef0 (named maybe_World::InitStep3)
+bool World::initTextManager(int language) {
+    if (language == 0)
+        language = gameLanguageCode();
+    if (m_textManager == nullptr)
+        m_textManager = pending::TextManager_Create();
+    return pending::TextManager_SetLanguage(m_textManager, language);
+}
+
+// MA 0x000c6cb0 (named maybe_World::InitRenderLink)
+bool World::initRenderLink(engine::mgD3DRenderer* renderer) {
+    if (renderer == nullptr) {
+        m_renderer = pending::Renderer_GetChecked();
+        m_owned |= kOwnsRenderer;
+        return true;
+    }
+    m_renderer = renderer;
+    m_owned &= ~kOwnsRenderer;
+    return true;
+}
+
+// MA 0x000c7e50 (named maybe_World::InitScene)
+bool World::initScene(engine::SceneMgr* scene) {
+    if (scene != nullptr) {
+        m_scene = scene;
+        m_owned &= ~kOwnsScene;
+        return true;
+    }
+    // MA 0x00203820 LQTSDS::LQTSDS(origin, 4096.0f, 8)
+    m_sds = std::make_unique<engine::LQTSDS>(Vec3{0.0f, 0.0f, 0.0f}, 4096.0f, 8);
+    m_scene = new engine::SceneMgr(m_renderer);
+    m_scene->setFileManager(m_files);
+    m_owned |= kOwnsScene;
+    m_scene->shutdown();
+    m_levelSceneBegun = false;
+    return beginLevelScene();
+}
+
+// MA 0x000c7510 World::InitFX
+bool World::initFX(engine::mgfx::Manager* fx) {
+    if (fx != nullptr) {
+        m_owned &= ~kOwnsFx;
+        m_fx = fx;
+        return true;
+    }
+    m_fx = pending::FxManager_Create();
+    m_particles = pending::ParticleModule_Create(m_renderer, m_scene);
+    m_stdCtrl = pending::StdCtrlModule_Create();
+    pending::FxManager_RegisterModule(m_fx, m_particles, 1);
+    pending::FxManager_RegisterModule(m_fx, m_stdCtrl, 0);
+    m_owned |= kOwnsFx;
+    return true;
+}
+
+// MA 0x000c7790 (named Game::InitSound)
+bool World::initSound(engine::SoundMgr* sound) {
+    if (sound != nullptr) {
+        m_sound = sound;
+        m_owned &= ~kOwnsSound;
+        return true;
+    }
+    m_sound = pending::SoundMgr_Create();
+    if (m_sound == nullptr)
+        return false;
+    if (pending::SoundMgr_Init(m_sound)) {
+        pending::SoundMgr_SetDopplerFactor(m_sound, 0.33f); // 0x3ea8f5c3
+        m_owned |= kOwnsSound;
+        return true;
+    }
+    pending::SoundMgr_Destroy(m_sound);
+    m_sound = nullptr;
+    return false;
+}
+
+// MA 0x000c6e20 (named maybe_World::InitStep8)
+bool World::initFontManager(int language, engine::FontManager* fonts) {
+    if (fonts == nullptr) {
+        m_fontManager = pending::FontManager_Create();
+        m_owned |= kOwnsFonts;
+    } else {
+        m_fontManager = fonts;
+        m_owned &= ~kOwnsFonts;
+    }
+    if (language == 0)
+        language = gameLanguageCode();
+    return pending::TextManager_SetLanguage(m_fontManager, language);
+}
+
+// MA 0x000c7930 World::InitFonts. The writer's colour is the table at
+// 0x0034fff0 (four floats) and its scale {1, 0, 0, 0.01}.
+bool World::initFonts() {
+    if (m_textWriter != nullptr)
+        return true;
+    if (m_fontManager == nullptr)
+        return false;
+    engine::mgFont* font = nullptr;
+    if (!pending::FontManager_LoadFont("\\fonts\\ArialReg20.mgfont", &font, 0) || font == nullptr)
+        return false;
+    m_textWriter = pending::TextWriter_Create();
+    const float scale[4] = {1.0f, 0.0f, 0.0f, 0.01f}; // 0x3f800000, 0, 0, 0x3c23d70a
+    pending::TextWriter_SetFont(m_textWriter, font);
+    const float colour[4] = {1.0f, 1.0f, 1.0f, 1.0f}; // 0x34fff0: four 0x3f800000
+    pending::TextWriter_SetColor(m_textWriter, colour);
+    pending::TextWriter_Set7b490(m_textWriter, 1);
+    pending::TextWriter_Set7b420(m_textWriter, scale);
+    pending::TextWriter_Set7b450(m_textWriter, 1, 2);
+    pending::Font_Release(font);
+    return true;
+}
+
+// MA 0x000c7a70 World::LoadStringTables
+bool World::loadStringTables(int which, int level, bool load) {
+    if (which == 4 || m_textManager == nullptr)
+        return false;
+    if (!load) {
+        if (m_stringTables[which] != nullptr) {
+            pending::TextTable_Release(m_stringTables[which]);
+            m_stringTables[which] = nullptr;
+        }
+        return true;
+    }
+    if (m_stringTables[which] != nullptr)
+        return true;
+    static constexpr const char* kTables[4] = {"frontend.mgtext", "persistent.mgtext", "level%02d.mgtext",
+                                               "mplevel%02d.mgtext"};
+    char path[260];
+    std::snprintf(path, sizeof path, kTables[which], level);
+    return pending::TextManager_LoadTable(m_textManager, path, &m_stringTables[which]);
+}
+
+// MA 0x000c76a0 (named maybe_World::BeginLevelScene)
+bool World::beginLevelScene() {
+    if (m_scene == nullptr)
+        return false;
+    m_scene->init(m_sds.get());
+    m_levelSceneBegun = true;
+    const std::uint32_t fogColour = 0xff3c3c50u;
+    m_scene->setFog(&fogColour, 30.0f, 200.0f); // 0x41f00000, 0x43480000
+    m_scene->setFogEnable(true);
+    m_scene->setShadowsEnabled(true);
+    return true;
+}
+
+// MA 0x000c6cf0
+bool World::endLevelScene() {
+    if (m_scene == nullptr)
+        return false;
+    m_scene->shutdown();
+    m_levelSceneBegun = false;
+    return true;
+}
+
+// MA 0x000c7870 World::PreloadShardMesh: the mesh loader's LoadMesh (slot +0x24).
+bool World::preloadShardMesh() {
+    return pending::MeshLoader_Load(m_renderer, "\\Models\\Buildings\\Shards\\Shard01\\Meshes\\Shard01.mesh",
+                                    &m_shardMesh);
+}
+
+// MA 0x000c6d10
+bool World::installSceneRendererHelper() {
+    if (m_scene == nullptr)
+        return false;
+    m_scene->setSceneRendererHelper(pending::SceneRendererHelper_Create());
+    return true;
+}
+
+// MA 0x000cb830 (named MPMissionTable::Load), with MA 0x000cb6c0 (named
+// maybe_MAMultiplayMissionTable::MakeEntry) for each row. The rows are read
+// by fmt::readMissionEntryTable (the same sscanf "%s %d %d %d" rule); the
+// STLport vector helpers MA 0x000c80b0, 0x000c8720, 0x000c88e0, 0x000c8910,
+// 0x000c8990, 0x000cb200, 0x000cb338, 0x000cb370 and 0x000cb7e0 are
+// std::vector's.
+int World::loadMpMissionTable() {
+    m_mpMissions.clear();
+    vfs::StreamIO stream;
+    if (!stream.open(m_files, "Multiplay\\MissionEntryTable.ini", 0x09))
+        return 0;
+    std::vector<std::byte> data(stream.size());
+    if (stream.read(data) != data.size())
+        data.clear();
+    stream.close();
+    const auto rows = fmt::readMissionEntryTable(data);
+    if (!rows)
+        return 0;
+    for (const fmt::MissionEntry& row : *rows) {
+        MpMissionEntry entry;
+        entry.gameType = row.gameType;
+        entry.path = "\\Multiplay\\" + row.file;
+        entry.title = pending::TextManager_GetString(m_textManager, static_cast<std::uint32_t>(row.titleId));
+        entry.description =
+            row.descriptionId == 0
+                ? std::u16string(u" ")
+                : pending::TextManager_GetString(m_textManager, static_cast<std::uint32_t>(row.descriptionId));
+        m_mpMissions.push_back(std::move(entry));
+    }
+    return static_cast<int>(m_mpMissions.size());
+}
+
+// MA 0x000c7d80
+bool World::hasMpMissionOfType(std::int32_t gameType) const {
+    for (const MpMissionEntry& entry : m_mpMissions) {
+        if (entry.gameType == gameType)
+            return true;
+    }
+    return false;
+}
+
+// MA 0x000c71b0 World::ReportError (the formatting is the caller's here).
+void World::reportError(std::uint32_t context, const char* text) const {
+    if (m_errorCallback != nullptr)
+        m_errorCallback(context, text);
+}
+
+// MA 0x000cb1e0 World::GetText
+std::u16string World::getText(std::uint32_t id) const {
+    return pending::TextManager_GetString(get().m_textManager, id);
+}
+
+// MA 0x000c7e30
+void World::postAppMessage(std::uintptr_t a, std::uintptr_t b) {
+    if (engine::AppBase* app = engine::AppBase::instance())
+        app->handleMessage(0, a, b);
+}
+
+// MA 0x000c73c0 MPGame::PlayYouAreIt
+void World::playYouAreIt(std::int32_t player, bool refill) {
+    m_itPlayer = player;
+    MoeEntity* entity = pending::PlayerList_GetPlayer(player, nullptr);
+    if (entity == nullptr)
+        return;
+    if (pending::MAPlayer_IsLocal(entity)) {
+        ChatterBox* chatter = pending::ChatterBox_Get();
+        if (!pending::ChatterBox_IsEventPlaying(chatter, g_itVoiceHandle))
+            g_itVoiceHandle = pending::ChatterBox_PlayEvent(pending::ChatterBox_Get(), "MPVO-youareit", nullptr, 0);
+    }
+    if (!refill)
+        return;
+    MoeEntity* vehicle = pending::MAPlayer_GetVehicle(entity);
+    if (vehicle == nullptr)
+        return;
+    pending::MACorporal_SetState(vehicle, 3);
+    if (vehicle->isKindOf(class_ids::MAMech()) && pending::MAMech_HasArmor(vehicle)) {
+        // Every location's HP back to its maximum (MechArmor::SetCurHP of
+        // GetMaxHP, locations 0-5); with both arms alive (3 and 2) the arm
+        // bytes +0x8a5 and +0x8a4 are cleared.
+        pending::MAMech_RestoreArmor(vehicle);
+        pending::MAMech_ClearArmFlagsIfArmsAlive(vehicle);
+    }
+}
+
+// MA 0x000c8790. The statistics are the mission objectives' (0x3886c0..:
+// ten counters set to 30, the it-records cleared, the vehicle's UID
+// appended); they belong to G27, which reads them.
+bool World::trackItPlayerStats() {
+    if (m_itPlayer < 0 || !pending::GameOptions_IsMultiplayer())
+        return false;
+    MoeEntity* player = pending::PlayerList_GetPlayer(m_itPlayer, nullptr);
+    MoeEntity* vehicle = player != nullptr ? pending::MAPlayer_GetVehicle(player) : nullptr;
+    if (vehicle == nullptr)
+        return false;
+    pending::MissionStats_ResetIt(vehicle->uid());
+    return true;
+}
+
+// MA 0x000c7db0 (named maybe_MAGame::PickRandomPlayer)
+void World::pickRandomPlayer() {
+    if (!pending::GameOptions_IsMultiplayer() || m_netGame == nullptr || !m_netGame->isHost())
+        return;
+    MoeEntity* player = nullptr;
+    do {
+        do {
+            const auto players = pending::PlayerList_Players();
+            const int count = static_cast<int>(players.size());
+            if (count == 0)
+                return; // OpenMA: the original divides by zero (no players never reaches here)
+            player = pending::PlayerList_GetPlayer(crtRand().next() % count, nullptr);
+        } while (player == nullptr);
+    } while (!pending::MAPlayer_CanBeIt(player));
+    if (m_netGame != nullptr)
+        m_netGame->announceIt(player, 0);
+}
+
+// The net hook's wrappers.
+bool World::netTrackEntity(MoeEntity* entity, std::uint32_t arg) { // MA 0x000c7210
+    if (m_netGame == nullptr || entity == nullptr)
+        return false;
+    return m_netGame->trackEntity(entity, arg);
+}
+void World::netUntrackEntity(MoeEntity* entity, std::uint32_t arg) { // MA 0x000c7240
+    if (m_netGame != nullptr && entity != nullptr)
+        m_netGame->untrackEntity(entity, arg);
+}
+bool World::netIsHost() { // MA 0x000c7260
+    return m_netGame != nullptr && m_netGame->isHost();
+}
+std::uint32_t World::netSendTriggerFired(MoeEntity* trigger) { // MA 0x000c7270
+    return m_netGame != nullptr ? m_netGame->sendTriggerFired(trigger) : 0;
+}
+std::int32_t World::netTimeLimitSeconds() { // MA 0x000c7290
+    return m_netGame != nullptr ? m_netGame->timeLimitSeconds() : 0;
+}
+std::int32_t World::netSlot15() { // MA 0x000c72a0
+    return m_netGame != nullptr ? m_netGame->slot15() : 0;
+}
+std::uint32_t World::netSendKill(std::int32_t a, std::uint16_t b, std::uint32_t c, std::uint16_t d) { // MA 0x000c72b0
+    return m_netGame != nullptr ? m_netGame->sendKill(a, b, c, d) : 0;
+}
+std::uint32_t World::netSendDefense(std::uint32_t a, std::uint8_t b) { // MA 0x000c72d0
+    return m_netGame != nullptr ? m_netGame->sendDefense(a, b) : 0;
+}
+std::uint32_t World::netSlot9(std::uint32_t a, std::int32_t b) { // MA 0x000c72f0
+    return m_netGame != nullptr ? m_netGame->slot9(a, b) : 0;
+}
+std::uint32_t World::netSendSpawnEffect() { // MA 0x000c7310
+    return m_netGame != nullptr ? m_netGame->sendSpawnEffect() : 0;
+}
+std::uint32_t World::netSendDestroyed(std::int32_t a, float b, float c, std::uint32_t d, std::int32_t e,
+                                      std::uint32_t f) { // MA 0x000c7330
+    return m_netGame != nullptr ? m_netGame->sendDestroyed(a, b, c, d, e, f) : 0;
+}
+std::uint32_t World::netSendDamage(std::uint32_t a, MoeEntity* entity, std::uint16_t b, std::uint16_t c,
+                                   std::uint8_t d) { // MA 0x000c7350
+    return m_netGame != nullptr ? m_netGame->sendDamage(a, entity, b, c, d) : 0;
+}
+std::uint32_t World::netSendWeaponTrigger(std::uint32_t a, MoeEntity* entity, std::uint8_t b,
+                                          std::uint8_t c) { // MA 0x000c7370
+    return m_netGame != nullptr ? m_netGame->sendWeaponTrigger(a, entity, b, c) : 0;
+}
+void World::netSlot18() { // MA 0x000c73a0
+    if (m_netGame != nullptr)
+        m_netGame->slot18();
+}
+void World::setHudVisible() { // MA 0x000c7390
+    if (m_hudHook != nullptr)
+        m_hudHook->setVisible();
+}
+
+} // namespace ma::game
