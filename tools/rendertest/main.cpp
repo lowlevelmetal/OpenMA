@@ -9,7 +9,15 @@
 //              [--width W --height H] [--mode windowed|borderless|fullscreen]
 //              [--msaa N] [--scale S] [--vsync on|off|adaptive|mailbox]
 //              [--ui fit|stretch|integer] [--fov hor+|vert-|stretch] [--validation]
-//              [--no-ui] [--stress]
+//              [--no-ui] [--stress] [--headless]
+//   rendertest --conformance [--backend vulkan|opengl] [--validation] [--out dir]
+//              [--case name] [--tolerance n] [--msaa n]
+//
+// --headless renders with SDL's offscreen video driver (forced over any
+// SDL_VIDEO_DRIVER setting), so no window appears on the desktop, and keeps
+// audio on the dummy driver. --conformance (always headless) renders every
+// RHI feature case through both backends and compares the images; see
+// Conformance.h.
 //
 // --stress walks through MSAA, render scale, vsync, anisotropy, window size
 // and mode changes and finally a backend switch while rendering.
@@ -34,6 +42,9 @@
 #include "render/Projection.h"
 #include "render/Renderer.h"
 
+#include "Conformance.h"
+
+#include <SDL3/SDL_hints.h>
 #include <SDL3/SDL_main.h>
 #include <imgui.h>
 
@@ -55,7 +66,11 @@ struct Options {
     int frames = 0;
     std::string screenshot;
     bool showUi = true;
-    bool stress = false; // change settings while running (exercises recreation paths)
+    bool stress = false;   // change settings while running (exercises recreation paths)
+    bool headless = false; // SDL's offscreen video driver: nothing appears on screen
+    bool conformance = false;
+    bool backendGiven = false;
+    ConformanceOptions conf;
 };
 
 bool parseArgs(int argc, char** argv, Options& o) {
@@ -67,6 +82,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
         if (a == "--backend") {
             if (!parseBackend(next(), o.settings.backend))
                 return false;
+            o.backendGiven = true;
         } else if (a == "--frames") {
             o.frames = static_cast<int>(str::parseInt(next()).value_or(0));
         } else if (a == "--screenshot") {
@@ -80,6 +96,7 @@ bool parseArgs(int argc, char** argv, Options& o) {
                 return false;
         } else if (a == "--msaa") {
             o.settings.msaa = static_cast<std::uint32_t>(str::parseInt(next()).value_or(4));
+            o.conf.msaa = o.settings.msaa;
         } else if (a == "--scale") {
             o.settings.renderScale = static_cast<float>(str::parseDouble(next()).value_or(1.0));
         } else if (a == "--vsync") {
@@ -97,6 +114,16 @@ bool parseArgs(int argc, char** argv, Options& o) {
             o.showUi = false;
         } else if (a == "--stress") {
             o.stress = true;
+        } else if (a == "--headless") {
+            o.headless = true;
+        } else if (a == "--conformance") {
+            o.conformance = true;
+        } else if (a == "--out") {
+            o.conf.outDir = next();
+        } else if (a == "--case") {
+            o.conf.only = next();
+        } else if (a == "--tolerance") {
+            o.conf.tolerance = static_cast<int>(str::parseInt(next()).value_or(o.conf.tolerance));
         } else {
             return false;
         }
@@ -321,7 +348,9 @@ int main(int argc, char** argv) {
                              "                  [--width W] [--height H] [--mode windowed|borderless|fullscreen]\n"
                              "                  [--msaa N] [--scale S] [--vsync on|off|adaptive|mailbox]\n"
                              "                  [--ui fit|stretch|integer] [--fov hor+|vert-|stretch]\n"
-                             "                  [--validation] [--no-ui] [--stress]");
+                             "                  [--validation] [--no-ui] [--stress] [--headless]\n"
+                             "       rendertest --conformance [--backend vulkan|opengl] [--validation] [--out dir]\n"
+                             "                  [--case name] [--tolerance n] [--msaa n]");
         return 2;
     }
     if (const char* lvl = std::getenv("OPENMA_LOG_LEVEL")) {
@@ -329,18 +358,39 @@ int main(int argc, char** argv) {
         if (log::parseLevel(lvl, l))
             log::setLevel(l);
     }
+    if (opt.conformance)
+        opt.headless = true;
+    if (opt.headless) {
+        // Before SDL starts: the offscreen driver draws into memory only.
+        SDL_SetHintWithPriority(SDL_HINT_VIDEO_DRIVER, "offscreen", SDL_HINT_OVERRIDE);
+        SDL_SetHintWithPriority(SDL_HINT_AUDIO_DRIVER, "dummy", SDL_HINT_OVERRIDE);
+    }
     std::string err;
-    if (!platform::init({}, &err)) {
+    platform::InitOptions init;
+    init.gamepad = !opt.headless;
+    if (!platform::init(init, &err)) {
         std::println(stderr, "platform init failed: {}", err);
         return 1;
+    }
+
+    if (opt.conformance) {
+        opt.conf.settings = opt.settings;
+        opt.conf.backendGiven = opt.backendGiven;
+        const int code = runConformance(opt.conf);
+        platform::shutdown();
+        return code;
     }
 
     RendererConfig rc;
     rc.settings = opt.settings;
     rc.title = "OpenMA render test";
+    rc.hiddenWindow = opt.headless;
     auto renderer = createRenderer(rc, &err);
     if (!renderer) {
-        platform::showMessage(platform::MessageKind::Error, "OpenMA", "Cannot start the renderer:\n" + err);
+        if (opt.headless)
+            std::println(stderr, "cannot start the renderer: {}", err);
+        else
+            platform::showMessage(platform::MessageKind::Error, "OpenMA", "Cannot start the renderer:\n" + err);
         return 1;
     }
 
@@ -469,7 +519,7 @@ int main(int argc, char** argv) {
             apply = true;
         }
 
-        drawScene(dev, scene, current, t);        drawScene(dev, scene, current, t);
+        drawScene(dev, scene, current, t);
         dev.beginOverlay({0, 0, 0, 1});
         drawOverlay(*overlay, scene, current.uiScale);
         imguiRenderer->render(ImGui::GetDrawData());
