@@ -231,6 +231,8 @@ owners replace them):
 ## Summary
 
 verified 86, fixed 0, deviation 2, inferred 2, open 0, openma 4 (94 rows;
-most rows cover several functions); 238 of the unit's 240 functions ported
-(5 of them are not functions), 2 reassigned; 12 STLport functions replaced by
-std containers; the D3DX projection builders reproduced from the XBE.
+most rows cover several functions). Of the unit's 240 entries, 233
+functions are ported, 5 are no code of their own (padding and mis-decodes,
+above) and 2 are reassigned; 15 STLport functions among them (vector,
+deque, hash map and string internals) are replaced by std containers; the
+D3DX projection builders the camera calls are reproduced from the XBE.
