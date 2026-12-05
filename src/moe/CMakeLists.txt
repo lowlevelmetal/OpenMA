@@ -8,6 +8,7 @@ add_library(ma_moe STATIC
     ClassTables.cpp
     ClassRegistry.cpp
     Entity.cpp
-    EntityLibrary.cpp)
+    EntityLibrary.cpp
+    Dump.cpp)
 target_link_libraries(ma_moe PUBLIC OpenMA::core)
 add_library(OpenMA::moe ALIAS ma_moe)
