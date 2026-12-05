@@ -111,7 +111,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `MACorporal::MACorporal` | `0x000eb280 MACorporal::MACorporal` | verified | flags 0x8008c424, threshold 0, attacker -1, +0x114 0.1, +0x11c 1, respond state 2, decal "/tmpDev/crack/Env_cementcrack.mat", +0x80 = 1, flag 0x100 cleared / 0x400 set; +0xcc, +0x150..+0x15c not set (the port zeroes them) |
+| `MACorporal::MACorporal` | `0x000eb280 MACorporal::MACorporal` | fixed | flags 0x8008c424, threshold 0, attacker -1, +0x114 0.1, +0x11c 1, respond state 2, decal "/tmpDev/crack/Env_cementcrack.mat", +0x80 = 1, entity flag 0x100 cleared, 0x400 and 0x8 set (OR 0x408; the first port missed 0x8, found in review); +0xcc, +0x150..+0x15c not set (the port zeroes them) |
 | (in the constructor) | `0x000e5880 MACorporal::AllocPhysicsInfo` | deviation | the 0x2c-byte record from the "Moe\PhysicsInfo" MemPool becomes a C++ allocation: memory only |
 | `~MACorporal` | `0x000eb670`, `0x000eb4c0`, `0x000eb4b0` (the observer's thunk) | verified | body deleted (pending), info freed |
 | `MACorporal::create` | `0x000eb5c0 MACorporal::Create` | deviation | C++ allocator |
@@ -241,7 +241,7 @@ physics info and the flag word built key by key over 0x8008c424.
 
 ## Summary
 
-92 rows: verified 85, fixed 0, deviation 6, inferred 1, open 0, openma 0
+92 rows: verified 84, fixed 1, deviation 6, inferred 1, open 0, openma 0
 (many rows cover several functions; the 135 functions of the unit's list
 are all cited); replaced 1 row (nine STL helpers); missing 1 row (the
 editor's nine attribute functions, outside the unit's list).

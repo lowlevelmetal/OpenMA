@@ -55,7 +55,9 @@ std::string cString(const Variant& v) {
 // MA 0x000eb280 MACorporal::MACorporal
 MACorporal::MACorporal() {
     m_byte80 = 1;
-    m_flags = (m_flags & ~ma_flag::NoDamage) | ma_flag::Flag400;
+    // Flag 0x100 cleared, 0x400 and 0x8 (MoeEntity's group flag, which
+    // MoeEntity's constructor clears) set: OR 0x408 in the original.
+    m_flags = (m_flags & ~ma_flag::NoDamage) | ma_flag::Flag400 | engine::moe_flag::Group;
     // MA 0x000e5880 MACorporal::AllocPhysicsInfo: the record comes from the
     // "Moe\PhysicsInfo" MemPool (0x2c bytes, 0x100 per block) in the
     // original and is zeroed; the port allocates it.

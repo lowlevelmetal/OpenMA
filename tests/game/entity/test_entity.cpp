@@ -122,7 +122,8 @@ TEST(G04Entity, MAEntityCopyFrom) {
 // MA 0x0017c240, 0x0017c580, 0x0017c4a0, 0x0017c1e0: MADummyObj.
 TEST(G04Entity, MADummyObj) {
     MADummyObj d;
-    EXPECT_EQ(d.flags() & (ma_flag::NoDamage | ma_flag::Flag400), ma_flag::Flag400);
+    // MoeEntity's 0x1a0, then (flags & ~0x100) | 0x400.
+    EXPECT_EQ(d.flags(), 0x4a0u);
     EXPECT_EQ(d.byte80(), 1);
     EXPECT_STREQ(d.typeName(), "Dummy Object");
     moe::PropertyBag bag;
@@ -140,7 +141,8 @@ TEST(G04Entity, MADummyObj) {
 TEST(G04Corporal, Constructor) {
     MACorporal c;
     EXPECT_EQ(c.corporalFlags(), 0x8008c424u);
-    EXPECT_EQ(c.flags() & (ma_flag::NoDamage | ma_flag::Flag400), ma_flag::Flag400);
+    // MoeEntity's 0x1a0, then (flags & ~0x100) | 0x408.
+    EXPECT_EQ(c.flags(), 0x4a8u);
     EXPECT_EQ(c.byte80(), 1);
     ASSERT_NE(c.physicsInfo(), nullptr);
     EXPECT_EQ(c.physicsInfo()->mass, 0.0f);

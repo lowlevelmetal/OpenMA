@@ -87,7 +87,8 @@ struct CorporalPhysicsInfo {
 class MACorporal : public MAEntity, public engine::SceneObserver {
 public:
     // MA 0x000eb280 MACorporal::MACorporal: the members as declared, the
-    // physics info allocated, flag 0x100 cleared and 0x400 set, +0x80 = 1.
+    // physics info allocated, flag 0x100 cleared and 0x400 and 0x8 set,
+    // +0x80 = 1.
     MACorporal();
     // MA 0x000eb5c0 MACorporal::Create (0x188 bytes).
     static std::unique_ptr<engine::MoeEntity> create();

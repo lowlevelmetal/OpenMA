@@ -25,7 +25,7 @@ namespace ma::game {
 // The entity flags word (MoeEntity +0x04) as the MA classes use it.
 namespace ma_flag {
 // Cleared by MAEntity's constructor, set by MACorporal's and MADummyObj's
-// (meaning not known).
+// (meaning not known; MACorporal's also sets MoeEntity's flag 0x8).
 inline constexpr std::uint32_t Flag400 = 0x400;
 // Set by MoeEntity's constructor, cleared by MACorporal's and MADummyObj's:
 // MAEntity::TakeDamage ignores an entity that has it.
