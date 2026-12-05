@@ -43,8 +43,8 @@ constexpr float kNormalTiltSpring = 100.0f;
 constexpr float kNormalTiltDamping = 2.0f;
 constexpr float kToppleEnd = 0.34906587f;      // MA 0x002fca78, 20 degrees
 constexpr float kToppleEndInverse = 2.864789f; // MA 0x002fca74
-// MA 0x0034be34: the collision query's parameter.
-constexpr float kCollisionQueryParam = 2.0f;
+// MA 0x0034be34: the collision query's "every contact" word (the int 1).
+constexpr std::int32_t kCollisionAllContacts = 1;
 // MA 0x002fca38
 constexpr const char* kBuildingFire = "\\SpecialEffects\\BD_BuildingFire_MD\\BD_BuildingFire_MD.cfx";
 
@@ -200,7 +200,7 @@ void MACorporal::processCollisions() {
     query.node = m_node;
     query.other = nullptr;
     query.flag = true;
-    query.param = kCollisionQueryParam;
+    query.allContacts = kCollisionAllContacts;
     for (void* n : s_neighbours) {
         auto* node = static_cast<SceneNode*>(n);
         if (!node)
@@ -332,7 +332,7 @@ void MACorporal::updateIgnoredCollision() {
     MACorporal* o = asCorporal(other);
     query.other = o ? o->m_node : nullptr;
     query.flag = false;
-    query.param = 0.0f;
+    query.allContacts = 0;
     s_separation.clear();
     if (pending::SceneMgr_collisionQuery(sceneMgr, query, s_separation) != 0)
         return;

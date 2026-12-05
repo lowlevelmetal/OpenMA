@@ -71,7 +71,9 @@ struct CollisionQuery {
     engine::SceneNode* node = nullptr;  // +0x04
     engine::SceneNode* other = nullptr; // +0x08
     bool flag = false;                  // +0x0c
-    float param = 0;                    // +0x10
+    // +0x10: nonzero collects every contact; 0 stops the walk over the two
+    // nodes' trees at the first (MA 0x000519e0 reads it as an int).
+    std::int32_t allContacts = 0;
 };
 struct CollisionContact {
     std::uint32_t data[4] = {};                     // +0x00

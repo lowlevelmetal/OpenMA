@@ -60,7 +60,8 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 (0x2ea128), 57.295776 (0x2f6cc0), 90 (0x2fb20c), 20 / 5 (0x34be60/64), 100 / 2
 (0x34be68/6c), 70 / -70 / 0.3 (0x2fca20, 0x2fca1c, 0x2eba20), -100
 (0x2fca24), 0.8 (0x2fcba8), 0.34906587 / 2.864789 (0x2fca78/74), 0.075
-(0x2eceb8), 0.5 (0x2e9e64), 40 (0x2fc344), 2.0 (0x34be34).
+(0x2eceb8), 0.5 (0x2e9e64), 40 (0x2fc344). The collision query's word at
+0x34be34 is the int 1 (collect every contact), not a float.
 
 ## Functions
 
@@ -146,7 +147,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | `MACorporal::execute` | `0x000ea2c0 MACorporal::Execute` | verified | stopwatch 0x3893d0 (B01's); the 0x20000 branch returns with it running, as the original |
 | `MACorporal::syncModelToBody` | `0x000e8ac0 MACorporal::SyncModelToBody` | verified | |
 | `MACorporal::shouldCollideWith` | `0x000e7cc0` (slot 33) | verified | MAEffectShield asked twice |
-| `MACorporal::processCollisions` | `0x000ea000 MACorporal::ProcessCollisions` | verified | x87: dot ((z z') + (x x')) + (y y') unrounded against 0.8f; OpenMA skips the neighbour query without a spatial database (the world is pending) |
+| `MACorporal::processCollisions` | `0x000ea000 MACorporal::ProcessCollisions` | fixed | query {type +0xb4, node, neighbour, 1, the int 1 from 0x34be34: every contact}; x87: dot ((z z') + (x x')) + (y y') unrounded against 0.8f; OpenMA skips the neighbour query without a spatial database (the world is pending). The first port passed the query's +0x10 as the float 2.0 (found in review) |
 | `MACorporal::highestCorner` | `0x000e83e0` | verified | -100 start; "not greater" replaces, so NaN does |
 | `MACorporal::sendCollisionDamage` | `0x000e6be0 MACorporal::SendCollisionDamage` | verified | x87: top - y < 1.0f; the reversed normal exact (FCHS) |
 | `MACorporal::flashCollision` | `0x000e9e50` | verified | the debug option 0x387e08 is never set |
@@ -241,7 +242,7 @@ physics info and the flag word built key by key over 0x8008c424.
 
 ## Summary
 
-92 rows: verified 83, fixed 2, deviation 6, inferred 1, open 0, openma 0
+92 rows: verified 82, fixed 3, deviation 6, inferred 1, open 0, openma 0
 (many rows cover several functions; the 135 functions of the unit's list
 are all cited); replaced 1 row (nine STL helpers); missing 1 row (the
 editor's nine attribute functions, outside the unit's list).
