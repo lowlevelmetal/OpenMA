@@ -278,7 +278,8 @@ TEST(MoePhysicsBodyTest, AngleLimitsAndDirections) {
     EXPECT_EQ(b.targetState().heading, 20.0f);
     EXPECT_EQ(b.targetState().yawRate, -50.0f) << "from 30 down to 20";
     b.setTargetFromDirection(1, Vec3(0.0f, -1.0f, 1.0f), true, 1.0f);
-    const auto pitch = static_cast<float>(math::atan2(1.0f, static_cast<float>(math::sqrtClamped(1.0f))) * 57.29578f);
+    const auto pitch =
+        static_cast<float>(math::atan2(1.0f, static_cast<float>(math::sqrtClamped(1.0f))) * 57.29578f);
     EXPECT_EQ(b.targetState().pitch, pitch) << "pointing down is a positive pitch";
     EXPECT_EQ(b.targetState().pitchRate, 100.0f);
     b.setTargetFromDirection(0, Vec3(1.0f, 0.0f, 0.0f), false, 1.0f);

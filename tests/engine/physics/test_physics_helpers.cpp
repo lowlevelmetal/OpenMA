@@ -53,7 +53,8 @@ TEST(MoePhysicsHelpers, StepAngleTowardTakesTheShortWayAndStopsOnArrival) {
     EXPECT_EQ(MoePhysics::stepAngleToward(-30.0f, 30.0f, &rate, 1000), 30.0);
     EXPECT_EQ(rate, 0.0f);
     rate = 0.25f;
-    EXPECT_EQ(MoePhysics::stepAngleToward(720.5f, 0.0f, &rate, 1000), 0.75) << "the rate's sign is taken as is";
+    EXPECT_EQ(MoePhysics::stepAngleToward(720.5f, 0.0f, &rate, 1000), 0.75)
+        << "the rate's sign is taken as is";
 }
 
 // MA 0x002171f0: the step's sign comes from the difference; the rate is a

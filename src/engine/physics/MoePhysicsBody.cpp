@@ -8,22 +8,22 @@ namespace ma::engine {
 
 namespace {
 
-constexpr float kAirborneHeight = 0.05f;    // MA 0x2e854c
-constexpr float kPercent = 0.01f;           // MA 0x2f5c84
-constexpr float kDegToRadF = 0.017453292f;  // MA 0x2ea128 (0x3c8efa35)
-constexpr float kRadToDegF = 57.29578f;     // MA 0x2f6cc0 (0x42652ee0)
-constexpr float kTurnSpeedScale = 0.1f;     // MA 0x2e8678
-constexpr float kPlanarTurnDivisor = 2.0f;  // MA 0x35104c
-constexpr float kTurnRateFactor = 3.0f;     // MA 0x2ecd40
-constexpr float kMinusOne = -1.0f;          // MA 0x2e8dc4
-constexpr float kOne = 1.0f;                // MA 0x2e8dc0
-constexpr float kHalf = 0.5f;               // MA 0x2e9e64
-constexpr float kNormalSnap = 0.0002f;      // MA 0x2eba28
-constexpr float kImpulseFriction = 0.95f;   // MA 0x3205dc (negated in the FPU)
-constexpr float kRateFriction = 0.98f;      // MA 0x3205e0
-constexpr float kImpulseRest = 5.0f;        // MA 0x3205e4
-constexpr float kRateRest = 3.0f;           // MA 0x3205e8
-constexpr float kMsPerSecond = 1000.0f;     // MA 0x2ecebc
+constexpr float kAirborneHeight = 0.05f;   // MA 0x2e854c
+constexpr float kPercent = 0.01f;          // MA 0x2f5c84
+constexpr float kDegToRadF = 0.017453292f; // MA 0x2ea128 (0x3c8efa35)
+constexpr float kRadToDegF = 57.29578f;    // MA 0x2f6cc0 (0x42652ee0)
+constexpr float kTurnSpeedScale = 0.1f;    // MA 0x2e8678
+constexpr float kPlanarTurnDivisor = 2.0f; // MA 0x35104c
+constexpr float kTurnRateFactor = 3.0f;    // MA 0x2ecd40
+constexpr float kMinusOne = -1.0f;         // MA 0x2e8dc4
+constexpr float kOne = 1.0f;               // MA 0x2e8dc0
+constexpr float kHalf = 0.5f;              // MA 0x2e9e64
+constexpr float kNormalSnap = 0.0002f;     // MA 0x2eba28
+constexpr float kImpulseFriction = 0.95f;  // MA 0x3205dc (negated in the FPU)
+constexpr float kRateFriction = 0.98f;     // MA 0x3205e0
+constexpr float kImpulseRest = 5.0f;       // MA 0x3205e4
+constexpr float kRateRest = 3.0f;          // MA 0x3205e8
+constexpr float kMsPerSecond = 1000.0f;    // MA 0x2ecebc
 
 constexpr X87 mul(float a, float b) {
     return static_cast<X87>(a) * b;
@@ -213,7 +213,8 @@ void MoePhysicsBody::setTargetFromDirection(int axis, const Vec3& dir, bool setR
     }
     case 1: {
         const float down = -dir.y;
-        const auto level = static_cast<float>(math::sqrtClamped(static_cast<float>(mul(dir.z, dir.z) + mul(dir.x, dir.x))));
+        const auto level =
+            static_cast<float>(math::sqrtClamped(static_cast<float>(mul(dir.z, dir.z) + mul(dir.x, dir.x))));
         const auto pitch = static_cast<float>(math::atan2(down, level) * kRadToDegF);
         setTargetAngle(1, pitch, setRate, rateScale);
         break;
@@ -368,8 +369,8 @@ void MoePhysicsBody::applyRateOverrides(float& yaw, float& pitch, float& roll) c
 // MA 0x00219150 MoePhysicsBody::HasRateOverride. The overrides are summed
 // roll, yaw, pitch.
 bool MoePhysicsBody::hasRateOverride() const {
-    const X87 sum = (static_cast<X87>(m_impulseState.rollRate) + m_impulseState.yawRate) +
-                    m_impulseState.pitchRate;
+    const X87 sum =
+        (static_cast<X87>(m_impulseState.rollRate) + m_impulseState.yawRate) + m_impulseState.pitchRate;
     if (sum != 0.0)
         return true;
     return math::sqrtClamped(lengthSqXYZ(m_impulseState.velocity)) != 0.0;
@@ -391,8 +392,8 @@ void MoePhysicsBody::integrateRotation(std::uint32_t dtMs) {
     float pitch = m_state.pitch;
     const float roll = m_state.roll;
     if (!m_lockAxis[0])
-        yawRate = static_cast<float>(
-            MoePhysics::approachRate(yawRate, m_targetState.yawRate, m_maxRotAccel, dtMs));
+        yawRate =
+            static_cast<float>(MoePhysics::approachRate(yawRate, m_targetState.yawRate, m_maxRotAccel, dtMs));
     if (!m_lockAxis[1])
         pitchRate = static_cast<float>(
             MoePhysics::approachRate(pitchRate, m_targetState.pitchRate, m_maxRotAccel, dtMs));
@@ -412,8 +413,8 @@ void MoePhysicsBody::integrateRotation(std::uint32_t dtMs) {
             heading = static_cast<float>(
                 MoePhysics::stepAngleToward(heading, m_targetState.heading, &yawRate, dtMs));
         if (!m_lockAxis[1])
-            pitch = static_cast<float>(
-                MoePhysics::stepAngleToward(pitch, m_targetState.pitch, &pitchRate, dtMs));
+            pitch =
+                static_cast<float>(MoePhysics::stepAngleToward(pitch, m_targetState.pitch, &pitchRate, dtMs));
         newRoll = !m_lockAxis[2] ? MoePhysics::stepAngleToward(roll, m_targetState.roll, &rollRate, dtMs)
                                  : static_cast<X87>(roll);
         // Arrived: the target rate is spent.
@@ -646,8 +647,10 @@ void MoePhysicsBody::decayAngularOverride(std::uint32_t dtMs) {
         return;
     if (!isAirborne(m_state)) {
         yawO = static_cast<float>(static_cast<X87>(m_impulseState.yawRate) - mul(kRateFriction, yawO) * dt);
-        pitchO = static_cast<float>(static_cast<X87>(m_impulseState.pitchRate) - mul(kRateFriction, pitchO) * dt);
-        rollO = static_cast<float>(static_cast<X87>(m_impulseState.rollRate) - mul(kRateFriction, rollO) * dt);
+        pitchO =
+            static_cast<float>(static_cast<X87>(m_impulseState.pitchRate) - mul(kRateFriction, pitchO) * dt);
+        rollO =
+            static_cast<float>(static_cast<X87>(m_impulseState.rollRate) - mul(kRateFriction, rollO) * dt);
     }
     if (math::abs(yawO) < kRateRest)
         yawO = 0.0f;
@@ -822,7 +825,8 @@ void MoePhysicsBody::applyAngularImpulse(const MoeImpactInfo& impact, MoeMotionS
     const auto nw2 = static_cast<float>(static_cast<X87>(w2) + az);
     const auto change = static_cast<float>((az * az + ay * ay) + ax * ax);
     if (math::sqrtClamped(change) * kRadToDegF > kRateRest) {
-        out.setAngularRates(static_cast<float>(mul(nw1, kRadToDegF)), static_cast<float>(mul(nw0, kRadToDegF)),
+        out.setAngularRates(static_cast<float>(mul(nw1, kRadToDegF)),
+                            static_cast<float>(mul(nw0, kRadToDegF)),
                             static_cast<float>(mul(nw2, kRadToDegF)));
     }
     m_lastImpactOther = impact.other;

@@ -7,11 +7,11 @@ namespace ma::engine {
 
 namespace {
 
-constexpr float kRateSnap = 0.005f;      // MA 0x3205ec
-constexpr float kReverseFactor = 3.0f;   // MA 0x2ecd40
-constexpr float kFullTurn = 360.0f;      // MA 0x306af4
-constexpr float kHalfTurn = 180.0f;      // MA 0x2fd4dc
-constexpr float kInertiaNumerator = 12.0f; // MA 0x312b8c
+constexpr float kRateSnap = 0.005f;         // MA 0x3205ec
+constexpr float kReverseFactor = 3.0f;      // MA 0x2ecd40
+constexpr float kFullTurn = 360.0f;         // MA 0x306af4
+constexpr float kHalfTurn = 180.0f;         // MA 0x2fd4dc
+constexpr float kInertiaNumerator = 12.0f;  // MA 0x312b8c
 constexpr float kInertiaMassScale = 200.0f; // MA 0x2fd514
 
 // The first half of MA 0x002171f0 and MA 0x00217470: both angles wrapped into

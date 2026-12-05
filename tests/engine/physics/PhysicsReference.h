@@ -31,9 +31,7 @@ struct ReferenceGroundBody {
     float yawRate = 0.0f;
     float freeY = 0.0f;
 
-    static bool airborne(float py, float pvy) {
-        return static_cast<X87>(py) - 0.0f > 0.05f || pvy > 0.0f;
-    }
+    static bool airborne(float py, float pvy) { return static_cast<X87>(py) - 0.0f > 0.05f || pvy > 0.0f; }
 
     void step(std::uint32_t dtMs) {
         const X87 dt = MoePhysics::msToSeconds(dtMs);

@@ -63,7 +63,6 @@ TEST_F(MoePhysicsClasses, SubObject) {
     auto* copy = make<MoeSubObject>("MoeSubObject");
     copy->copyFrom(*s, false);
     EXPECT_EQ(copy->name(), "Turret_A");
-
 }
 
 // MA 0x002169c0, 0x00216a10, 0x00216b60, 0x00216ce0, 0x00216a20.

@@ -274,18 +274,18 @@ protected:
     // +0x0d0: the network target (position and speed); IntegrateLinear keeps
     // its velocity equal to the state's.
     MoeMotionState m_netState;
-    float m_maxSpeed = 0.0f;       // +0x114 (template "Max Speed")
-    float m_speedCap = 0.0f;       // +0x118 (current cap, <= the maximum)
-    float m_maxAccel = 0.0f;       // +0x11c
-    float m_maxRotSpeed = 0.0f;    // +0x120 (the turn limit's ceiling, SetTurnPercent's scale)
-    float m_rotSpeedClamp = 0.0f;  // +0x124
-    float m_maxRotAccel = 0.0f;    // +0x128
-    float m_turnRadius = 0.0f;     // +0x12c (TurnRateLimit's radius term; 0: no limit)
+    float m_maxSpeed = 0.0f;            // +0x114 (template "Max Speed")
+    float m_speedCap = 0.0f;            // +0x118 (current cap, <= the maximum)
+    float m_maxAccel = 0.0f;            // +0x11c
+    float m_maxRotSpeed = 0.0f;         // +0x120 (the turn limit's ceiling, SetTurnPercent's scale)
+    float m_rotSpeedClamp = 0.0f;       // +0x124
+    float m_maxRotAccel = 0.0f;         // +0x128
+    float m_turnRadius = 0.0f;          // +0x12c (TurnRateLimit's radius term; 0: no limit)
     Vec3 m_gravity{0.0f, -10.0f, 0.0f}; // +0x130 (MA 0x351050)
-    float m_mass = 0.0f;           // +0x13c
-    Vec3 m_unknown140;             // +0x140 (0; no reader in unit E16)
-    Vec3 m_invInertia;             // +0x14c (12 / (mass * 200) on each axis)
-    float m_collisionCoeff = 0.5f; // +0x158 (restitution)
+    float m_mass = 0.0f;                // +0x13c
+    Vec3 m_unknown140;                  // +0x140 (0; no reader in unit E16)
+    Vec3 m_invInertia;                  // +0x14c (12 / (mass * 200) on each axis)
+    float m_collisionCoeff = 0.5f;      // +0x158 (restitution)
     // +0x15c: the impulse state. Its velocity (+0x168) is a knockback impulse
     // that replaces the velocity while it decays; its rates (+0x194 pitch,
     // +0x198 yaw, +0x19c roll) override the integrated rates.
@@ -304,17 +304,17 @@ protected:
     // +0x25e: the forward vector stays level (heading only) even with gravity
     // disabled, and the turn limit's speed term is halved. OpenMA name.
     bool m_planarHeading = false;
-    bool m_collisionResponse = true; // +0x25f (impacts move the body)
-    bool m_noGroundClamp = false;    // +0x260 (no ground clamp, no landing check)
-    bool m_kinematic = false;        // +0x261 (the position was set from outside)
+    bool m_collisionResponse = true;  // +0x25f (impacts move the body)
+    bool m_noGroundClamp = false;     // +0x260 (no ground clamp, no landing check)
+    bool m_kinematic = false;         // +0x261 (the position was set from outside)
     bool m_kinematicRotation = false; // +0x262 (the angles were set from outside)
-    bool m_terrainFollow = true;     // +0x263 (query the ground height)
-    bool m_driveEnabled = true;      // +0x264
+    bool m_terrainFollow = true;      // +0x263 (query the ground height)
+    bool m_driveEnabled = true;       // +0x264
     bool m_landImpactPending = false; // +0x265 (an upward impulse: report the landing)
-    bool m_frozen = false;           // +0x266 (no linear step)
-    bool m_blocked = false;          // +0x267 (a contact stopped the horizontal motion)
-    bool m_angleLimited[3] = {};     // +0x268
-    bool m_lockAxis[3] = {};         // +0x26b (heading, pitch, roll)
+    bool m_frozen = false;            // +0x266 (no linear step)
+    bool m_blocked = false;           // +0x267 (a contact stopped the horizontal motion)
+    bool m_angleLimited[3] = {};      // +0x268
+    bool m_lockAxis[3] = {};          // +0x26b (heading, pitch, roll)
     float m_netCorrectionTime = 0.0f; // +0x270 (seconds of network correction left)
 };
 
