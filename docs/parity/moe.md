@@ -4,7 +4,7 @@
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/moe/Variant.h/.cpp` | 175 / 835 | P | `Variant` (0x22d00, 0x2a160, 0x2a9c0, the accessors), the C runtime pieces it calls |
+| `src/moe/Variant.h/.cpp` | 175 / 870 | P | `Variant` (0x22d00, 0x2a160, 0x2a9c0, the accessors), the C runtime pieces it calls |
 | `src/moe/PropertyBag.h/.cpp` | 84 / 71 | P | the Moe bag (0x6f450, 0x6fb70, 0x6fc50, 0x71760, 0x717c0, 0x718f0), the DBNode bag (0x2d3d0, 0x2d5f0, 0x2d6b0) |
 | `src/moe/EntityStream.h/.cpp`, `ByteReader.h` | 71 / 165, 54 | F | `MoeEntityStream::Read` 0x70270, reading half |
 | `src/moe/DBNodeStream.h/.cpp` | 55 / 157 | F | `DBNodeStream::Read` 0x2c1f0, reading half |
@@ -12,9 +12,9 @@
 | `src/moe/ClassRegistry.h/.cpp` | 45 / 112 | M | FindById 0x6c770, IsKindOf 0x6d630 / 0x1d060; name lookups (O) |
 | `src/moe/Entity.h/.cpp` | 111 / 63 | P | the `MoeEntity` fields the loader fills (0x6dbb0, 0x6e570, 0x71650..0x71690) |
 | `src/moe/EntityLibrary.h/.cpp` | 128 / 180 | M | `MoeEntityLibrary` creation, UIDs, lookups and the loading half of 0x70270 |
-| `src/moe/Dump.h/.cpp`, `tools/matool/cmd_moe.cpp` | 37 / 223, 92 | O | `matool moe` / `matool db` |
+| `src/moe/Dump.h/.cpp`, `tools/matool/cmd_moe.cpp` | 37 / 269, 92 | O | `matool moe` / `matool db` |
 | `tools/re/gen_moe_tables.py` | 294 | O | generates `ClassTables.cpp` from `local/re/maps/objects.md` |
-| `tests/moe/*` | 1187 | O | unit tests; `test_retail.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/moe/*` | 1220 | O | unit tests; `test_retail.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Formats: [moe-stream.md](../formats/moe-stream.md),
 [dbnode-stream.md](../formats/dbnode-stream.md).
