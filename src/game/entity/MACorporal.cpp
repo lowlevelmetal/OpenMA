@@ -603,18 +603,17 @@ bool MACorporal::loadModel() {
     if (!m_node)
         return false;
     m_node->attachObserver(this);
-    bool dynamic = false;
+    bool notMover = false;
     if (!engine::MoeEntityLibrary::editorMode()) {
-        dynamic = !isKindOf(classId("MAMover"));
+        notMover = !isKindOf(classId("MAMover"));
         if (!m_visible)
             m_node->setVisible(false, 1);
         // MA 0x0006d830 MoeEntity::IsCollidable, called directly.
         m_node->setCollidable(MoeEntity::isCollidable(), 1);
     }
-    // Bits 12 and 13 say whether it went into the scene as dynamic. (The
-    // value the original computes "dynamic" from is "not a mover".)
-    m_corporalFlags = (m_corporalFlags & ~(cf::Dynamic | cf::Static)) | (dynamic ? cf::Dynamic : 0u) |
-                      (dynamic ? 0u : cf::Static);
+    // Bits 12 and 13: not a mover, or the complement.
+    m_corporalFlags = (m_corporalFlags & ~(cf::StaticModel | cf::NotStaticModel)) |
+                      (notMover ? cf::StaticModel : cf::NotStaticModel);
     if ((m_corporalFlags & cf::MechCrush) || (m_corporalFlags & cf::MechTopples))
         m_collisionType = 2;
     m_node->setPosition(position());
@@ -625,7 +624,7 @@ bool MACorporal::loadModel() {
                       static_cast<float>(static_cast<X87>(a.z) * kDegToRad));
     m_node->setRotation(rotation);
     if (sceneMgr)
-        sceneMgr->addToScene(m_node, dynamic ? 1u : 0u, true);
+        sceneMgr->addToScene(m_node, notMover ? 1u : 0u, true); // the second argument is unused
     m_node->setOwner(static_cast<MoeEntity*>(this));
     applyShadowType();
     pending::MoePhysicsBody_setGravityDisabled(m_body, (m_corporalFlags & cf::ForceLandHeight) == 0);

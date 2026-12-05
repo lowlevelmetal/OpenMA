@@ -36,20 +36,23 @@ namespace ma::game {
 // MACorporal's flag word (+0x9c) as the code uses it; the keys of the
 // properties that load it are named where they have one.
 namespace corporal_flag {
-inline constexpr std::uint32_t SteerFrozen = 0x1;                   // slots 34/35 toggle it
-inline constexpr std::uint32_t WeaponGroupSelected = 0x2;           // a weapon group was selected
-inline constexpr std::uint32_t Flag4 = 0x4;                         // destroyed messages act on it
-inline constexpr std::uint32_t Dying = 0x8;                         // waiting for the model swap
-inline constexpr std::uint32_t LightsDisabled = 0x10;               // LightsDisabled
-inline constexpr std::uint32_t LightsOn = 0x20;                     // LightsOn
-inline constexpr std::uint32_t MechCrush = 0x40;                    // MechStepDestroy
-inline constexpr std::uint32_t DisabledMarker = 0x80;               // the disabled marker replaced the model
-inline constexpr std::uint32_t GameCritical = 0x100;                // CorporalGameCritical
-inline constexpr std::uint32_t AmbientPlayed = 0x200;               // the SoundEvent was played
-inline constexpr std::uint32_t ForceLandHeight = 0x400;             // CorporalForceLandHeight
-inline constexpr std::uint32_t AlignToTerrain = 0x800;              // the model follows the ground's slope
-inline constexpr std::uint32_t Dynamic = 0x1000;                    // a mover: added to the scene as dynamic
-inline constexpr std::uint32_t Static = 0x2000;                     // not a mover
+inline constexpr std::uint32_t SteerFrozen = 0x1;         // slots 34/35 toggle it
+inline constexpr std::uint32_t WeaponGroupSelected = 0x2; // a weapon group was selected
+inline constexpr std::uint32_t Flag4 = 0x4;               // destroyed messages act on it
+inline constexpr std::uint32_t Dying = 0x8;               // waiting for the model swap
+inline constexpr std::uint32_t LightsDisabled = 0x10;     // LightsDisabled
+inline constexpr std::uint32_t LightsOn = 0x20;           // LightsOn
+inline constexpr std::uint32_t MechCrush = 0x40;          // MechStepDestroy
+inline constexpr std::uint32_t DisabledMarker = 0x80;     // the disabled marker replaced the model
+inline constexpr std::uint32_t GameCritical = 0x100;      // CorporalGameCritical
+inline constexpr std::uint32_t AmbientPlayed = 0x200;     // the SoundEvent was played
+inline constexpr std::uint32_t ForceLandHeight = 0x400;   // CorporalForceLandHeight
+inline constexpr std::uint32_t AlignToTerrain = 0x800;    // the model follows the ground's slope
+// LoadModel sets 0x1000 for a corporal that is not an MAMover (outside the
+// editor) and 0x2000 otherwise; spawned effects, wrecks and corporals moved
+// to the terrain clear 0x1000.
+inline constexpr std::uint32_t StaticModel = 0x1000;
+inline constexpr std::uint32_t NotStaticModel = 0x2000;
 inline constexpr std::uint32_t CastShadows = 0x8000;                // CorporalCastShadows
 inline constexpr std::uint32_t TransparentBlockingCamera = 0x10000; // TransparentBlockingCamera
 inline constexpr std::uint32_t IgnoreCollision = 0x20000;           // +0x144 names an entity to pass through

@@ -128,7 +128,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | `MACorporal::activate` | `0x000eeb20 MACorporal::Activate` | verified | body; the loadout child; a spawner's child stops; a player's takes its nation; flag 0x800 -> body +0x26c; LoadModel; FindTargetNode; LoadRoadNodes |
 | `MACorporal::preActivate` | `0x000e9c20 MACorporal::Preload` | deviation | as the original; the walk over a precached template (0x0006be30, E15's PreActivateTree) is made with `traversePreOrder` because E15's port drops the answer the original ANDs in |
 | `MACorporal::loadMtb` | `0x000e9b20 MACorporal::LoadMTB` | verified | the error text "Failed to init and attach mtb resource '%s'" |
-| `MACorporal::loadModel` | `0x000e8680 MACorporal::LoadModel` | verified | x87: the Euler angles rounded per argument; the box's top (extent.y + centre.y) - y and max(extent.x, extent.z) * 0.5 (ties take z) stored as floats |
+| `MACorporal::loadModel` | `0x000e8680 MACorporal::LoadModel` | verified | flag 0x1000 for a corporal that is not an MAMover (outside the editor), else 0x2000; added to the scene with the third argument 1 (the second, "not a mover", is unused); x87: the Euler angles rounded per argument; the box's top (extent.y + centre.y) - y and max(extent.x, extent.z) * 0.5 (ties take z) stored as floats |
 | `MACorporal::applyShadowType` | `0x000e5dc0`, `0x00103350` | verified | |
 | `MACorporal::loadRoadNodes` | `0x000ee980 MACorporal::LoadRoadNodes` | verified | the tools-build branch (0x005254b4, false in retail) kept behind a constant |
 | `MACorporal::findTargetNode`, `findTargetNodeCallback` | `0x000e6520`, `0x000e5960` | verified | static 0x00387df8 |

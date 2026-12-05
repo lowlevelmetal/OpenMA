@@ -259,12 +259,13 @@ bool MACorporal::highestCorner(const engine::BoundingVolume* volume, float& out)
 
 // MA 0x000e6be0 MACorporal::SendCollisionDamage: a damage message to this
 // corporal from `other` with other's impact (the contact's normal, zero when
-// a dynamic other's highest corner is less than 1 above this body); then,
-// unless other is dynamic or the game state says its collision is due, one
-// to other from this with this body's impact and the reversed normal.
+// a static other's (flag 0x1000) highest corner is less than 1 above this
+// body); then, unless other is static or the game state says its collision
+// is due, one to other from this with this body's impact and the reversed
+// normal.
 void MACorporal::sendCollisionDamage(const g04::CollisionContact& contact, MACorporal* other) {
     Vec3 normal = contact.normal;
-    if (other->m_corporalFlags & cf::Dynamic) {
+    if (other->m_corporalFlags & cf::StaticModel) {
         float top = 0;
         if (highestCorner(contact.volume, top)) {
             const X87 above = static_cast<X87>(top) - pending::MoePhysicsBody_position(m_body).y;
@@ -280,7 +281,7 @@ void MACorporal::sendCollisionDamage(const g04::CollisionContact& contact, MACor
     pending::MADamageMsg_send(this, other, toThis);
     m_lastCollisionTime = static_cast<float>(engine::gameTimer().gameTime());
     void* state = pending::MAGameState_get();
-    if (state && !(other->m_corporalFlags & cf::Dynamic) &&
+    if (state && !(other->m_corporalFlags & cf::StaticModel) &&
         !pending::MAGameState_isCollisionDue(state, other)) {
         g04::ImpactInfo toOther = pending::MoeImpactInfo_initFromBody(m_body);
         toOther.hitPoint = Vec3{0.0f, 0.0f, 0.0f};
@@ -529,7 +530,7 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
 
 // MA 0x000e77f0 MACorporal::SpawnEffect: the template instantiated (and
 // activated) through the world, attached to the terrain entity, placed and
-// turned, not dynamic; optionally attached to this corporal; an effect
+// turned, flag 0x1000 cleared; optionally attached to this corporal; an effect
 // inherits this one's player index (an effect's, or a mech's attacker).
 void MACorporal::spawnEffect(std::uint32_t templateUid, const Vec3& at, float heading, float pitch,
                              float roll, bool attach, std::uint32_t attachArg) {
@@ -541,7 +542,7 @@ void MACorporal::spawnEffect(std::uint32_t templateUid, const Vec3& at, float he
     attachToTerrain(*fx);
     pending::MoePhysicsBody_setPosition(fx->m_body, at);
     pending::MoePhysicsBody_setAngles(fx->m_body, Vec3{heading, pitch, roll});
-    fx->m_corporalFlags &= ~cf::Dynamic;
+    fx->m_corporalFlags &= ~cf::StaticModel;
     if (attach)
         pending::MAEffect_attachTo(fx, this, attachArg);
     if (fx->isKindOf(classId("MAEffect"))) {
@@ -647,7 +648,7 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
     }
     if (m_parent && m_parent->isExactly(classId("MANoIteration"))) {
         attachToTerrain(*this);
-        m_corporalFlags &= ~cf::Dynamic;
+        m_corporalFlags &= ~cf::StaticModel;
     }
     if (m_corporalFlags & cf::MechTopples) {
         if (!(m_corporalFlags & cf::Toppling)) {
@@ -656,7 +657,7 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
             pending::MoePhysicsBody_setMaxRotationAccel(m_body, 500.0f);
             pending::MoePhysicsBody_setSteerToAngle(m_body, false);
             pending::MoePhysicsBody_setDriveEnabled(m_body, false);
-            m_corporalFlags &= ~cf::Dynamic;
+            m_corporalFlags &= ~cf::StaticModel;
         }
         return false;
     }
@@ -675,12 +676,12 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
     wreck->m_corporalFlags =
         (wreck->m_corporalFlags & ~cf::ForceLandHeight) | (m_forceLandHeight ? cf::ForceLandHeight : 0u);
     pending::MoePhysicsBody_setTerrainFollow(wreck->m_body, m_forceLandHeight);
-    if (m_corporalFlags & cf::Dynamic) {
+    if (m_corporalFlags & cf::StaticModel) {
         Vec3 p = position();
         p.y = m_initialHeight;
         wreck->setPosition(p);
     }
-    wreck->m_corporalFlags &= ~cf::Dynamic;
+    wreck->m_corporalFlags &= ~cf::StaticModel;
     wreck->update(0);
     return true;
 }
