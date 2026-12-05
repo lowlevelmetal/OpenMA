@@ -193,7 +193,7 @@ private:
     void destroyNow(DBNode* node);
 
 protected:
-    DBNode* m_root = nullptr;   // +0x2c (the original keeps the node's +0x10 interface, converted back)
+    DBNode* m_root = nullptr;   // +0x2c, the root node (its users convert it to the +0x10 interface and back)
     DBNode* m_head = nullptr;   // +0x30
     DBNode* m_tail = nullptr;   // +0x34
     std::uint32_t m_nextId = 1; // +0x38

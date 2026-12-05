@@ -55,6 +55,17 @@ functions (read as bytes).
 x87: the unit has no function on the x87 review list and no float
 arithmetic of its own (the rumble mixer's floats are input's).
 
+Review: a second reading against the assembly of Rumble::Start, Modify
+and Update (the strength clamps and the running maximum compare ordered,
+so a NaN strength is stored by Modify and never by Start, and never
+raises the maximum: as `input::Rumble` does), Mem::AllocRaw, LinkBlock,
+mgFree, RemoveUsage with its totals walk, FindHeap,
+DBNode::LoadProperties (the links resolved through the node's owner at
++0x44), GiveChildrenToParent and DestroyNode found no difference beyond
+the rows below. Every address of the unit's list is cited in the source
+or in this record (`local/work/E01/coverage.py`: 126 in the source, the
+other 26 here as ported elsewhere or padding).
+
 ## Functions
 
 ### Heaps and allocator (`engine::mem`, Memory.h)
@@ -76,7 +87,7 @@ arithmetic of its own (the rumble mixer's floats are input's).
 | `mem::allocZeroed`, `duplicate`, `reallocate` | `0x0001ed50`, `0x0001eda0`, `0x0001eef0` | verified | duplicate charges `stringHeap()` by default, which is null before Init (the current heap then, as the original). reallocate copies up to the smaller of the sizes asked (the original copies its block's usable size, a few never-written bytes more) |
 | `mem::free` | `0x0001ee20 mgFree`, `0x0001e7b0 Mem::UnlinkBlock`, `0x0001eb50 Mem::FreeToPoolOrOS`, `0x0001e740 Mem::UncountAllocBucket` | verified | false for null; unlinked (when first, the next block's back link is not cleared); a heap without 0x1000 frees to the system and uncounts the size; with it, a size above the largest pool goes to the system, else to the first pool large enough; `(size + 0x1f) & ~0xf` uncharged. OpenMA: a pointer mem::alloc did not return is refused (the original reads a header in front of it) |
 | `mem::allocCount`, `countBlocks`, `dumpBlocks`, `BlockDump` | `0x0001e6b0`, `0x0001eb90`, `0x0001e900`, `0x0001eeb0`, `0x0001ebc0`, `0x0001e990` | verified | the serial range [first, last or the count], the heap (the current one by default) with its subtree and later siblings. Game::InitLevel (0x000cccd0) keeps the count and 0x000ccec0 dumps the blocks made since when there are more than one. The dump builds the hex and text of a block's first 16 bytes and its heap's path and prints nothing in retail (compiled out); the port returns them |
-| (same) | `0x0001e990` | deviation | the original sleeps 50 ms whenever 250 ms passed since its last sleep while dumping, to let a debugger keep up; the port does not sleep |
+| (same) | `0x0001e990` | deviation | the original sleeps 50 ms whenever 250 ms passed since its last sleep while dumping, to let a debugger keep up; the port does not sleep. The original dumps up to 16 bytes of the block's usable size (with the default 8-byte alignment the asked size rounded up to 4, at least 4), the port up to 16 of the asked size: the bytes between were never written |
 | `mem::dumpStats`, `Printer` | `0x0001e010 Mem::DumpStats`, `0x0001dab0` | verified | the title box, the memory status (total less 64 MiB, free, used), the four layouts' headers, one line per heap depth first, indented three columns a level (at most 25). Layouts 2 and 3 have one conversion fewer than values, so their last value is never printed and the columns after "Peak KB" of layout 2 show the next value along; kept. The printer takes finished lines (the original's is printf-like; Debug::Printf by default) |
 | `mem::newFrame` | `0x0001e860 Mem::NewFrame`, `0x0001d790 Mem::UpdateFrameStats` | verified | the frame's two allocation counts to last frame; This Loop to Last Loop on every heap in use; the free memory sampled (a value not positive as an int reads 0) |
 | `mem::availablePhysicalMemory`, `memoryStatus`, `setMemoryStatus` | 0x33d8b4, GlobalMemoryStatus (XAPI) | deviation | 64 MiB before the first sample, as the data initialises it. The port reports a development kit's 128 MiB with 64 MiB free instead of the console's real free memory, so mgFX emission (0x0020f920: nothing below 0x96000 bytes, scaled below 0x190000), MAModSubObjectEffect (0x00120e70: below 0x64000) and MABuilding::CutHole (0x00117380: below 0x1f4000) never throttle; `setMemoryStatus` emulates the console's pressure |
