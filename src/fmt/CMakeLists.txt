@@ -1,0 +1,7 @@
+# Readers of the game's data formats (docs/formats/, docs/parity/fmt.md).
+add_library(ma_fmt STATIC
+    ChunkIO.cpp
+    Scan.cpp
+    IniFile.cpp)
+target_link_libraries(ma_fmt PUBLIC OpenMA::core)
+add_library(OpenMA::fmt ALIAS ma_fmt)
