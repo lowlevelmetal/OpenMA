@@ -329,7 +329,7 @@ TEST(Determinism, GameCallsNoRuntimeTranscendentals) {
     if (!std::filesystem::is_directory(root / "src"))
         GTEST_SKIP() << "no sources at " << root.string();
     // The trees of ported game code. A tree that does not exist yet is skipped.
-    const char* const trees[] = {"src/game"};
+    const char* const trees[] = {"src/engine", "src/nal", "src/game"};
     const char* const names[] = {"sin",   "cos",  "tan",  "asin",  "acos",  "atan", "atan2",
                                  "sinh",  "cosh", "tanh", "exp",   "exp2",  "expm1", "log",
                                  "log2",  "log10", "log1p", "pow", "hypot", "cbrt"};

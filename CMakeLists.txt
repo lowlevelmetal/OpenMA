@@ -44,12 +44,13 @@ include(CompilerOptions)
 include(Dependencies)
 include(Shaders)
 include(Fonts)
+include(PortModules)
 
 # Source modules in dependency order; see src/CMakeLists.txt for what each
 # one holds. A module is built only once src/<module>/CMakeLists.txt exists,
 # so modules land independently without editing this list. A module may link
 # only modules listed before it.
-set(OPENMA_MODULES core vfs fmt model moe platform render xgfx input audio video ui net game app)
+set(OPENMA_MODULES core vfs fmt model moe platform render xgfx input audio video ui net nal engine game app)
 
 add_subdirectory(src)
 
