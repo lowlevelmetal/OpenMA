@@ -180,5 +180,6 @@ void caseXgfxPoints(Ctx& c);
 void caseXgfxVertexProgram(Ctx& c);
 void caseXgfxCombiners(Ctx& c);
 void caseXgfxTargets(Ctx& c);
+void caseXgfxBuffers(Ctx& c);
 
 } // namespace conformance

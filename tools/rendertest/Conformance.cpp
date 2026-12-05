@@ -1673,6 +1673,7 @@ const Case kCases[] = {
     {"xgfx-vprogram", caseXgfxVertexProgram, 0.005},
     {"xgfx-combiners", caseXgfxCombiners, 0.002},
     {"xgfx-targets", caseXgfxTargets, 0.002},
+    {"xgfx-buffers", caseXgfxBuffers, 0.002},
 };
 
 struct CaseResult {

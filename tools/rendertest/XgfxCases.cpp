@@ -1353,4 +1353,78 @@ void caseXgfxTargets(Ctx& c) {
     x.Present();
 }
 
+void caseXgfxBuffers(Ctx& c) {
+    // The game's draw path: a vertex buffer through SetStreamSource, inline
+    // 16-bit indices with SetIndices' base vertex, a buffer written again
+    // after a draw in the same frame (each draw sees what it was given), the
+    // Xbox's quad list and a line loop.
+    xgfx::Device& x = c.xgfx();
+    beginXgfx(x, D3DCOLOR_ARGB(255, 0, 0, 0));
+    x.SetRenderState(D3DRS_LIGHTING, 0);
+    x.SetRenderState(D3DRS_ZENABLE, 0);
+    stageSelect(x, 0, D3DTA_DIFFUSE, D3DTA_DIFFUSE);
+    x.SetVertexShader(kFvfXV);
+    const D3DCOLOR colors[4] = {D3DCOLOR_ARGB(255, 230, 60, 60), D3DCOLOR_ARGB(255, 60, 230, 60),
+                                D3DCOLOR_ARGB(255, 60, 60, 230), D3DCOLOR_ARGB(255, 230, 230, 60)};
+    xgfx::VertexBuffer* vb = c.keep(x.CreateVertexBuffer(16 * sizeof(XV)), "vertex buffer");
+    xgfx::IndexBuffer* ib = x.CreateIndexBuffer(6 * 2).release();
+    std::unique_ptr<xgfx::IndexBuffer> ibOwner(ib);
+    if (!vb || !ib)
+        return;
+    auto writeQuad = [&](std::uint32_t slot, float px, float py, D3DCOLOR color) {
+        const auto q = xrect(px, py, 96, 96, color);
+        std::byte* p = vb->Lock(slot * 4 * sizeof(XV), 4 * sizeof(XV));
+        std::memcpy(p, q.data(), sizeof(q));
+        vb->Unlock();
+    };
+    for (std::uint32_t q = 0; q < 3; ++q)
+        writeQuad(q, 32.0f + 128.0f * static_cast<float>(q), 32.0f, colors[q]);
+    x.SetStreamSource(0, vb, sizeof(XV));
+    // Strips from vertex 0 and 4.
+    x.DrawVertices(D3DPT_TRIANGLESTRIP, 0, 4);
+    x.DrawVertices(D3DPT_TRIANGLESTRIP, 4, 4);
+    c.probeXgfx(80, 80, rgbOf(rgbfOf(colors[0])), "strip from vertex 0", 2);
+    c.probeXgfx(208, 80, rgbOf(rgbfOf(colors[1])), "strip from vertex 4", 2);
+    // Indexed list with base vertex 8: the third quad.
+    std::uint16_t* i = ib->Lock();
+    const std::uint16_t list[6] = {0, 1, 2, 2, 1, 3};
+    std::memcpy(i, list, sizeof(list));
+    ib->Unlock();
+    x.SetIndices(ib, 8);
+    x.DrawIndexedVertices(D3DPT_TRIANGLELIST, 6, ib->data());
+    c.probeXgfx(336, 80, rgbOf(rgbfOf(colors[2])), "indexed list, base vertex 8", 2);
+    // Quad 0 rewritten (moved down, recoloured) after it was drawn this
+    // frame, and drawn again: both draws must show.
+    writeQuad(0, 32.0f, 160.0f, colors[3]);
+    x.DrawVertices(D3DPT_TRIANGLESTRIP, 0, 4);
+    c.probeXgfx(80, 208, rgbOf(rgbfOf(colors[3])), "buffer rewritten after a draw: new draw", 2);
+    c.probeXgfx(80, 80, rgbOf(rgbfOf(colors[0])), "buffer rewritten after a draw: earlier draw kept", 2);
+    // Indexed from the rewritten buffer (per-frame memory, base vertex moved).
+    x.SetIndices(ib, 0);
+    const std::uint16_t shifted[6] = {0, 1, 2, 2, 1, 3};
+    writeQuad(1, 160.0f, 160.0f, colors[2]);
+    x.SetIndices(ib, 4);
+    x.DrawIndexedVertices(D3DPT_TRIANGLELIST, 6, shifted);
+    c.probeXgfx(208, 208, rgbOf(rgbfOf(colors[2])), "indexed draw from per-frame memory", 2);
+    // The quad list: one quad, vertices in order around it.
+    const std::array<XV, 4> quad = {{{288, 160, 0.5f, 1, colors[1], 0, 0},
+                                     {384, 160, 0.5f, 1, colors[1], 0, 0},
+                                     {384, 256, 0.5f, 1, colors[1], 0, 0},
+                                     {288, 256, 0.5f, 1, colors[1], 0, 0}}};
+    x.DrawVerticesUP(D3DPT_QUADLIST, 4, quad.data(), sizeof(XV));
+    c.probeXgfx(336, 208, rgbOf(rgbfOf(colors[1])), "quad list", 2);
+    // A line loop: the closing edge (left side) is drawn.
+    const std::array<XV, 4> loop = {{{432.5f, 160.5f, 0.5f, 1, colors[3], 0, 0},
+                                     {560.5f, 160.5f, 0.5f, 1, colors[3], 0, 0},
+                                     {560.5f, 288.5f, 0.5f, 1, colors[3], 0, 0},
+                                     {432.5f, 288.5f, 0.5f, 1, colors[3], 0, 0}}};
+    x.DrawVerticesUP(D3DPT_LINELOOP, 4, loop.data(), sizeof(XV));
+    c.probeXgfx(432.5f, 224, rgbOf(rgbfOf(colors[3])), "line loop, closing edge", 2);
+    c.probeXgfx(496, 160.5f, rgbOf(rgbfOf(colors[3])), "line loop, first edge", 2);
+    c.probeXgfx(496, 224, {0, 0, 0}, "line loop, inside", 2);
+    x.SetStreamSource(0, nullptr, 0);
+    x.SetIndices(nullptr, 0);
+    x.Present();
+}
+
 } // namespace conformance

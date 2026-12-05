@@ -953,7 +953,9 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
 
     // Indices: the game's (inline, as on the Xbox), or a closed line loop.
     std::vector<std::uint16_t> idx(indices.begin(), indices.end());
-    std::uint32_t base = indices.empty() ? 0 : m_baseVertex;
+    // The vertex added to every index (SetIndices), signed: drawing from
+    // per-frame memory moves it below the first vertex read.
+    std::int64_t base = indices.empty() ? 0 : m_baseVertex;
     if (topo->closeLoop) {
         if (idx.empty()) {
             for (std::uint32_t i = 0; i < count; ++i)
@@ -966,8 +968,8 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
     std::uint32_t lo = firstVertex, hi = firstVertex + count - 1;
     if (indexed) {
         const auto [mn, mx] = std::minmax_element(idx.begin(), idx.end());
-        lo = *mn + base;
-        hi = *mx + base;
+        lo = static_cast<std::uint32_t>(*mn + base);
+        hi = static_cast<std::uint32_t>(*mx + base);
     }
 
     if (upData) {
@@ -992,7 +994,7 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
             c.vertices = m_rhi.uploadTransient(render::BufferKind::Vertex,
                                                std::span(vb.m_data).subspan(begin, end - begin));
             if (indexed)
-                base -= lo;
+                base -= static_cast<std::int64_t>(lo);
             else
                 firstVertex -= lo;
         } else {
