@@ -103,9 +103,13 @@ foreach(dep_dir IN LISTS _openma_dep_dirs)
     endif()
 endforeach()
 
-# Code adapted from projects that are not fetched dependencies (FFmpeg's
-# Bink decoder, when it lands) installs its notice here from
-# packaging/licenses/.
+# Code adapted from projects that are not fetched dependencies installs its
+# notice here from packaging/licenses/: the Bink decoder translated from
+# FFmpeg (src/video).
+if(TARGET ma_video)
+    install(FILES "${OPENMA_PACKAGING_DIR}/licenses/ffmpeg.txt"
+            DESTINATION "${OPENMA_INSTALL_LICENSEDIR}" COMPONENT app)
+endif()
 # A MinGW-w64 build links the MinGW-w64 runtime (winpthreads among it) into
 # the programs: the notices it asks binaries to carry (upstream's
 # COPYING.MinGW-w64-runtime.txt). GCC's own runtime needs none (the GCC

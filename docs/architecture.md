@@ -23,7 +23,7 @@ core  vfs  fmt  platform  render  xgfx  input  audio  video  ui  net  game  app
 | xgfx | in progress | a Direct3D 8 (Xbox) shaped layer over `render` (`xgfx::Device`, the XDK's names and values): render and texture stage states with the Xbox numbering, transforms, material, lights, textures and buffers in the Xbox layouts, render targets, gamma; the fixed function as generated GLSL; the game's NV2A vertex programs translated to GLSL and its register-combiner pixel shaders emulated, both read from the user's XBE; the ported renderer calls it where the original called D3D |
 | input | planned | the virtual Xbox controller per port (`XINPUT_GAMEPAD` shape) fed by keyboard, mouse and any SDL gamepad, with bindings |
 | audio | planned | software mixer with DirectSound semantics, SDL3 output, the game's sound banks |
-| video | planned | Bink decoding and playback |
+| video | started | Bink 1 movies: the container, video and DCT audio decoders translated from FFmpeg, a player (`Movie`) and its 5.1 sound stream (`MovieAudio`); see `docs/formats/bink.md` |
 | ui | planned | the OpenMA settings page and ImGui widgets |
 | net | planned | transport and LAN discovery replacing Xbox System Link |
 | game | planned | the ported game code: the original executable's own logic |
