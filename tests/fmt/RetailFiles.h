@@ -28,6 +28,7 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -122,6 +123,95 @@ inline std::vector<RetailFile> distinctRetailFiles(std::initializer_list<std::st
 inline std::vector<std::byte> readRetailFile(const RetailFile& f) {
     const auto file = OsFile::open(f.file);
     return file ? file->readAll() : std::vector<std::byte>{};
+}
+
+// The key an archive path is looked up by: lower case, '\' separators, no
+// leading separator ("\Models\X.node" and "models/x.NODE" meet).
+inline std::string manifestKey(std::string_view path) {
+    std::string key = str::lower(path);
+    std::ranges::replace(key, '/', '\\');
+    while (!key.empty() && key.front() == '\\')
+        key.erase(key.begin());
+    return key;
+}
+
+// Every member of one unpacked archive, by manifestKey.
+struct ArchiveIndex {
+    std::string archive; // "Mission01.mgf"
+    std::filesystem::path dir;
+    std::vector<RetailFile> members;
+    std::unordered_map<std::string, std::size_t> byKey;
+
+    const RetailFile* find(std::string_view path) const {
+        const auto it = byKey.find(manifestKey(path));
+        return it == byKey.end() ? nullptr : &members[it->second];
+    }
+};
+
+// All unpacked archives, in archive-name order (empty without the folder).
+inline const std::vector<ArchiveIndex>& archiveIndexes() {
+    static const std::vector<ArchiveIndex> all = [] {
+        std::vector<ArchiveIndex> out;
+        const std::filesystem::path root = extractDir();
+        if (root.empty())
+            return out;
+        std::vector<std::filesystem::path> archives;
+        std::error_code ec;
+        for (const auto& e : std::filesystem::directory_iterator(root, ec)) {
+            const std::string name = str::fromPath(e.path().filename());
+            if (e.is_directory(ec) && str::iendsWith(name, ".mgf") &&
+                std::filesystem::is_regular_file(e.path() / "_manifest.tsv", ec))
+                archives.push_back(e.path());
+        }
+        std::ranges::sort(archives);
+        for (const auto& archive : archives) {
+            ArchiveIndex index;
+            index.archive = str::fromPath(archive.filename());
+            index.dir = archive;
+            std::ifstream in(archive / "_manifest.tsv", std::ios::binary);
+            std::string line;
+            std::getline(in, line);
+            while (std::getline(in, line)) {
+                std::string_view rest = line;
+                std::string_view cols[5];
+                bool complete = true;
+                for (auto& col : cols) {
+                    const auto tab = rest.find('\t');
+                    if (tab == std::string_view::npos) {
+                        complete = false;
+                        break;
+                    }
+                    col = rest.substr(0, tab);
+                    rest.remove_prefix(tab + 1);
+                }
+                if (!complete)
+                    continue;
+                RetailFile f;
+                f.archive = index.archive;
+                f.path = std::string(cols[1]);
+                std::from_chars(cols[2].data(), cols[2].data() + cols[2].size(), f.size);
+                std::from_chars(cols[4].data(), cols[4].data() + cols[4].size(), f.crc, 16);
+                std::string rel = f.path;
+                std::ranges::replace(rel, '\\', '/');
+                while (!rel.empty() && rel.front() == '/')
+                    rel.erase(rel.begin());
+                f.file = archive / str::toPath(rel);
+                index.byKey.emplace(manifestKey(f.path), index.members.size());
+                index.members.push_back(std::move(f));
+            }
+            out.push_back(std::move(index));
+        }
+        return out;
+    }();
+    return all;
+}
+
+// The archive called `name` ("Common.mgf"), or null.
+inline const ArchiveIndex* archiveIndex(std::string_view name) {
+    for (const auto& a : archiveIndexes())
+        if (str::iequals(a.archive, name))
+            return &a;
+    return nullptr;
 }
 
 } // namespace ma::test
