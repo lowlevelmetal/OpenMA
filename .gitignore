@@ -1,0 +1,38 @@
+# Build output
+/build*/
+/out/
+/install/
+CMakeUserPresets.json
+compile_commands.json
+.cache/
+
+# Local working area: original game files, the REA/Ghidra analysis, pseudocode
+# exports, maps and dumps. NEVER commit copyrighted game data or anything
+# derived from the retail executable.
+/local/
+
+# Editors
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Original game files, in case they get copied somewhere unexpected
+*.iso
+*.ISO
+*.xiso
+*.xbe
+*.XBE
+*.mgf
+*.MGF
+*.d1Bank
+*.xpr
+*.xwb
+*.xsb
+*.bik
+*.sav
+
+# Python
+__pycache__/
+*.pyc
