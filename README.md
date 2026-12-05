@@ -29,13 +29,28 @@ Studios or the owners of the BattleTech and MechWarrior trademarks.
 ## Building from source
 
 Requirements: CMake 3.25+, Ninja, a C++23 compiler (GCC 14+, Clang 18+ or
-Visual Studio 2022 17.10+), `glslc` or `glslangValidator`, and Git.
+Visual Studio 2022 17.10+), `glslc` or `glslangValidator`, and Git. SDL3
+and GoogleTest are taken from the system when present (Linux) and fetched
+otherwise, with the other pinned dependencies (Dear ImGui, volk, Vulkan
+headers, VMA, miniz, stb, ENet, miniupnpc).
 
 ```sh
 cmake --preset linux-gcc-release
 cmake --build --preset linux-gcc-release
 ctest --preset linux-gcc-release
+out/build/linux-gcc-release/bin/openma
 ```
+
+Other presets: `linux-clang-release`, the `-debug` variants,
+`windows-msvc` (from a Visual Studio developer prompt), `windows-vs2022`
+(a Visual Studio solution) and `mingw-cross-release` (Windows build from
+Linux with MinGW-w64). Tests that need the game read `OPENMA_GAME_DATA` (the
+disc image or a folder of its files) and are skipped without it.
+
+Useful command-line options: `--source <path>` (game data for this run),
+`--backend vulkan|opengl`, `--windowed`/`--fullscreen`, `--setup`; in the
+game F10 shows the frame rate, F11 toggles full screen and F12 saves a
+screenshot. `openma --help` lists the rest.
 
 ## License
 

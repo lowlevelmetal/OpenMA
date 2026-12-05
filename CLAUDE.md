@@ -42,14 +42,27 @@ controller, a settings page).
   the WMA decoder, Dolby. Their file formats (Granny `.gr2`, Bink `.bik`,
   XPR, XACT banks) are read by our own code, written from format notes and
   the retail data.
+- Evidence order: the original executable, then the game's data files, then
+  public documentation (the XDK's documentation for the semantics of the
+  libraries OpenMA replaces), then observation of the original running.
+- Code translated from other projects (FFmpeg for Bink/WMA, emulator
+  documentation or code for NV2A semantics) keeps its licence notice in the
+  file and in `packaging/licenses/`, and must be GPL-3.0 compatible: "or
+  later" licences only (GPL-2.0-only code cannot be combined). Check each
+  file's licence before reading it for porting.
 - OpenMM2 (`~/Projects/OpenMM2`, GPL-3.0, same maintainer) may be reused
-  freely; say so at the top of a file that came from it.
+  freely; say so at the top of a file that came from it
+  (`// Adapted from OpenMM2 (GPL-3.0-or-later, same author).`) and drop or
+  re-justify any MM2/Angel citation it carries: an MM2 function is no
+  evidence for MechAssault.
 
 ## Layout
 
 - `src/<module>/` — one static library `ma_<module>` per module. Order and
   purpose are listed in `src/CMakeLists.txt`; the list itself is
-  `OPENMA_MODULES` in the root CMakeLists.txt.
+  `OPENMA_MODULES` in the root CMakeLists.txt. Lower modules never depend on
+  higher ones: a module links only modules before it in that list. A module
+  is built once its `CMakeLists.txt` exists. See `docs/architecture.md`.
 - `tests/<module>/test_*.cpp` — gtest executable `test_<module>`.
   `tests/TestData.h` provides `MA_REQUIRE_GAME_DATA()` / `test::gameData()`.
 - `tools/matool/` — developer tool for the game data; `tools/re/` — the
@@ -64,12 +77,31 @@ controller, a settings page).
 - Namespaces `ma::<module>`; files `PascalCase.cpp/.h`; members `m_name`.
 - Formatting: `.clang-format` (4 spaces, 110 columns).
 - Math follows the original's conventions (see `src/core/Math.h`): 32-bit
-  floats, the same vector/matrix layout and handedness as the Xbox code.
+  floats, the same vector/matrix layout and handedness as the Xbox code
+  (D3D style: row vectors, row-major 4x4 with the translation in row 3,
+  left-handed, +Y up, +Z forward). `Math.h` is a placeholder until the
+  original's math library is ported; ported game code uses `core/Libm.h`,
+  never the C runtime's transcendental functions (a test scans `src/game`).
 - Parsers take bytes (`std::span<const std::byte>`) and return
   `std::optional`/`bool` plus an error string; they never throw or abort on
   malformed input.
 - When behaviour is inferred rather than known, say so in a comment and in the
   format or parity doc, so it can be revisited.
+- Enhancements are off by default: the default picture, sound and controls
+  are the original's. Keyboard and mouse, controller remapping, any
+  resolution and widescreen are additions on top; anything that changes what
+  the original showed or did is an option, off unless chosen.
+- Development aids are `OPENMA_DEBUG_*` environment variables
+  (`OPENMA_DEBUG_TIMING`, `OPENMA_DEBUG_HITCHES`, `OPENMA_DEBUG_FIXED_DT`,
+  `OPENMA_DEBUG_SHOT_FRAMES`), off unless set.
+- Errors: no exceptions in `src/`; failures return `bool`, `std::optional`
+  or a null pointer and fill an optional `std::string* error`. Log with a
+  lower-case subsystem prefix (`log::info("vfs: ...")`).
+- Dependencies are pinned (a release tag, or a commit plus its SHA-256) in
+  `cmake/Dependencies.cmake`; their licences ship in the packages
+  automatically (`cmake/Packaging.cmake`).
+- Commits: one plain-English imperative sentence describing the change in
+  behaviour, no type prefixes.
 
 ## Building
 
@@ -77,7 +109,15 @@ controller, a settings page).
 cmake --preset linux-gcc-release
 cmake --build --preset linux-gcc-release
 OPENMA_GAME_DATA=/path/to/MechAssault.iso ctest --preset linux-gcc-release
+out/build/linux-gcc-release/bin/openma --source /path/to/disc-folder
+out/build/linux-gcc-release/bin/rendertest --backend opengl --frames 60
+out/build/linux-gcc-release/bin/matool source /path/to/disc-folder
 ```
+
+Presets: `linux-{gcc,clang}-{debug,release}`, `windows-msvc`,
+`windows-vs2022`, `mingw-cross-{debug,release}`; build trees go to
+`out/build/<preset>`. `OPENMA_VK_VALIDATION=1` turns on the Vulkan
+validation layer (add a non-system layer with `VK_ADD_LAYER_PATH`).
 
 ## Re-creating the analysis
 
