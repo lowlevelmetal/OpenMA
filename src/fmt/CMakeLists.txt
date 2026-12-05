@@ -6,6 +6,8 @@ add_library(ma_fmt STATIC
     Swizzle.cpp
     Dxt.cpp
     PicImage.cpp
-    DdsImage.cpp)
+    DdsImage.cpp
+    TextTable.cpp
+    Font.cpp)
 target_link_libraries(ma_fmt PUBLIC OpenMA::core)
 add_library(OpenMA::fmt ALIAS ma_fmt)
