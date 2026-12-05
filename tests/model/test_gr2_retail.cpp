@@ -72,8 +72,10 @@ TEST(Gr2Retail, EveryDistinctFileParsesWithAMatchingCrc) {
         EXPECT_EQ(h.headerSize, 0x160u) << f.where;
         EXPECT_EQ(h.totalSize, f.bytes.size()) << f.where;
         ASSERT_EQ(h.sectionCount, 6u) << f.where;
-        for (const Gr2Section& s : file->sections())
+        for (const Gr2Section& s : file->sections()) {
             EXPECT_EQ(s.compression, 0u) << f.where;
+            EXPECT_EQ(s.expandedSize, s.dataSize) << f.where;
+        }
         const auto info = readFileInfo(*file, &error);
         ASSERT_TRUE(info) << f.where << ": " << error;
         ASSERT_TRUE(info->artToolInfo) << f.where;
