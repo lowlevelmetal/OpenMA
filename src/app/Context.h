@@ -4,6 +4,7 @@
 #include "app/CommandLine.h"
 #include "app/GameData.h"
 #include "app/Settings.h"
+#include "input/Pads.h"
 #include "platform/Input.h"
 #include "render/DisplaySettings.h"
 #include "render/ImGuiRenderer.h"
@@ -31,6 +32,9 @@ struct Context {
 
     render::Renderer renderer;
     platform::Input input;
+    // The four virtual Xbox controllers and the original's input layer reading them ([Controls] settings,
+    // sampled from `input` every frame).
+    input::Pads pads;
     std::unique_ptr<render::Overlay2D> overlay;
     std::unique_ptr<render::ImGuiRenderer> imgui;
 

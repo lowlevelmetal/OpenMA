@@ -200,6 +200,7 @@ int run(const CommandLine& cl) {
     ctx.settings.load(ctx.settingsPath);
     ctx.display.load(ctx.settings.ini);
     ctx.showFps = ctx.settings.ini.getBool("Display", "ShowFps", false);
+    ctx.pads.loadSettings(ctx.settings.ini);
     applyCommandLine(cl, ctx.display);
 
     std::string error;
@@ -284,6 +285,7 @@ int run(const CommandLine& cl) {
         }
         if (!begun) {
             held.forward(ctx.input, ImGui::GetIO().WantTextInput);
+            ctx.pads.applyRumble(ctx.input, false); // minimised: the pads' motors stop
             platform::sleepPrecise(0.01); // minimised
             fpsStart = -1.0;
             continue;
@@ -291,10 +293,17 @@ int run(const CommandLine& cl) {
         platform::imgui::newFrame();
         ImGui::NewFrame();
         held.forward(ctx.input, ImGui::GetIO().WantTextInput);
+        // The virtual Xbox controllers from this frame's devices; the keys and the mouse stay with Dear ImGui
+        // while one of OpenMA's own windows has them.
+        ctx.pads.sample(ctx.input, dt,
+                        {.active = active,
+                         .keyboard = !ImGui::GetIO().WantCaptureKeyboard,
+                         .mouse = !ImGui::GetIO().WantCaptureMouse});
         {
             const timing::Scope t("update");
             screen->update(ctx, dt);
         }
+        ctx.pads.applyRumble(ctx.input, active);
         // OpenMA: F10 toggles a frame rate counter in the top right corner ([Display] ShowFps; not in MA),
         // averaged over half a second. F11 switches between a window and full screen (desktop). A screen may
         // bind these keys itself (Screen::bindsKey).
