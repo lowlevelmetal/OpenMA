@@ -6,12 +6,10 @@
 #include "audio/Ds3d.h"
 #include "audio/Volume.h"
 #include "core/File.h"
-#include "core/StringUtil.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
-#include <filesystem>
 #include <limits>
 #include <optional>
 #include <vector>
@@ -21,22 +19,14 @@ using namespace ma::audio;
 
 namespace {
 
-// The retail XBE of the game data folder, read as data: the original
-// default.bak when the disc's default.xbe is a media-patched copy.
+// The retail XBE of the game source, read as data: the original default.bak
+// when the disc's default.xbe is a media-patched copy.
 std::optional<std::vector<std::byte>> retailXbe() {
-    const auto* loc = test::gameData();
-    if (!loc || loc->isImage)
+    const auto* disc = test::gameData();
+    const auto* source = test::gameSource();
+    if (!disc || !source || source->identityFile.empty())
         return std::nullopt;
-    std::filesystem::path xbe;
-    std::error_code ec;
-    for (const char* name : {"default.bak", "default.xbe"}) {
-        for (const auto& e : std::filesystem::directory_iterator(loc->path, ec))
-            if (xbe.empty() && str::iequals(str::fromPath(e.path().filename()), name))
-                xbe = e.path();
-    }
-    if (xbe.empty())
-        return std::nullopt;
-    return file::readBinary(xbe);
+    return disc->readAll(source->identityFile);
 }
 
 // `size` bytes at Xbox address `va` of the XBE image (section table walk).
@@ -97,8 +87,7 @@ TEST(ParityAudio, VolumeToMillibels) {
 TEST(ParityAudio, VolumeTableMatchesTheExecutable) {
     MA_REQUIRE_GAME_DATA();
     const auto xbe = retailXbe();
-    if (!xbe)
-        GTEST_SKIP() << "the retail XBE is read from a folder of the disc's files only (until vfs)";
+    ASSERT_TRUE(xbe) << "the game source's executable does not read";
     const auto bytes = readVirtual(*xbe, 0x33db38, kVolumeTableSize * 2);
     ASSERT_TRUE(bytes);
     const auto& t = volumeTable();
@@ -110,8 +99,7 @@ TEST(ParityAudio, VolumeTableMatchesTheExecutable) {
 TEST(ParityAudio, RolloffCurveMatchesTheExecutable) {
     MA_REQUIRE_GAME_DATA();
     const auto xbe = retailXbe();
-    if (!xbe)
-        GTEST_SKIP() << "the retail XBE is read from a folder of the disc's files only (until vfs)";
+    ASSERT_TRUE(xbe) << "the game source's executable does not read";
     const auto bytes = readVirtual(*xbe, 0x33daf8, 16 * 4);
     ASSERT_TRUE(bytes);
     for (std::size_t i = 0; i < 16; ++i)

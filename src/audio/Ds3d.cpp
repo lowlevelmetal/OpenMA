@@ -2,6 +2,7 @@
 
 #include "audio/Volume.h"
 #include "core/Libm.h"
+#include "core/X87.h"
 
 #include <algorithm>
 #include <cmath>
@@ -19,15 +20,6 @@ std::int32_t truncToInt(float v) {
     if (!(v > -2147483648.0f && v < 2147483648.0f))
         return INT32_MIN;
     return static_cast<std::int32_t>(v);
-}
-
-// _ftol2 (MA 0x1d0a50): a double truncated toward zero to 64 bits. NaN and
-// values outside int64 give the integer indefinite, INT64_MIN, whose low 32
-// bits are 0.
-std::int64_t ftol2(double v) {
-    if (!(v > -9223372036854775808.0 && v < 9223372036854775808.0))
-        return INT64_MIN;
-    return static_cast<std::int64_t>(v);
 }
 
 } // namespace
@@ -77,7 +69,7 @@ std::int32_t distanceAttenuation(float distance, const Source& source, float lis
     const auto perSegmentF = static_cast<float>(perSegment);
     // _ftol2 of the product, its low 32 bits taken as unsigned (a NaN from a
     // zero-width range, max == min, gives index 0).
-    auto index = static_cast<std::uint32_t>(ftol2(perSegment * fromMin));
+    auto index = static_cast<std::uint32_t>(ftol(perSegment * fromMin)); // MA 0x1d0a50 _ftol2
     if (index >= count)
         index = count - 1;
     float y0 = 1.0f;

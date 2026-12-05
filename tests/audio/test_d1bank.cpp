@@ -4,11 +4,9 @@
 #include "audio/Wav.h"
 #include "audio/XboxAdpcm.h"
 #include "core/Crc32.h"
-#include "core/StringUtil.h"
 
 #include <gtest/gtest.h>
 
-#include <filesystem>
 #include <format>
 #include <random>
 #include <string>
@@ -267,30 +265,16 @@ constexpr RetailBank kRetailBanks[] = {
     {"MusicC.d1Bank", 7, false},
 };
 
-std::filesystem::path findCaseless(const std::filesystem::path& dir, std::string_view name) {
-    std::error_code ec;
-    for (const auto& e : std::filesystem::directory_iterator(dir, ec))
-        if (str::iequals(str::fromPath(e.path().filename()), name))
-            return e.path();
-    return {};
-}
-
 class RetailD1Bank : public ::testing::TestWithParam<RetailBank> {};
 
 } // namespace
 
 TEST_P(RetailD1Bank, EveryEntryDecodes) {
     MA_REQUIRE_GAME_DATA();
-    const auto* loc = test::gameData();
-    if (loc->isImage)
-        GTEST_SKIP() << "reading banks from a disc image needs the vfs module";
     const RetailBank& expected = GetParam();
-    const auto audioDir = findCaseless(loc->path, "Audio");
-    ASSERT_FALSE(audioDir.empty());
-    const auto path = findCaseless(audioDir, expected.name);
-    ASSERT_FALSE(path.empty()) << expected.name;
-    std::shared_ptr<const RandomAccessFile> file = OsFile::open(path);
-    ASSERT_TRUE(file);
+    std::shared_ptr<const RandomAccessFile> file =
+        test::gameData()->open(std::string("Audio/") + expected.name);
+    ASSERT_TRUE(file) << expected.name;
     std::string error;
     const auto bank = D1Bank::open(file, &error);
     ASSERT_TRUE(bank) << error;

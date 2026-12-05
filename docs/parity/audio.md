@@ -161,7 +161,7 @@ mapping table (42 calls) is the O replacement's contract, not audited per functi
 | `src/audio/CMakeLists.txt` | 19 | O |
 | `src/audio/AudioDevice.h`, `.cpp` | 51 + 108 | O |
 | `src/audio/D1Bank.h`, `.cpp` | 108 + 150 | F |
-| `src/audio/Ds3d.h`, `.cpp` | 111 + 188 | M |
+| `src/audio/Ds3d.h`, `.cpp` | 111 + 180 | M |
 | `src/audio/Mixer.h`, `.cpp` | 236 + 876 | O |
 | `src/audio/PcmBuffer.h`, `.cpp` | 39 + 44 | F |
 | `src/audio/Volume.h`, `.cpp` | 46 + 62 | M |
@@ -169,4 +169,4 @@ mapping table (42 calls) is the O replacement's contract, not audited per functi
 | `src/audio/WaveFormat.h`, `.cpp` | 70 + 117 | F |
 | `src/audio/XboxAdpcm.h`, `.cpp` | 57 + 132 | F |
 | `tools/matool/cmd_bank.cpp` | 242 | O |
-| `tests/audio/test_*.cpp` | 1437 | O |
+| `tests/audio/test_*.cpp` | 1409 | O |
