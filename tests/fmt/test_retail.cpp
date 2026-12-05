@@ -2,7 +2,6 @@
 // RetailFiles.h for where the files come from). The expected counts are the
 // census of the retail disc (local/re/maps/census.md, sections 3 and 4).
 #include "RetailFiles.h"
-#include "core/File.h"
 #include "core/StringUtil.h"
 #include "fmt/DdsImage.h"
 #include "fmt/Font.h"
@@ -16,11 +15,8 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <cstdlib>
-#include <filesystem>
 #include <map>
 #include <string>
-#include <system_error>
 #include <vector>
 
 using namespace ma;
@@ -28,13 +24,13 @@ using namespace ma::fmt;
 
 namespace {
 
-// A file next to `dir` whose name matches without regard to case.
-std::filesystem::path findBeside(const std::filesystem::path& dir, const std::string& name) {
-    std::error_code ec;
-    for (const auto& e : std::filesystem::directory_iterator(dir, ec))
-        if (str::iequals(str::fromPath(e.path().filename()), name))
-            return e.path();
-    return {};
+// The member of `f`'s archive called `name` in `f`'s folder (matched without
+// regard to case), or null.
+const test::RetailFile* findBeside(const test::RetailFile& f, const std::string& name) {
+    const auto* archive = test::archiveIndex(f.archive);
+    const auto slash = f.path.find_last_of('\\');
+    const std::string dir = slash == std::string::npos ? std::string() : f.path.substr(0, slash + 1);
+    return archive ? archive->find(dir + name) : nullptr;
 }
 
 // Mean absolute difference between level 1 and a 2x2 box filter of level 0,
@@ -65,7 +61,7 @@ double mipMismatch(const std::vector<std::uint8_t>& l0, std::uint32_t w0, std::u
 } // namespace
 
 TEST(RetailPic, EveryDistinctTextureDecodes) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".tif"});
     EXPECT_EQ(files.size(), 1982u);
     std::map<std::string, int> formats;
@@ -124,7 +120,7 @@ TEST(RetailPic, EveryDistinctTextureDecodes) {
 }
 
 TEST(RetailDds, EveryDistinctCubeMapDecodes) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".dds"});
     EXPECT_EQ(files.size(), 11u);
     int nonSquare = 0;
@@ -156,7 +152,7 @@ TEST(RetailDds, EveryDistinctCubeMapDecodes) {
 }
 
 TEST(RetailText, EveryDistinctStringTableLoads) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".mgtext"});
     EXPECT_EQ(files.size(), 9u);
     for (const auto& f : files) {
@@ -174,14 +170,15 @@ TEST(RetailText, EveryDistinctStringTableLoads) {
 }
 
 TEST(RetailText, TheEnglishTablesAnswerLikeTheTextManager) {
-    MA_REQUIRE_EXTRACT_DIR();
-    const auto dir = test::extractDir() / "text.mgf" / "Text" / "English";
+    MA_REQUIRE_GAME_DATA();
+    const auto* text = test::archiveIndex("text.mgf");
+    ASSERT_TRUE(text);
     TextManager manager;
     for (const char* name : {"FrontEnd.mgText", "Persistent.mgText", "Credits.mgText"}) {
-        const auto file = OsFile::open(dir / name);
+        const auto* file = text->find(std::string("Text\\English\\") + name);
         ASSERT_TRUE(file) << name;
         TextTable table;
-        ASSERT_TRUE(table.load(file->readAll())) << name;
+        ASSERT_TRUE(table.load(test::readRetailFile(*file))) << name;
         manager.addTable(std::move(table));
     }
     // The three tables' ids do not overlap (FrontEnd 0..1023, Credits from
@@ -199,7 +196,7 @@ TEST(RetailText, TheEnglishTablesAnswerLikeTheTextManager) {
 }
 
 TEST(RetailFont, EveryDistinctFontLoadsWithItsPages) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".mgfont"});
     EXPECT_EQ(files.size(), 15u);
     for (const auto& f : files) {
@@ -223,11 +220,9 @@ TEST(RetailFont, EveryDistinctFontLoadsWithItsPages) {
         // Its pages are PIC textures beside it.
         ASSERT_EQ(font.pages().size(), font.header().numPages);
         for (const auto& page : font.pages()) {
-            const auto path = findBeside(f.file.parent_path(), page);
-            ASSERT_FALSE(path.empty()) << page;
-            const auto file = OsFile::open(path);
-            ASSERT_TRUE(file);
-            const auto image = readPic(file->readAll(), pic::kContiguous, &error);
+            const auto* file = findBeside(f, page);
+            ASSERT_TRUE(file) << page;
+            const auto image = readPic(test::readRetailFile(*file), pic::kContiguous, &error);
             ASSERT_TRUE(image) << page << ": " << error;
             for (const auto& g : font.glyphs())
                 EXPECT_LE(g.u2, 1.0f);
@@ -236,7 +231,7 @@ TEST(RetailFont, EveryDistinctFontLoadsWithItsPages) {
 }
 
 TEST(RetailIni, EveryDistinctTextFileParsesAndDropsWhatFollowsTheLastCarriageReturn) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles(
         {".mat", ".mesh", ".node", ".bv", ".mgfont", ".mgv", ".road", ".map", ".ini", ".txt"});
     EXPECT_GT(files.size(), 24000u);

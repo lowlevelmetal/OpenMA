@@ -53,7 +53,7 @@ const test::RetailFile* findRelated(const test::RetailFile& f, const std::string
 } // namespace
 
 TEST(RetailGeometry, EveryDistinctVertexFileReads) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".geomvert"});
     EXPECT_EQ(files.size(), 7494u);
     std::map<std::string, int> flags;
@@ -91,7 +91,7 @@ TEST(RetailGeometry, EveryDistinctVertexFileReads) {
 }
 
 TEST(RetailGeometry, EveryDistinctIndexFileReadsAsTriangles) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".geomface"});
     EXPECT_EQ(files.size(), 4093u);
     for (const auto& f : files) {
@@ -108,7 +108,7 @@ TEST(RetailGeometry, EveryDistinctIndexFileReadsAsTriangles) {
 // Every mesh entry of every archive whose geometry resolves (in its archive or
 // Common.mgf): the faces index only vertices that exist (census.md 4.4).
 TEST(RetailGeometry, EveryMeshIndexesItsOwnVertices) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     std::map<std::pair<std::uint32_t, std::uint64_t>, std::optional<MeshDesc>> meshes; // by content
     std::set<std::pair<const test::RetailFile*, const test::RetailFile*>> pairs;
     int entries = 0, resolved = 0, unresolved = 0;
@@ -163,7 +163,7 @@ TEST(RetailGeometry, EveryMeshIndexesItsOwnVertices) {
 }
 
 TEST(RetailMesh, EveryDistinctMeshNamesItsParts) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".mesh"});
     EXPECT_EQ(files.size(), 17155u);
     int named = 0, shaders = 0;
@@ -183,7 +183,7 @@ TEST(RetailMesh, EveryDistinctMeshNamesItsParts) {
 }
 
 TEST(RetailMaterial, EveryDistinctMaterialLoadsAsTheOriginalWould) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".mat"});
     EXPECT_EQ(files.size(), 5252u);
     std::map<std::string, int> types, blends;
@@ -229,7 +229,7 @@ TEST(RetailMaterial, EveryDistinctMaterialLoadsAsTheOriginalWould) {
 }
 
 TEST(RetailNode, EveryDistinctNodeFileReads) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".node"});
     EXPECT_EQ(files.size(), 1485u);
     std::map<std::string, int> types;
@@ -296,7 +296,7 @@ TEST(RetailNode, EveryDistinctNodeFileReads) {
 }
 
 TEST(RetailBounds, EveryDistinctBoundsFileParses) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".bv"});
     EXPECT_EQ(files.size(), 242u);
     int sections = 0, spheres = 0, obbs = 0, compound = 0, collidable = 0, covers = 0;
@@ -333,7 +333,7 @@ TEST(RetailBounds, EveryDistinctBoundsFileParses) {
 }
 
 TEST(RetailEffect, EveryDistinctEffectReadsToItsEnd) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".cfx"});
     EXPECT_EQ(files.size(), 223u);
     std::map<std::string, int> objects, strings;
@@ -398,7 +398,7 @@ TEST(RetailEffect, EveryDistinctEffectReadsToItsEnd) {
 }
 
 TEST(RetailRoad, EveryDistinctRoadReads) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".road"});
     EXPECT_EQ(files.size(), 45u);
     for (const auto& f : files) {
@@ -411,7 +411,7 @@ TEST(RetailRoad, EveryDistinctRoadReads) {
 }
 
 TEST(RetailMap, EveryDistinctPathGraphReads) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".map"});
     EXPECT_EQ(files.size(), 39u);
     std::size_t nodes = 0, links = 0;
@@ -431,7 +431,7 @@ TEST(RetailMap, EveryDistinctPathGraphReads) {
 }
 
 TEST(RetailMovie, EveryDistinctDescriptorReads) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".mgv"});
     EXPECT_EQ(files.size(), 57u);
     int sprites = 0, movies = 0, frames = 0;
@@ -465,7 +465,7 @@ TEST(RetailMovie, EveryDistinctDescriptorReads) {
 }
 
 TEST(RetailNode, EveryDistinctNodeTreeLoadsWithItsChildFiles) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto files = test::distinctRetailFiles({".node"});
     std::map<std::string, int> failures;
     int trees = 0, nodes = 0, fromFiles = 0, shadows = 0;
@@ -510,7 +510,7 @@ TEST(RetailNode, EveryDistinctNodeTreeLoadsWithItsChildFiles) {
 // _critic.md 4: the campaign is one chain from StartCampaign to
 // EndCampaign; levelsetup is off for 06b, 07b, 09, 15b and 20b.
 TEST(RetailMissions, TheCampaignChainRunsFromStartToEnd) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto* common = test::archiveIndex("Common.mgf");
     ASSERT_NE(common, nullptr);
     const auto* ini = common->find("Missions\\campaign.ini");
@@ -546,7 +546,7 @@ TEST(RetailMissions, TheCampaignChainRunsFromStartToEnd) {
 }
 
 TEST(RetailMissions, TheMissionTablesRead) {
-    MA_REQUIRE_EXTRACT_DIR();
+    MA_REQUIRE_GAME_DATA();
     const auto* common = test::archiveIndex("Common.mgf");
     ASSERT_NE(common, nullptr);
     // MissionTitles: 20 missions and 5 movies numbered 50-54.
