@@ -6,6 +6,8 @@ add_library(ma_moe STATIC
     EntityStream.cpp
     DBNodeStream.cpp
     ClassTables.cpp
-    ClassRegistry.cpp)
+    ClassRegistry.cpp
+    Entity.cpp
+    EntityLibrary.cpp)
 target_link_libraries(ma_moe PUBLIC OpenMA::core)
 add_library(OpenMA::moe ALIAS ma_moe)
