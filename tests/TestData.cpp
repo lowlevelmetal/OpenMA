@@ -32,8 +32,10 @@ const GameDataLocation* gameData() {
             loc->isImage = true;
             return loc;
         }
-        if (std::filesystem::is_regular_file(loc->path / "default.xbe", ec))
-            return loc;
+        // The disc's names are matched without regard to case, as the app does.
+        for (const auto& e : std::filesystem::directory_iterator(loc->path, ec))
+            if (str::iequals(str::fromPath(e.path().filename()), "default.xbe") && e.is_regular_file(ec))
+                return loc;
         log::error("OPENMA_GAME_DATA: {} is neither a disc image nor a folder holding default.xbe", env);
         return nullptr;
     }();
