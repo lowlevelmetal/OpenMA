@@ -14,16 +14,11 @@
 #include "engine/scene/SceneTypes.h"
 
 #include <cstdint>
-#include <list>
 
 namespace ma::engine {
 
 class OBBVolume;
-class SDS;
-class SceneMgr;
 class SceneNode;
-struct SceneQuery;
-struct SceneQueryResult;
 
 namespace pending {
 
@@ -44,51 +39,6 @@ void* spriteBatchGet();
 // MA 0x00048bf0 (the batch takes the renderer) and MA 0x00048e50 (lets it go)
 void spriteBatchAttach(void* batch, mgD3DRenderer* renderer);
 void spriteBatchDetach(void* batch);
-
-// --- E08: scene rendering and queries --------------------------------------------------
-// MA 0x0004f8e0 SceneRenderer::SceneRenderer(sceneMgr, renderer); nullptr
-// while pending.
-SceneRenderer* sceneRendererCreate(SceneMgr* sceneMgr, mgD3DRenderer* renderer);
-// MA 0x0004f9b0 SceneRenderer::~SceneRenderer, then operator delete.
-void sceneRendererDestroy(SceneRenderer* renderer);
-// MA 0x0004ebc0, 0x0004ebd0, 0x0004ec10, 0x0004f050, 0x0004f030,
-// 0x0004ec30, 0x0004ec40: the SceneRenderer settings SceneMgr forwards.
-void sceneRendererSetShadowsEnabled(SceneRenderer* renderer, bool enabled);
-bool sceneRendererSetShadowMode(SceneRenderer* renderer, std::int32_t mode, bool flag);
-bool sceneRendererSetShadowDistances(SceneRenderer* renderer, float a, float b);
-bool sceneRendererSetShadowColor(SceneRenderer* renderer, const std::uint8_t* rgba);
-bool sceneRendererAreShadowsActive(SceneRenderer* renderer);
-void sceneRendererSetLightmapPassEnabled(SceneRenderer* renderer, bool enabled);
-void sceneRendererSetHelper(SceneRenderer* renderer, void* helper);
-// MA 0x0021b390 (an /OPT:ICF setter of +0x20), called on the SceneRenderer:
-// the shared body is ported by unit E17 as MoeAIBrainRoot::attach, a method
-// of another class, so this waits for E08's SceneRenderer and its field.
-bool setFloatAt20(SceneRenderer* renderer, float value);
-// MA 0x00050080 SceneRenderer::RenderView(root, sds, camera)
-void sceneRendererRenderView(SceneRenderer* renderer, SceneNode* root, SDS* sds, SceneNode* camera);
-// MA 0x000516a0 and MA 0x00051e00: the query objects of SceneMgr +0x18 and
-// +0x1c (sds, root); nullptr while pending.
-SceneCollisionQuery* sceneCollisionQueryCreate(SDS* sds, SceneNode* root);
-SceneRayQuery* sceneRayQueryCreate(SDS* sds, SceneNode* root);
-// Their destructor (MA 0x0004bb10, the vector member's) and operator delete.
-void sceneCollisionQueryDestroy(SceneCollisionQuery* query);
-void sceneRayQueryDestroy(SceneRayQuery* query);
-// MA 0x00051c00 and MA 0x00051bb0 on SceneMgr +0x18 (argument shapes as the
-// callers pass them).
-std::int32_t sceneCollisionQueryRunA(SceneCollisionQuery* query, void* a, void* b);
-void sceneCollisionQueryRunB(SceneCollisionQuery* query, void* a, void* b);
-// MA 0x00051cf0 and MA 0x00051ec0 on SceneMgr +0x1c: the ray query (the
-// nearest hit) and the query collecting every hit.
-bool sceneRayQueryRun(SceneRayQuery* query, const SceneQuery& q, SceneQueryResult& result);
-bool sceneRayQueryRunAll(SceneRayQuery* query, const SceneQuery& q, std::list<SceneQueryResult>& results);
-// MA 0x00051f70 SceneQuery::InitRay: a ray query (type 2) from `ray`
-// (origin, direction) of `length`.
-void sceneQueryInitRay(SceneQuery& query, const Vec3 (&ray)[2], float length);
-// MA 0x00054eb0 Object3D::Object3D(renderer) in a 0x180-byte node; nullptr
-// while pending.
-SceneNode* object3DCreate(mgD3DRenderer* renderer);
-// MA 0x00055450 Object3D::AddMesh(mesh, true)
-bool object3DAddMesh(SceneNode* node, void* mesh, bool flag);
 
 // --- E10: the node types and the animation manager ------------------------------------
 // MA 0x00050f50 AnimationMgr::AnimationMgr (0x68 bytes); nullptr while pending.

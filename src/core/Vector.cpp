@@ -67,4 +67,9 @@ bool Vec3::nearlyEqual(const Vec3& o, float tolerance) const {
     return math::abs(dx) <= tolerance && math::abs(dy) <= tolerance && math::abs(dz) <= tolerance;
 }
 
+// MA 0x00053e50 (Vector3::LengthSquared)
+X87 Vec3::lengthSquared() const {
+    return (static_cast<X87>(x) * x + static_cast<X87>(y) * y) + static_cast<X87>(z) * z;
+}
+
 } // namespace ma

@@ -90,6 +90,9 @@ struct Vec3 {
     // MA 0x0004c6d0 Vector3::NearlyEqual: each difference this - o, rounded
     // to float, has Math::Abs at or below `tolerance` (NaN fails).
     bool nearlyEqual(const Vec3& o, float tolerance) const;
+    // MA 0x00053e50 (unnamed, a Vector3 COMDAT in unit E08's range):
+    // (x*x + y*y) + z*z, unrounded (ST0).
+    X87 lengthSquared() const;
     // OpenMA: a normalized copy (normalize() rules).
     Vec3 normalized() const {
         Vec3 r = *this;

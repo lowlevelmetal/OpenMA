@@ -24,6 +24,7 @@ class FileManager;
 
 namespace ma::engine {
 
+class Object3D;
 class SceneNode;
 
 class SceneNodeFactory {
@@ -66,6 +67,9 @@ public:
     std::uint32_t fileFlags() const { return m_fileFlags; }
 
 private:
+    // OpenMA: a new Object3D with the file manager given.
+    Object3D* newObject3D();
+
     mgD3DRenderer* m_renderer = nullptr;    // +0x0
     AnimationMgr* m_animationMgr = nullptr; // +0x4
     std::uint32_t m_fileFlags = 0;          // +0x8

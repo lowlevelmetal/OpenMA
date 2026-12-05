@@ -20,16 +20,29 @@ namespace ma::engine {
 
 // Unit E03 (renderer core) and E05 (its lights).
 class mgD3DRenderer;
-class D3DLight; // the light object the renderer makes (renderer slot +0x98)
+class D3DLight;     // the light object the renderer makes (renderer slot +0x98)
+class mgD3DCamera;  // the camera a CameraNode keeps at +0x168 (vtable 0x2ea0e0)
+class VertexShader; // a vertex shader reference (mesh slots +0x1c/+0x2c)
+
+// Unit E04 (meshes) and E05 (materials): what an Object3D draws.
+class mgMesh;
+class mgMaterial;
+class VertexData; // a mesh's vertices (mesh slot +0x20)
+class IndexData;  // a mesh's indices (mesh slot +0x24)
+
+// Unit E06 (the 2D layer).
+class Sprite2DMgr;
 
 // Unit E08 (scene rendering): the renderer of the views and the two scene
 // query objects SceneMgr owns (+0x18 from MA 0x000516a0, +0x1c from MA
-// 0x00051e00).
+// 0x00051e00); engine/scene/SceneRenderer.h and SceneQueries.h.
 class SceneRenderer;
 class SceneCollisionQuery;
 class SceneRayQuery;
 
-// Unit E10 (scene node types).
+// Unit E10 (scene node types and their shaders).
 class AnimationMgr;
+class ShadowVolumeShader; // MA 0x000592b0, 0x28 bytes, the shadow volumes' extrusion
+class LightmapPassShader; // MA 0x00058f40, 0x14 bytes, the roads' lightmap pass
 
 } // namespace ma::engine

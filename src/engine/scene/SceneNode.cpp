@@ -998,7 +998,7 @@ bool SceneNode::intersect(const SceneQuery& query, SceneQueryResult& result) {
 // MA 0x0004d620 SceneNode::RayIntersect
 void SceneNode::rayIntersect(const Vec3 (&ray)[2], float* length, SceneNode** hit) {
     SceneQuery query;
-    pending::sceneQueryInitRay(query, ray, *length);
+    query.initRay(ray, *length); // MA 0x00051f70 SceneQuery::InitRay
     SceneQueryResult result;
     if (intersect(query, result)) {
         if (hit != nullptr)

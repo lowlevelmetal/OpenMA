@@ -3,6 +3,7 @@
 #include "core/StringUtil.h"
 #include "engine/core/FrameHashTable.h"
 #include "engine/scene/E07Pending.h"
+#include "engine/scene/Object3D.h"
 #include "engine/scene/SceneNode.h"
 #include "fmt/IniFile.h"
 #include "vfs/FileManager.h"
@@ -43,12 +44,20 @@ SceneNode* lightWithLight(SceneNode* node) {
 SceneNodeFactory::SceneNodeFactory(mgD3DRenderer* renderer, AnimationMgr* animationMgr)
     : m_renderer(renderer), m_animationMgr(animationMgr) {}
 
+// An Object3D (MA 0x00054eb0 in a 0x180-byte "SceneMgr\SceneNode" block).
+// OpenMA: it gets the file manager its LoadMeshes looks for the shadow
+// meshes with.
+Object3D* SceneNodeFactory::newObject3D() {
+    auto* object = new Object3D(m_renderer);
+    object->setFileManager(m_files);
+    return object;
+}
+
 // MA 0x00050260 SceneNodeFactory::CreateObject3D
 bool SceneNodeFactory::createObject3D(SceneNode** out, void* mesh) {
-    *out = pending::object3DCreate(m_renderer);
-    if (*out == nullptr)
-        return false;
-    if (mesh == nullptr || pending::object3DAddMesh(*out, mesh, true))
+    Object3D* object = newObject3D();
+    *out = object;
+    if (mesh == nullptr || object->addMesh(static_cast<mgMesh*>(mesh), true)) // MA 0x00055450
         return true;
     (*out)->destroyTree();
     // OpenMA: the original leaves the destroyed node in *out.
@@ -95,7 +104,7 @@ SceneNode* SceneNodeFactory::createByTypeName(fmt::IniFile& ini, float version) 
     if (str::iequals(type, "NODE"))
         return new SceneNode();
     if (str::iequals(type, "3DOBJECT"))
-        return pending::object3DCreate(m_renderer);
+        return newObject3D();
     if (str::iequals(type, "ANIMNODE"))
         return pending::animNodeCreate(m_animationMgr);
     if (str::iequals(type, "FACING"))
