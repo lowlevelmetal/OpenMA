@@ -18,7 +18,7 @@ Each ported area has a parity record (`docs/parity/`, results in
 
 | Module | Status | Responsibility |
 |--------|--------|----------------|
-| core | partly ported | logging, INI settings, files (`RandomAccessFile`, `SubFile`), paths, strings, the engine's CRC-32 name hashes, the platform-identical libm, the x87 model (`X87.h`: `ftol`, the FISTP roundings); ported from the original: the math module, vectors, matrices, transform and box geometry (`core/Math.h`), the MT19937 and C runtime random streams, the game clock and stopwatch, the command line and the launch-data store ([parity/core.md](parity/core.md)); the `[Audio]`, `[Game]` and `[Advanced]` settings other modules read (`GameSettings.h`) |
+| core | partly ported | logging, INI settings, files (`RandomAccessFile`, `SubFile`), paths, strings, the engine's CRC-32 name hashes, the platform-identical libm, the x87 model (`X87.h`: `ftol`, the FISTP roundings); ported from the original: the math module, vectors, matrices, transform and box geometry (`core/Math.h`), the MT19937 and C runtime random streams (one `crtRand()` stream that every caller of rand draws from in call order), the game clock and stopwatch, the command line and the launch-data store ([parity/core.md](parity/core.md)); the `[Audio]`, `[Game]` and `[Advanced]` settings other modules read (`GameSettings.h`) |
 | vfs | ported | read-only sources of the game's files: the Xbox disc image (XDVDFS, XISO or full dump), a folder of the disc's files, the `.mgf` archives (plain and packed), the mount stack, the game source's identification and check; the engine's file layer (path rules, `FileManager`, `StreamIO`, `FileCache`) ([parity/files.md](parity/files.md)) |
 | fmt | ported (readers) | readers of the game's formats as their loaders read them: MGIc chunk files, the engine's INI dialect, PIC and DDS textures (swizzle, DXT), string tables and fonts, vertex and index data, meshes, materials, scene nodes and bounding volumes, effect sequences, roads, path graphs, movie descriptors, the mission tables ([parity/fmt.md](parity/fmt.md)) |
 | model | ported (reader and sampler) | the Granny `.gr2` reader (container, relocations, type tree, skeletons, animations) and the runtime's animation playback (basis conversion, B-spline curves, controls, local pose blending) that replace RAD Granny ([parity/model.md](parity/model.md)) |
@@ -32,7 +32,7 @@ Each ported area has a parity record (`docs/parity/`, results in
 | ui | in progress | the OpenMA settings page (F2 or a gamepad's Guide button, over any screen): Video, Audio, Controls, Game, Game data and Advanced tabs, keyboard and gamepad navigation, the original's defaults ([parity/settings.md](parity/settings.md)) |
 | net | planned | transport and LAN discovery replacing Xbox System Link |
 | nal | started | Day 1's network abstraction layer ported (transport, messaging, lobby), `ma::nal`; links core, moe and net |
-| engine | started | the original's engine code ported (buildCore: mgCore, the renderer, the scene, sound, mgFX, the terrain, GoGui, the Moe runtime), `ma::engine`; the class registry and the static-initialiser table (`engine/bootstrap`), the game clock (`engine/core/GameClock.h`) ([parity/B01-bootstrap.md](parity/B01-bootstrap.md)); the scene manager and the scene-node base with the `.node` loader (`engine/scene`, [parity/E07-scene.md](parity/E07-scene.md)); the Moe runtime (`engine/moe`: entities and their tree, the entity library with its stream loading and deferred deletes, MoeSystem and the pass callbacks, the message queue, sets, references, the modifier bases; [parity/E15-moe-runtime.md](parity/E15-moe-runtime.md)) |
+| engine | in progress | the original's engine code ported (buildCore: mgCore, the renderer, the scene, sound, mgFX, the terrain, GoGui, the Moe runtime), `ma::engine`. Ported so far: the class registry and the static-initialiser table (`engine/bootstrap`) and the game clock (`engine/core/GameClock.h`) ([parity/B01-bootstrap.md](parity/B01-bootstrap.md)); mgCore's named heaps and allocator, MemPool, the debug output, the RuntimeObj / SerializeObj / DBNode classes and the DBNode databases that load `.ggf` and `.cbx`, the reference-counted resource root and the string table (`engine/core`, [parity/E01-mgcore.md](parity/E01-mgcore.md)); the scene manager and the scene-node base with the `.node` and `.bv` loaders and the drawn-matrix blend (`engine/scene`, [parity/E07-scene.md](parity/E07-scene.md)); the Moe runtime: entities and their tree, the entity library with its stream loading and deferred deletes, MoeSystem and the pass callbacks, the message queue, sets, references, the modifier bases, the game timer (`engine/moe`, [parity/E15-moe-runtime.md](parity/E15-moe-runtime.md)); the path graphs, the A* solver and the AI's state machine (`engine/ai`, [parity/E17-pathfinding-ai.md](parity/E17-pathfinding-ai.md)); the intersection tests, the bounding volumes, the frustum test and the spatial databases (`engine/spatial`, [parity/E18-spatial.md](parity/E18-spatial.md)). The renderer, sound, the scene node types, mgFX, the terrain and GoGui are still to come; calls into them go through pending stubs |
 | game | started | the game's own code ported (buildMA: the App, the world and its entities, AI, weapons, cameras, the HUD and menus), `ma::game`; `game::registerAll` |
 | app | in progress | command line, `openma.ini`, game data setup, the main loop and its screens; it mounts the game source, samples the virtual controllers every frame, hosts the settings page and opens the sound output |
 
@@ -162,6 +162,14 @@ frames are rounded to the nearest whole number (pictures paced at the
 cadence, 30000/1001 a second, run one game frame each) and `alpha` is 1. While
 OpenMA's own pause holds (the settings page, the window in the background) it
 stands still; the game's pause is the game's and its frames go on.
+
+Scene nodes keep the world matrix they had before their first change in a
+game frame next to the current one and draw `SceneNode::drawWorld(alpha)`
+(unit E07); culling and the game read the current matrix. `SceneMgr::update`
+ends the nodes' game frame (`SceneNode::finishGameFrame`); the frame driver
+must also end the game frames in which the scene update does not run (the
+game paused), or draw them at alpha 1, so that the last moves are not
+blended again.
 
 Drawing never feeds back into a game frame, so the game's behaviour is the
 same at every display rate. That is what the parity records check. The

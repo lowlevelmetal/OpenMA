@@ -15,7 +15,7 @@ Missing table, original functions or areas nothing ports yet.
 
 | Area | Record | Module | Rows | Verified | Fixed | Deviation | Inferred | Open | OpenMA | Missing |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Math, random numbers, game clock, command line, launch data | [core](core.md) | core | 83 | 71 | 2 | 5 | 0 | 0 | 5 | 8 |
+| Math, random numbers, game clock, command line, launch data | [core](core.md) | core | 83 | 71 | 2 | 5 | 0 | 0 | 5 | 4 |
 | The file layer, the disc and its archives | [files](files.md) | vfs | 48 | 32 | 0 | 9 | 2 | 0 | 5 | 9 |
 | Data formats: chunks, INI, textures, text, fonts, meshes, materials, scene nodes, effects, roads, path graphs, movie descriptors, mission tables | [fmt](fmt.md) | fmt | 124 | 79 | 2 | 24 | 9 | 0 | 10 | 25 |
 | Granny .gr2 files and animation sampling | [model](model.md) | model | 69 | 56 | 1 | 8 | 0 | 3 | 1 | 12 |
@@ -27,18 +27,20 @@ Missing table, original functions or areas nothing ports yet.
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
 | The settings page's defaults (display, sound, controls, game) | [settings](settings.md) | ui | 19 | 7 | 0 | 4 | 2 | 1 | 5 | 5 |
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
-| Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 68 | 54 | 0 | 9 | 2 | 0 | 3 | 2 |
+| Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 69 | 54 | 0 | 9 | 2 | 0 | 4 | 2 |
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 73 | 2 | 7 | 1 | 0 | 2 | 3 |
-| The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 104 | 0 | 8 | 0 | 0 | 4 | 4 |
-| Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 3 |
-| Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 97 | 93 | 1 | 0 | 0 | 0 | 3 | 2 |
-| All | | | 985 | 734 | 13 | 87 | 69 | 5 | 77 | 119 |
+| The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 104 | 0 | 8 | 0 | 0 | 4 | 3 |
+| Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 1 |
+| Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 97 | 93 | 2 | 0 | 0 | 0 | 2 | 1 |
+| All | | | 986 | 734 | 14 | 87 | 69 | 5 | 77 | 111 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
-(`<UnitId>-<slug>.md`); B01 laid out the modules and the registration. The
-other records cover the engine services, file formats and library
-replacements the units build on.
+(`<UnitId>-<slug>.md`); B01 laid out the modules and the registration, and
+wave 1 (E01, E07, E15, E17, E18) ported mgCore's remainder, the scene graph's
+base, the Moe runtime, pathfinding and the AI's state machine, and the
+spatial code. The other records cover the engine services, file formats and
+library replacements the units build on.
 
 ## What a record cites
 
