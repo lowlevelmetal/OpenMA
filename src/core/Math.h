@@ -18,7 +18,11 @@
 // name compute (their definitions are public documentation); summation
 // orders and the reciprocal tricks of the original's own code are NOT
 // reproduced yet. Game code must not rely on the exact rounding of anything
-// here until it has been ported and recorded in docs/parity/.
+// here until it has been ported and recorded in docs/parity/. The
+// trigonometry goes through core/Libm.h, so the results are at least the
+// same on every platform.
+
+#include "core/Libm.h"
 
 #include <cmath>
 #include <cstdint>
@@ -133,7 +137,7 @@ struct Mat44 {
     // D3DXMatrixRotationX/Y/Z: angles in radians, clockwise when looking
     // along the axis towards the origin (left-handed).
     static Mat44 rotationX(float a) {
-        const float c = std::cos(a), s = std::sin(a);
+        const float c = libm::cos(a), s = libm::sin(a);
         Mat44 r;
         r.m[1][1] = c;
         r.m[1][2] = s;
@@ -142,7 +146,7 @@ struct Mat44 {
         return r;
     }
     static Mat44 rotationY(float a) {
-        const float c = std::cos(a), s = std::sin(a);
+        const float c = libm::cos(a), s = libm::sin(a);
         Mat44 r;
         r.m[0][0] = c;
         r.m[0][2] = -s;
@@ -151,7 +155,7 @@ struct Mat44 {
         return r;
     }
     static Mat44 rotationZ(float a) {
-        const float c = std::cos(a), s = std::sin(a);
+        const float c = libm::cos(a), s = libm::sin(a);
         Mat44 r;
         r.m[0][0] = c;
         r.m[0][1] = s;
@@ -177,7 +181,7 @@ struct Mat44 {
     // D3DXMatrixPerspectiveFovLH: vertical field of view in radians,
     // aspect = width / height; view-space z in [zn, zf] maps to depth 0..1.
     static Mat44 perspectiveFovLH(float fovY, float aspect, float zn, float zf) {
-        const float yScale = 1.0f / std::tan(fovY * 0.5f);
+        const float yScale = 1.0f / libm::tan(fovY * 0.5f);
         Mat44 r;
         r.m[0][0] = yScale / aspect;
         r.m[1][1] = yScale;
