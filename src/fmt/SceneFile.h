@@ -220,7 +220,10 @@ struct NodeSource {
 // loaded from its own file (relative to the including file's folder) the way
 // the original recurses, the <name>.bv found beside each file and each mesh's
 // "shadow/" twin looked up. Meshes, materials, skeletons and animations are
-// not loaded (the original fails a node whose resources do not load).
+// not loaded (the original fails a node whose resources do not load). A .bv
+// that exists but does not read fails its file, as in the original; OpenMA
+// also fails child files nested more than 64 deep or naming a file still
+// being loaded (the original recurses until its stack runs out).
 std::optional<NodeDesc> loadNodeTree(const std::string& path, const NodeSource& source,
                                      std::string* error = nullptr);
 
