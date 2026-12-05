@@ -1,0 +1,12 @@
+// Adapted from OpenMM2 (GPL-3.0-or-later, same author).
+#pragma once
+
+namespace ma {
+
+inline constexpr const char* kProjectName = "OpenMA";
+inline constexpr const char* kProjectVersion = "@PROJECT_VERSION@";
+inline constexpr int kProjectVersionMajor = @PROJECT_VERSION_MAJOR@;
+inline constexpr int kProjectVersionMinor = @PROJECT_VERSION_MINOR@;
+inline constexpr int kProjectVersionPatch = @PROJECT_VERSION_PATCH@;
+
+} // namespace ma
