@@ -118,6 +118,8 @@ std::size_t MemoryFile::readAt(std::uint64_t offset, std::span<std::byte> out) c
     if (offset >= m_data.size())
         return 0;
     const std::size_t n = std::min<std::size_t>(out.size(), m_data.size() - static_cast<std::size_t>(offset));
+    if (n == 0) // an empty `out` may have no storage, and memcpy takes no null pointer
+        return 0;
     std::memcpy(out.data(), m_data.data() + offset, n);
     return n;
 }

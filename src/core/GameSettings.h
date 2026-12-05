@@ -86,7 +86,9 @@ struct Audio {
     // T:\GlobalSettings.dat; OpenMA in [Audio] as percentages.
     std::array<int, kVolumeTypes> volume{kDefaultSfxVolume, kDefaultSpeechVolume, kDefaultMusicVolume};
     // OpenMA: scales the three channels (the Xbox left the overall level to
-    // the television).
+    // the television). The app applies it as the sound output's gain,
+    // through the game's volume curve (audio::AudioDevice::setGain), so the
+    // ported SoundMgr takes only the three channels' volumes.
     int masterVolume = kMaxVolume;
     SpeakerSetup speakers = SpeakerSetup::Stereo;
     // English: GetGameLanguage's answer on a North American console.
