@@ -7,6 +7,8 @@
 // global) are the registry's, in their slots (43-45, 371-373).
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntity.h"
+#include "engine/moe/MoeEntityModifier.h"
+#include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeEntitySet.h"
 #include "engine/moe/MoeMsg.h"
 
@@ -16,6 +18,9 @@ void registerE15(Registry& registry) {
     registry.setFactory(classId("MoeEntity"), &MoeEntity::create);
     registry.setFactory(classId("MoeGroupSet"), &MoeGroupSet::create);
     registry.setFactory(classId("MoeEntitySet"), &MoeEntitySet::create);
+    registry.setFactory(classId("MoeEntityModifier"), &MoeEntityModifier::create);
+    registry.setFactory(classId("MoeEntitySubModifier"), &MoeEntitySubModifier::create);
+    registry.setFactory(classId("MoeEntityReference"), &MoeEntityReference::create);
     // MA 0x00234620 StaticInit_Object_3685e0 (slot 42): the message queue.
     registry.addStaticInitialiser(42, 0x00234620, "MoeMsgQueue", &MoeMsgQueue::constructGlobal);
 }
