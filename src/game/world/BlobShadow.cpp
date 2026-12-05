@@ -1,0 +1,262 @@
+#include "game/world/BlobShadow.h"
+
+#include "core/Transform.h"
+#include "engine/moe/MoeEntityLibrary.h"
+#include "engine/scene/RootNode.h"
+#include "engine/scene/SceneMgr.h"
+#include "engine/scene/SceneNode.h"
+#include "engine/spatial/SDS.h"
+#include "game/world/Game.h"
+#include "game/world/GameClassIds.h"
+#include "game/world/World.h"
+
+namespace ma::game {
+
+namespace pending = g02_pending;
+using engine::MoeEntity;
+using engine::SceneNode;
+
+namespace {
+
+std::vector<SceneNode*> g_queryScratch;                   // 0x387c08
+std::vector<pending::BlobShadowRecord> g_records;          // 0x387c14
+std::vector<SceneNode*> g_casters;                        // 0x387c20
+std::uint32_t g_casterCount = 0;                          // 0x3849c4
+std::uint32_t g_stat3849c0 = 0;                           // 0x3849c0
+
+constexpr float kOne = 1.0f;          // 0x2e8dc0
+constexpr float kHalf = 0.5f;         // 0x2e9e64
+constexpr float kQueryRadius = 0.625f; // 0x2f9d90
+constexpr float kFarAlpha = 96.0f;    // 0x2f9d94
+constexpr std::uint8_t kNearAlpha = 0x60;
+
+} // namespace
+
+std::vector<SceneNode*>& BlobShadow::queryScratch() {
+    return g_queryScratch;
+}
+std::vector<pending::BlobShadowRecord>& BlobShadow::records() {
+    return g_records;
+}
+std::vector<SceneNode*>& BlobShadow::casters() {
+    return g_casters;
+}
+std::uint32_t BlobShadow::lastCasterCount() {
+    return g_casterCount;
+}
+std::uint32_t BlobShadow::stat3849c0() {
+    return g_stat3849c0;
+}
+
+// MA 0x00235240 StaticInit_Object_387c08, MA 0x000cd1e0: 512 null entries.
+void BlobShadow::constructQueryScratch() {
+    g_queryScratch.assign(0x200, nullptr);
+}
+
+// MA 0x00235260 StaticInit_Object_387c14, MA 0x000cd290 (with MA 0x000cd100
+// and MA 0x000cd040): 512 zero records. The other record helpers (MA
+// 0x000ccdd0, 0x000cce20, 0x000ccfc0, 0x000cd0c0, 0x000cd190, 0x000cd500,
+// 0x000cd691) are STLport's vector of the 0x1c-byte records.
+void BlobShadow::constructRecords() {
+    g_records.assign(0x200, pending::BlobShadowRecord{});
+}
+
+// MA 0x000cbd30
+bool BlobShadow::setShadowTypeCB(MoeEntity& entity, bool alternate) {
+    if (!entity.isKindOf(class_ids::MAEntity()) || pending::MAEntity_Field78(&entity) != 1)
+        return true;
+    if (entity.isKindOf(class_ids::MARoad())) {
+        if (auto* node = static_cast<SceneNode*>(pending::MARoad_11d1c0(&entity)))
+            node->setShadowType(alternate ? 1 : 5);
+    }
+    if (entity.isKindOf(class_ids::MACorporal())) {
+        if (SceneNode* node = pending::MACorporal_SceneNode(&entity)) {
+            if (alternate) {
+                pending::MACorporal_e5dc0(&entity);
+                return true;
+            }
+            node->setShadowType(5);
+        }
+    }
+    return true;
+}
+
+// MA 0x000cbcd0
+bool BlobShadow::setReceiveTypeCB(MoeEntity& entity, bool alternate) {
+    if (!entity.isKindOf(class_ids::MAEntity()) || pending::MAEntity_Field74(&entity) == 0)
+        return true;
+    if (entity.isKindOf(class_ids::MACorporal())) {
+        if (SceneNode* node = pending::MACorporal_SceneNode(&entity)) {
+            if (alternate) {
+                pending::MACorporal_e5dc0(&entity);
+                return true;
+            }
+            node->setShadowType(1);
+        }
+    }
+    return true;
+}
+
+// MA 0x000ccba0
+SceneNode* BlobShadow::findShadowLight(SceneNode* root) {
+    if (root == nullptr)
+        return nullptr;
+    engine::ChildIterator it = 0;
+    root->childBegin(it, engine::kActiveChildren);
+    for (SceneNode* node = root->childNext(it, engine::kActiveChildren); node != nullptr;
+         node = root->childNext(it, engine::kActiveChildren)) {
+        if (node->type() == engine::SceneNodeType::Light &&
+            (node->flags() & engine::node_flags::kVisible) != 0 && pending::LightNode_Kind(node) == 2)
+            return node;
+    }
+    return nullptr;
+}
+
+// MA 0x000ccc00 BlobShadow::Init
+bool BlobShadow::init() {
+    World& world = World::get();
+    engine::SceneMgr* scene = world.sceneMgr();
+    if (!pending::MAEnvironment_HasShadowCasters()) {
+        if (scene != nullptr) // OpenMA: the original has a scene by now
+            scene->setLightmapPassEnabled(false);
+        game_state::setBlobShadows(game_state::shadowTexture(), false);
+        return true;
+    }
+    if (engine::MoeEntityLibrary* library = world.levelLibrary(); library != nullptr && library->root() != nullptr) {
+        engine::traversePostOrder(*library->root(), [](MoeEntity& e) { return setShadowTypeCB(e, false); });
+        engine::traversePostOrder(*library->root(), [](MoeEntity& e) { return setReceiveTypeCB(e, false); });
+    }
+    void* texture = nullptr;
+    pending::Renderer_LoadTexture(pending::Renderer_Get(), "Terrain/spot.tif", &texture);
+    SceneNode* light = scene != nullptr ? findShadowLight(scene->root()) : nullptr;
+    pending::Terrain_SetShadowLight(light);
+    if (scene != nullptr)
+        scene->setLightmapPassEnabled(true);
+    game_state::setBlobShadows(texture, true);
+    return true;
+}
+
+// MA 0x000cdd60
+bool BlobShadow::collectCasters(SceneNode* node, std::vector<SceneNode*>& out) {
+    if (node->type() == engine::SceneNodeType::Light &&
+        pending::LightNode_CastsBlobShadow(node))
+        out.push_back(node);
+    engine::ChildIterator it = 0;
+    node->childBegin(it, engine::kActiveChildren);
+    for (SceneNode* child = node->childNext(it, engine::kActiveChildren); child != nullptr;
+         child = node->childNext(it, engine::kActiveChildren))
+        collectCasters(child, out);
+    return true;
+}
+
+// MA 0x000cde00 (assembly checked): the camera's direction (the first
+// vector of Transform::GetPosDir, normalised) times its view distance b; the
+// centre is the camera's position plus half of it, x from the rounded half,
+// y from the unrounded one, z from half of the rounded product.
+bool BlobShadow::gatherCasters(engine::SceneMgr* scene, SceneNode* camera, std::vector<SceneNode*>& out) {
+    engine::SDS* sds = scene->sds();
+    Vec3 position = camera->position();
+    Vec3 direction;
+    Vec3 unused;
+    camera->rotation().getDirectionUp(&direction, &unused);
+    direction.normalize();
+    float a = 0.0f;
+    float b = 0.0f;
+    float c = 0.0f;
+    pending::CameraNode_Projection(camera, &a, &b, &c);
+    g_queryScratch.clear();
+    const X87 dx = static_cast<X87>(direction.x) * b;
+    const X87 dy = static_cast<X87>(direction.y) * b;
+    const float dz = static_cast<float>(static_cast<X87>(direction.z) * b);
+    const float halfX = static_cast<float>(dx * kHalf);
+    const X87 halfY = dy * kHalf;
+    const X87 halfZ = static_cast<X87>(dz) * kHalf;
+    position.x = static_cast<float>(static_cast<X87>(halfX) + position.x);
+    position.y = static_cast<float>(position.y + halfY);
+    position.z = static_cast<float>(position.z + halfZ);
+    const float radius = static_cast<float>(static_cast<X87>(b) * kQueryRadius);
+    if (sds != nullptr) {
+        std::vector<void*> hits;
+        sds->querySphere(position, radius, hits);
+        for (void* hit : hits)
+            g_queryScratch.push_back(static_cast<SceneNode*>(hit));
+    }
+    for (SceneNode* node : g_queryScratch)
+        collectCasters(node, out);
+    return true;
+}
+
+// MA 0x000cdf20 (assembly checked)
+void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters,
+                              std::vector<pending::BlobShadowRecord>& records, void* /*terrain*/) {
+    const float invX = static_cast<float>(kOne / pending::Terrain_GetWorldSizeX());
+    const float invZ = static_cast<float>(kOne / pending::Terrain_GetWorldSizeZ());
+    records.clear();
+    for (SceneNode* node : casters) {
+        const Vec3 world = node->worldPosition();
+        const X87 h = world.y - pending::Terrain_GetHeight(world);
+        const float hf = static_cast<float>(h);
+        if (!(h > 0.0))
+            continue;
+        const float maxHeight = pending::BlobCaster_MaxHeight(node);
+        if (!(hf <= maxHeight))
+            continue;
+        pending::BlobShadowRecord record;
+        record.u = static_cast<float>(static_cast<X87>(world.x) * invX);
+        record.height = hf;
+        record.used = true;
+        record.v = static_cast<float>(kOne - static_cast<X87>(world.z) * invZ);
+        const float minHeight = pending::BlobCaster_MinHeight(node);
+        const pending::BlobCasterLook look = pending::BlobCaster_Look(node);
+        if (!(hf > minHeight)) {
+            // At or below the minimum height (ordered): the near look.
+            record.sizeU = static_cast<float>(static_cast<X87>(invX) * look.nearSize);
+            record.rgba[0] = look.nearRgb[0];
+            record.rgba[1] = look.nearRgb[1];
+            record.rgba[2] = look.nearRgb[2];
+            record.rgba[3] = kNearAlpha;
+            record.sizeV = static_cast<float>(static_cast<X87>(invZ) * look.nearSize);
+        } else {
+            const X87 t = (static_cast<X87>(hf) - minHeight) / (static_cast<X87>(maxHeight) - minHeight);
+            const X87 size = (static_cast<X87>(look.farSize) - look.nearSize) * t + look.nearSize;
+            record.sizeU = static_cast<float>(static_cast<X87>(invX) * size);
+            record.sizeV = static_cast<float>(size * invZ);
+            auto blend = [t](std::uint8_t from, std::uint8_t to) {
+                const std::int32_t delta = static_cast<std::int32_t>(to) - static_cast<std::int32_t>(from);
+                return static_cast<std::uint8_t>(ftol32(static_cast<X87>(delta) * t + static_cast<X87>(from)));
+            };
+            record.rgba[2] = blend(look.nearRgb[2], look.farRgb[2]);
+            record.rgba[1] = blend(look.nearRgb[1], look.farRgb[1]);
+            record.rgba[0] = blend(look.nearRgb[0], look.farRgb[0]);
+            record.rgba[3] = static_cast<std::uint8_t>(ftol32((static_cast<X87>(kOne) - t) * kFarAlpha));
+        }
+        records.push_back(record);
+    }
+}
+
+// MA 0x000ce1a0
+void BlobShadow::drawSpots(engine::SceneMgr* /*scene*/, void* terrain, void* texture) {
+    g_casterCount = static_cast<std::uint32_t>(g_casters.size());
+    g_stat3849c0 = 0;
+    buildRecords(g_casters, g_records, terrain);
+    pending::Renderer_DrawBlobShadows(pending::Renderer_Get(), g_records.data(),
+                                      static_cast<std::uint32_t>(g_records.size()), texture);
+}
+
+// MA 0x000ce220
+bool BlobShadow::render() {
+    if (!game_state::blobShadowsOn() || game_state::shadowTexture() == nullptr)
+        return false;
+    engine::SceneMgr* scene = World::get().sceneMgr();
+    void* terrain = pending::Terrain_RenderObject();
+    g_casters.clear();
+    for (int i = 0; i < pending::CameraManager_GetCameraCount(); ++i) {
+        void* camera = pending::CameraManager_GetCameraAt(i);
+        if (pending::Camera_Active(camera))
+            gatherCasters(scene, pending::Camera_Node(camera), g_casters);
+    }
+    drawSpots(scene, terrain, game_state::shadowTexture());
+    return true;
+}
+
+} // namespace ma::game
