@@ -57,7 +57,7 @@ public:
     void setReferenceUid(std::uint32_t uid) { m_referenceUid = uid; }
     MoeEntity* referenced() const { return m_referenced; }
 
-private:
+protected:
     std::uint32_t m_referenceUid = 0;  // +0x74
     MoeEntity* m_referenced = nullptr; // +0x78
 };

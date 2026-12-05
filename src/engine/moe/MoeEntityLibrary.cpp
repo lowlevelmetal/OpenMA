@@ -19,10 +19,10 @@
 namespace ma::engine {
 namespace {
 
-MoeEntityLibrary* g_lastConstructed = nullptr; // 0x368624
-bool g_editorMode = false;                     // 0x368630
-bool g_loadFirstEntityOnly = false;            // 0x36876c
-bool g_profileActivation = false;              // 0x36876d
+MoeEntityLibrary* g_lastConstructed = nullptr;    // 0x368624
+bool g_editorMode = false;                        // 0x368630
+bool g_loadFirstEntityOnly = false;               // 0x36876c
+bool g_profileActivation = false;                 // 0x36876d
 std::vector<std::string>* g_messageLog = nullptr; // 0x368634 (never set in retail)
 
 // FindFirstOfClass's and CloneTree's result (0x36861c) and the class-name
@@ -204,7 +204,8 @@ MoeEntity* MoeEntityLibrary::instantiateByUid(std::uint32_t templateUid, bool ac
 // MA 0x0006c950 MoeEntityLibrary::CloneEntity
 MoeEntity* MoeEntityLibrary::cloneEntity(const MoeEntity& src, MoeEntityLibrary* library) {
     MoeEntityLibrary* lib = library ? library : this;
-    const std::uint32_t srcClass = src.standInFor() ? src.standInFor() : src.classInfo()->id; // OpenMA: as above
+    const std::uint32_t srcClass =
+        src.standInFor() ? src.standInFor() : src.classInfo()->id; // OpenMA: as above
     MoeEntity* e = lib->spawn(lib->remapClassId(srcClass), nullptr);
     e->copyFrom(src, false);
     e->setUid(lib->allocateUid());
@@ -215,7 +216,8 @@ MoeEntity* MoeEntityLibrary::cloneEntity(const MoeEntity& src, MoeEntityLibrary*
 // MA 0x0006ca00 MoeEntityLibrary::CloneTreeRec(library, src, parent): the
 // clone, appended below `parent`, then src's children below the clone.
 namespace {
-void cloneTreeRec(MoeEntityLibrary& self, MoeEntityLibrary* library, const MoeEntity& src, MoeEntity* parent) {
+void cloneTreeRec(MoeEntityLibrary& self, MoeEntityLibrary* library, const MoeEntity& src,
+                  MoeEntity* parent) {
     MoeEntity* e = self.cloneEntity(src, library);
     if (!g_found)
         g_found = e;
@@ -380,7 +382,12 @@ bool MoeEntityLibrary::applyTemplate(MoeEntity& entity) {
 // 0x0006f7a0 frees it), then MA 0x00070ad0 / 0x00070a00 LoadFile: StreamIO
 // (MA 0x00024240) opened with flags 9 (0x89 with the content cache); the
 // reader reads it (its read callback MA 0x0002a080 is StreamIO::Read), then
-// the stream is closed.
+// the stream is closed. The reader's record vector and property bags (MA
+// 0x0006f4e0, 0x0006f550, 0x0006f5c0, 0x0006f820, 0x0006f9c0, 0x0006fa60,
+// 0x0006fbf0, 0x0006fce0, 0x0006fd30, 0x0006fde0, 0x0006fe90, 0x0006ff40,
+// 0x000700a0, 0x00071870, 0x000718c0 and their unwinding fragments
+// 0x0006fa3f, 0x0006fb30, 0x0006ff1f) are moe::EntityStream's std::vector and
+// moe::PropertyBag.
 MoeEntity* MoeEntityLibrary::load(vfs::FileManager* files, std::string_view path, bool contentCache) {
     vfs::StreamIO stream;
     const std::uint32_t flags = contentCache ? 0x89u : 0x09u;

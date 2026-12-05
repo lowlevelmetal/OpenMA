@@ -33,11 +33,11 @@ public:
     // MA 0x00071640 MoeTreeNode::GetParent .. 0x00071690 SetChild (folded
     // "+8 / +0xc / +0x10" accessors, also used on other objects).
     MoeEntity* parent() const { return m_parent; }
-    void setParent(MoeEntity* parent) { m_parent = parent; } // MA 0x00071650
-    MoeEntity* sibling() const { return m_sibling; }         // MA 0x00071660
+    void setParent(MoeEntity* parent) { m_parent = parent; }     // MA 0x00071650
+    MoeEntity* sibling() const { return m_sibling; }             // MA 0x00071660
     void setSibling(MoeEntity* sibling) { m_sibling = sibling; } // MA 0x00071670
-    MoeEntity* child() const { return m_child; }             // MA 0x00071680
-    void setChild(MoeEntity* child) { m_child = child; }     // MA 0x00071690
+    MoeEntity* child() const { return m_child; }                 // MA 0x00071680
+    void setChild(MoeEntity* child) { m_child = child; }         // MA 0x00071690
 
     // MA 0x00070b20 MoeTreeNode::SetOwner: the entity this node is the base of.
     MoeEntity* owner() const { return m_owner; }
@@ -74,7 +74,7 @@ protected:
     // flags or the owner).
     ~MoeTreeNode();
 
-    std::uint32_t m_flags = 0;     // +0x04
+    std::uint32_t m_flags = 0;      // +0x04
     MoeEntity* m_parent = nullptr;  // +0x08
     MoeEntity* m_sibling = nullptr; // +0x0c next sibling
     MoeEntity* m_child = nullptr;   // +0x10 first child

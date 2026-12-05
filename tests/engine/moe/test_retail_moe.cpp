@@ -180,8 +180,8 @@ TEST(MoeRetail, LoadsTheGlobalLibraryLocalEntitiesAndMission01) {
 
     // The activation pass of Game::InitLevel (gameobj.md 4.4): pre-order with
     // InitEntityCB in phase 1, descending only below activated entities.
-    traversePreOrder(*root, [](MoeEntity& e) { return MoeSystem::initEntityCB(e, 1); },
-                     &MoeSystem::executeEnabledFilter);
+    traversePreOrder(
+        *root, [](MoeEntity& e) { return MoeSystem::initEntityCB(e, 1); }, &MoeSystem::executeEnabledFilter);
     int active = 0;
     for (MoeEntity* e = lib.head(); e; e = e->next())
         active += e->hasFlag(moe_flag::ExecuteEnabled) ? 1 : 0;

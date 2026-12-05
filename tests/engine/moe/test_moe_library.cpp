@@ -179,9 +179,9 @@ TEST_F(MoeLibrary, InstantiatesStreamsInTheOriginalOrder) {
     EXPECT_EQ(s->members(), std::vector<std::uint32_t>{0x300});
     EXPECT_EQ(member->setMemberships(), std::vector<std::uint32_t>{0x200});
 
-    EXPECT_EQ(lib.log, (std::vector<std::string>{"loaded root parent=0x0 key=", "loaded set parent=0x101 key=",
-                                                 "loaded member parent=0x101 key=x",
-                                                 "loaded loose parent=0x0 key="}));
+    EXPECT_EQ(lib.log,
+              (std::vector<std::string>{"loaded root parent=0x0 key=", "loaded set parent=0x101 key=",
+                                        "loaded member parent=0x101 key=x", "loaded loose parent=0x0 key="}));
 }
 
 // LoadRoot's mode: list lookups while loading. A stream's UIDs and the

@@ -73,7 +73,7 @@ public:
     static MoeEntitySet* fromEntity(MoeEntity* entity);
     static const MoeEntitySet* fromEntity(const MoeEntity* entity);
 
-private:
+protected:
     std::vector<std::uint32_t> m_members; // +0x74
 };
 

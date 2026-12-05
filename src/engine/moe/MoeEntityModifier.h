@@ -195,16 +195,16 @@ public:
     static int countRespondDone(MoeEntity& root, std::int32_t state);
 
 protected:
-    bool m_enabled = true;               // +0x94
-    std::string m_subObjectName;         // +0x98
-    std::uint32_t m_nameHash = 0;        // +0xa4
-    std::int32_t m_minDamagePercent = 0; // +0xa8
+    bool m_enabled = true;                 // +0x94
+    std::string m_subObjectName;           // +0x98
+    std::uint32_t m_nameHash = 0;          // +0xa4
+    std::int32_t m_minDamagePercent = 0;   // +0xa8
     std::int32_t m_maxDamagePercent = 100; // +0xac
-    bool m_respondCapable = false;       // +0xb0 (set by the MASubObjRespond* constructors)
-    SceneNode* m_node = nullptr;         // +0xb4 (MAModSubObject: the bound scene node)
-    std::int32_t m_respondState = 0;     // +0xb8
-    std::int32_t m_warningLevel = 0;     // +0xbc
-    bool m_activated = false;            // +0xc0
+    bool m_respondCapable = false;         // +0xb0 (set by the MASubObjRespond* constructors)
+    SceneNode* m_node = nullptr;           // +0xb4 (MAModSubObject: the bound scene node)
+    std::int32_t m_respondState = 0;       // +0xb8
+    std::int32_t m_warningLevel = 0;       // +0xbc
+    bool m_activated = false;              // +0xc0
 };
 
 } // namespace ma::engine

@@ -201,8 +201,8 @@ TEST_F(MoeClasses, ValidParents) {
     auto* group = make<MoeGroupSet>("MoeGroupSet");
     auto* set = make<MoeEntitySet>("MoeEntitySet");
     MoeEntity* root = lib.createEntity(classId("MoeEntity"));
-    EXPECT_EQ(group->flags(), (moe_flag::ConstructorDefault & ~(moe_flag::SetLike | moe_flag::Templated)) |
-                                  moe_flag::Group);
+    EXPECT_EQ(group->flags(),
+              (moe_flag::ConstructorDefault & ~(moe_flag::SetLike | moe_flag::Templated)) | moe_flag::Group);
     EXPECT_TRUE(set->isValidParent(group));
     EXPECT_FALSE(set->isValidParent(root));
     EXPECT_FALSE(set->isValidParent(nullptr));

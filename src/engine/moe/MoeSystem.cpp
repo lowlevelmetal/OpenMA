@@ -17,10 +17,10 @@ std::unique_ptr<MoeProfiler>& profilerSlot() { // 0x00368764
 }
 
 std::uint32_t g_executeCalls = 0;           // 0x003685cc
-bool g_moePaused = false;                    // 0x003685d4
-MoeSystem::InitHook g_initAfter = nullptr;   // 0x003685d8
-MoeSystem::InitHook g_initBefore = nullptr;  // 0x003685dc
-int g_initDepth = 0;                         // 0x00368614
+bool g_moePaused = false;                   // 0x003685d4
+MoeSystem::InitHook g_initAfter = nullptr;  // 0x003685d8
+MoeSystem::InitHook g_initBefore = nullptr; // 0x003685dc
+int g_initDepth = 0;                        // 0x00368614
 
 } // namespace
 

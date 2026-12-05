@@ -93,9 +93,9 @@ public:
     virtual std::uint32_t remapClassId(std::uint32_t classId);
 
     // --- the secondary at +0x4 (vtable 0x002ed658) ---------------------------
-    bool secondary0(std::uint32_t a) override; // MA 0x0021cca0 (false)
-    bool secondary1(std::uint32_t a) override; // MA 0x0021cca0 (false)
-    bool secondary2() override;                // MA 0x001a9fa0 (false)
+    bool secondary0(std::uint32_t a) override;                  // MA 0x0021cca0 (false)
+    bool secondary1(std::uint32_t a) override;                  // MA 0x0021cca0 (false)
+    bool secondary2() override;                                 // MA 0x001a9fa0 (false)
     bool secondary3(std::uint32_t a, std::uint32_t b) override; // MA 0x0006bd60 (false)
 
     // --- fields ------------------------------------------------------------------
@@ -275,25 +275,25 @@ public:
     static std::uint32_t activationsVisited();
     static std::uint32_t activationTemplatesApplied();
 
-private:
+protected:
     // CreateEntity's steps after the remap, shared by InstantiateByUID and
     // CloneEntity (which inline them): the class's object or a MoeEntity, its
     // owner and creation time, appended to the list.
     MoeEntity* spawn(std::uint32_t classId, bool* unknown);
     void appendToList(MoeEntity* entity);
 
-    MoeEntity* m_root = nullptr;                                 // +0x08
-    MoeEntity* m_head = nullptr;                                 // +0x0c
-    MoeEntity* m_tail = nullptr;                                 // +0x10
-    std::uint32_t m_uidCounter = kFirstUidCounter;               // +0x14
-    std::uint32_t m_keyCounter = kFirstUidCounter;               // +0x18
-    bool m_uidMapLookups = false;                                // +0x1c
-    MoeEntityLibrary* m_templateLibrary = nullptr;               // +0x20
-    std::uint32_t m_unknown24 = 0;                               // +0x24 (0; no reader found)
-    std::unordered_map<std::uint32_t, MoeEntity*> m_uidMap;      // +0x28
-    std::unordered_map<std::uint32_t, MoeEntity*> m_fileUidMap;  // +0x3c
-    std::unordered_map<std::uint32_t, MoeEntity*> m_keyMap;      // +0x50
-    std::vector<std::uint32_t> m_pendingDeletes;                 // +0x64
+    MoeEntity* m_root = nullptr;                                // +0x08
+    MoeEntity* m_head = nullptr;                                // +0x0c
+    MoeEntity* m_tail = nullptr;                                // +0x10
+    std::uint32_t m_uidCounter = kFirstUidCounter;              // +0x14
+    std::uint32_t m_keyCounter = kFirstUidCounter;              // +0x18
+    bool m_uidMapLookups = false;                               // +0x1c
+    MoeEntityLibrary* m_templateLibrary = nullptr;              // +0x20
+    std::uint32_t m_unknown24 = 0;                              // +0x24 (0; no reader found)
+    std::unordered_map<std::uint32_t, MoeEntity*> m_uidMap;     // +0x28
+    std::unordered_map<std::uint32_t, MoeEntity*> m_fileUidMap; // +0x3c
+    std::unordered_map<std::uint32_t, MoeEntity*> m_keyMap;     // +0x50
+    std::vector<std::uint32_t> m_pendingDeletes;                // +0x64
 };
 
 } // namespace ma::engine

@@ -40,16 +40,16 @@ class MoeEntitySet;
 
 // The entity flags word (+0x04) as the original uses it.
 namespace moe_flag {
-inline constexpr std::uint32_t Loading = 0x2;            // set while a stream loads the entity
-inline constexpr std::uint32_t Destroying = 0x4;         // cleared as the entity is destroyed
-inline constexpr std::uint32_t Group = 0x8;              // cleared by MoeEntity, set by MoeGroupSet
-inline constexpr std::uint32_t OverrideTemplate = 0x10;  // key OverrideTemplate
-inline constexpr std::uint32_t SetLike = 0x20;           // set by MoeEntity and MoeEntitySet (editor)
-inline constexpr std::uint32_t Templated = 0x80;         // set by MoeEntity, cleared by sets, modifiers, references
-inline constexpr std::uint32_t Flag100 = 0x100;          // set by MoeEntity, modifiers, references (editor)
-inline constexpr std::uint32_t PendingDelete = 0x200;    // MoeEntity::SetPendingDelete
-inline constexpr std::uint32_t ExecuteEnabled = 0x800;   // SetExecuteEnabled: Execute and messages
-inline constexpr std::uint32_t Preserved = 0x8000;       // kept over a level reload; UID lookups skip it
+inline constexpr std::uint32_t Loading = 0x2;           // set while a stream loads the entity
+inline constexpr std::uint32_t Destroying = 0x4;        // cleared as the entity is destroyed
+inline constexpr std::uint32_t Group = 0x8;             // cleared by MoeEntity, set by MoeGroupSet
+inline constexpr std::uint32_t OverrideTemplate = 0x10; // key OverrideTemplate
+inline constexpr std::uint32_t SetLike = 0x20;          // set by MoeEntity and MoeEntitySet (editor)
+inline constexpr std::uint32_t Templated = 0x80; // set by MoeEntity, cleared by sets, modifiers, references
+inline constexpr std::uint32_t Flag100 = 0x100;  // set by MoeEntity, modifiers, references (editor)
+inline constexpr std::uint32_t PendingDelete = 0x200;  // MoeEntity::SetPendingDelete
+inline constexpr std::uint32_t ExecuteEnabled = 0x800; // SetExecuteEnabled: Execute and messages
+inline constexpr std::uint32_t Preserved = 0x8000;     // kept over a level reload; UID lookups skip it
 // MA 0x0006dbb0 MoeEntity::MoeEntity: flags = (flags & ~0x8) | 0x1a0 over the
 // tree node's 0.
 inline constexpr std::uint32_t ConstructorDefault = 0x1a0;
@@ -79,7 +79,8 @@ public:
     // says why and the answer is false. Every implementation seen ignores
     // the first argument, whose type is not known.
     virtual bool validate(void* context, std::string& error);
-    // slot 3 (+0x0c) IsValidParent(parent): MA 0x00071750 (true).
+    // slot 3 (+0x0c) IsValidParent(parent): MA 0x00071750 (true; the copies
+    // MA 0x00070d30, 0x0012db10 and 0x00131af0 fill other classes' slot).
     virtual bool isValidParent(MoeEntity* parent);
     // slot 4 (+0x10) GetTypeName: MA 0x0006d690 MoeEntity::GetClassName, the
     // class info's name (most classes return a literal instead).
@@ -114,7 +115,8 @@ public:
     // slot 15 (+0x3c) MA 0x0006dcb0 MoeEntity::SetVisible (+0x34)
     virtual void setVisible(bool visible);
     // slots 16-18: the editor's DeclareAttributes, SetAttribute and
-    // GetAttribute (not ported).
+    // GetAttribute (not ported; nor are their helpers MA 0x0006e100
+    // MoeEntity::AddEntityChoices, 0x0006deb0 and 0x0006ddb0).
     // slot 19 (+0x4c) DrawHelper: MA 0x000117e0 (no-op); the radius triggers
     // (MA 0x00170cd0) draw their sphere in it.
     virtual void drawHelper();
@@ -225,15 +227,15 @@ public:
     void removeSetMembership(MoeEntity* set, bool notify);
 
 protected:
-    std::uint32_t m_uid = 0;          // +0x28
-    std::uint32_t m_templateId = 0;   // +0x2c
-    std::uint32_t m_creationTime = 0; // +0x30
-    bool m_visible = true;            // +0x34
-    bool m_updateChildren = true;     // +0x35
-    bool m_collidable = false;        // +0x36
-    std::uint32_t m_key = 0;          // +0x38
-    std::string m_description;        // +0x3c
-    std::uint32_t m_unknown48 = 0;    // +0x48 (0; no reader found)
+    std::uint32_t m_uid = 0;                     // +0x28
+    std::uint32_t m_templateId = 0;              // +0x2c
+    std::uint32_t m_creationTime = 0;            // +0x30
+    bool m_visible = true;                       // +0x34
+    bool m_updateChildren = true;                // +0x35
+    bool m_collidable = false;                   // +0x36
+    std::uint32_t m_key = 0;                     // +0x38
+    std::string m_description;                   // +0x3c
+    std::uint32_t m_unknown48 = 0;               // +0x48 (0; no reader found)
     std::vector<std::uint32_t> m_setMemberships; // +0x4c
     bool m_drawHelper = true;                    // +0x58
     std::uint32_t m_fileUid = 0;                 // +0x5c
