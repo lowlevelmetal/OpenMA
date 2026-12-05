@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <filesystem>
+#include <limits>
 #include <optional>
 #include <vector>
 
@@ -189,6 +190,34 @@ TEST(ParityAudio, DistanceAttenuationWithoutCurve) {
     s.rolloffFactor = 2.0f;
     EXPECT_EQ(ds3d::distanceAttenuation(4.0f, s, 1.0f), -954); // 1 / (1 + 2)
     EXPECT_EQ(ds3d::distanceAttenuation(4.0f, s, 0.0f), 0);    // listener rolloff 0
+}
+
+// DSOUND 0x295120 at the edges: a zero-width range (max == min) gives the
+// curve index _ftol2(NaN), whose low 32 bits are 0; max below min takes the
+// last point.
+TEST(ParityAudio, DistanceAttenuationDegenerateRanges) {
+    ds3d::Source s;
+    s.rolloffCurve = ds3d::kGameRolloffCurve;
+    s.minDistance = 5.0f;
+    s.maxDistance = 5.0f;
+    // d clamps to max = min: from-min 0 times an infinite 1/segment is NaN,
+    // index 0, and t = inf * 0 = NaN: the gain is NaN and so is CVTTSS2SI.
+    EXPECT_EQ(ds3d::distanceAttenuation(6.0f, s, 1.0f), INT32_MIN);
+    s.maxDistance = 3.0f; // max below min: from-min -2, segment -1/8: index 16, held at 15
+    EXPECT_EQ(ds3d::distanceAttenuation(6.0f, s, 1.0f), -10000);
+}
+
+// DSOUND 0x296a42: a component of exactly FLT_MAX gives the distance FLT_MAX
+// and leaves the vector unnormalised.
+TEST(ParityAudio, Calculate3DFarAway) {
+    ds3d::Listener l;
+    ds3d::Source s;
+    constexpr float kFar = std::numeric_limits<float>::max();
+    s.position = {kFar, 3.0f, 0.0f};
+    const auto r = ds3d::calculate(l, s);
+    EXPECT_EQ(r.distance, kFar);
+    EXPECT_EQ(r.direction, (Vec3{kFar, 3.0f, 0.0f}));
+    EXPECT_EQ(r.distanceMillibels, ds3d::distanceAttenuation(kFar, s, 1.0f));
 }
 
 // DSOUND 0x29554c / 0x296ab3: 4096 * log2(1 - x / 343); +4096 at or below

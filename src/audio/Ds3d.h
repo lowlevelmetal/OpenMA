@@ -72,7 +72,8 @@ std::int32_t inverseDistanceMillibels(float x);
 // minimum distance; with muteAtMax -10000 from the maximum distance on;
 // beyond the maximum the distance is the maximum. With a rolloff curve of N
 // points, the points lie at minDistance + (k + 1) * (max - min) / N and the
-// gain is 1 at minDistance, linear between points; without one, the
+// gain is 1 at minDistance, linear between points (a NaN gain, as from a
+// zero-width range, gives INT32_MIN like the library); without one, the
 // inverse-distance rule scaled by the listener's and the voice's rolloff
 // factors.
 std::int32_t distanceAttenuation(float distance, const Source& source, float listenerRolloffFactor);
@@ -102,7 +103,9 @@ struct Result {
 // The whole calculation for a voice in Normal or HeadRelative mode (the
 // caller skips Disable). DSOUND 0x2950cd: the listener-relative position
 // (the voice's own in head-relative mode) normalised, its length the
-// distance (DSOUND 0x296a42); then distance attenuation and doppler.
+// distance (DSOUND 0x296a42: a component of exactly FLT_MAX makes the
+// distance FLT_MAX and leaves the vector as it is); then distance
+// attenuation and doppler.
 Result calculate(const Listener& listener, const Source& source);
 
 } // namespace ma::audio::ds3d

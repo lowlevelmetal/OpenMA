@@ -4,6 +4,7 @@
 #include "core/Libm.h"
 
 #include <cmath>
+#include <limits>
 
 namespace ma::audio::ds3d {
 namespace {
@@ -17,6 +18,15 @@ std::int32_t truncToInt(float v) {
     if (!(v > -2147483648.0f && v < 2147483648.0f))
         return INT32_MIN;
     return static_cast<std::int32_t>(v);
+}
+
+// _ftol2 (MA 0x1d0a50): a double truncated toward zero to 64 bits. NaN and
+// values outside int64 give the integer indefinite, INT64_MIN, whose low 32
+// bits are 0.
+std::int64_t ftol2(double v) {
+    if (!(v > -9223372036854775808.0 && v < 9223372036854775808.0))
+        return INT64_MIN;
+    return static_cast<std::int64_t>(v);
 }
 
 } // namespace
@@ -64,8 +74,9 @@ std::int32_t distanceAttenuation(float distance, const Source& source, float lis
     const double segment = (static_cast<double>(maxDistance) - minDistance) / static_cast<double>(count);
     const double perSegment = 1.0 / segment;
     const auto perSegmentF = static_cast<float>(perSegment);
-    // _ftol2: truncation toward zero of the extended product.
-    auto index = static_cast<std::uint32_t>(static_cast<std::int64_t>(perSegment * fromMin));
+    // _ftol2 of the product, its low 32 bits taken as unsigned (a NaN from a
+    // zero-width range, max == min, gives index 0).
+    auto index = static_cast<std::uint32_t>(ftol2(perSegment * fromMin));
     if (index >= count)
         index = count - 1;
     float y0 = 1.0f;
@@ -104,8 +115,13 @@ Result calculate(const Listener& listener, const Source& source) {
     Vec3 rel = source.position;
     if (source.mode != Mode::HeadRelative)
         rel = Vec3{rel.x - listener.position.x, rel.y - listener.position.y, rel.z - listener.position.z};
-    // DSOUND 0x296a42: normalised in place, the length returned (0 for the zero vector).
-    if (rel.x != 0.0f || rel.y != 0.0f || rel.z != 0.0f) {
+    // DSOUND 0x296a42: normalised in place, the length returned: 0 for the
+    // zero vector; FLT_MAX, the vector left as it is, when a component is
+    // exactly FLT_MAX (the library's "infinitely far").
+    constexpr float kFar = std::numeric_limits<float>::max();
+    if (rel.x == kFar || rel.y == kFar || rel.z == kFar) {
+        r.distance = kFar;
+    } else if (rel.x != 0.0f || rel.y != 0.0f || rel.z != 0.0f) {
         const double len = std::sqrt(static_cast<double>(rel.x) * rel.x + static_cast<double>(rel.y) * rel.y +
                                      static_cast<double>(rel.z) * rel.z);
         const double inv = 1.0 / len;
@@ -117,12 +133,18 @@ Result calculate(const Listener& listener, const Source& source) {
     r.distanceMillibels = distanceAttenuation(r.distance, source, listener.rolloffFactor);
 
     // DSOUND 0x29554c: the speed along the direction (velocities relative to
-    // the listener's unless head-relative), scaled by the factors.
-    Vec3 v = source.velocity;
-    if (source.mode != Mode::HeadRelative)
-        v = Vec3{v.x - listener.velocity.x, v.y - listener.velocity.y, v.z - listener.velocity.z};
-    const double along = static_cast<double>(v.x) * rel.x +
-                         (static_cast<double>(v.y) * rel.y + static_cast<double>(v.z) * rel.z);
+    // the listener's unless head-relative; the differences stay on the x87
+    // stack, so they are not rounded to float), z, then y, then x, scaled by
+    // the factors.
+    double vx = source.velocity.x;
+    double vy = source.velocity.y;
+    double vz = source.velocity.z;
+    if (source.mode != Mode::HeadRelative) {
+        vx -= listener.velocity.x;
+        vy -= listener.velocity.y;
+        vz -= listener.velocity.z;
+    }
+    const double along = vz * rel.z + vy * rel.y + vx * rel.x;
     // Kept on the x87 stack (not stored as a float) before the range checks.
     const double speed = static_cast<double>(listener.distanceFactor) * source.distanceFactor * along *
                          source.dopplerFactor * listener.dopplerFactor;
