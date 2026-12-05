@@ -176,7 +176,7 @@ TEST(RetailStaticInit, B01ObjectsMatch) {
     const auto& xbe = *gameXbe();
     // The object each constructor slot constructs (MA addresses).
     std::map<int, std::uint32_t> object = {
-        {28, 0x00367510}, {29, 0x00367548}, {30, 0x00367578}, {31, 0x003675a8}, {32, 0x003675d8},
+        {28, 0x00367510}, {29, 0x00367548},  {30, 0x00367578},  {31, 0x003675a8},  {32, 0x003675d8},
         {34, 0x003679c8}, {296, 0x003893a0}, {297, 0x003893d0}, {377, 0x005254c8},
     };
     for (int i = 0; i < 7; ++i)
