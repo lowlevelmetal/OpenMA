@@ -400,6 +400,9 @@ bool Device::CopyRects(Surface* source, const D3DRECT* sourceRect, Surface* dest
     D3DRECT r =
         sourceRect ? *sourceRect
                    : D3DRECT{0, 0, static_cast<std::int32_t>(sd.Width), static_cast<std::int32_t>(sd.Height)};
+    if (r.x1 < 0 || r.y1 < 0 || r.x2 <= r.x1 || r.y2 <= r.y1 || static_cast<std::uint32_t>(r.x2) > sd.Width ||
+        static_cast<std::uint32_t>(r.y2) > sd.Height)
+        return fail("CopyRects: the source rectangle is empty or outside the source");
     float sx = 1.0f, sy = 1.0f;
     if (source->kind() == Surface::Kind::BackBuffer) {
         const render::Extent2D scene = m_rhi.sceneExtent();
@@ -502,11 +505,14 @@ bool Device::CreateVertexShader(const std::uint32_t* declaration, const std::uin
                                 std::uint32_t* handle, std::uint32_t) {
     if (!declaration || !function || !handle)
         return fail("CreateVertexShader: a declaration and a program are needed");
+    // Up to D3DVSD_END, and never more than 64 tokens.
     std::size_t tokens = 0;
     while (tokens < 64 && declaration[tokens] != D3DVSD_END)
         ++tokens;
+    if (tokens < 64)
+        ++tokens; // the END itself
     std::string e;
-    const auto decl = parseVertexDeclaration(std::span(declaration, tokens + 1), &e);
+    const auto decl = parseVertexDeclaration(std::span(declaration, tokens), &e);
     if (!decl)
         return fail("CreateVertexShader: " + e);
     auto binding = bindDeclaration(*decl, &e);
@@ -913,6 +919,10 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
         layout = *l;
     }
     const std::uint32_t stride = upData ? upStride : m_stride;
+    if (stride > 0xFFFF) {
+        fail(std::format("vertex stride {} is too large", stride));
+        return;
+    }
     if (stride)
         layout.stride = static_cast<std::uint16_t>(stride);
     if (!layout.stride)
@@ -950,7 +960,8 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
     std::vector<std::uint16_t> idx(indices.begin(), indices.end());
     // The vertex added to every index (SetIndices), signed: drawing from
     // per-frame memory moves it below the first vertex read.
-    std::int64_t base = indices.empty() ? 0 : m_baseVertex;
+    // User-pointer draws index from their own data (no base vertex).
+    std::int64_t base = indices.empty() || upData ? 0 : m_baseVertex;
     if (topo->closeLoop) {
         if (idx.empty()) {
             for (std::uint32_t i = 0; i < count; ++i)
@@ -960,23 +971,30 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
         idx.push_back(idx.front());
     }
     const bool indexed = !idx.empty();
-    std::uint32_t lo = firstVertex, hi = firstVertex + count - 1;
+    std::uint64_t lo = firstVertex, hi = std::uint64_t{firstVertex} + count - 1;
     if (indexed) {
         const auto [mn, mx] = std::minmax_element(idx.begin(), idx.end());
-        lo = static_cast<std::uint32_t>(*mn + base);
-        hi = static_cast<std::uint32_t>(*mx + base);
+        lo = static_cast<std::uint64_t>(*mn + base);
+        hi = static_cast<std::uint64_t>(*mx + base);
     }
+    // OpenMA: the bytes the draw reads, to the end of the last vertex's
+    // attributes (64-bit, so that no base vertex or count can wrap it).
+    std::uint64_t vertexBytes = 0;
+    for (std::uint32_t a = 0; a < layout.count; ++a)
+        vertexBytes =
+            std::max<std::uint64_t>(vertexBytes, std::uint64_t{layout.attributes[a].offset} +
+                                                     render::attribSize(layout.attributes[a].format));
+    const std::uint64_t end = hi * layout.stride + vertexBytes;
 
     if (upData) {
         c.vertices = m_rhi.uploadTransient(render::BufferKind::Vertex,
-                                           std::span(upData, std::size_t{hi + 1} * layout.stride));
+                                           std::span(upData, static_cast<std::size_t>(end)));
     } else {
         if (!m_stream) {
             fail("draw without a stream source");
             return;
         }
         VertexBuffer& vb = *m_stream;
-        const std::size_t end = std::size_t{hi + 1} * layout.stride;
         if (end > vb.m_data.size()) {
             fail(std::format("draw reads vertices past the end of the vertex buffer ({} > {} bytes)", end,
                              vb.m_data.size()));
@@ -985,13 +1003,15 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
         vb.m_frame = &m_frame;
         vb.m_lastDrawFrame = m_frame;
         if (vb.m_volatile) {
-            const std::size_t begin = std::size_t{lo} * layout.stride;
-            c.vertices = m_rhi.uploadTransient(render::BufferKind::Vertex,
-                                               std::span(vb.m_data).subspan(begin, end - begin));
+            const std::uint64_t begin = lo * layout.stride;
+            c.vertices =
+                m_rhi.uploadTransient(render::BufferKind::Vertex,
+                                      std::span(vb.m_data).subspan(static_cast<std::size_t>(begin),
+                                                                   static_cast<std::size_t>(end - begin)));
             if (indexed)
                 base -= static_cast<std::int64_t>(lo);
             else
-                firstVertex -= lo;
+                firstVertex = 0; // lo is the first vertex
         } else {
             if (vb.m_dirtyEnd > vb.m_dirtyBegin) {
                 m_rhi.updateBuffer(
@@ -1032,7 +1052,7 @@ std::unique_ptr<Texture> Device::CreateTexture(std::uint32_t width, std::uint32_
         return nullptr;
     }
     std::uint32_t full = 1;
-    while ((width >> full) || (height >> full))
+    while (full < 32 && ((width >> full) || (height >> full)))
         ++full;
     if (levels == 0 || levels > full)
         levels = full;
@@ -1073,7 +1093,7 @@ std::unique_ptr<Texture> Device::CreateCubeTexture(std::uint32_t edge, std::uint
         return nullptr;
     }
     std::uint32_t full = 1;
-    while (edge >> full)
+    while (full < 32 && (edge >> full))
         ++full;
     if (levels == 0 || levels > full)
         levels = full;
