@@ -4,7 +4,9 @@
 // local/re/maps/gameobj.md 4.5) and the World's construction.
 #include "WorldTestSupport.h"
 
+#include "engine/ai/MoeAStar.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "game/world/GameRandom.h"
 
 using namespace ma;
 using namespace ma::game;
@@ -23,15 +25,20 @@ std::unique_ptr<MoeEntity> makeCountedWindow() {
 
 } // namespace
 
-// World::Get makes the singleton; World::Destroy deletes it.
+// World::Get makes the singleton; World::Destroy deletes it, and with it
+// the path solver (0x384984) and the game RNG (0x384980).
 TEST_F(WorldReshape, SingletonLifetime) {
     EXPECT_EQ(World::instance(), nullptr);
     World& w = World::get();
     EXPECT_EQ(World::instance(), &w);
     EXPECT_EQ(w.itPlayer(), -1);
     EXPECT_EQ(w.ownership(), 0u);
+    engine::MoeAStar::get();
+    GameRandom::get();
     World::destroy();
     EXPECT_EQ(World::instance(), nullptr);
+    EXPECT_EQ(engine::MoeAStar::instance(), nullptr);
+    EXPECT_EQ(GameRandom::instance(), nullptr);
 }
 
 // World::World constructs (and destroys at once) one object of every class

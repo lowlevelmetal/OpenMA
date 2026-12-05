@@ -6,6 +6,7 @@
 #include "core/GameSettings.h"
 #include "core/Log.h"
 #include "core/Random.h"
+#include "engine/ai/MoeAStar.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/RuntimeObj.h"
 #include "engine/moe/AppBase.h"
@@ -229,8 +230,9 @@ World::~World() {
         m_sound = nullptr;
         m_owned &= ~kOwnsSound;
     }
-    // The path solver 0x384984 (MA 0x00215f40 MoeAStar::~MoeAStar, E17's) is
-    // made by the path code on first use; OpenMA's E17 keeps it itself.
+    // The path solver 0x384984 (MA 0x00215f40 MoeAStar::~MoeAStar, E17's),
+    // made by the path code on first use.
+    engine::MoeAStar::destroyInstance();
     // The game RNG 0x384980 (MA 0x001206c0 GameRandom::~GameRandom).
     GameRandom::destroy();
     // The ResourceCache (MA 0x000fce50) and the mission table (MA 0x000c8a10,
