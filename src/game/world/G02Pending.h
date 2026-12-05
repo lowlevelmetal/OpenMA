@@ -87,6 +87,9 @@ void Renderer_BeginScene(engine::mgD3DRenderer* renderer);
 void Renderer_EndScene(engine::mgD3DRenderer* renderer);
 void Renderer_Present(engine::mgD3DRenderer* renderer);
 bool Renderer_LoadTexture(engine::mgD3DRenderer* renderer, std::string_view path, void** texture);
+// The texture's slot 10 (+0x28): MA 0x0003c500 (mgD3DTexture, E05), its
+// Release.
+void Texture_Release(void* texture);
 struct BlobShadowRecord {
     float u = 0.0f;        // +0x00 world x / terrain width
     float height = 0.0f;   // +0x04 above the ground

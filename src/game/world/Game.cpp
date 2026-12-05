@@ -192,9 +192,10 @@ Game::Game() {
     g_game = this;
 }
 
-// MA 0x000cba90 Game::~Game. The shadow texture's slot 10 is its release
-// (E03's texture; nothing creates one until E03 lands).
+// MA 0x000cba90 Game::~Game: the shadow texture released (its slot 10).
 Game::~Game() {
+    if (g_shadowTexture != nullptr)
+        pending::Texture_Release(g_shadowTexture);
     g_shadowTexture = nullptr;
     g_blobShadows = false;
     pending::MusicController_Destroy(m_music);

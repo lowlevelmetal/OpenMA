@@ -67,6 +67,10 @@ bool Renderer_LoadTexture(engine::mgD3DRenderer* /*renderer*/, std::string_view 
     return false;
 }
 
+void Texture_Release(void* /*texture*/) {
+    MA_PENDING(0x0003c500, "mgD3DTexture slot 10 Release");
+}
+
 void Renderer_DrawBlobShadows(engine::mgD3DRenderer* /*renderer*/, const BlobShadowRecord* /*records*/, std::uint32_t /*count*/, void* /*texture*/) {
     MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0xbc blob shadows)");
 }
