@@ -1,0 +1,1235 @@
+// MACorporal: the frame's work (unit G04): update and execute, collisions and
+// collision damage, the damage and destroyed messages, effects and the
+// replacement by a wreck, terrain alignment, toppling and burning, the
+// weapon groups, the respond states.
+#include "core/Math.h"
+#include "engine/ai/MoePathGraph.h"
+#include "engine/bootstrap/Registry.h"
+#include "engine/bootstrap/StaticObjects.h"
+#include "engine/core/GameTimer.h"
+#include "engine/moe/MoeEntityLibrary.h"
+#include "engine/moe/MoeEntityModifier.h"
+#include "engine/moe/MoeMsg.h"
+#include "engine/scene/SceneMgr.h"
+#include "engine/scene/SceneNode.h"
+#include "engine/spatial/BoundingVolume.h"
+#include "engine/spatial/SDS.h"
+#include "game/entity/G04Pending.h"
+#include "game/entity/MACorporal.h"
+
+#include <bit>
+#include <cstring>
+#include <vector>
+
+namespace ma::game {
+
+using engine::classId;
+using engine::MoeEntity;
+using engine::SceneNode;
+namespace pending = g04_pending;
+namespace cf = corporal_flag;
+
+namespace {
+
+constexpr float kDegToRad = 0.017453292f; // MA 0x002ea128
+constexpr float kRadToDeg = 57.295776f;   // MA 0x002f6cc0
+constexpr float kQuarterTurn = 90.0f;     // MA 0x002fb20c
+// The rates MoePhysics::Approach (MA 0x00218080) brings the tilt back with:
+// AlignToTerrain MA 0x0034be60 / 0x0034be64, AlignToNormal MA 0x0034be68 /
+// 0x0034be6c.
+constexpr float kTerrainTiltSpring = 20.0f;
+constexpr float kTerrainTiltDamping = 5.0f;
+constexpr float kNormalTiltSpring = 100.0f;
+constexpr float kNormalTiltDamping = 2.0f;
+constexpr float kToppleEnd = 0.34906587f;      // MA 0x002fca78, 20 degrees
+constexpr float kToppleEndInverse = 2.864789f; // MA 0x002fca74
+// MA 0x0034be34: the collision query's "every contact" word (the int 1).
+constexpr std::int32_t kCollisionAllContacts = 1;
+// MA 0x002fca38
+constexpr const char* kBuildingFire = "\\SpecialEffects\\BD_BuildingFire_MD\\BD_BuildingFire_MD.cfx";
+
+// MA 0x00387e30, 0x00387e34: when "Bld-Metal Hits" last played for a
+// projectile hit and for a ramming mech (game ms).
+std::uint32_t s_lastProjectileHitSound = 0;
+std::uint32_t s_lastRamSound = 0;
+// MA 0x00387e08: the collision highlight, a debug option nothing in retail
+// sets.
+bool s_showCollisions = false;
+
+// The scratch lists the collision code keeps between calls (MA 0x00387e60
+// the neighbours, 0x00387e54 the contacts, 0x00387e48 the accepted contacts,
+// 0x00387e38 the separation test's contacts; atexit frees them). The STLport
+// helpers that copy, clear and free them (MA 0x000e8630, 0x000e97e0,
+// 0x000e98e0, 0x000e9900, 0x000e9e00) are std::vector's.
+std::vector<void*> s_neighbours;
+std::vector<g04::CollisionContact> s_contacts;
+std::vector<g04::CollisionContact> s_accepted;
+std::vector<g04::CollisionContact> s_separation;
+
+MACorporal* asCorporal(MoeEntity* e) {
+    return e && e->isKindOf(classId("MACorporal")) ? static_cast<MACorporal*>(e) : nullptr;
+}
+
+// A message's sender (or receiver) as an entity: the receiver interface
+// sits at +0x24 of an entity.
+MoeEntity* entityOf(engine::MoeMsgReceiver* r) {
+    return r ? static_cast<MoeEntity*>(r) : nullptr;
+}
+
+std::uint32_t gameTimeMs() {
+    return engine::gameTimer().gameTimeMs();
+}
+
+// MoeTreeNode::AttachTo(terrain entity 0x00387d34, at the end). OpenMA: not
+// while the terrain entity (unit G17) is pending.
+void attachToTerrain(MoeEntity& e) {
+    if (MoeEntity* terrain = pending::MATerrain_instance())
+        e.attachTo(terrain, true);
+}
+
+} // namespace
+
+// --- update and execute ------------------------------------------------------------------
+
+// MA 0x000e9530 MACorporal::Update
+void MACorporal::update(std::uint32_t dtMs) {
+    if (m_corporalFlags & cf::Removed)
+        return;
+    if (m_weaponLoadout && pending::MAWeaponLoadout_c6b80(m_weaponLoadout))
+        selectWeaponGroup(m_selectedWeaponGroup);
+    if (m_weaponLoadout && pending::MAWeaponLoadout_c59a0(m_weaponLoadout, m_selectedWeaponGroup))
+        cycleWeaponGroup();
+    if (m_weaponBits & 4)
+        m_weaponBits &= ~6u;
+    if (m_corporalFlags & cf::Toppling) {
+        updateToppling(dtMs);
+        return;
+    }
+    if (m_corporalFlags & cf::Dying) {
+        pending::MoePhysicsBody_setFlags261(m_body);
+        pending::MoePhysicsBody_setVelocity1ac(m_body, Vec3{});
+        if (static_cast<double>(m_swapTime) < engine::gameTimer().gameTime())
+            swapToDestroyed(!isExactly(classId("MAMech")));
+    }
+    if ((m_corporalFlags & cf::IsCombustible) && (m_corporalFlags & cf::Burning))
+        updateBurning();
+    if (!engine::MoeEntityLibrary::editorMode() && !m_soundEvent.empty() &&
+        !(m_corporalFlags & cf::AmbientPlayed)) {
+        playAmbientEvent();
+        m_corporalFlags |= cf::AmbientPlayed;
+    }
+    pending::MoePhysicsBody_step(m_body, dtMs);
+    updateAfterStep(dtMs);
+    updateRespondState();
+    MAEntity::update(dtMs);
+    if (m_weaponBits & 2)
+        m_weaponBits |= 4;
+}
+
+// MA 0x000ea2c0 MACorporal::Execute: timed by the stopwatch MA 0x003893d0
+// (B01's statics; profiling only).
+void MACorporal::execute(std::uint32_t /*dtMs*/) {
+    if (m_corporalFlags & cf::Removed)
+        return;
+    Stopwatch& watch = engine::statics::corporalExecuteStopwatch();
+    watch.start(false);
+    if (m_corporalFlags & cf::IgnoreCollision) {
+        // The original returns here with the stopwatch still running.
+        updateIgnoredCollision();
+        return;
+    }
+    if (void* state = pending::MAGameState_get()) {
+        if (pending::MAGameState_shouldProcessCollision(state, this))
+            processCollisions();
+    }
+    watch.stop();
+}
+
+// MA 0x000e8ac0 MACorporal::SyncModelToBody: when the game state says so,
+// the node takes the body's position, the slope (AlignToTerrain with flag
+// 0x800) and the body's angles; otherwise the body is told to skip (+0x261,
+// +0x262).
+bool MACorporal::syncModelToBody(std::uint32_t /*dtMs*/) {
+    if (void* state = pending::MAGameState_get()) {
+        if (pending::MAGameState_shouldSyncVisual(state, this)) {
+            m_node->setPosition(pending::MoePhysicsBody_position(m_body));
+            if (m_corporalFlags & cf::AlignToTerrain)
+                alignToTerrain();
+            const Vec3 a = pending::MoePhysicsBody_angles(m_body);
+            Transform rotation;
+            rotation.setEuler(static_cast<float>(static_cast<X87>(a.x) * kDegToRad),
+                              static_cast<float>(static_cast<X87>(a.y) * kDegToRad),
+                              static_cast<float>(static_cast<X87>(a.z) * kDegToRad));
+            m_node->setRotation(rotation);
+            return true;
+        }
+    }
+    if (m_body)
+        pending::MoePhysicsBody_setFlags261(m_body);
+    return false;
+}
+
+// --- collisions --------------------------------------------------------------------------
+
+// MA 0x000e7cc0
+bool MACorporal::shouldCollideWith(MoeEntity* other) {
+    if (other->isExactly(classId("MATerrain")) || !other->hasFlag(engine::moe_flag::ExecuteEnabled))
+        return false;
+    // The original asks about MAEffectShield twice.
+    if (other->isExactly(classId("MAEffectShield")) || other->isExactly(classId("MAEffectShield")))
+        return false;
+    return !other->isExactly(classId("MAProjectile"));
+}
+
+// MA 0x000ea000 MACorporal::ProcessCollisions: the scene nodes near this
+// one's (the spatial database's neighbours of its handle); for each whose
+// owner is collidable and accepted (slot 33), the scene's collision query
+// between the two nodes; each contact whose normal (normalized) is not
+// within 0.8 (dot) of one already accepted is accepted and sent as
+// collision damage; then both may flash.
+void MACorporal::processCollisions() {
+    if (!m_node || !hasFlag(engine::moe_flag::ExecuteEnabled) || !isCollidable())
+        return;
+    engine::SceneMgr* sceneMgr = pending::World_sceneMgr();
+    engine::SDS* sds = pending::World_sds();
+    s_neighbours.clear();
+    if (m_node->sdsHandle() && sds) // OpenMA: no spatial database while the world is pending
+        sds->queryHandle(m_node->sdsHandle(), s_neighbours);
+    g04::CollisionQuery query;
+    query.type = m_collisionType;
+    query.node = m_node;
+    query.other = nullptr;
+    query.flag = true;
+    query.allContacts = kCollisionAllContacts;
+    for (void* n : s_neighbours) {
+        auto* node = static_cast<SceneNode*>(n);
+        if (!node)
+            continue;
+        auto* owner = static_cast<MoeEntity*>(node->owner());
+        if (!owner || !owner->isCollidable() || !shouldCollideWith(owner))
+            continue;
+        query.other = node;
+        s_contacts.clear();
+        if (pending::SceneMgr_collisionQuery(sceneMgr, query, s_contacts) == 0)
+            continue;
+        s_accepted.clear();
+        for (g04::CollisionContact& c : s_contacts) {
+            (void)c.normal.normalize();
+            bool repeat = false;
+            for (const g04::CollisionContact& a : s_accepted) {
+                const X87 d =
+                    (static_cast<X87>(a.normal.z) * c.normal.z + static_cast<X87>(a.normal.x) * c.normal.x) +
+                    static_cast<X87>(a.normal.y) * c.normal.y;
+                if (d > 0.8f) { // MA 0x002fcba8
+                    repeat = true;
+                    break;
+                }
+            }
+            if (repeat)
+                continue;
+            s_accepted.push_back(c);
+            // The owner is an MACorporal in the original's data (nodes are
+            // owned by corporals); OpenMA checks.
+            if (MACorporal* other = asCorporal(owner))
+                sendCollisionDamage(c, other);
+        }
+        flashCollision(this);
+        flashCollision(owner);
+    }
+}
+
+// MA 0x000e83e0
+bool MACorporal::highestCorner(const engine::BoundingVolume* volume, float& out) {
+    if (!volume || volume->kind() != engine::VolumeKind::Obb)
+        return false;
+    Vec3 corners[8];
+    pending::OBBVolume_corners(*volume, corners);
+    // The first corner replaces -100 unless -100 is greater; each next one
+    // replaces the best unless the best is greater (NaN replaces).
+    X87 best = -100.0f; // MA 0x002fca24
+    if (!(best > corners[0].y))
+        best = corners[0].y;
+    for (int i = 1; i < 8; ++i) {
+        if (!(best > corners[i].y))
+            best = corners[i].y;
+    }
+    out = static_cast<float>(best);
+    return true;
+}
+
+// MA 0x000e6be0 MACorporal::SendCollisionDamage: a damage message to this
+// corporal from `other` with other's impact (the contact's normal, zero when
+// a static other's (flag 0x1000) highest corner is less than 1 above this
+// body); then, unless other is static or the game state says its collision
+// is due, one to other from this with this body's impact and the reversed
+// normal.
+void MACorporal::sendCollisionDamage(const g04::CollisionContact& contact, MACorporal* other) {
+    Vec3 normal = contact.normal;
+    if (other->m_corporalFlags & cf::StaticModel) {
+        float top = 0;
+        if (highestCorner(contact.volume, top)) {
+            const X87 above = static_cast<X87>(top) - pending::MoePhysicsBody_position(m_body).y;
+            if (above < 1.0f) // MA 0x002e8dc0
+                normal = Vec3{0.0f, 0.0f, 0.0f};
+        }
+    }
+    g04::ImpactInfo toThis = pending::MoeImpactInfo_initFromBody(other->m_body);
+    toThis.hitPoint = Vec3{0.0f, 0.0f, 0.0f};
+    toThis.contactData = contact.data10;
+    toThis.normal = normal;
+    toThis.other = other;
+    pending::MADamageMsg_send(this, other, toThis);
+    m_lastCollisionTime = static_cast<float>(engine::gameTimer().gameTime());
+    void* state = pending::MAGameState_get();
+    if (state && !(other->m_corporalFlags & cf::StaticModel) &&
+        !pending::MAGameState_isCollisionDue(state, other)) {
+        g04::ImpactInfo toOther = pending::MoeImpactInfo_initFromBody(m_body);
+        toOther.hitPoint = Vec3{0.0f, 0.0f, 0.0f};
+        toOther.normal = -normal;
+        toOther.contactData = contact.data10;
+        toOther.other = other;
+        pending::MADamageMsg_send(other, this, toOther);
+    }
+}
+
+// MA 0x000e9e50: with the debug option, the collided corporal's node gets
+// the highlight render state (mask 0x100000, bits 0x1800) and goes on the
+// highlight list (MA 0x0006c460, a push_back; nothing in this unit reads
+// the list).
+void MACorporal::flashCollision(MoeEntity* entity) {
+    MACorporal* c = asCorporal(entity);
+    if (!c || !s_showCollisions || !c->m_node)
+        return;
+    engine::MaterialRenderState state = c->m_node->renderState();
+    state.bits |= 0x1800;
+    state.mask |= 0x100000;
+    c->m_node->setRenderState(state);
+}
+
+// MA 0x000e7c90
+void MACorporal::ignoreCollisionsWith(const MoeEntity& other) {
+    m_ignoredUid = other.uid();
+    m_corporalFlags |= cf::IgnoreCollision;
+}
+
+// MA 0x000e9ee0: while flags 0x20000 and 0x40000 name an entity to pass
+// through, the two nodes are tested (query type 2); when the entity is gone
+// the first flag is cleared, when they no longer touch both are and the
+// body's speed cap goes back to 1000.
+void MACorporal::updateIgnoredCollision() {
+    if (!(m_corporalFlags & cf::IgnoreCollision) || m_ignoredUid == 0 ||
+        !(m_corporalFlags & cf::IgnoreUntilApart))
+        return;
+    MoeEntity* other = m_library->findByUid(m_ignoredUid, true);
+    if (!other) {
+        m_ignoredUid = 0;
+        m_corporalFlags &= ~cf::IgnoreCollision;
+        return;
+    }
+    engine::SceneMgr* sceneMgr = pending::World_sceneMgr();
+    g04::CollisionQuery query;
+    query.type = 2;
+    query.node = m_node;
+    MACorporal* o = asCorporal(other);
+    query.other = o ? o->m_node : nullptr;
+    query.flag = false;
+    query.allContacts = 0;
+    s_separation.clear();
+    if (pending::SceneMgr_collisionQuery(sceneMgr, query, s_separation) != 0)
+        return;
+    m_corporalFlags &= ~(cf::IgnoreCollision | cf::IgnoreUntilApart);
+    m_ignoredUid = 0;
+    pending::MoePhysicsBody_setSpeedCap(m_body, 1000.0f);
+}
+
+// --- messages and damage -----------------------------------------------------------------
+
+// MA 0x000e8c40 MACorporal::OnMessage (and its copy MA 0x00130940)
+void MACorporal::handleMessage(engine::MoeMsg& msg) {
+    MAEntity::handleMessage(msg);
+    if (msg.type() == 0x65)
+        onDamageMessage(msg);
+    else if (msg.type() == 0x66)
+        onDestroyedMessage(msg);
+}
+
+// MA 0x000e5e40 MACorporal::OnDamageMessage: PreDamage, ApplyDamage(alive
+// before, alive after), PostDamage; a corporal the damage destroyed (not
+// already dying) is then sent a destroyed message from the damage's sender
+// with its impact. In a network game only the authority does that, and only
+// for a mech whose type is not 0x16; any other corporal is credited to the
+// network game instead.
+void MACorporal::onDamageMessage(const engine::MoeMsg& msg) {
+    MoeEntity* sender = entityOf(msg.sender());
+    const bool wasAlive = m_hitPoints != 0;
+    preDamage(msg);
+    const bool isAlive = m_hitPoints != 0;
+    applyDamage(msg, wasAlive, isAlive);
+    postDamage(msg);
+    if (!wasAlive || isAlive || (m_corporalFlags & cf::Dying))
+        return;
+    if (pending::GameOptions_isNetworkGame()) {
+        if (!pending::World_netIsAuthority())
+            return;
+        if (!isExactly(classId("MAMech"))) {
+            pending::World_netReportKill(this, 1, 1, 0, -1, -1);
+            return;
+        }
+        if (pending::MAMech_type(this) == 0x16)
+            return;
+    }
+    const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
+    pending::MADestroyedMsg_post(this, sender, &fields.impact);
+}
+
+// MA 0x000e6ee0 MACorporal::PreDamage: the amount and the attacker's player
+// index by the sender's class; anything at or below the damage threshold
+// (+0xdc, unsigned) is ignored, except the wrecks' rates which always
+// apply; the hit points then go through TakeDamage (not for a mech), and
+// the attacker is remembered when they reach 0.
+void MACorporal::preDamage(const engine::MoeMsg& msg) {
+    MoeEntity* sender = entityOf(msg.sender());
+    std::uint32_t amount = 0;
+    std::int32_t attacker = -1;
+    bool skipThreshold = false;
+    const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
+    if (!sender) {
+        // OpenMA: the original asks a null sender for its class (a crash);
+        // nothing is applied.
+    } else if (sender->isExactly(classId("MAProjectile"))) {
+        amount =
+            fields.splash ? pending::MAProjectile_splashDamage(sender) : pending::MAProjectile_damage(sender);
+        attacker = pending::MAProjectile_playerIndex(sender);
+    } else if (sender->isExactly(classId("MABuildingDestroyed"))) {
+        if (m_hitPoints != 0) {
+            const X87 rate = static_cast<X87>(pending::MABuildingDestroyed_damageRate(sender)) *
+                             engine::gameTimer().frameDt();
+            amount = ftolU32(rate);
+            attacker = static_cast<MACorporal*>(sender)->m_lastAttacker;
+            skipThreshold = true;
+        }
+    } else if (sender->isExactly(classId("MACorporalDestroyed"))) {
+        if (m_hitPoints != 0) {
+            const X87 rate = static_cast<X87>(pending::MACorporalDestroyed_damageRate(sender)) *
+                             engine::gameTimer().frameDt();
+            amount = ftolU32(rate);
+            attacker = static_cast<MACorporal*>(sender)->m_lastAttacker;
+            skipThreshold = true;
+        }
+    } else if (sender->isKindOf(classId("MAEffect"))) {
+        amount = fields.splash ? pending::MAEffect_splashDamage(sender) : pending::MAEffect_damage(sender);
+        attacker = pending::MAEffect_playerIndex(sender);
+    } else if (sender->isExactly(classId("MAMech"))) {
+        amount = ftolU32(fields.impact.amount);
+        MoeEntity* owner = sender->parent();
+        if (owner && owner->isExactly(classId("MAPlayer")))
+            attacker = pending::MAPlayer_index(owner);
+    }
+    if (!skipThreshold && amount <= m_damageThreshold)
+        return;
+    if (m_hitPoints == 0 || isExactly(classId("MAMech")))
+        return;
+    takeDamage(static_cast<std::int32_t>(amount), sender);
+    if (m_hitPoints == 0)
+        m_lastAttacker = attacker;
+}
+
+// MA 0x000e7080 MACorporal::ApplyDamage: a direct hit by a moving player's
+// vehicle (tank, vehicle, flyer or mech) on anything but a soldier plays
+// "Bld-Metal Hits" at most every 500 ms; a projectile hit while alive (or
+// just killed) spawns the hit effect (slot 31) over the threshold, plays the
+// same sound for a player's shot (500 ms apart) and, unless splash or a
+// mover, gives slot 40 the impact.
+void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAlive) {
+    MoeEntity* sender = entityOf(msg.sender());
+    const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
+    // The receiver is this corporal (the message's +0x10).
+    MoeEntity* receiver = entityOf(msg.receiver());
+    if (fields.direct && sender && sender->isExactly(classId("MAMech")) &&
+        pending::MAMech_field500(sender) > 1.0f && pending::MAMech_playerIndex(sender) >= 0 && receiver &&
+        ((receiver->isKindOf(classId("MATank")) && !pending::MATank_field8a5(receiver)) ||
+         receiver->isKindOf(classId("MAVehicle")) || receiver->isKindOf(classId("MAFlyer")) ||
+         receiver->isKindOf(classId("MAMech"))) &&
+        !isExactly(classId("MAPerson")) && gameTimeMs() - s_lastRamSound > 500u) {
+        pending::ChatterBox_playEvent("Bld-Metal Hits", sender);
+        s_lastRamSound = gameTimeMs();
+    }
+    if ((!wasAlive || isAlive) && sender && sender->isExactly(classId("MAProjectile"))) {
+        if (m_damageThreshold < pending::MAProjectile_damage(sender))
+            spawnHitEffect(sender, msg);
+        if (gameTimeMs() - s_lastProjectileHitSound > 500u &&
+            pending::MAProjectile_playerIndex(sender) >= 0) {
+            pending::ChatterBox_playEvent("Bld-Metal Hits", this);
+            s_lastProjectileHitSound = gameTimeMs();
+        }
+        if (!fields.splash && !isKindOf(classId("MAMover")))
+            slot40(sender, fields.impact.contactData, fields.impact.hitPoint, fields.impact.normal);
+    }
+}
+
+// MA 0x000e7310 MACorporal::OnDestroyedMessage
+void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
+    // A player behind the sender counts the destruction of each objective.
+    for (MoeEntity* p = entityOf(msg.sender()); p; p = p->parent()) {
+        if (!p->isExactly(classId("MAPlayer")))
+            continue;
+        for (MoeEntity* c = child(); c; c = c->sibling()) {
+            if (c->isExactly(classId("MAObjectiveType")))
+                pending::MAPlayer_incrementStat(p, 0x17);
+        }
+        break;
+    }
+    // The power-ups the drops below hold, at the body; the body stops.
+    Vec3 at{0.0f, 0.0f, 0.0f};
+    std::int32_t powerups = 0;
+    if (m_body) {
+        at = pending::MoePhysicsBody_position(m_body);
+        for (MoeEntity* c = child(); c; c = c->sibling()) {
+            if (c->isKindOf(classId("MAPowerupDrop")))
+                powerups += pending::MAPowerupDrop_count(c);
+        }
+        pending::MoePhysicsBody_setFlags261(m_body);
+        pending::MoePhysicsBody_setVelocity1ac(m_body, Vec3{});
+    }
+    std::int32_t spawned = 0;
+    for (MoeEntity* c = child(); c; c = c->sibling()) {
+        if (c->isKindOf(classId("MACamera")))
+            pending::MADestroyedMsg_post(c, this, nullptr);
+        if (c->isKindOf(classId("MAPowerupDrop")))
+            pending::MAPowerupDrop_spawnPowerups(c, powerups, &spawned, at, 0, 0, 0);
+    }
+    const g04::DestroyedMsgFields fields = pending::MADestroyedMsg_fields(msg);
+    if ((m_corporalFlags & cf::Flag4) && fields.flag18) {
+        spawnDestructionEffect();
+        MoeEntity* sender = entityOf(msg.sender());
+        if (sender && sender->isExactly(classId("MAMech")) && (m_corporalFlags & cf::MechTopples)) {
+            // Toward the mech that destroyed it.
+            const Vec3 mech = pending::MoePhysicsBody_position(static_cast<MACorporal*>(sender)->m_body);
+            const Vec3 self = pending::MoePhysicsBody_position(m_body);
+            m_toppleDirection = Vec3{static_cast<float>(static_cast<X87>(mech.x) - self.x),
+                                     static_cast<float>(static_cast<X87>(mech.y) - self.y),
+                                     static_cast<float>(static_cast<X87>(mech.z) - self.z)};
+            (void)m_toppleDirection.normalize();
+        }
+        if (!(m_modelSwapDelay > 0.0f)) {
+            swapToDestroyed(!isExactly(classId("MAMech")));
+        } else if (!(m_corporalFlags & cf::Dying)) {
+            m_corporalFlags |= cf::Dying;
+            m_swapTime =
+                static_cast<float>(engine::gameTimer().gameTime() + static_cast<X87>(m_modelSwapDelay));
+        }
+    }
+    if (m_spawnerUid != 0) {
+        MoeEntity* spawner = m_library->findByUid(m_spawnerUid, true);
+        if (spawner && spawner->isExactly(classId("MASpawner")))
+            pending::MADestroyedMsg_post(spawner, this, nullptr);
+    }
+}
+
+// --- effects and replacement --------------------------------------------------------------
+
+// MA 0x000e77f0 MACorporal::SpawnEffect: the template instantiated (and
+// activated) through the world, attached to the terrain entity, placed and
+// turned, flag 0x1000 cleared; optionally attached to this corporal; an effect
+// inherits this one's player index (an effect's, or a mech's attacker).
+void MACorporal::spawnEffect(std::uint32_t templateUid, const Vec3& at, float heading, float pitch,
+                             float roll, bool attach, std::uint32_t attachArg) {
+    if (templateUid == 0)
+        return;
+    MACorporal* fx = asCorporal(pending::World_spawnTemplate(m_library, templateUid, true, true, true));
+    if (!fx)
+        return; // (OpenMA: also a stand-in for a class not ported yet)
+    attachToTerrain(*fx);
+    pending::MoePhysicsBody_setPosition(fx->m_body, at);
+    pending::MoePhysicsBody_setAngles(fx->m_body, Vec3{heading, pitch, roll});
+    fx->m_corporalFlags &= ~cf::StaticModel;
+    if (attach)
+        pending::MAEffect_attachTo(fx, this, attachArg);
+    if (fx->isKindOf(classId("MAEffect"))) {
+        pending::MAEffect_setPlayerIndex(fx, pending::MAEffect_playerIndex(this));
+        return;
+    }
+    if (fx->isKindOf(classId("MAMech")))
+        pending::MAEffect_setPlayerIndex(fx, m_lastAttacker);
+}
+
+// MA 0x000e7290
+void MACorporal::spawnDestructionEffect() {
+    if (m_destroyedEffect == 0)
+        return;
+    const Vec3 at = pending::MoePhysicsBody_position(m_body);
+    const Vec3 a = pending::MoePhysicsBody_angles(m_body);
+    spawnEffect(m_destroyedEffect, at, a.x, a.y, a.z, isExactly(classId("MAMover")), 0);
+}
+
+// MA 0x000e8c80 MACorporal::SpawnHitEffect: the hit effect at the impact
+// (at this corporal for splash) with the sender's angles; a flammable one
+// starts a building fire at the hit (in its node's space) and a combustible
+// one starts burning (an MANoIteration parent hands it to the terrain).
+void MACorporal::spawnHitEffect(MoeEntity* sender, const engine::MoeMsg& msg) {
+    const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
+    const Vec3 at = fields.splash ? position() : fields.impact.hitPoint;
+    MACorporal* s = asCorporal(sender);
+    const Vec3 a = s ? pending::MoePhysicsBody_angles(s->m_body) : Vec3{};
+    spawnEffect(m_hitEffect, at, a.x, a.y, a.z, false, 0);
+    if (!(m_corporalFlags & cf::IsFlammable))
+        return;
+    void* environment = pending::MAEnvironment_get();
+    if (!environment)
+        return;
+    Mat44 inverse = m_node->world();
+    (void)inverse.invert();
+    const Vec3 local = inverse.transformPoint(at);
+    pending::MAEnvironment_spawnBuildingFire(environment, kBuildingFire, local, m_node);
+    if (m_corporalFlags & cf::IsCombustible) {
+        m_corporalFlags |= cf::Burning;
+        m_burnStartHitPoints = static_cast<float>(m_hitPoints);
+        if (m_parent && m_parent->isExactly(classId("MANoIteration")))
+            attachToTerrain(*this);
+    }
+}
+
+// MA 0x000e6060
+void MACorporal::copyNodePoses(SceneNode* source, SceneNode* dest) {
+    if (!source || !dest)
+        return;
+    if (SceneNode* match = dest->find(source->name(), engine::FindMode::Exact, 1)) {
+        match->setPosition(source->position());
+        match->setRotation(source->rotation());
+    }
+    engine::ChildIterator it = 0;
+    source->childBegin(it, 1);
+    for (SceneNode* c = source->childNext(it, 1); c; c = source->childNext(it, 1))
+        copyNodePoses(c, dest);
+}
+
+// MA 0x000e5fc0
+bool MACorporal::copyModifierPoseCB(MoeEntity& modifier, MACorporal& corporal) {
+    SceneNode* model = corporal.m_node;
+    if (!modifier.isExactly(classId("MAModSubObjectRotate")) &&
+        !modifier.isExactly(classId("MAModSubObjectOrient")) &&
+        !modifier.isExactly(classId("MASubObjRespondRotate")) &&
+        !modifier.isExactly(classId("MASubObjRespondTranslate")))
+        return true;
+    SceneNode* node = pending::MAModSubObject_getNode(&modifier);
+    if (!node || !model)
+        return true; // OpenMA: the original assumes both
+    if (SceneNode* match = model->find(node->name(), engine::FindMode::Exact, 1)) {
+        match->setPosition(node->position());
+        match->setRotation(node->rotation());
+    }
+    return true;
+}
+
+// MA 0x000e8fb0
+void MACorporal::handOverTo(MACorporal* replacement, bool copyPoses) {
+    pending::MoePhysicsBody_setPosition(replacement->m_body, pending::MoePhysicsBody_position(m_body));
+    pending::MoePhysicsBody_setAngles(replacement->m_body, pending::MoePhysicsBody_angles(m_body));
+    if (copyPoses) {
+        SceneNode* model = replacement->m_node;
+        engine::traversePostOrder(*this, [&](MoeEntity& e) { return copyModifierPoseCB(e, *replacement); });
+        if (model && m_node) {
+            model->setPosition(m_node->position());
+            model->setRotation(m_node->rotation());
+        }
+    }
+    remove(); // inline in the original: MA 0x000e78e0's body
+    replacement->attachTo(m_parent, true);
+    replacement->m_lastAttacker = m_lastAttacker;
+}
+
+// MA 0x000e8de0 (and its tail MA 0x000e8f10)
+bool MACorporal::swapToDestroyed(bool copyPoses) {
+    if (isExactly(classId("MAFlyer")) || isExactly(classId("MAVehicle"))) {
+        Vec3 a = pending::MoePhysicsBody_angles(m_body);
+        a.y = 0.0f;
+        a.z = 0.0f;
+        pending::MoePhysicsBody_setAngles(m_body, a);
+    }
+    if (m_parent && m_parent->isExactly(classId("MANoIteration"))) {
+        attachToTerrain(*this);
+        m_corporalFlags &= ~cf::StaticModel;
+    }
+    if (m_corporalFlags & cf::MechTopples) {
+        if (!(m_corporalFlags & cf::Toppling)) {
+            m_corporalFlags |= cf::Toppling;
+            pending::MoePhysicsBody_setMaxRotationSpeed(m_body, 100.0f);
+            pending::MoePhysicsBody_setMaxRotationAccel(m_body, 500.0f);
+            pending::MoePhysicsBody_setSteerToAngle(m_body, false);
+            pending::MoePhysicsBody_setDriveEnabled(m_body, false);
+            m_corporalFlags &= ~cf::StaticModel;
+        }
+        return false;
+    }
+    remove();
+    if (!m_node)
+        return false;
+    MoeEntity* spawned = pending::World_spawnTemplate(m_library, m_destroyedTemplate, true, true, true);
+    if (!spawned)
+        return false;
+    MACorporal* wreck = asCorporal(spawned);
+    if (!wreck)
+        return false; // OpenMA: a stand-in for a class not ported yet
+    handOverTo(wreck, copyPoses);
+    if (isOwned())
+        pending::MACorporalDestroyed_registerWreck(wreck);
+    wreck->m_corporalFlags =
+        (wreck->m_corporalFlags & ~cf::ForceLandHeight) | (m_forceLandHeight ? cf::ForceLandHeight : 0u);
+    pending::MoePhysicsBody_setTerrainFollow(wreck->m_body, m_forceLandHeight);
+    if (m_corporalFlags & cf::StaticModel) {
+        Vec3 p = position();
+        p.y = m_initialHeight;
+        wreck->setPosition(p);
+    }
+    wreck->m_corporalFlags &= ~cf::StaticModel;
+    wreck->update(0);
+    return true;
+}
+
+// MA 0x000e84c0
+void MACorporal::spawnPowerups() {
+    std::int32_t powerups = 0;
+    for (MoeEntity* c = child(); c; c = c->sibling()) {
+        if (c->isKindOf(classId("MAPowerupDrop")))
+            powerups += pending::MAPowerupDrop_count(c);
+    }
+    const Vec3 at = m_body ? pending::MoePhysicsBody_position(m_body) : Vec3{};
+    std::int32_t spawned = 0;
+    for (MoeEntity* c = child(); c; c = c->sibling()) {
+        if (c->isKindOf(classId("MAPowerupDrop")))
+            pending::MAPowerupDrop_spawnPowerups(c, powerups, &spawned, at, 0, 0, 0);
+    }
+}
+
+// MA 0x000e8570: the template's power-up drops cloned under this corporal.
+void MACorporal::clonePowerupDrops() {
+    MoeEntity* tpl = m_library->findTemplate(m_templateId);
+    if (!tpl)
+        return;
+    for (MoeEntity* c = tpl->child(); c; c = c->sibling()) {
+        if (c->isExactly(classId("MAPowerupDrop"))) {
+            if (MoeEntity* clone = m_library->cloneEntity(*c, nullptr))
+                clone->attachTo(this, true);
+        }
+    }
+}
+
+// MA 0x000e85c0 MACorporal::UpdatePathBlockers: a corporal with roads blocks
+// (type 0) the path nodes it owns within 100 of its body in both graphs.
+void MACorporal::updatePathBlockers() {
+    if (!m_hasRoads)
+        return;
+    void* db = pending::MAPathDB_instance();
+    if (!db)
+        return;
+    for (std::int32_t i = 0; i < 2; ++i) {
+        if (engine::MoePathGraph* graph = pending::MAPathDB_getGraph(db, i))
+            graph->setTypeOfOwnedNodes(static_cast<std::int32_t>(m_uid),
+                                       pending::MoePhysicsBody_position(m_body), 100.0f, 0);
+    }
+}
+
+// MA 0x000e7930
+std::int32_t MACorporal::updateResourceZone() {
+    const auto zones = pending::MAResourceUpdate_zones();
+    const MoeEntity* zoneEntity = nullptr;
+    for (MoeEntity* z : zones) {
+        const std::int32_t n = static_cast<MAEntity*>(z)->nation();
+        if (n == 0 || n == m_nation) {
+            zoneEntity = z;
+            break;
+        }
+    }
+    if (!zoneEntity)
+        return 0;
+    auto* zone = const_cast<MoeEntity*>(zoneEntity);
+    const Vec3 zp = pending::MAResourceUpdate_position(zone);
+    const Vec3 me = position();
+    const Vec3 d{static_cast<float>(static_cast<X87>(zp.x) - me.x),
+                 static_cast<float>(static_cast<X87>(zp.y) - me.y),
+                 static_cast<float>(static_cast<X87>(zp.z) - me.z)};
+    const float radius = pending::MAResourceUpdate_radius(zone);
+    if (math::fastLength3(d.x, d.y, d.z) < radius) {
+        if (m_resourceZoneUid == 0) {
+            m_resourceZoneUid = zone->uid();
+            pending::MAResourceUpdate_enter(zone, this);
+        }
+        if (m_resourceZoneUid == zone->uid())
+            pending::MAResourceUpdate_inside(zone, this);
+        return 0;
+    }
+    if (m_resourceZoneUid == zone->uid()) {
+        pending::MAResourceUpdate_leave(zone, this);
+        m_resourceZoneUid = 0;
+    }
+    return 0;
+}
+
+// MA 0x000e83c0 MACorporal::PlayAmbientEvent
+void MACorporal::playAmbientEvent() {
+    pending::ChatterBox_playEvent(m_soundEvent, this);
+}
+
+// --- respond states ------------------------------------------------------------------------
+
+// MA 0x000e6220 MACorporal::UpdateRespondState
+void MACorporal::updateRespondState() {
+    if (!m_modifierTree)
+        return;
+    if (m_respondActivating != 0) {
+        if (engine::MoeEntitySubModifier::countRespondDone(*m_modifierTree, m_respondActivating) !=
+            m_respondCount)
+            return;
+        m_respondState = m_respondActivating;
+        m_respondActivating = 0;
+    }
+    if (m_respondRequested != 0) {
+        m_respondActivating = m_respondRequested;
+        m_respondRequested = 0;
+        m_respondCount = engine::MoeEntitySubModifier::countRespond(*m_modifierTree, m_respondActivating);
+        engine::MoeEntitySubModifier::activateRespondTree(*m_modifierTree, m_respondActivating);
+    }
+}
+
+// MA 0x000e7d30 MACorporal::RequestRespondState: state 1 only from 2, 2 only
+// from 1; a state already being reached (or refused) clears the request.
+void MACorporal::requestRespondState(std::int32_t state) {
+    if (!m_modifierTree)
+        return;
+    if (m_respondActivating == state || (state == 1 && m_respondState != 2) ||
+        (state == 2 && m_respondState != 1)) {
+        m_respondRequested = 0;
+        return;
+    }
+    m_respondRequested = state;
+}
+
+// --- terrain -----------------------------------------------------------------------------------
+
+// MA 0x000e7e70 MACorporal::AlignToTerrain: the ground's normal under the
+// body (up when it is neither on the ground nor airborne by slot 3), turned
+// into the body's heading frame, gives target pitch and roll; the body's
+// pitch and roll approach them with the rates at +0x80 and +0x88.
+void MACorporal::alignToTerrain() {
+    const Vec3 pos = pending::MoePhysicsBody_position(m_body);
+    const Vec3 ang = pending::MoePhysicsBody_angles(m_body);
+    float s = 0, c = 0;
+    math::sinCos(static_cast<float>(static_cast<X87>(ang.x) * kDegToRad), &s, &c);
+    const float r00 = static_cast<float>(static_cast<X87>(c) - static_cast<X87>(s) * 0.0f);
+    const float r01 = static_cast<float>(static_cast<X87>(c) * 0.0f + s);
+    math::sinCos(static_cast<float>(static_cast<X87>(ang.x) * kDegToRad), &s, &c);
+    const float r10 = static_cast<float>(static_cast<X87>(c) * 0.0f - s);
+    const float r11 = static_cast<float>(static_cast<X87>(s) * 0.0f + c);
+    Vec3 n{};
+    pending::Terrain_getHeightAndNormal(pos, n);
+    if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !pending::MoePhysicsBody_slot3(m_body, pos))
+        n = Vec3{0.0f, 1.0f, 0.0f};
+    const X87 ny0 = static_cast<X87>(n.y) * 0.0f;
+    const float a = static_cast<float>((static_cast<X87>(n.z) * r00 + static_cast<X87>(r01) * n.x) + ny0);
+    const float b = static_cast<float>((static_cast<X87>(n.z) * r10 + static_cast<X87>(r11) * n.x) + ny0);
+    const float pitchTarget = static_cast<float>(math::atan2(a, n.y) * kRadToDeg);
+    const float rollTarget = static_cast<float>(math::atan2(n.y, b) * kRadToDeg - kQuarterTurn);
+    float dPitch = static_cast<float>(math::wrapDegrees180(ang.y) - pitchTarget);
+    float dRoll = static_cast<float>(math::wrapDegrees180(ang.z) - rollTarget);
+    float rate80 = pending::MoePhysicsBody_field80(m_body);
+    float rate88 = pending::MoePhysicsBody_field88(m_body);
+    pending::MoePhysics_approach(&dPitch, &rate80, kTerrainTiltSpring, kTerrainTiltDamping);
+    pending::MoePhysics_approach(&dRoll, &rate88, kTerrainTiltSpring, kTerrainTiltDamping);
+    pending::MoePhysicsBody_setField80(m_body, rate80);
+    pending::MoePhysicsBody_setField88(m_body, rate88);
+    Vec3 out = ang;
+    out.y = static_cast<float>(static_cast<X87>(dPitch) + pitchTarget);
+    out.z = static_cast<float>(static_cast<X87>(dRoll) + rollTarget);
+    pending::MoePhysicsBody_setAngles(m_body, Vec3{ang.x, out.y, out.z});
+}
+
+// MA 0x000e80b0: AlignToTerrain with a given normal (normalized in the
+// heading frame) and a linear tilt: pitch = z * 70 * 0.3, roll = x * -70,
+// approached with rates 100 and 2. The two Atan2 results are computed and
+// dropped.
+void MACorporal::alignToNormal(const Vec3& normal) {
+    const Vec3 pos = pending::MoePhysicsBody_position(m_body);
+    const Vec3 ang = pending::MoePhysicsBody_angles(m_body);
+    float s = 0, c = 0;
+    math::sinCos(static_cast<float>(static_cast<X87>(ang.x) * kDegToRad), &s, &c);
+    const float r00 = static_cast<float>(static_cast<X87>(c) - static_cast<X87>(s) * 0.0f);
+    const float r01 = static_cast<float>(static_cast<X87>(c) * 0.0f + s);
+    math::sinCos(static_cast<float>(static_cast<X87>(ang.x) * kDegToRad), &s, &c);
+    const float r10 = static_cast<float>(static_cast<X87>(c) * 0.0f - s);
+    const float r11 = static_cast<float>(static_cast<X87>(s) * 0.0f + c);
+    Vec3 n = normal;
+    if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !pending::MoePhysicsBody_slot3(m_body, pos))
+        n = Vec3{0.0f, 1.0f, 0.0f};
+    const X87 ny0 = static_cast<X87>(n.y) * 0.0f;
+    Vec3 v;
+    v.y = n.y;
+    v.z = static_cast<float>((static_cast<X87>(n.z) * r00 + static_cast<X87>(r01) * n.x) + ny0);
+    v.x = static_cast<float>((static_cast<X87>(n.z) * r10 + static_cast<X87>(r11) * n.x) + ny0);
+    (void)v.normalize();
+    (void)math::atan2(v.z, v.y);
+    const float pitchTarget =
+        static_cast<float>(static_cast<X87>(v.z) * 70.0f * 0.3f); // MA 0x002fca20, 0x002eba20
+    (void)math::atan2(v.y, v.x);
+    const float rollTarget = static_cast<float>(static_cast<X87>(v.x) * -70.0f); // MA 0x002fca1c
+    float dPitch = static_cast<float>(math::wrapDegrees180(ang.y) - pitchTarget);
+    float dRoll = static_cast<float>(math::wrapDegrees180(ang.z) - rollTarget);
+    float rate80 = pending::MoePhysicsBody_field80(m_body);
+    float rate88 = pending::MoePhysicsBody_field88(m_body);
+    pending::MoePhysics_approach(&dPitch, &rate80, kNormalTiltSpring, kNormalTiltDamping);
+    pending::MoePhysics_approach(&dRoll, &rate88, kNormalTiltSpring, kNormalTiltDamping);
+    pending::MoePhysicsBody_setField80(m_body, rate80);
+    pending::MoePhysicsBody_setField88(m_body, rate88);
+    pending::MoePhysicsBody_setAngles(m_body,
+                                      Vec3{ang.x, static_cast<float>(static_cast<X87>(dPitch) + pitchTarget),
+                                           static_cast<float>(static_cast<X87>(dRoll) + rollTarget)});
+}
+
+// MA 0x000e8b90: not for MASky2; the position put on the terrain's height.
+void MACorporal::snapToTerrain() {
+    if (isExactly(classId("MASky2")))
+        return;
+    Vec3 p = position();
+    p.y = static_cast<float>(pending::MATerrain_getHeight(p));
+    if (m_physicsInfo)
+        m_physicsInfo->position = p;
+    else if (m_body)
+        pending::MoePhysicsBody_setPosition(m_body, p);
+    if (m_node)
+        m_node->setPosition(p);
+}
+
+// MA 0x000e92b0: the body steps (turning at 100%), the node follows; as the
+// up vector's height falls under 20 degrees' worth the model fades out
+// (alpha = up.y * 2.864789, in [0, 1]); below 0 it is removed.
+void MACorporal::updateToppling(std::uint32_t dtMs) {
+    pending::MoePhysicsBody_step(m_body, dtMs);
+    pending::MoePhysicsBody_setTurnPercent(m_body, 0, 100, 0, 1);
+    m_node->setPosition(pending::MoePhysicsBody_position(m_body));
+    if (m_corporalFlags & cf::AlignToTerrain)
+        alignToTerrain();
+    const Vec3 a = pending::MoePhysicsBody_angles(m_body);
+    Transform rotation;
+    rotation.setEuler(static_cast<float>(static_cast<X87>(a.x) * kDegToRad),
+                      static_cast<float>(static_cast<X87>(a.y) * kDegToRad),
+                      static_cast<float>(static_cast<X87>(a.z) * kDegToRad));
+    m_node->setRotation(rotation);
+    Vec3 dir, up;
+    rotation.getDirectionUp(&dir, &up);
+    if (!(up.y < kToppleEnd))
+        return;
+    engine::MaterialRenderState state = m_node->renderState();
+    const X87 alpha = static_cast<X87>(up.y) * kToppleEndInverse;
+    state.bits = ((state.bits & ~0x14u) | 0x8u) & ~0x400u;
+    state.mask |= 0x102u;
+    if (!(alpha < 0.0) && !(alpha > 1.0)) {
+        state.mask |= 0x40u;
+        state.alpha = static_cast<float>(alpha);
+    }
+    m_node->setRenderState(state);
+    if (up.y < 0.0f)
+        remove();
+}
+
+// MA 0x000e9430: the burning model's scale (render state, 1 when not set)
+// shrinks by 0.075 a second; at or below 0 it fades (alpha down by 0.5 a
+// second) and is removed when the alpha reaches 0.
+void MACorporal::updateBurning() {
+    engine::MaterialRenderState state = m_node->renderState();
+    const X87 base = (state.mask & 0x80u) ? static_cast<X87>(state.scale) : 1.0f; // MA 0x002e8dc0
+    const double frameDt = engine::gameTimer().frameDt();
+    const float dt = static_cast<float>(frameDt);
+    const X87 scale = base - frameDt * 0.075f; // MA 0x002eceb8
+    if (!(scale < 0.0)) {
+        state.mask |= 0x80u;
+        state.scale = static_cast<float>(scale);
+    }
+    if (scale > 0.0f || scale != scale) {
+        m_node->setRenderState(state);
+        return;
+    }
+    const X87 alpha = static_cast<X87>(state.alpha) - static_cast<X87>(dt) * 0.5f;
+    state.bits = ((state.bits & ~0x14u) | 0x8u) & ~0x400u;
+    state.mask |= 0x102u;
+    if (!(alpha < 0.0) && !(alpha > 1.0)) {
+        state.mask |= 0x40u;
+        state.alpha = static_cast<float>(alpha);
+    }
+    if (alpha <= 0.0f)
+        remove();
+    m_node->setRenderState(state);
+}
+
+// --- steering and the target point -----------------------------------------------------------
+
+// MA 0x000e7c60
+bool MACorporal::freezeSteer() {
+    if (!m_node)
+        return false;
+    m_corporalFlags |= cf::SteerFrozen;
+    if (!m_body)
+        return false;
+    pending::MoePhysicsBody_setSteerToAngle(m_body, false);
+    return true;
+}
+
+// MA 0x000e61e0
+void MACorporal::toggleSteer() {
+    if (!(m_corporalFlags & cf::SteerFrozen)) {
+        m_corporalFlags |= cf::SteerFrozen;
+        if (m_body)
+            pending::MoePhysicsBody_setSteerToAngle(m_body, false);
+        return;
+    }
+    m_corporalFlags &= ~cf::SteerFrozen;
+    if (m_body)
+        pending::MoePhysicsBody_setSteerToAngle(m_body, true);
+}
+
+// MA 0x000e6580
+bool MACorporal::getTargetPoint(Vec3& out) {
+    if (!m_node)
+        return false;
+    if (m_targetNode) {
+        out = m_targetNode->worldPosition();
+        return true;
+    }
+    out = m_node->worldSphere().center;
+    return true;
+}
+
+// MA 0x000e82f0: thiscall in the original, `this` unused. The haveOne flag
+// is passed down by value: a child's first sphere does not count for its
+// later siblings.
+bool MACorporal::accumulateBounds(engine::Sphere& out, SceneNode* node, bool haveOne) {
+    bool found = false;
+    if (!node)
+        return false;
+    const std::uint32_t f = node->flags();
+    if (!(f & engine::node_flags::kCollidableChildren) || !(f & engine::node_flags::kHasBounds))
+        return false;
+    if ((f & engine::node_flags::kCollidable) && node->volume()) {
+        if (haveOne) {
+            out.merge(node->volume()->bounds());
+        } else {
+            out = node->volume()->bounds();
+            haveOne = true;
+        }
+        found = true;
+    }
+    engine::ChildIterator it = 0;
+    node->childBegin(it, 1);
+    for (SceneNode* c = node->childNext(it, 1); c; c = node->childNext(it, 1))
+        found = accumulateBounds(out, c, haveOne) || found;
+    return found;
+}
+
+// MA 0x000e9290
+bool MACorporal::modelBounds(engine::Sphere& out) {
+    return accumulateBounds(out, m_node, false);
+}
+
+// --- weapons ---------------------------------------------------------------------------------
+
+// MA 0x000e5920
+void MACorporal::setWeaponBits(std::uint32_t bits, std::uint32_t mask, std::uint32_t value) {
+    m_weaponBits = (~mask & m_weaponBits) | (bits & mask);
+    m_weaponValue = value;
+}
+
+// MA 0x000e6110 (named MAEntity::SelectedGroupInRange)
+bool MACorporal::groupInRange(std::int32_t group) {
+    if (!m_weaponLoadout)
+        return false;
+    return pending::MAWeaponLoadout_groupMaxRange(m_weaponLoadout, group, 0, 0) > 0.0f;
+}
+
+// MA 0x000e6150
+X87 MACorporal::selectedGroupValue() {
+    if (!m_weaponLoadout)
+        return 0.0;
+    return pending::MAWeaponLoadout_c5760(m_weaponLoadout, m_selectedWeaponGroup);
+}
+
+// MA 0x000e6180
+void MACorporal::countSelectedBarrels() {
+    if (m_weaponLoadout)
+        pending::MAWeaponLoadout_countActiveBarrels(m_weaponLoadout, m_selectedWeaponGroup, 0, 0);
+}
+
+// MA 0x000e61a0
+X87 MACorporal::groupC56b0(std::int32_t group) {
+    if (!m_weaponLoadout)
+        return 0.0;
+    return pending::MAWeaponLoadout_c56b0(m_weaponLoadout, group);
+}
+
+// MA 0x000e61c0 (named MAEntity::ReleaseTriggers)
+void MACorporal::releaseTriggers() {
+    if (m_weaponLoadout)
+        pending::MAWeaponLoadout_c5f40(m_weaponLoadout, false);
+}
+
+// MA 0x000e62a0
+void MACorporal::resetWeapons() {
+    if (!m_weaponLoadout)
+        return;
+    for (std::int32_t i = 0; i < 6; ++i)
+        pending::MAWeaponLoadout_c6370(m_weaponLoadout, i);
+}
+
+// MA 0x000e62d0
+void MACorporal::resetWeaponGroups() {
+    if (!m_weaponLoadout)
+        return;
+    for (std::int32_t i = 0; i < 3; ++i)
+        pending::MAWeaponLoadout_c6790(m_weaponLoadout, i);
+}
+
+// MA 0x000e7a90
+X87 MACorporal::selectedGroupC56b0() {
+    if (!m_weaponLoadout)
+        return 0.0;
+    return pending::MAWeaponLoadout_c56b0(m_weaponLoadout, m_selectedWeaponGroup);
+}
+
+// MA 0x000e7d80: a player's corporal tells the player.
+void MACorporal::notifyWeaponGroupSelected() {
+    if (!m_parent || !m_parent->isExactly(classId("MAPlayer")))
+        return;
+    const std::uint32_t info =
+        m_weaponLoadout ? pending::MAWeaponLoadout_c5240(m_weaponLoadout, m_selectedWeaponGroup) : 0u;
+    pending::MAPlayer_onWeaponGroupSelected(m_parent, m_selectedWeaponGroup, info);
+}
+
+// MA 0x000e90b0 (named MAEntity::SelectWeaponGroup): a group with range is
+// selected (the triggers engaged, flag 2) and the player told.
+bool MACorporal::selectWeaponGroup(std::int32_t group) {
+    if (!m_weaponLoadout || !(pending::MAWeaponLoadout_groupMaxRange(m_weaponLoadout, group, 0, 0) > 0.0f))
+        return false;
+    if (m_weaponLoadout)
+        pending::MAWeaponLoadout_c5f40(m_weaponLoadout, true);
+    m_selectedWeaponGroup = group;
+    m_corporalFlags |= cf::WeaponGroupSelected;
+    notifyWeaponGroupSelected();
+    return true;
+}
+
+// MA 0x000e9120 (named MAEntity::CycleWeaponGroup): the next group with
+// range in the order 0, 1, 2, 5.
+void MACorporal::cycleWeaponGroup() {
+    if (!m_weaponLoadout)
+        return;
+    const std::int32_t start = m_selectedWeaponGroup;
+    std::int32_t g = start;
+    do {
+        ++g;
+        if (g < 6) {
+            if (g > 2)
+                g = 5;
+        } else {
+            g = 0;
+        }
+        if (m_weaponLoadout && pending::MAWeaponLoadout_groupMaxRange(m_weaponLoadout, g, 0, 0) > 0.0f) {
+            if (m_weaponLoadout)
+                pending::MAWeaponLoadout_c5f40(m_weaponLoadout, true);
+            m_selectedWeaponGroup = g;
+            m_corporalFlags |= cf::WeaponGroupSelected;
+            notifyWeaponGroupSelected();
+            return;
+        }
+    } while (g != start);
+}
+
+// MA 0x000e9200 (named MAEntity::TriggerDefensive)
+void MACorporal::triggerDefensive(const void* input, void* hud) {
+    setWeaponTrigger(input, hud, 4, 0);
+}
+
+// MA 0x000e9220 (named MAEntity::TriggerSelected)
+void MACorporal::triggerSelected(const void* input, void* hud) {
+    setWeaponTrigger(input, hud, m_selectedWeaponGroup, (m_weaponBits >> 1) & 1u);
+    m_weaponBits &= ~2u;
+}
+
+// MA 0x000e9260
+void MACorporal::selectWeaponGroupFor(std::int32_t group) {
+    if (!m_weaponLoadout)
+        return;
+    pending::MAWeaponLoadout_c67b0(m_weaponLoadout, group);
+    selectWeaponGroup(group);
+}
+
+// MA 0x000e96d0: each of groups 0-2 below `count` (MA 0x000c5050) is
+// topped up one at a time (MA 0x000c67b0), selecting it when it has range.
+void MACorporal::refillWeaponGroups(std::uint32_t count) {
+    for (std::int32_t g = 0; g < 3; ++g) {
+        if (!m_weaponLoadout)
+            continue;
+        const std::uint32_t have = pending::MAWeaponLoadout_c5050(m_weaponLoadout, g);
+        if (have >= count)
+            continue;
+        std::uint32_t missing = count - have;
+        do {
+            if (m_weaponLoadout) {
+                pending::MAWeaponLoadout_c67b0(m_weaponLoadout, g);
+                if (m_weaponLoadout &&
+                    pending::MAWeaponLoadout_groupMaxRange(m_weaponLoadout, g, 0, 0) > 0.0f) {
+                    if (m_weaponLoadout)
+                        pending::MAWeaponLoadout_c5f40(m_weaponLoadout, true);
+                    m_selectedWeaponGroup = g;
+                    m_corporalFlags |= cf::WeaponGroupSelected;
+                    notifyWeaponGroupSelected();
+                }
+            }
+            --missing;
+        } while (missing != 0);
+    }
+}
+
+// MA 0x000e7ab0 (named MAEntity::SetWeaponTrigger): the loadout's firing mode
+// for the input (2 for a mech that is down), the trigger value inverted when
+// not 0. With an aim object (the HUD, local/re/maps/camera.md 10.4) the
+// sticky lock follows the trigger and the loadout fires at the HUD's target
+// list (reported in a network game unless flag 0x10000); without one the
+// class effects follow the trigger.
+void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t group, std::uint32_t arg) {
+    if (!m_weaponLoadout)
+        return;
+    std::uint32_t mode = pending::MAWeaponLoadout_c64e0(m_weaponLoadout, input, group, arg);
+    if (isExactly(classId("MAMech")) && pending::MAMech_isDown(this))
+        mode = 2;
+    // The trigger value is the float at +4 of the input.
+    float value = 0;
+    if (input)
+        std::memcpy(&value, static_cast<const std::byte*>(input) + 4, sizeof value);
+    float inverse = value;
+    if (!(value == 0.0f)) // NaN divides too
+        inverse = static_cast<float>(1.0f / static_cast<X87>(value));
+    if (!hud) {
+        pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, group, mode, !(inverse == 0.0f), 1.0f);
+        return;
+    }
+    const bool pressed = !(value == 0.0f);
+    if (pending::MAPlayerHUD_isStickyLock(hud)) {
+        if (!pressed)
+            pending::MAPlayerHUD_endStickyLock(hud);
+    } else if (pressed) {
+        pending::MAPlayerHUD_beginStickyLock(hud);
+    }
+    std::uint32_t netMode = 0;
+    float netValue = 0.0f;
+    if (pending::GameOptions_isNetworkGame() && !(m_flags & 0x10000u)) {
+        netMode = pending::MAWeaponLoadout_c5dd0(m_weaponLoadout, group);
+        netValue = pending::MAWeaponLoadout_c5e80(m_weaponLoadout, group);
+    }
+    // The target list (slot 13) is fetched after the other arguments, as
+    // the original evaluates them, and again for the report.
+    const void* targets = pending::PlayerTargeting_getTargetList(hud);
+    if (pending::MAWeaponLoadout_fireSalvo(m_weaponLoadout, targets, group, mode, inverse, true) &&
+        pending::GameOptions_isNetworkGame() && !(m_flags & 0x10000u)) {
+        pending::World_netReportFire(this, pending::PlayerTargeting_getTargetList(hud), group, netMode,
+                                     netValue);
+    }
+}
+
+} // namespace ma::game
