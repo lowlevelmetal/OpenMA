@@ -206,7 +206,22 @@ std::size_t MovieAudio::prepare(std::size_t frames) {
             n = std::min(n, t.buffered());
         return n;
     };
-    while (minBuffered() < frames && demuxNext()) {
+    // A whole pass over the movie that adds nothing to the shortest track
+    // means a track yields no sound (damaged or missing packets): the sound
+    // ends there, where a looping movie would otherwise be demuxed forever.
+    const std::uint32_t frameCount = m_bink->frameCount();
+    std::size_t have = minBuffered();
+    std::uint32_t idle = 0;
+    while (have < frames && demuxNext()) {
+        const std::size_t now = minBuffered();
+        if (now > have) {
+            have = now;
+            idle = 0;
+        } else if (++idle >= frameCount) {
+            if (m_errors++ < 8)
+                log::warn("video: movie audio: a track gave no sound for a whole pass; it ends");
+            m_demuxEnded = true;
+        }
     }
     std::size_t avail = minBuffered();
     if (m_demuxEnded) {

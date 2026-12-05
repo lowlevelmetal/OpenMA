@@ -89,7 +89,9 @@ public:
     // Reads up to `frames` sample frames mixed to 5.1 (6 floats each, by
     // the mix bins and volumes). Returns the frames read; `out` holds
     // silence past them. Fewer than `frames` only at the end of a movie that
-    // does not loop, and none while paused.
+    // does not loop, and none while paused. A track that gives no sound for
+    // a whole pass over the movie (damaged packets) ends the sound there,
+    // looping or not.
     std::size_t read(std::span<float> out, std::size_t frames);
     // The same without mixing: the tracks' channels side by side
     // (totalChannels() floats a frame), volumes not applied.
@@ -99,7 +101,8 @@ public:
     // to the seek target: the audio clock. Across loops it keeps counting.
     std::uint64_t position() const;
     double positionSeconds() const;
-    // True when everything has been read (never while looping).
+    // True when everything has been read (never while looping, unless a
+    // track gave no sound for a whole pass).
     bool finished() const;
 
     void setPaused(bool paused);

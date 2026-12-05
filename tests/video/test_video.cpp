@@ -607,6 +607,40 @@ TEST(Movie, PullsTheSound) {
     EXPECT_EQ(audio->read(buf, 100), 100u);
 }
 
+// A looping movie whose sound packets decode to nothing (here: only their
+// size field) ends its sound after one pass instead of demuxing forever;
+// so does one where a single track is damaged.
+TEST(Movie, EndsTheSoundOfALoopWhoseTrackGivesNothing) {
+    for (const bool oneTrackOnly : {false, true}) {
+        const SyntheticTrack tracks[] = {{0, 48000, 0x5000, 3840}, {1, 48000, 0x5000, 3840}};
+        std::vector<SyntheticFrame> list(4);
+        for (int i = 0; i < 4; ++i) {
+            auto& f = list[static_cast<std::size_t>(i)];
+            f.keyframe = i == 0;
+            std::vector<std::byte> damaged;
+            ma::test::putU32(damaged, 1920u * 2u);
+            f.audio.push_back(oneTrackOnly ? silentAudioPacket(1, 1, 1920) : damaged);
+            f.audio.push_back(damaged);
+            f.video = fillVideoPacket(16, 128, 128);
+        }
+        MovieOptions opt;
+        opt.loop = true;
+        std::string err;
+        auto movie = Movie::open(memoryFile(buildBink(16, 16, 10, 1, tracks, list)), opt, &err);
+        ASSERT_TRUE(movie) << err;
+        auto audio = movie->audio();
+        ASSERT_TRUE(audio) << movie->audioError();
+        std::vector<float> buf(6 * 4096);
+        std::size_t total = 0;
+        for (int i = 0; i < 8; ++i)
+            total += audio->read(buf, 4096);
+        // The intact track's pass plays out over the silent one.
+        EXPECT_EQ(total, oneTrackOnly ? 4u * 1920u : 0u);
+        EXPECT_TRUE(audio->finished());
+        EXPECT_EQ(audio->read(buf, 4096), 0u);
+    }
+}
+
 TEST(Movie, OpensWithoutSoundWhenAsked) {
     MovieOptions opt;
     opt.audioTrackIds = std::vector<std::uint32_t>{};
