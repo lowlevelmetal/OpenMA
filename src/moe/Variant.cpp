@@ -191,12 +191,6 @@ std::int32_t crtAtoi(std::string_view s) {
     return static_cast<std::int32_t>(total);
 }
 
-std::int64_t ftol(double x) {
-    if (!(x >= -9223372036854775808.0 && x < 9223372036854775808.0))
-        return std::numeric_limits<std::int64_t>::min();
-    return static_cast<std::int64_t>(x); // C++ float-to-integer conversion truncates
-}
-
 template <class T>
 T Variant::scalar() const {
     static_assert(sizeof(T) <= 8 && std::is_trivially_copyable_v<T>);

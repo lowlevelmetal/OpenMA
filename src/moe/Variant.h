@@ -168,8 +168,4 @@ private:
 // overflow; no digits give 0.
 std::int32_t crtAtoi(std::string_view s);
 
-// MA 0x001d0a50 _ftol2: truncation toward zero to 64 bits; NaN and values
-// outside the 64-bit range give 0x8000000000000000. Callers keep the low bits.
-std::int64_t ftol(double x);
-
 } // namespace ma::moe
