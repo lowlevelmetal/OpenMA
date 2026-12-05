@@ -139,12 +139,13 @@ master volume as its gain; SDL_AUDIO_DRIVER=dummy keeps it off the speakers.
 
 ## Missing
 
+The game's sound manager, voices and pools, the wave-bank streams and their
+stream thread, WMAStream and the loose WAV files (`0x0002d7d0`..`0x00033570`)
+are unit E02's port on top of `Mixer` ([E02](E02-sound.md)).
+
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x0002d7d0`..`0x00033570` SoundMgr, SoundVoice, the voice pools (4 mix / 60 3D / 174 2D), priority stealing, ducking, master volumes, manual 2D attenuation | the game's sound manager on top of `Mixer` | port (audio map 3.1-3.3, 3.6) |
-| `0x00031d60`..`0x00032830` WaveBankStream, `0x0002e630` stream thread | packet streaming from the banks, the 0.5 s fade quirk | port onto `createStream` / `process` and `D1Bank::read` |
-| `0x00031000`..`0x000319c0` WMAStream | WMA fallback for loose files | not reached with retail data; replace if ever needed |
-| `0x00033270`..`0x00033530` WaveFile, `0x0002fed0` Resource::LoadFile | loose WAV files (mods) | port |
+| WMADEC `0x002b0f29` (the WMA decoder) | WMAStream's decoding: unit E02 ports WMAStream (`0x00031000`..`0x000319c0`), whose LazyCreate fails without a decoder | not reached with retail data; replace if ever needed |
 | ChatterBox, EventInstance, Sample, `.cbx` classes; the dynamic music controller | sound events and music | the object-DB loader (moe) |
 | DSOUND `0x00295745`, `0x0029560e`, `0x00295382`, `0x0029546e` | the library's own 3D panning: HRTF filter pairs on the crosstalk bins, front/rear split, centre/front split for the game's 3D voices (fifth bin = centre) | port the level terms; the HRTF filtering itself needs the DSP image's filters |
 | `Sound\Images\DsMinFX.bin` on the DSP | the effects image: the I3DL2 reverb (never parametrised by the game) and the crosstalk processing | inspect the image; until then the I3DL2 and effect sends are stored, not rendered |

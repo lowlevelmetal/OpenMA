@@ -23,25 +23,34 @@ Missing table, original functions or areas nothing ports yet.
 | The RHI's Direct3D 8 features | [render](render.md) | render | 14 | 0 | 0 | 0 | 12 | 0 | 2 | 2 |
 | The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 26 | 8 | 0 | 1 | 15 | 0 | 2 | 10 |
 | Pad driver, channel table, rumble, input recorder | [input](input.md) | input | 46 | 40 | 0 | 2 | 1 | 0 | 3 | 11 |
-| Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 8 |
+| Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 5 |
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
 | The settings page's defaults (display, sound, controls, game) | [settings](settings.md) | ui | 19 | 7 | 0 | 4 | 2 | 1 | 5 | 5 |
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
 | Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 69 | 54 | 0 | 9 | 2 | 0 | 4 | 2 |
+| mgSound: the sound manager, voices and their pools, sound resources, wave banks, the WAV reader, the wave-bank and WMA streams | [E02](E02-sound.md) | engine | 138 | 113 | 1 | 17 | 1 | 0 | 6 | 1 |
 | The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 85 | 1 | 2 | 2 | 0 | 4 | 10 |
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 73 | 2 | 7 | 1 | 0 | 2 | 3 |
+| Scene rendering: the scene renderer, its culling and shadows, the render queue and STLport's sort, Object3D, the scene's ray and collision queries | [E08](E08-scene-rendering.md) | engine | 80 | 67 | 0 | 10 | 2 | 0 | 1 | 3 |
+| The GoGui framework: the menu stack, screens, forms, dispatch and components | [E14](E14-gogui.md) | engine | 66 | 57 | 0 | 7 | 0 | 0 | 2 | 0 |
 | The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 104 | 0 | 8 | 0 | 0 | 4 | 3 |
 | The Moe physics: kinematic bodies, motion states, impacts; MoeSubObject, MoeDamageRange | [E16](E16-physics.md) | engine | 73 | 65 | 0 | 6 | 0 | 0 | 2 | 0 |
 | Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 1 |
 | Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 97 | 93 | 2 | 0 | 0 | 0 | 2 | 1 |
-| All | | | 1080 | 819 | 15 | 89 | 71 | 5 | 81 | 121 |
+| The World, the Game and MAGame: frame passes, level load, reshaping, respawns, restarts; MAEntityLibrary, MAGameState, GlobalSettings, the game RNG, blob shadows | [G02](G02-world.md) | game | 134 | 112 | 7 | 13 | 0 | 0 | 2 | 2 |
+| The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 82 | 4 | 6 | 0 | 0 | 0 | 1 |
+| Sub-object modifiers: MAModSubObject with its damage gate and node binding, the effect modifier, the four respond modifiers, the model replacement | [G22](G22-subobj-modifiers.md) | game | 87 | 67 | 0 | 17 | 0 | 1 | 2 | 4 |
+| All | | | 1750 | 1382 | 27 | 165 | 74 | 6 | 96 | 129 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
 (`<UnitId>-<slug>.md`); B01 laid out the modules and the registration, and
 wave 1 (E01, E07, E15, E17, E18) ported mgCore's remainder, the scene graph's
 base, the Moe runtime, pathfinding and the AI's state machine, and the
-spatial code. The other records cover the engine services, file formats and
+spatial code. Wave 2 (E02, E03, E08, E14, E16, G02, G04, G22) ported the
+sound manager, the renderer core, the scene renderer, the GoGui framework,
+the physics body, the World and the Game, the gameplay entity base and the
+sub-object modifiers. The other records cover the engine services, file formats and
 library replacements the units build on.
 
 ## What a record cites
