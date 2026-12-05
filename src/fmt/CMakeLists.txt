@@ -2,6 +2,10 @@
 add_library(ma_fmt STATIC
     ChunkIO.cpp
     Scan.cpp
-    IniFile.cpp)
+    IniFile.cpp
+    Swizzle.cpp
+    Dxt.cpp
+    PicImage.cpp
+    DdsImage.cpp)
 target_link_libraries(ma_fmt PUBLIC OpenMA::core)
 add_library(OpenMA::fmt ALIAS ma_fmt)
