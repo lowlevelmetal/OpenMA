@@ -142,16 +142,18 @@ state of its own.
 | `MASubObjRespondRotate::typeName`, `targetLabel`, `helpText`, `classInfo` | `0x001440f0`, `0x00144a20`, `0x00142de0`, `0x001440a0` | verified | |
 | `MASubObjRespondRotate::activate`, `begin` | `0x001447f0 Reset`, `0x001446a0 Begin` | deviation | the start time, the node's rotation copied and read as Euler angles (Transform::GetEuler), not done. OpenMA: without a bound node the angles stay (the original reads through a null node; the data always binds) |
 | `MASubObjRespondRotate::copyFrom` | `0x00144270` | deviation | offset, TranslateTime, TranslateDelay whatever keepIdentity says; guard as above |
-| `MASubObjRespondRotate::isActiveNow` | `0x00144580 MASubObjRespondRotate::Update` (slot 23) | verified | x87: assembly read: waits for activation when responding; until done and past the delay: t = (elapsed - delay) / duration with both unsigned values loaded exactly (FILD, + 2^32 when negative), unrounded; each angle t * offset + start rounded once; past the duration start + offset and done; SetEuler (0x1f56c0) and the node's SetRotation (slot 13). OpenMA: no node, no call |
-| `MASubObjRespondRotate::activateRespond`, `deactivateRespond`, `isDone` | `0x00144730 Activate`, `0x001441c0 Deactivate`, `0x00144240 IsDone` | verified | x87: Deactivate rounds start + offset per angle; IsDone = !activated or done |
+| `MASubObjRespondRotate::isActiveNow` | `0x00144580 MASubObjRespondRotate::Update` (slot 23) | deviation | x87: assembly read: waits for activation when responding; until done and past the delay: t = (elapsed - delay) / duration with both unsigned values loaded exactly (FILD, + 2^32 when negative), unrounded; each angle t * offset + start rounded once; past the duration start + offset and done; SetEuler (0x1f56c0) and the node's SetRotation (slot 13). OpenMA: without a node (never bound, or destroyed) nothing is turned, where the original calls through the null node |
+| `MASubObjRespondRotate::activateRespond`, `isDone` | `0x00144730 Activate`, `0x00144240 IsDone` | verified | Activate: the sub-modifier's, then Begin (its row above); IsDone = !activated or done |
+| `MASubObjRespondRotate::deactivateRespond` | `0x001441c0 Deactivate` | deviation | x87: assembly read: the sub-modifier's, done, GetNode, then SetEuler(start + offset, each angle rounded once) and the node's SetRotation (slot 13). OpenMA: without a node nothing is turned, where the original calls through the null node (a modifier whose node was never bound or was destroyed) |
 | `MASubObjRespondRotate::saveProperties`, `loadProperties` | `0x00144810`, `0x00144b40` | open | TranslateRotation is a type-14 Variant converted to and from a Transform by `0x0011d640` and `0x0011eff0` (unit G13, pending): saved as None and loaded as 0, 0, 0 until G13 lands. TranslateTime, TranslateDelay verified |
 | `MASubObjRespondTranslate::MASubObjRespondTranslate`, `~`, `create` | `0x00144f90`, `0x00144de0`, `0x00145010`, `0x00144f80`, `0x00145390 Create` | verified | |
 | `MASubObjRespondTranslate::validate` | `0x001647d0` | verified | |
 | `MASubObjRespondTranslate::typeName`, `targetLabel`, `helpText`, `classInfo` | `0x00144e20`, `0x001456b0`, `0x00144e10`, `0x00144dd0` | verified | |
 | `MASubObjRespondTranslate::activate`, `activateRespond`, `captureStart` | `0x00145440 Reset`, `0x001452f0 Activate` | deviation | the start time and the node's position (0x4c200), not done. OpenMA: without a node the position stays |
 | `MASubObjRespondTranslate::copyFrom` | `0x00144f20` | deviation | guard as above |
-| `MASubObjRespondTranslate::isActiveNow` | `0x001451d0 MASubObjRespondTranslate::Update` | verified | x87: assembly read: as the rotation's, but the y and z products t * offset are stored as floats before the start is added while the x product is not; done: offset + start; the node's SetPosition (slot 12) |
-| `MASubObjRespondTranslate::deactivateRespond`, `isDone` | `0x00145330 Deactivate`, `0x00144ef0 IsDone` | verified | x87: offset + start rounded per axis |
+| `MASubObjRespondTranslate::isActiveNow` | `0x001451d0 MASubObjRespondTranslate::Update` | deviation | x87: assembly read: as the rotation's, but the y and z products t * offset are stored as floats before the start is added while the x product is not; done: offset + start; the node's SetPosition (slot 12). OpenMA: without a node nothing is moved, where the original calls through the null node |
+| `MASubObjRespondTranslate::deactivateRespond` | `0x00145330 Deactivate` | deviation | x87: offset + start rounded per axis, then the node's SetPosition (slot 12). OpenMA: without a node nothing is moved, where the original calls through the null node |
+| `MASubObjRespondTranslate::isDone` | `0x00144ef0 IsDone` | verified | !activated or done |
 | `MASubObjRespondTranslate::saveProperties`, `loadProperties` | `0x00145490`, `0x001457d0` | verified | TranslateOffset (vec3), TranslateTime, TranslateDelay |
 | `MAModModelReplace::MAModModelReplace`, `~`, `create` | `0x001657b0`, `0x00165810`, `0x00165930`, `0x00165880 Create` | verified | |
 | `MAModModelReplace::validate` | `0x00165950 MAModModelReplace::ResolveTemplate` | verified | MoeEntity's (0x70e90), then "Model replacement does not specify a model" for an empty name |
@@ -228,5 +230,5 @@ frames.
 
 ## Summary
 
-85 rows (covering the 135 ported functions): verified 69, fixed 0,
-deviation 13, inferred 0, open 1, openma 2; not ported 1 (editor); missing 4.
+87 rows (covering the 135 ported functions): verified 67, fixed 0,
+deviation 17, inferred 0, open 1, openma 2; not ported 1 (editor); missing 4.
