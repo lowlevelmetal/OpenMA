@@ -426,6 +426,166 @@ void caseFormats(Ctx& c) {
     c.dev().endScene();
 }
 
+// --- Case: texture updates, row pitches, compressed mips, address modes ----------------
+
+// Texel (i, j) of decoded B, G, R, A bytes as an Rgb.
+Rgb texelOf(const std::vector<std::uint8_t>& bgra, int i, int j, int width = 8) {
+    const std::uint8_t* p = &bgra[static_cast<std::size_t>(j * width + i) * 4];
+    return {p[2], p[1], p[0]};
+}
+
+void caseUpdates(Ctx& c) {
+    Device& dev = c.dev();
+    const ShaderHandle sh = c.shader(Frag::Tex);
+    c.scene({0, 0, 0});
+    auto make = [&](TextureFormat f, const std::vector<std::uint8_t>& data,
+                    const std::vector<std::uint32_t>& palette, std::uint32_t pitch = 0) {
+        TextureDesc td;
+        td.width = td.height = 8;
+        td.format = f;
+        td.debugName = std::string("update ") + formatInfo(f).name;
+        const TextureData level{data.data(), pitch, palette.empty() ? nullptr : palette.data()};
+        return c.texture(td, std::span(&level, 1));
+    };
+    auto show = [&](TextureHandle t, float x, float y, SamplerDesc smp = pointClamp(), float size = 48) {
+        c.draw(rect(x, y, size, size, argb(255, 255, 255)), flat(), sh, stage0(t, smp));
+    };
+    // A4R4G4B4: a 4x4 rectangle replaced.
+    {
+        std::vector<std::uint32_t> none;
+        std::vector<std::uint8_t> data = encode8x8(TextureFormat::A4R4G4B4, none);
+        const TextureHandle t = make(TextureFormat::A4R4G4B4, data, none);
+        std::vector<std::uint8_t> patch;
+        for (int i = 0; i < 16; ++i)
+            put16(patch, 0xFF80); // A F, R F, G 8, B 0
+        dev.updateTexture(t, 0, {2, 2, 4, 4}, patch.data());
+        show(t, 8, 8);
+        std::vector<std::uint8_t> ref(256);
+        decodeToBgra8(TextureFormat::A4R4G4B4, data.data(), 8, 8, 0, nullptr, ref.data());
+        c.probe(8 + 3 * 6 + 3, 8 + 3 * 6 + 3, {255, 136, 0}, "A4R4G4B4 updated texel");
+        c.probe(8 + 3, 8 + 3, texelOf(ref, 0, 0), "A4R4G4B4 texel outside the update");
+    }
+    // DXT1: the top-right block replaced by a green one.
+    {
+        std::vector<std::uint32_t> none;
+        std::vector<std::uint8_t> data = encode8x8(TextureFormat::DXT1, none);
+        const TextureHandle t = make(TextureFormat::DXT1, data, none);
+        const std::uint8_t green[8] = {0xE0, 0x07, 0xE0, 0x07, 0, 0, 0, 0};
+        dev.updateTexture(t, 0, {4, 0, 4, 4}, green);
+        show(t, 64, 8);
+        std::vector<std::uint8_t> ref(256);
+        decodeToBgra8(TextureFormat::DXT1, data.data(), 8, 8, 0, nullptr, ref.data());
+        c.probe(64 + 5 * 6 + 3, 8 + 1 * 6 + 3, {0, 255, 0}, "DXT1 updated block");
+        c.probe(64 + 1 * 6 + 3, 8 + 1 * 6 + 3, texelOf(ref, 1, 1), "DXT1 block outside the update", 4);
+    }
+    // P8: new indices with a new palette, then a corner with the kept palette.
+    {
+        std::vector<std::uint32_t> palette;
+        std::vector<std::uint8_t> data = encode8x8(TextureFormat::P8, palette);
+        const TextureHandle t = make(TextureFormat::P8, data, palette);
+        std::vector<std::uint32_t> second(256);
+        for (std::uint32_t k = 0; k < 256; ++k)
+            second[k] =
+                d3dColor(static_cast<std::uint8_t>(255 - k), static_cast<std::uint8_t>(k / 2), 200, 255);
+        std::vector<std::uint8_t> indices(64);
+        for (std::size_t i = 0; i < indices.size(); ++i)
+            indices[i] = static_cast<std::uint8_t>(i * 3);
+        dev.updateTexture(t, 0, {0, 0, 8, 8}, indices.data(), 0, 0, second.data());
+        const std::uint8_t corner[4] = {250, 250, 250, 250};
+        dev.updateTexture(t, 0, {0, 0, 2, 2}, corner);
+        show(t, 120, 8);
+        auto expect = [&](std::uint8_t index) {
+            const std::uint32_t e = second[index];
+            return Rgb{static_cast<int>((e >> 16) & 255), static_cast<int>((e >> 8) & 255),
+                       static_cast<int>(e & 255)};
+        };
+        c.probe(120 + 5 * 6 + 3, 8 + 4 * 6 + 3, expect(static_cast<std::uint8_t>((4 * 8 + 5) * 3)),
+                "P8 new palette");
+        c.probe(120 + 3, 8 + 3, expect(250), "P8 update keeps the palette");
+    }
+    // A8R8G8B8 with padded rows, created and updated.
+    {
+        std::vector<std::uint32_t> none;
+        const std::vector<std::uint8_t> tight = encode8x8(TextureFormat::A8R8G8B8, none);
+        std::vector<std::uint8_t> padded(8 * 40, 0xEE);
+        for (int y = 0; y < 8; ++y)
+            std::memcpy(&padded[static_cast<std::size_t>(y) * 40], &tight[static_cast<std::size_t>(y) * 32],
+                        32);
+        const TextureHandle t = make(TextureFormat::A8R8G8B8, padded, none, 40);
+        std::vector<std::uint8_t> patch(3 * 12, 0x11);
+        for (int y = 0; y < 3; ++y)
+            for (int x = 0; x < 2; ++x) {
+                std::uint8_t* q = &patch[static_cast<std::size_t>(y) * 12 + static_cast<std::size_t>(x) * 4];
+                q[0] = 0;
+                q[1] = 0;
+                q[2] = 255;
+                q[3] = 255;
+            }
+        dev.updateTexture(t, 0, {6, 5, 2, 3}, patch.data(), 12);
+        show(t, 176, 8);
+        c.probe(176 + 2 * 6 + 3, 8 + 3 * 6 + 3, texelOf(tight, 2, 3), "row pitch at creation");
+        c.probe(176 + 7 * 6 + 3, 8 + 7 * 6 + 3, {255, 0, 0}, "row pitch in an update");
+    }
+    // DXT1 mip tail: levels of 8, 4, 2 and 1 texels, one colour each.
+    {
+        const std::uint16_t colors[4] = {0xF800, 0x07E0, 0x001F, 0xFFE0};
+        const Rgb expected[4] = {{255, 0, 0}, {0, 255, 0}, {0, 0, 255}, {255, 255, 0}};
+        std::vector<std::vector<std::uint8_t>> blocks(4);
+        std::vector<TextureData> levels;
+        for (std::size_t l = 0; l < 4; ++l) {
+            const int count = l == 0 ? 4 : 1;
+            for (int b = 0; b < count; ++b) {
+                put16(blocks[l], colors[l]);
+                put16(blocks[l], colors[l]);
+                blocks[l].insert(blocks[l].end(), 4, 0);
+            }
+        }
+        for (const auto& b : blocks)
+            levels.push_back({b.data(), 0});
+        TextureDesc td;
+        td.width = td.height = 8;
+        td.format = TextureFormat::DXT1;
+        td.mipLevels = 4;
+        td.debugName = "dxt1 mips";
+        const TextureHandle t = c.texture(td, levels);
+        SamplerDesc pp = pointClamp();
+        pp.filter = Filter::Custom;
+        pp.magFilter = pp.minFilter = pp.mipFilter = TexFilter::Point;
+        for (int l = 0; l < 4; ++l) {
+            // 8 texels over 16 pixels: lambda -1, plus the bias.
+            SamplerDesc s = pp;
+            s.mipLodBias = static_cast<float>(l + 1);
+            const float x = 8.0f + static_cast<float>(l) * 24.0f;
+            show(t, x, 72, s, 16);
+            c.probe(static_cast<int>(x) + 8, 80, expected[l], std::format("DXT1 mip level {}", l));
+        }
+    }
+    // Address modes on a 2x2 texture (red, green / blue, white), u and v 0..2.
+    {
+        const std::uint8_t px[16] = {0, 0, 255, 255, 0, 255, 0, 255, 255, 0, 0, 255, 255, 255, 255, 255};
+        TextureDesc td;
+        td.width = td.height = 2;
+        td.format = TextureFormat::A8R8G8B8;
+        td.debugName = "address";
+        const TextureData level{px, 0};
+        const TextureHandle t = c.texture(td, std::span(&level, 1));
+        const AddressMode modes[4] = {AddressMode::Wrap, AddressMode::Mirror, AddressMode::Clamp,
+                                      AddressMode::Border};
+        const Rgb alongU[4] = {{0, 255, 0}, {255, 0, 0}, {0, 255, 0}, {0, 0, 0}};
+        const Rgb alongV[4] = {{0, 0, 255}, {255, 0, 0}, {0, 0, 255}, {0, 0, 0}};
+        for (int m = 0; m < 4; ++m) {
+            SamplerDesc s = pointClamp();
+            s.addressU = s.addressV = modes[m];
+            s.border = BorderColor::OpaqueBlack;
+            const float x = 120.0f + static_cast<float>(m) * 40.0f;
+            c.draw(rect(x, 72, 32, 32, argb(255, 255, 255), 0.5f, 0, 0, 2, 2), flat(), sh, stage0(t, s));
+            c.probe(static_cast<int>(x) + 24, 72 + 4, alongU[m], std::format("address mode {} along u", m));
+            c.probe(static_cast<int>(x) + 4, 72 + 24, alongV[m], std::format("address mode {} along v", m));
+        }
+    }
+    dev.endScene();
+}
+
 // --- Case: mip chains ------------------------------------------------------------------
 
 void caseMips(Ctx& c) {
@@ -604,10 +764,32 @@ void caseRenderTargets(Ctx& c) {
         c.draw(rect(32, 0, 64, 64, argb(0, 255, 0), 0.75f), st, col);
     }
     dev.endRenderTarget();
-    // X8R8G8B8 keeps alpha 1 whatever is written; R5G6B5 stores 5/6 bits.
-    cv.color = {1, 1, 0, 0};
-    dev.beginRenderTarget({rtX, 0, 0, {}}, cv);
+    // An A8R8G8B8 target keeps the alpha written to it and DESTALPHA reads
+    // it; an X8R8G8B8 target keeps alpha 1 whatever is written. The same two
+    // pipeline states draw into both (the A8R8G8B8 target first, so a
+    // pipeline shared between the two would show).
+    PipelineState writeAll = flat();
+    PipelineState destAlpha = flat();
+    destAlpha.blend = BlendState::d3d(BlendFactor::DestAlpha, BlendFactor::Zero);
+    TextureDesc ad;
+    ad.width = ad.height = 32;
+    ad.format = TextureFormat::A8R8G8B8;
+    ad.usage = TextureUsage::Sampled | TextureUsage::RenderTarget;
+    ad.debugName = "rt dest alpha";
+    const TextureHandle rtAlpha = c.texture(ad);
+    cv.color = {0, 0, 0, 1};
+    if (dev.beginRenderTarget({rtAlpha, 0, 0, {}}, cv)) {
+        c.draw(rect(0, 0, 32, 32, argb(0, 0, 0, 64)), writeAll, col);
+        c.draw(rect(0, 0, 32, 32, argb(255, 255, 255)), destAlpha, col);
+    }
     dev.endRenderTarget();
+    cv.color = {1, 1, 0, 0};
+    if (dev.beginRenderTarget({rtX, 0, 0, {}}, cv)) {
+        c.draw(rect(0, 0, 32, 64, argb(0, 0, 0, 0)), writeAll, col);
+        c.draw(rect(0, 0, 32, 64, argb(255, 255, 255)), destAlpha, col);
+    }
+    dev.endRenderTarget();
+    // R5G6B5 stores 5/6 bits.
     cv.color = {1, 0.6f, 0, 1};
     dev.beginRenderTarget({rt565, 0, 0, {}}, cv);
     dev.endRenderTarget();
@@ -635,7 +817,8 @@ void caseRenderTargets(Ctx& c) {
     PipelineState blend = flat();
     blend.blend = BlendState::d3d(BlendFactor::SrcAlpha, BlendFactor::InvSrcAlpha);
     c.draw(rect(216, 8, 40, 40, argb(255, 255, 255)), blend, tex, stage0(rtX));
-    c.probe(236, 28, {255, 255, 0}, "X8R8G8B8 target reads alpha 1");
+    c.probe(226, 28, {255, 255, 255}, "X8R8G8B8 target: DESTALPHA reads 1 after an alpha 0 write");
+    c.probe(246, 28, {255, 255, 0}, "X8R8G8B8 target samples alpha 1");
     c.draw(rect(264, 8, 40, 40, argb(255, 255, 255)), flat(), tex, stage0(rt565));
     c.probe(284, 28, {255, 154, 0}, "R5G6B5 target", 4);
     SamplerDesc mipPoint;
@@ -643,6 +826,8 @@ void caseRenderTargets(Ctx& c) {
     mipPoint.magFilter = mipPoint.minFilter = mipPoint.mipFilter = TexFilter::Point;
     c.draw(rect(216, 60, 32, 32, argb(255, 255, 255)), flat(), tex, stage0(rtMips, mipPoint));
     c.probe(232, 76, {0, 255, 255}, "render target mip level 1");
+    c.draw(rect(264, 60, 32, 32, argb(255, 255, 255)), flat(), tex, stage0(rtAlpha));
+    c.probe(280, 76, {64, 64, 64}, "destination alpha of an A8R8G8B8 target");
     std::array<TV3, 4> v{};
     const float pos[4][2] = {{0, 0}, {40, 0}, {0, 40}, {40, 40}};
     for (int k = 0; k < 4; ++k)
@@ -1186,6 +1371,13 @@ void caseRaster(Ctx& c) {
         c.probe(190, 140, {0, 255, 255}, "point fill vertex");
         c.probe(240, 170, {0, 0, 0}, "point fill interior empty");
     }
+    // The scissor rectangle.
+    const Rect scissor{250, 190, 20, 20};
+    dev.setScissor(&scissor);
+    c.draw(rect(240, 180, 60, 50, argb(255, 0, 255)), flat(), col);
+    dev.setScissor(nullptr);
+    c.probe(260, 200, {255, 0, 255}, "inside the scissor");
+    c.probe(245, 185, {0, 0, 0}, "outside the scissor");
     dev.endScene();
 }
 
@@ -1553,6 +1745,7 @@ struct Case {
 const Case kCases[] = {
     {"formats", caseFormats},
     {"mips", caseMips},
+    {"updates", caseUpdates},
     {"cube", caseCube},
     {"rendertargets", caseRenderTargets},
     {"copy", caseCopy},
