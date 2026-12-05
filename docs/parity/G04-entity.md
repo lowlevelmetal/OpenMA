@@ -23,17 +23,17 @@ three class registrations 0x235400, 0x2354f0, 0x2364f0.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/entity/MAEntity.h/.cpp` | 137 / 164 | P | MAEntity |
+| `src/game/entity/MAEntity.h/.cpp` | 137 / 165 | P | MAEntity |
 | `src/game/entity/MADummyObj.h/.cpp` | 61 / 57 | P | MADummyObj |
-| `src/game/entity/MACorporal.h` | 418 | P | MACorporal's class, flags, physics info |
-| `src/game/entity/MACorporal.cpp` | 851 | P | lifetime, properties, templates, validation, the body, activation, the model, lights, removal, the disabled marker |
-| `src/game/entity/MACorporalFrame.cpp` | 1210 | P | update and execute, collisions, damage and destroyed messages, effects and the wreck, terrain, toppling, burning, the weapon groups, the respond states |
+| `src/game/entity/MACorporal.h` | 420 | P | MACorporal's class, flags, physics info |
+| `src/game/entity/MACorporal.cpp` | 864 | P | lifetime, properties, templates, validation, the body, activation, the model, lights, removal, the disabled marker |
+| `src/game/entity/MACorporalFrame.cpp` | 1236 | P | update and execute, collisions, damage and destroyed messages, effects and the wreck, terrain, toppling, burning, the weapon groups, the respond states |
 | `src/game/entity/Nation.h/.cpp` | 38 / 50 | P | the team table and the nations' names |
 | `src/game/entity/RegisterG04.cpp`, `G04.regunit` | 20 / 1 | P | the factories |
 | `src/game/entity/G04Types.h` | 85 | O | forward declarations and the data stand-ins of other units' records |
-| `src/game/entity/G04Pending.h/.cpp` | 310 / 648 | O | the unit's `MA_PENDING` stubs |
-| `tests/game/entity/test_entity.cpp` | | O | unit tests (no data) |
-| `tests/game/entity/test_retail_corporal.cpp` | | O | Mission01's corporals against their records |
+| `src/game/entity/G04Pending.h/.cpp` | 312 / 648 | O | the unit's `MA_PENDING` stubs |
+| `tests/game/entity/test_entity.cpp` | 325 | O | unit tests (no data) |
+| `tests/game/entity/test_retail_corporal.cpp` | 167 | O | Mission01's corporals against their records |
 
 Class layout: members in the original's offset order with the offsets in
 comments (PLAN.md 4.5). The scene-node observer at +0x98 is the
@@ -241,6 +241,7 @@ physics info and the flag word built key by key over 0x8008c424.
 
 ## Summary
 
-77 rows: verified 70, fixed 0, deviation 6, inferred 1, open 0, openma 0
-(many rows cover several functions); replaced 1 row (nine STL helpers);
-missing 1 row (the editor's nine attribute functions).
+92 rows: verified 85, fixed 0, deviation 6, inferred 1, open 0, openma 0
+(many rows cover several functions; the 135 functions of the unit's list
+are all cited); replaced 1 row (nine STL helpers); missing 1 row (the
+editor's nine attribute functions, outside the unit's list).
