@@ -428,8 +428,9 @@ bool removeModifierUnderNodeCB(MoeEntity& entity, engine::SceneNode* node) {
 
 } // namespace
 
-// MA 0x000c8010 (unnamed): ECX is the tree's root (MechArmor::DestroyArmLocation
-// passes the mech).
+// MA 0x000c8010 (unnamed; assembly read): the tree is the first argument
+// (MechArmor::DestroyArmLocation passes the mech; ECX, the World, is not
+// used), the node the second; nothing without a node.
 void World::removeModifiersUnderNode(MoeEntity* tree, engine::SceneNode* node) {
     if (node == nullptr || tree == nullptr)
         return;
