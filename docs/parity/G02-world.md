@@ -153,14 +153,14 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `MAGameState::shouldProcessCollision` | `0x00181ef0 MAGameState::ShouldProcessCollision` | fixed | assembly read: the stagger (float)(slot * 0.0333f + gameTime) when +0x118 is 0.0f (ordered equality), slot reset at `_ftol2(interval * 30.030029f)` (0x41f03d80; the port had 30.03f, 0x41f03d71, until the review). |
 | `MAGameState::shouldSyncVisual` | `0x00181f80 maybe_MAGameState::ShouldSyncVisual` | verified |  |
 | `MAGameState::forgetEntity` | `0x00181fe0 maybe_MAGameState::ForgetEntity` | verified | Test. |
+| `setCorporalFlag12` | `0x000cec00` (unnamed; OpenMA: MACorporal::SetFlag12) | verified | assembly read: bit 12 of the corporal's flags (+0x9c) set to the argument's low bit; called by MAModSubObjectMoeEFX::Update (G23) and MAPowerupDrop::SpawnPowerups (G21). A MACorporal method emitted among the Game's code: ported here through the G04 flag-word stubs (G04's port did not take it), to become MACorporal's member when G04 lands. Added in review. |
 | `registerG02` | (the static initialisers of slots 139 and 140) | openma | G02.regunit. |
 
 ## Reassigned or not a function
 
 | MA | Owner | Notes |
 | --- | --- | --- |
-| `0x000cec00` | unit G04 (MACorporal) | the setter of bit 12 of a corporal's flags (+0x9c), called by MAModSubObjectMoeEFX::Update and MAPowerupDrop::SpawnPowerups: a MACorporal method filed here by address. |
-| `0x000cec20` | unit G04 (MACorporal) | MACorporal's slot 5 SetCollidable (MoeEntity::SetCollidable, then the scene node's, both levels): shared by 20+ MACorporal-derived vtables; G04 declares the class's virtuals. |
+| `0x000cec20` | unit G04 (MACorporal) | MACorporal's slot 5 SetCollidable (MoeEntity::SetCollidable, then the scene node's, both levels): shared by 20+ MACorporal-derived vtables; G04 declares the class's virtuals and ports it (its MACorporal::setCollidable cites this address). |
 | `0x000cbd2e` | not a function | NOP padding between 0x000cbcd0 and 0x000cbd30 (bytes 0x90). |
 
 ## Foundation and other units' functions this unit touches

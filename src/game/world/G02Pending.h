@@ -310,6 +310,7 @@ std::int32_t MACorporal_Hp(MoeEntity* corporal);                         // +0x8
 std::uint32_t MACorporal_Nation(MoeEntity* corporal);                    // +0x90
 bool MACorporal_Indestructible(MoeEntity* corporal);                     // +0x94
 std::uint32_t MACorporal_Flags(MoeEntity* corporal);                     // +0x9c
+void MACorporal_SetFlags(MoeEntity* corporal, std::uint32_t flags);      // +0x9c
 engine::SceneNode* MACorporal_SceneNode(MoeEntity* corporal);            // +0xa8
 std::uint32_t MACorporal_LoadoutTemplate(MoeEntity* corporal);           // +0xb8
 void MACorporal_SetLoadout(MoeEntity* corporal, std::uint32_t templateUid, MoeEntity* loadout); // +0xb8, +0xbc

@@ -556,6 +556,10 @@ std::uint32_t MACorporal_Flags(MoeEntity* /*corporal*/) {
     return {};
 }
 
+void MACorporal_SetFlags(MoeEntity* /*corporal*/, std::uint32_t /*flags*/) {
+    MA_PENDING(0x000eb280, "MACorporal +0x9c (set)");
+}
+
 engine::SceneNode* MACorporal_SceneNode(MoeEntity* /*corporal*/) {
     MA_PENDING(0x000eb280, "MACorporal +0xa8");
     return {};

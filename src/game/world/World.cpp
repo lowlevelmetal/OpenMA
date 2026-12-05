@@ -467,8 +467,9 @@ bool World::installSceneRendererHelper() {
 // MA 0x000cb830 (named MPMissionTable::Load), with MA 0x000cb6c0 (named
 // maybe_MAMultiplayMissionTable::MakeEntry) for each row. The rows are read
 // by fmt::readMissionEntryTable (the same sscanf "%s %d %d %d" rule); the
-// STLport vector helpers MA 0x000c8720, 0x000c88e0, 0x000c8910, 0x000c8990,
-// 0x000cb200, 0x000cb338, 0x000cb370 and 0x000cb7e0 are std::vector's.
+// STLport vector helpers MA 0x000c80b0, 0x000c8720, 0x000c88e0, 0x000c8910,
+// 0x000c8990, 0x000cb200, 0x000cb338, 0x000cb370 and 0x000cb7e0 are
+// std::vector's.
 int World::loadMpMissionTable() {
     m_mpMissions.clear();
     vfs::StreamIO stream;
