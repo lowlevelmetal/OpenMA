@@ -106,7 +106,7 @@ unordered case as "less").
 | `SoundMgr::destroyDSStreamPool` | `0x0002e9c0 SoundMgr::DestroyDSStreamPool` | verified | per entry: an asynchronous FlushEx when playing and the wait, Release, the packets freed |
 | `SoundMgr::unregisterStream`, `unregisterWaveBank`, `removeActiveVoice` | `0x0002ea90`, `0x0002eb00`, `0x0002ebb0` | verified | the first matching node; the streams under the lock; the bank's with the OS-heap move |
 | `SoundMgr::createStream` | `0x0002ede0 SoundMgr::CreateStream` | verified | a bank entry: a WAVEBank stream on the bank's file (WaveBank+8) with the entry's offset, size and a copy of its format, listed before SetVolumeType and SetMasterVolume(GetMasterVolume(type)); a loose file: File::Exists, MakeAbsolute, the drive file opened, a WAVEBank stream then a WMA stream tried, listed after the volume calls |
-| (same) | | deviation | the WAVEBank stream gets no format for a loose file, which the original dereferences (a fault on the Xbox); the port's Open refuses it, so a loose file can only become a WMA stream. The list is pushed under the lock (the original does it without, racing with the stream thread). CreateFileA on a path without a drive is not served (inferred: XAPI resolved it to the title's drive); retail data never takes the loose path |
+| (same) | | deviation | the WAVEBank stream gets no format for a loose file, which the original dereferences (a fault on the Xbox); the port's Open refuses it, so a loose file can only become a WMA stream. The list is pushed under the lock (the original does it without, racing with the stream thread). CreateFileA on a path without a drive is not served (inferred: XAPI resolved it to the title's drive); retail data never takes the loose path. A resource found by the hash that is a loose file PlaySample loaded (no bank) gives the stream no file and Open fails (the original reads the file handle through the null bank pointer) |
 | `SoundMgr::acquireDSStream` | `0x0002f070 SoundMgr::AcquireDSStream` | verified | the format rebuilt with XAudioCreateAdpcmFormat / XAudioCreatePcmFormat (`WaveFormat::xboxAdpcm` / `pcm`); a free entry with the packet count and channel count re-formatted (result ignored) and taken; else a new stream (maxAttachedPackets, the format) listed |
 | `SoundMgr::createWaveBank` | `0x0002f1a0 SoundMgr::CreateWaveBank` | verified | listed at once |
 | `SoundMgr::shutdown` | `0x0002f230 SoundMgr::Shutdown` | verified | the streams destroyed (when any), the master volumes forgotten (the map cleared: GetMasterVolume gives 0 after it), the active voices dropped, the thread stopped and joined, the voices and resources, the DS stream pool and the banks destroyed, DirectSound let go (the mixer is the app's), the OS-heap shrink given back |
@@ -236,6 +236,7 @@ unordered case as "less").
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `mulDiv` | XAPI `0x001f4570 MulDiv` | fixed | class M (a replaced library whose result matters): \|a\| · \|b\| + (\|c\| SAR 1), -1 when the high dword reaches \|c\| (also for c = 0), the sign from the operands', -1 when the unsigned quotient has bit 31 set whatever the sign. Review fix: a negative quotient of exactly 2^31 returned INT32_MIN; the library's NEG then JG refuses it (NEG of 0x80000000 sets SF and OF), so it is -1 (no volume reaches it) |
+| the objects the sound code allocates on its heaps | `operator_new_heap` / `mgAlloc` in CreateVoicePools (`0x0002d8e0`: the three pool arrays and 238 voices of 0x90 bytes on "SoundMgr"), NewResource (`0x0002da40`, 0x2c), CreateWaveBank (`0x0002f1a0`, 0x38), AcquireDSStream (`0x0002f070`, 0x14), WaveBankStream::Open (`0x00032610`, the packet slots on "SoundMgr\Stream"), WaveBank::Open (`0x00033040`, the entry table on "SoundMgr\WaveBank") | deviation | the heaps are made as the original's (E01's `mem::createHeap`), but these objects come from the C++ allocator, so the heaps' byte counts lack them (as E07's `SceneNode::operator new`); the OS-heap moves around system allocations are kept (`sound::chargeOsGrowth`). Found in review |
 | `audio::volumeToMillibels` | `0x00033570 VolumeToMillibels` (in this unit's list) | verified | ported by the audio module ([audio](audio.md)); used here |
 | `registerE02` | | openma | the unit has no class in the registries and no static initialiser |
 
@@ -294,7 +295,7 @@ manager's drive files.
 
 ## Summary
 
-137 rows: verified 113, fixed 1, deviation 16, inferred 1, open 0, openma 6.
+138 rows: verified 113, fixed 1, deviation 17, inferred 1, open 0, openma 6.
 All 182 functions of the unit's list are ported (the five bodies without a
 function that are padding have nothing to port, the sixth is
 WaveBankStream::Update); the STLport helpers among them are std:: containers.
