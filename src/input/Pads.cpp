@@ -1,0 +1,119 @@
+#include "input/Pads.h"
+
+#include "core/StringUtil.h"
+#include "platform/Input.h"
+
+#include <algorithm>
+#include <cstdlib>
+
+namespace ma::input {
+namespace {
+
+std::filesystem::path envPath(const char* name) {
+    const char* v = std::getenv(name);
+    return v && *v ? str::toPath(v) : std::filesystem::path{};
+}
+
+} // namespace
+
+Pads::Pads() {
+    m_layer.pad().setSource(&m_ports);
+    m_layer.recorder().setFiles(envPath("OPENMA_DEBUG_INPUT_PLAYBACK"), envPath("OPENMA_DEBUG_INPUT_RECORD"));
+}
+
+void Pads::loadSettings(const IniFile& ini) {
+    m_settings.load(ini);
+}
+
+void Pads::saveSettings(IniFile& ini) const {
+    m_settings.save(ini);
+}
+
+const XInputPort& Pads::port(int p) const {
+    static const XInputPort kNone{};
+    return p >= 0 && p < kPortCount ? m_ports[static_cast<std::size_t>(p)] : kNone;
+}
+
+void Pads::sample(const platform::Input& in, double dt, InputFocus focus) {
+    KeyboardMouseSample s;
+    if (focus.active)
+        s = sampleKeyboardMouse(in);
+    sample(s, in.gamepads(), dt, focus);
+}
+
+void Pads::sample(const KeyboardMouseSample& keyboardMouse,
+                  const std::vector<platform::GamepadState>& gamepads, double dt, InputFocus focus) {
+    m_time += dt > 0.0 ? dt : 0.0;
+    PortStates ports{};
+    const int kb = m_settings.keyboardPort;
+    if (kb >= 0 && kb < kPortCount) {
+        KeyboardMouseSample s = keyboardMouse;
+        if (!focus.active || !focus.keyboard)
+            s.keys.reset();
+        if (!focus.active || !focus.mouse) {
+            s.mouseButtons = 0;
+            s.mouseDelta = {};
+            s.wheel = 0.0f;
+        }
+        XInputPort& p = ports[static_cast<std::size_t>(kb)];
+        p.connected = true;
+        p.gamepad = keyboardMouseReport(s, m_settings.keys, m_mouse, dt, m_settings.mouse,
+                                        focus.active && focus.mouse && focus.mouseLook);
+    } else {
+        m_mouse.reset();
+    }
+    m_gamepadPorts = assignPadPorts(gamepads, m_settings);
+    for (std::size_t i = 0; i < gamepads.size(); ++i) {
+        const int port = m_gamepadPorts[i];
+        if (port < 0)
+            continue;
+        XInputPort& p = ports[static_cast<std::size_t>(port)];
+        const XInputGamepad report = gamepadReport(gamepads[i], m_settings.pad);
+        if (!p.connected)
+            p.gamepad = report;
+        else
+            mergeReport(p.gamepad, report);
+        p.connected = true;
+    }
+    m_ports = ports;
+}
+
+std::vector<RumbleRequest> Pads::planRumble(const std::vector<platform::GamepadState>& gamepads,
+                                            bool active) {
+    std::vector<RumbleRequest> out;
+    std::erase_if(m_sent, [&gamepads](const SentRumble& s) {
+        return std::ranges::none_of(gamepads,
+                                    [&s](const platform::GamepadState& g) { return g.id == s.padId; });
+    });
+    for (std::size_t i = 0; i < gamepads.size(); ++i) {
+        if (!gamepads[i].hasRumble)
+            continue;
+        const int port = i < m_gamepadPorts.size() ? m_gamepadPorts[i] : -1;
+        XboxPad::Motors want;
+        if (active && m_settings.vibration && port >= 0)
+            want = m_layer.pad().motors(port);
+        auto it =
+            std::ranges::find_if(m_sent, [&](const SentRumble& s) { return s.padId == gamepads[i].id; });
+        if (it == m_sent.end()) {
+            m_sent.push_back({gamepads[i].id, {}, m_time});
+            it = std::prev(m_sent.end());
+        }
+        const bool running = want.left != 0 || want.right != 0;
+        if (want == it->motors && !(running && m_time - it->sentAt >= kRumbleRefreshSeconds))
+            continue;
+        // The Xbox controller's left motor is the heavy, low-frequency one,
+        // like SDL's "low frequency" motor.
+        out.push_back({i, static_cast<float>(want.left) / 65535.0f, static_cast<float>(want.right) / 65535.0f,
+                       running ? kRumbleRequestMs : 0});
+        it->motors = want;
+        it->sentAt = m_time;
+    }
+    return out;
+}
+
+void Pads::applyRumble(platform::Input& in, bool active) {
+    for (const RumbleRequest& r : planRumble(in.gamepads(), active))
+        in.rumbleGamepad(r.pad, r.low, r.high, r.durationMs);
+}
+
+} // namespace ma::input

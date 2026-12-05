@@ -16,6 +16,7 @@ void Context::useGameSource(GameSource source) {
 
 void Context::saveSettings() {
     display.save(settings.ini);
+    pads.saveSettings(settings.ini);
     if (showFps || settings.ini.get("Display", "ShowFps"))
         settings.ini.setBool("Display", "ShowFps", showFps);
     if (!settings.save(settingsPath))
