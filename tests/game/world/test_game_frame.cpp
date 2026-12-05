@@ -2,7 +2,6 @@
 // 0x000cc3f0 Game::Update, MA 0x000cc300 Game::ExecutePassFilter, MA
 // 0x000ceb30 Game::PostUpdate; local/re/maps/gameobj.md 5, 6).
 #include "WorldTestSupport.h"
-
 #include "engine/moe/MoeMsg.h"
 #include "game/world/MAEntityLibrary.h"
 #include "game/world/MAGame.h"

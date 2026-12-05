@@ -3,8 +3,6 @@
 // runtime spawner, the sub-object binding and the reshaping of the level
 // tree after the player spawn (redundant entities, group flattening, the
 // no-iteration list).
-#include "game/world/World.h"
-
 #include "core/Log.h"
 #include "engine/core/DBNode.h"
 #include "engine/core/ObjectDB.h"
@@ -14,6 +12,7 @@
 #include "engine/scene/SceneNode.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
+#include "game/world/World.h"
 
 #include <cstdio>
 
@@ -29,7 +28,7 @@ void setNoIterationDescend(bool on); // World.cpp (0x384975)
 
 namespace {
 
-int g_spawnDepth = 0;          // 0x3849b8
+int g_spawnDepth = 0;             // 0x3849b8
 bool g_modifiersActivated = true; // 0x384974
 
 } // namespace
@@ -191,7 +190,8 @@ bool World::bindSubObjectCB(MoeEntity& entity) {
     MoeEntity* first = entity.child();
     if (first == nullptr)
         return true;
-    if (engine::SceneNode* node = pending::MAModSubObject_SceneNode(first); node != nullptr && node->owner() == nullptr) {
+    if (engine::SceneNode* node = pending::MAModSubObject_SceneNode(first);
+        node != nullptr && node->owner() == nullptr) {
         node->setOwner(&entity);
         return true;
     }
@@ -219,7 +219,8 @@ void World::postLoadLevel(MoeEntityLibrary* library) {
 
 // MA 0x000c7b50 World::RemoveRedundantEntityCB
 bool World::removeRedundantEntityCB(MoeEntity& entity) {
-    if (entity.isExactly(class_ids::MAModSubObjectEffect()) && pending::MAModSubObjectEffect_Byte0f1(&entity)) {
+    if (entity.isExactly(class_ids::MAModSubObjectEffect()) &&
+        pending::MAModSubObjectEffect_Byte0f1(&entity)) {
         MoeEntityLibrary* library = entity.library();
         if (library->root() != nullptr &&
             library->findFirstOfClass(*library->root(), class_ids::MAEnvironment()) != nullptr) {
@@ -233,7 +234,8 @@ bool World::removeRedundantEntityCB(MoeEntity& entity) {
             if (!c->isKindOf(class_ids::MACorporal()))
                 continue;
             for (MoeEntity* cc = c->child(); cc != nullptr; cc = cc->sibling()) {
-                if (cc->isExactly(class_ids::MoeEntityReference()) || cc->isExactly(class_ids::MAWeaponLoadout()))
+                if (cc->isExactly(class_ids::MoeEntityReference()) ||
+                    cc->isExactly(class_ids::MAWeaponLoadout()))
                     cc->setPendingDelete(true);
             }
         }
@@ -365,7 +367,8 @@ void World::buildNoIterationList(MoeEntityLibrary* library) {
         list->attachTo(root, true);
         library->registerUid(*list);
     }
-    engine::traversePreOrder(*root, [list](MoeEntity& e) { return noIterationCB(e, list); }, &World::noIterationFilter);
+    engine::traversePreOrder(
+        *root, [list](MoeEntity& e) { return noIterationCB(e, list); }, &World::noIterationFilter);
 }
 
 namespace {
@@ -395,7 +398,8 @@ bool World::attachModifierTree(MoeEntity* corporal, MoeEntity* reference, bool a
     static_cast<engine::MoeEntityReference*>(reference)->setReferenced(corporal);
     pending::MACorporal_SetModifierReference(corporal, reference);
     reference->attachTo(corporal, true);
-    engine::traversePreOrder(*reference, [corporal](MoeEntity& e) { return bindModifierTargetCallback(e, corporal); });
+    engine::traversePreOrder(*reference,
+                             [corporal](MoeEntity& e) { return bindModifierTargetCallback(e, corporal); });
     g_modifiersActivated = true;
     bool result = true;
     if (activate) {

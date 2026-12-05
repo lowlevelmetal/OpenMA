@@ -9,7 +9,6 @@
 // the no-iteration list.
 #include "TestData.h"
 #include "WorldTestSupport.h"
-
 #include "engine/moe/MoeEntityLibrary.h"
 #include "fmt/MissionTables.h"
 #include "game/world/MAGame.h"

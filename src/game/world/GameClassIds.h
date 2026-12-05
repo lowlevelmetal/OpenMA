@@ -50,9 +50,9 @@ MA_G02_CLASS_ID(MAPrecipitation)      // 0x388d94
 MA_G02_CLASS_ID(MoeEntityReference)   // 0x525480
 MA_G02_CLASS_ID(MoeEntitySubModifier) // 0x525474
 MA_G02_CLASS_ID(MoeEntityModifier)
-MA_G02_CLASS_ID(MoeSubObject)         // 0x525494
-MA_G02_CLASS_ID(MoeGroupSet)          // 0x36877c
-MA_G02_CLASS_ID(MoeEntitySet)         // 0x368788
+MA_G02_CLASS_ID(MoeSubObject) // 0x525494
+MA_G02_CLASS_ID(MoeGroupSet)  // 0x36877c
+MA_G02_CLASS_ID(MoeEntitySet) // 0x368788
 
 #undef MA_G02_CLASS_ID
 

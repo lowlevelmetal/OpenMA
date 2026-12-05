@@ -31,11 +31,11 @@ using engine::MoeEntity;
 
 namespace {
 
-World* g_world = nullptr;                    // 0x384978
+World* g_world = nullptr;                                    // 0x384978
 settings::Language g_language = settings::Language::English; // OpenMA
-vfs::FileManager* g_defaultFiles = nullptr;  // OpenMA: FileManager::Get's singleton
-bool g_noIterationDescend = false;           // 0x384975 (WorldLoad.cpp writes it)
-std::uint32_t g_itVoiceHandle = 0;           // 0x38497c
+vfs::FileManager* g_defaultFiles = nullptr;                  // OpenMA: FileManager::Get's singleton
+bool g_noIterationDescend = false;                           // 0x384975 (WorldLoad.cpp writes it)
+std::uint32_t g_itVoiceHandle = 0;                           // 0x38497c
 
 // The ownership bits of +0x0c.
 constexpr std::uint32_t kOwnsFx = 0x01;
@@ -51,34 +51,155 @@ constexpr std::uint32_t kOwnsFileCache = 0x40;
 // in the "ChatterBox\ChatterObj" heap their operator new creates), then the
 // game's entity classes.
 constexpr std::array<std::string_view, 149> kInstantiatedClasses = {
-    "MoeEntityReference", "MoeDamageRange", "MoeEntityModifier", "MoeSubObject", "MoeEntitySubModifier",
-    "MoeGroupSet", "MoeEntitySet", "ChatterObj", "ChatterObjEvent", "ChatterObjectMusicEvent",
-    "ChatterObject2DEvent", "ChatterObject3DEvent", "ChatterObject3DMixEvent", "ChatterObjWav", "MarkerInfo",
-    "ArtTestEntity", "MAEntity", "MARoot", "MAMover", "MAGroup", "MADummyObj", "MACorporal", "MATemplate",
-    "MALevelChange", "MACorporalDestroyed", "MALevelStart", "MACrateGenerator", "MAResourceUpdate",
-    "MAObjectiveType", "MAWaypointGroup", "MAWaypoint", "MATrigger", "MATriggerPoint", "MATriggerRadius",
-    "MATriggerTimer", "MATriggerDestroyed", "MATriggerHeight", "MATriggerGameTime", "MATriggerNationRadius",
-    "MATriggerStatCompare", "MechAssaultSettings", "MAAction", "MAActionAttribute", "MAActionNewZone",
-    "MAActionMovie", "MAActionSound", "MAActionLights", "MAActionGameCondition", "MAActionResponse",
-    "MAActionAI", "MAActionCamera", "MAActionMoeEFX", "MAActionRemoveEntity", "MAActionMissionVariableSet",
-    "MAActionPopupMenu", "MAActionNation", "MAActionDropShip", "MAActionNationWin", "MAActionStatInc",
-    "MAActionBroadcast", "MAActionSwitchModel", "MAPowerUp", "MANoIteration", "MAModifierHolder",
-    "MASeldomIterate", "MAModModelReplace", "MAModSubObjectSound", "MAModSubObject", "MAModSubObjectRotate",
-    "MAModSubObjectOrient", "MAModSubObjectBlink", "MAModSubObjectEffect", "MAModSubObjectPhysics",
-    "MAModSubObjectScale", "MAModSubObjectState", "MAModSubObjectBlend", "MAModSubObjectKillEntity",
-    "MAModSubObjectPosition", "MAModSubObjectTerrainHit", "MAModSubObjectTreeRustle",
-    "MAModSubObjectAlphaFalloff", "MAModMechHeatSink", "MAModSubObjPosSnap", "MAModSubObjRotRecoil",
-    "MAModSubObjPosRecoil", "MAModSubObjectDiffuse", "MAModSubObjectElevator", "MAModSubObjectShow",
-    "MAModSubObjectLensFilter", "MAModSubObjRotSnap", "MAModSubObjectMoeEFX", "MAModSubObjectSpawn",
-    "MAModSubObjectCamShake", "MAModSubObjectMoveFX", "MAModSubObjectDecalStamp", "MAModSubObjectUVAnimate",
-    "MAModSubObjectShield", "MASubObjRespondTranslate", "MASubObjRespondRotate", "MASubObjRespondSound",
-    "MASubObjRespondEffect", "MAInput", "MACamera", "MACameraFirst", "MACameraThird", "MACameraSpiral",
-    "MACameraFree", "MACameraPan", "MATerrain", "MATerrainInfo", "MAMech", "MAVehicle", "MATank", "MATurret",
-    "MAPerson", "MAFlyer", "MAElemental", "MAEnvironment", "MAEnvState", "MADirectionalLight", "MARoad",
-    "MARoadGroup", "MAPathDB", "MABuilding", "MASpotLight", "MAPointLight", "MAEffect", "MAEffectShield",
-    "MAWindow", "MARubble", "MASky", "MASky2", "MAProjectile", "MABarrel", "MAWpnGrp", "MAWeaponLoadout",
-    "MAWpnGrpRef", "MABuildingDestroyed", "MACloud", "MAPrecipitation", "MAAIGroup", "MABehavior", "MAEvent",
-    "MAPatrol", "MAAttack", "MADefend", "MAFollow", "MASpawner", "MAEffectCluster",
+    "MoeEntityReference",
+    "MoeDamageRange",
+    "MoeEntityModifier",
+    "MoeSubObject",
+    "MoeEntitySubModifier",
+    "MoeGroupSet",
+    "MoeEntitySet",
+    "ChatterObj",
+    "ChatterObjEvent",
+    "ChatterObjectMusicEvent",
+    "ChatterObject2DEvent",
+    "ChatterObject3DEvent",
+    "ChatterObject3DMixEvent",
+    "ChatterObjWav",
+    "MarkerInfo",
+    "ArtTestEntity",
+    "MAEntity",
+    "MARoot",
+    "MAMover",
+    "MAGroup",
+    "MADummyObj",
+    "MACorporal",
+    "MATemplate",
+    "MALevelChange",
+    "MACorporalDestroyed",
+    "MALevelStart",
+    "MACrateGenerator",
+    "MAResourceUpdate",
+    "MAObjectiveType",
+    "MAWaypointGroup",
+    "MAWaypoint",
+    "MATrigger",
+    "MATriggerPoint",
+    "MATriggerRadius",
+    "MATriggerTimer",
+    "MATriggerDestroyed",
+    "MATriggerHeight",
+    "MATriggerGameTime",
+    "MATriggerNationRadius",
+    "MATriggerStatCompare",
+    "MechAssaultSettings",
+    "MAAction",
+    "MAActionAttribute",
+    "MAActionNewZone",
+    "MAActionMovie",
+    "MAActionSound",
+    "MAActionLights",
+    "MAActionGameCondition",
+    "MAActionResponse",
+    "MAActionAI",
+    "MAActionCamera",
+    "MAActionMoeEFX",
+    "MAActionRemoveEntity",
+    "MAActionMissionVariableSet",
+    "MAActionPopupMenu",
+    "MAActionNation",
+    "MAActionDropShip",
+    "MAActionNationWin",
+    "MAActionStatInc",
+    "MAActionBroadcast",
+    "MAActionSwitchModel",
+    "MAPowerUp",
+    "MANoIteration",
+    "MAModifierHolder",
+    "MASeldomIterate",
+    "MAModModelReplace",
+    "MAModSubObjectSound",
+    "MAModSubObject",
+    "MAModSubObjectRotate",
+    "MAModSubObjectOrient",
+    "MAModSubObjectBlink",
+    "MAModSubObjectEffect",
+    "MAModSubObjectPhysics",
+    "MAModSubObjectScale",
+    "MAModSubObjectState",
+    "MAModSubObjectBlend",
+    "MAModSubObjectKillEntity",
+    "MAModSubObjectPosition",
+    "MAModSubObjectTerrainHit",
+    "MAModSubObjectTreeRustle",
+    "MAModSubObjectAlphaFalloff",
+    "MAModMechHeatSink",
+    "MAModSubObjPosSnap",
+    "MAModSubObjRotRecoil",
+    "MAModSubObjPosRecoil",
+    "MAModSubObjectDiffuse",
+    "MAModSubObjectElevator",
+    "MAModSubObjectShow",
+    "MAModSubObjectLensFilter",
+    "MAModSubObjRotSnap",
+    "MAModSubObjectMoeEFX",
+    "MAModSubObjectSpawn",
+    "MAModSubObjectCamShake",
+    "MAModSubObjectMoveFX",
+    "MAModSubObjectDecalStamp",
+    "MAModSubObjectUVAnimate",
+    "MAModSubObjectShield",
+    "MASubObjRespondTranslate",
+    "MASubObjRespondRotate",
+    "MASubObjRespondSound",
+    "MASubObjRespondEffect",
+    "MAInput",
+    "MACamera",
+    "MACameraFirst",
+    "MACameraThird",
+    "MACameraSpiral",
+    "MACameraFree",
+    "MACameraPan",
+    "MATerrain",
+    "MATerrainInfo",
+    "MAMech",
+    "MAVehicle",
+    "MATank",
+    "MATurret",
+    "MAPerson",
+    "MAFlyer",
+    "MAElemental",
+    "MAEnvironment",
+    "MAEnvState",
+    "MADirectionalLight",
+    "MARoad",
+    "MARoadGroup",
+    "MAPathDB",
+    "MABuilding",
+    "MASpotLight",
+    "MAPointLight",
+    "MAEffect",
+    "MAEffectShield",
+    "MAWindow",
+    "MARubble",
+    "MASky",
+    "MASky2",
+    "MAProjectile",
+    "MABarrel",
+    "MAWpnGrp",
+    "MAWeaponLoadout",
+    "MAWpnGrpRef",
+    "MABuildingDestroyed",
+    "MACloud",
+    "MAPrecipitation",
+    "MAAIGroup",
+    "MABehavior",
+    "MAEvent",
+    "MAPatrol",
+    "MAAttack",
+    "MADefend",
+    "MAFollow",
+    "MASpawner",
+    "MAEffectCluster",
 };
 
 // One object of the class, constructed and destroyed at once.
@@ -280,9 +401,7 @@ bool World::mountCoreArchives(vfs::FileManager* files) {
     return true;
 }
 
-namespace {
-
-} // namespace
+namespace {} // namespace
 
 // MA 0x00201190 GetGameLanguage: OpenMA's [Audio] language, as the code
 // the original's language names map to (1 English, 3 German, 4 French).
@@ -487,10 +606,10 @@ int World::loadMpMissionTable() {
         entry.gameType = row.gameType;
         entry.path = "\\Multiplay\\" + row.file;
         entry.title = pending::TextManager_GetString(m_textManager, static_cast<std::uint32_t>(row.titleId));
-        entry.description =
-            row.descriptionId == 0
-                ? std::u16string(u" ")
-                : pending::TextManager_GetString(m_textManager, static_cast<std::uint32_t>(row.descriptionId));
+        entry.description = row.descriptionId == 0
+                                ? std::u16string(u" ")
+                                : pending::TextManager_GetString(
+                                      m_textManager, static_cast<std::uint32_t>(row.descriptionId));
         m_mpMissions.push_back(std::move(entry));
     }
     return static_cast<int>(m_mpMissions.size());
@@ -531,7 +650,8 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
     if (pending::MAPlayer_IsLocal(entity)) {
         ChatterBox* chatter = pending::ChatterBox_Get();
         if (!pending::ChatterBox_IsEventPlaying(chatter, g_itVoiceHandle))
-            g_itVoiceHandle = pending::ChatterBox_PlayEvent(pending::ChatterBox_Get(), "MPVO-youareit", nullptr, 0);
+            g_itVoiceHandle =
+                pending::ChatterBox_PlayEvent(pending::ChatterBox_Get(), "MPVO-youareit", nullptr, 0);
     }
     if (!refill)
         return;
@@ -602,7 +722,8 @@ std::int32_t World::netTimeLimitSeconds() { // MA 0x000c7290
 std::int32_t World::netSlot15() { // MA 0x000c72a0
     return m_netGame != nullptr ? m_netGame->slot15() : 0;
 }
-std::uint32_t World::netSendKill(std::int32_t a, std::uint16_t b, std::uint32_t c, std::uint16_t d) { // MA 0x000c72b0
+std::uint32_t World::netSendKill(std::int32_t a, std::uint16_t b, std::uint32_t c,
+                                 std::uint16_t d) { // MA 0x000c72b0
     return m_netGame != nullptr ? m_netGame->sendKill(a, b, c, d) : 0;
 }
 std::uint32_t World::netSendDefense(std::uint32_t a, std::uint8_t b) { // MA 0x000c72d0

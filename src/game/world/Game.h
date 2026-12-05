@@ -192,45 +192,45 @@ public:
     // MA 0x000cbdc0 (unnamed; OpenMA: GetMusicController): +0x88.
     MusicController* musicController() const { return m_music; }
     engine::MoeEntityLibrary& headerLibrary() { return m_headerLibrary; } // +0x08
-    engine::MoeEntity* headerRoot() const { return m_headerRoot; }         // +0x78
-    std::int32_t initTotal() const { return m_initTotal; }                 // +0x7c
-    std::int32_t initDone() const { return m_initDone; }                   // +0x80
-    std::int32_t initPercent() const { return m_initPercent; }             // +0x84
+    engine::MoeEntity* headerRoot() const { return m_headerRoot; }        // +0x78
+    std::int32_t initTotal() const { return m_initTotal; }                // +0x7c
+    std::int32_t initDone() const { return m_initDone; }                  // +0x80
+    std::int32_t initPercent() const { return m_initPercent; }            // +0x84
 
     // 0x387ad4: the Game constructed last.
     static Game* instance();
 
 protected:
-    engine::MoeEntityLibrary m_headerLibrary;   // +0x08 (0x70 bytes)
-    engine::MoeEntity* m_headerRoot = nullptr;  // +0x78
-    std::int32_t m_initTotal = 0;               // +0x7c
-    std::int32_t m_initDone = 0;                // +0x80
-    std::int32_t m_initPercent = 0;             // +0x84
-    MusicController* m_music = nullptr;         // +0x88 (0x40 bytes embedded)
+    engine::MoeEntityLibrary m_headerLibrary;  // +0x08 (0x70 bytes)
+    engine::MoeEntity* m_headerRoot = nullptr; // +0x78
+    std::int32_t m_initTotal = 0;              // +0x7c
+    std::int32_t m_initDone = 0;               // +0x80
+    std::int32_t m_initPercent = 0;            // +0x84
+    MusicController* m_music = nullptr;        // +0x88 (0x40 bytes embedded)
 };
 
 // The Game's process state, globals in the original.
 namespace game_state {
-std::uint32_t passMask();                  // 0x387ae4
+std::uint32_t passMask(); // 0x387ae4
 void setPassMask(std::uint32_t mask);
-std::uint32_t frameCounter();              // 0x3849e0
-bool staggerFlagA();                       // 0x3849dd (dead: written, never read)
-bool staggerFlagB();                       // 0x3849de
+std::uint32_t frameCounter();                              // 0x3849e0
+bool staggerFlagA();                                       // 0x3849dd (dead: written, never read)
+bool staggerFlagB();                                       // 0x3849de
 void setStaggerDivisors(std::uint32_t a, std::uint32_t b); // 0x387adc, 0x387ae0
-bool activeCameraValid();                  // 0x3849d4
-Vec3 activeCameraPosition();               // 0x387bf0
-bool unloading();                          // 0x387ad8
-bool activating();                         // 0x387aed
-void* currentPathDb();                     // 0x387ae8 (MAPathDB, G11, sets it)
+bool activeCameraValid();                                  // 0x3849d4
+Vec3 activeCameraPosition();                               // 0x387bf0
+bool unloading();                                          // 0x387ad8
+bool activating();                                         // 0x387aed
+void* currentPathDb();                                     // 0x387ae8 (MAPathDB, G11, sets it)
 void setCurrentPathDb(void* db);
-std::uint32_t allocationSerial();          // 0x3849d8
-bool levelChangeRequested();               // 0x3849e8
-engine::MoeEntity* carryEntity();          // 0x3849ec
-const std::string& pendingMission();       // 0x387af0
-std::uint32_t respawnMask();               // 0x3849e4
+std::uint32_t allocationSerial();               // 0x3849d8
+bool levelChangeRequested();                    // 0x3849e8
+engine::MoeEntity* carryEntity();               // 0x3849ec
+const std::string& pendingMission();            // 0x387af0
+std::uint32_t respawnMask();                    // 0x3849e4
 const RespawnRecord& respawnRecord(int player); // 0x387b00
-void* shadowTexture();                     // 0x387acc
-bool blobShadowsOn();                      // 0x387ad0
+void* shadowTexture();                          // 0x387acc
+bool blobShadowsOn();                           // 0x387ad0
 void setBlobShadows(void* texture, bool on);
 // The tracked-node list MA 0x000e9820 empties (0x387e08 flag, 0x387e0c
 // vector of UIDs); MACorporal (G04, MA 0x000e9e50) fills it.

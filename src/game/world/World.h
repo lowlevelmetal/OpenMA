@@ -131,19 +131,19 @@ protected:
 // A record of the load log's failed entities (the log object +0x148, 16
 // bytes each: the class name, the error text, the template UID, the UID).
 struct EntityInitError {
-    std::string className;      // +0x00
-    std::string message;        // +0x04
+    std::string className;         // +0x00
+    std::string message;           // +0x04
     std::uint32_t templateUid = 0; // +0x08
-    std::uint32_t uid = 0;      // +0x0c
+    std::uint32_t uid = 0;         // +0x0c
 };
 
 // An entry of the multiplayer mission table (World+0x34, 0x28 bytes each),
 // made from a row of \Multiplay\MissionEntryTable.ini.
 struct MpMissionEntry {
-    std::string path;          // +0x00 "\Multiplay\" + the row's file
-    std::u16string title;      // +0x0c the title text
+    std::string path;           // +0x00 "\Multiplay\" + the row's file
+    std::u16string title;       // +0x0c the title text
     std::u16string description; // +0x18 the description text (" " without one)
-    std::int32_t gameType = 0; // +0x24 1..12, 0 for anything else
+    std::int32_t gameType = 0;  // +0x24 1..12, 0 for anything else
 };
 
 class World {
@@ -332,23 +332,24 @@ public:
     void pickRandomPlayer();
 
     // The net hook's wrappers (each false/0/nothing without a hook).
-    bool netTrackEntity(engine::MoeEntity* entity, std::uint32_t arg);              // MA 0x000c7210
-    void netUntrackEntity(engine::MoeEntity* entity, std::uint32_t arg);            // MA 0x000c7240
-    bool netIsHost();                                                               // MA 0x000c7260
-    std::uint32_t netSendTriggerFired(engine::MoeEntity* trigger);                  // MA 0x000c7270
-    std::int32_t netTimeLimitSeconds();                                             // MA 0x000c7290
-    std::int32_t netSlot15();                                                       // MA 0x000c72a0
-    std::uint32_t netSendKill(std::int32_t a, std::uint16_t b, std::uint32_t c, std::uint16_t d); // MA 0x000c72b0
-    std::uint32_t netSendDefense(std::uint32_t a, std::uint8_t b);                  // MA 0x000c72d0
-    std::uint32_t netSlot9(std::uint32_t a, std::int32_t b);                        // MA 0x000c72f0
-    std::uint32_t netSendSpawnEffect();                                             // MA 0x000c7310
+    bool netTrackEntity(engine::MoeEntity* entity, std::uint32_t arg);   // MA 0x000c7210
+    void netUntrackEntity(engine::MoeEntity* entity, std::uint32_t arg); // MA 0x000c7240
+    bool netIsHost();                                                    // MA 0x000c7260
+    std::uint32_t netSendTriggerFired(engine::MoeEntity* trigger);       // MA 0x000c7270
+    std::int32_t netTimeLimitSeconds();                                  // MA 0x000c7290
+    std::int32_t netSlot15();                                            // MA 0x000c72a0
+    std::uint32_t netSendKill(std::int32_t a, std::uint16_t b, std::uint32_t c,
+                              std::uint16_t d);                    // MA 0x000c72b0
+    std::uint32_t netSendDefense(std::uint32_t a, std::uint8_t b); // MA 0x000c72d0
+    std::uint32_t netSlot9(std::uint32_t a, std::int32_t b);       // MA 0x000c72f0
+    std::uint32_t netSendSpawnEffect();                            // MA 0x000c7310
     std::uint32_t netSendDestroyed(std::int32_t a, float b, float c, std::uint32_t d, std::int32_t e,
-                                   std::uint32_t f);                                // MA 0x000c7330
+                                   std::uint32_t f); // MA 0x000c7330
     std::uint32_t netSendDamage(std::uint32_t a, engine::MoeEntity* entity, std::uint16_t b, std::uint16_t c,
-                                std::uint8_t d);                                    // MA 0x000c7350
+                                std::uint8_t d); // MA 0x000c7350
     std::uint32_t netSendWeaponTrigger(std::uint32_t a, engine::MoeEntity* entity, std::uint8_t b,
-                                       std::uint8_t c);                             // MA 0x000c7370
-    void netSlot18();                                                               // MA 0x000c73a0
+                                       std::uint8_t c); // MA 0x000c7370
+    void netSlot18();                                   // MA 0x000c73a0
     // MA 0x000c7390 (named Game::SetHUDVisible; ECX is the World): the +0x4c
     // hook's slot 1.
     void setHudVisible();
@@ -362,26 +363,26 @@ public:
     void setLoadOrderMode(bool on) { m_loadOrderMode = on; }
     engine::MoeEntityLibrary* globalLibrary() const { return m_globalLibrary.get(); } // +0x04
     engine::MoeEntityLibrary* windowTable() const { return m_windowTable.get(); }     // +0x08
-    std::uint32_t ownership() const { return m_owned; }                              // +0x0c
-    engine::SoundMgr* soundMgr() const { return m_sound; }                           // +0x10
+    std::uint32_t ownership() const { return m_owned; }                               // +0x0c
+    engine::SoundMgr* soundMgr() const { return m_sound; }                            // +0x10
     // MA 0x0002fba0 (folded "+0x14" getter, named SoundResource::GetSize)
     engine::SceneMgr* sceneMgr() const { return m_scene; } // +0x14
     // MA 0x00070b30 (folded "+0x18" getter, filed under E04)
     engine::SDS* sds() const { return m_sds.get(); } // +0x18
     // MA 0x0002fbd0 (folded "+0x1c" getter, named SoundResource::GetFormat)
-    engine::mgfx::Manager* fxManager() const { return m_fx; } // +0x1c
-    vfs::FileCache* fileCache() const { return m_fileCache; }  // +0x20
-    vfs::FileManager* fileManager() const { return m_files; }  // +0x24
+    engine::mgfx::Manager* fxManager() const { return m_fx; }      // +0x1c
+    vfs::FileCache* fileCache() const { return m_fileCache; }      // +0x20
+    vfs::FileManager* fileManager() const { return m_files; }      // +0x24
     engine::mgD3DRenderer* renderer() const { return m_renderer; } // +0x28
     bool levelSceneBegun() const { return m_levelSceneBegun; }     // +0x40
     void setFrameByte41(bool on) { m_frameByte41 = on; }           // +0x41 (GameSession::Frame clears it)
     void setNetGame(NetGameHook* net) { m_netGame = net; }         // +0x48
     NetGameHook* netGame() const { return m_netGame; }
-    void setHudHook(HudHook* hud) { m_hudHook = hud; } // +0x4c
-    engine::TextManager* textManager() const { return m_textManager; } // +0x50
-    engine::TextWriter* textWriter() const { return m_textWriter; }    // +0x54
-    ResourceCache* resourceCache() const { return m_resourceCache; }   // +0x58
-    engine::mgfx::ParticleModule* particles() const { return m_particles; } // +0x94
+    void setHudHook(HudHook* hud) { m_hudHook = hud; }                        // +0x4c
+    engine::TextManager* textManager() const { return m_textManager; }        // +0x50
+    engine::TextWriter* textWriter() const { return m_textWriter; }           // +0x54
+    ResourceCache* resourceCache() const { return m_resourceCache; }          // +0x58
+    engine::mgfx::ParticleModule* particles() const { return m_particles; }   // +0x94
     engine::MoeEntityLibrary* levelLibrary() const { return m_levelLibrary; } // +0x98
     void setLevelLibrary(engine::MoeEntityLibrary* library) { m_levelLibrary = library; }
     void setErrorCallback(ErrorCallback callback) { m_errorCallback = callback; } // +0x9c
@@ -402,34 +403,34 @@ public:
     static int gameLanguageCode();
 
 private:
-    bool m_loadOrderMode = false;                                 // +0x00
-    std::unique_ptr<engine::MoeEntityLibrary> m_globalLibrary;    // +0x04
-    std::unique_ptr<engine::MoeEntityLibrary> m_windowTable;      // +0x08
-    std::uint32_t m_owned = 0;                                     // +0x0c
-    engine::SoundMgr* m_sound = nullptr;                           // +0x10
-    engine::SceneMgr* m_scene = nullptr;                           // +0x14
-    std::unique_ptr<engine::SDS> m_sds;                            // +0x18
-    engine::mgfx::Manager* m_fx = nullptr;                         // +0x1c
-    vfs::FileCache* m_fileCache = nullptr;                         // +0x20
-    vfs::FileManager* m_files = nullptr;                           // +0x24
-    engine::mgD3DRenderer* m_renderer = nullptr;                   // +0x28
-    engine::MeshResource* m_shardMesh = nullptr;                   // +0x2c
-    engine::FontManager* m_fontManager = nullptr;                  // +0x30
-    std::vector<MpMissionEntry> m_mpMissions;                      // +0x34
-    bool m_levelSceneBegun = false;                                // +0x40
-    bool m_frameByte41 = false;                                    // +0x41
-    std::int32_t m_itPlayer = -1;                                  // +0x44
-    NetGameHook* m_netGame = nullptr;                              // +0x48
-    HudHook* m_hudHook = nullptr;                                  // +0x4c
-    engine::TextManager* m_textManager = nullptr;                  // +0x50
-    engine::TextWriter* m_textWriter = nullptr;                    // +0x54
-    ResourceCache* m_resourceCache = nullptr;                      // +0x58 (0x28 bytes embedded)
-    engine::TextTable* m_stringTables[4] = {};                     // +0x80
-    engine::mgfx::StdCtrlModule* m_stdCtrl = nullptr;              // +0x90
-    engine::mgfx::ParticleModule* m_particles = nullptr;           // +0x94
-    engine::MoeEntityLibrary* m_levelLibrary = nullptr;            // +0x98
-    ErrorCallback m_errorCallback = nullptr;                       // +0x9c
-    std::unique_ptr<vfs::FileCache> m_ownedFileCache;              // OpenMA: owns +0x20 when bit 6
+    bool m_loadOrderMode = false;                              // +0x00
+    std::unique_ptr<engine::MoeEntityLibrary> m_globalLibrary; // +0x04
+    std::unique_ptr<engine::MoeEntityLibrary> m_windowTable;   // +0x08
+    std::uint32_t m_owned = 0;                                 // +0x0c
+    engine::SoundMgr* m_sound = nullptr;                       // +0x10
+    engine::SceneMgr* m_scene = nullptr;                       // +0x14
+    std::unique_ptr<engine::SDS> m_sds;                        // +0x18
+    engine::mgfx::Manager* m_fx = nullptr;                     // +0x1c
+    vfs::FileCache* m_fileCache = nullptr;                     // +0x20
+    vfs::FileManager* m_files = nullptr;                       // +0x24
+    engine::mgD3DRenderer* m_renderer = nullptr;               // +0x28
+    engine::MeshResource* m_shardMesh = nullptr;               // +0x2c
+    engine::FontManager* m_fontManager = nullptr;              // +0x30
+    std::vector<MpMissionEntry> m_mpMissions;                  // +0x34
+    bool m_levelSceneBegun = false;                            // +0x40
+    bool m_frameByte41 = false;                                // +0x41
+    std::int32_t m_itPlayer = -1;                              // +0x44
+    NetGameHook* m_netGame = nullptr;                          // +0x48
+    HudHook* m_hudHook = nullptr;                              // +0x4c
+    engine::TextManager* m_textManager = nullptr;              // +0x50
+    engine::TextWriter* m_textWriter = nullptr;                // +0x54
+    ResourceCache* m_resourceCache = nullptr;                  // +0x58 (0x28 bytes embedded)
+    engine::TextTable* m_stringTables[4] = {};                 // +0x80
+    engine::mgfx::StdCtrlModule* m_stdCtrl = nullptr;          // +0x90
+    engine::mgfx::ParticleModule* m_particles = nullptr;       // +0x94
+    engine::MoeEntityLibrary* m_levelLibrary = nullptr;        // +0x98
+    ErrorCallback m_errorCallback = nullptr;                   // +0x9c
+    std::unique_ptr<vfs::FileCache> m_ownedFileCache;          // OpenMA: owns +0x20 when bit 6
 };
 
 // The process-wide state the World's functions keep in globals.

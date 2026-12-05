@@ -1,10 +1,9 @@
 // The World's screen and menu helpers: the entity-initialisation error
 // screen after a level load and the multiplayer lobby's allowed-mech lists.
-#include "game/world/World.h"
-
 #include "core/Timer.h"
 #include "engine/core/GameTimer.h"
 #include "game/world/G02Pending.h"
+#include "game/world/World.h"
 #include "input/InputLayer.h"
 
 #include <cstdio>
@@ -152,7 +151,8 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
         int y = lineHeight - ftol32(static_cast<X87>(lineHeightF) * kOptionsGap);
         pending::TextWriter_Draw(writer, kLeft, y + kTop, scale, widen(kOptions));
         y += lineHeight;
-        pending::TextWriter_Draw(writer, kLeft, y + kTop, scale, widen(lastPageShown ? kEnterGame : kNextPage));
+        pending::TextWriter_Draw(writer, kLeft, y + kTop, scale,
+                                 widen(lastPageShown ? kEnterGame : kNextPage));
         if (!pages.empty()) {
             y += lineHeight;
             pending::TextWriter_Draw(writer, kLeft, y + kTop, scale, widen(kPreviousPage));
@@ -170,11 +170,13 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
             const EntityInitError& record = errors[it];
             if (!record.message.empty()) {
                 pending::TextWriter_SetColorTable(writer, kColourMessage);
-                std::snprintf(line, sizeof line, "UID:%04d %s", static_cast<int>(record.uid), record.message.c_str());
+                std::snprintf(line, sizeof line, "UID:%04d %s", static_cast<int>(record.uid),
+                              record.message.c_str());
             } else {
                 pending::TextWriter_SetColorTable(writer, kColourClass);
-                std::snprintf(line, sizeof line, "UID:%04d Template UID:%04d Class:%s", static_cast<int>(record.uid),
-                              static_cast<int>(record.templateUid), record.className.c_str());
+                std::snprintf(line, sizeof line, "UID:%04d Template UID:%04d Class:%s",
+                              static_cast<int>(record.uid), static_cast<int>(record.templateUid),
+                              record.className.c_str());
             }
             pending::TextWriter_DrawFormatted(writer, kLeft, textY, scale, widen(line));
             pending::TextWriter_SetColorTable(writer, kColourNormal);

@@ -6,8 +6,8 @@
 #include "core/Log.h"
 #include "engine/core/FrameHashTable.h"
 #include "engine/core/Memory.h"
-#include "engine/moe/MoeMsg.h"
 #include "engine/moe/MoeEntityReference.h"
+#include "engine/moe/MoeMsg.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "game/world/BlobShadow.h"
@@ -28,33 +28,33 @@ using engine::MoeEntity;
 
 namespace {
 
-Game* g_game = nullptr;                   // 0x387ad4
-std::uint32_t g_passMask = 0;             // 0x387ae4
-std::uint32_t g_divisorA = 0;             // 0x387adc
-std::uint32_t g_divisorB = 0;             // 0x387ae0
-std::uint32_t g_frameCounter = 0;         // 0x3849e0
-bool g_staggerA = false;                  // 0x3849dd
-bool g_staggerB = false;                  // 0x3849de
-bool g_cameraValid = false;               // 0x3849d4
-Vec3 g_cameraPosition;                    // 0x387bf0
-bool g_unloading = false;                 // 0x387ad8
-bool g_activating = false;                // 0x387aed
-void* g_pathDb = nullptr;                 // 0x387ae8
-std::uint32_t g_allocSerial = 0;          // 0x3849d8
-void* g_shadowTexture = nullptr;          // 0x387acc
-bool g_blobShadows = false;               // 0x387ad0
-bool g_unloadContinue = true;             // 0x3849dc
-bool g_trackedEnabled = false;            // 0x387e08
+Game* g_game = nullptr;                    // 0x387ad4
+std::uint32_t g_passMask = 0;              // 0x387ae4
+std::uint32_t g_divisorA = 0;              // 0x387adc
+std::uint32_t g_divisorB = 0;              // 0x387ae0
+std::uint32_t g_frameCounter = 0;          // 0x3849e0
+bool g_staggerA = false;                   // 0x3849dd
+bool g_staggerB = false;                   // 0x3849de
+bool g_cameraValid = false;                // 0x3849d4
+Vec3 g_cameraPosition;                     // 0x387bf0
+bool g_unloading = false;                  // 0x387ad8
+bool g_activating = false;                 // 0x387aed
+void* g_pathDb = nullptr;                  // 0x387ae8
+std::uint32_t g_allocSerial = 0;           // 0x3849d8
+void* g_shadowTexture = nullptr;           // 0x387acc
+bool g_blobShadows = false;                // 0x387ad0
+bool g_unloadContinue = true;              // 0x3849dc
+bool g_trackedEnabled = false;             // 0x387e08
 std::vector<std::uint32_t> g_trackedNodes; // 0x387e0c
 
 } // namespace
 
 // Shared with GameLevel.cpp.
 namespace game_detail {
-bool g_levelChange = false;               // 0x3849e8
-MoeEntity* g_carry = nullptr;             // 0x3849ec
-std::string g_pendingMission;             // 0x387af0
-std::uint32_t g_respawnMask = 0;          // 0x3849e4
+bool g_levelChange = false;                               // 0x3849e8
+MoeEntity* g_carry = nullptr;                             // 0x3849ec
+std::string g_pendingMission;                             // 0x387af0
+std::uint32_t g_respawnMask = 0;                          // 0x3849e4
 std::array<RespawnRecord, Game::kMaxPlayers> g_respawn{}; // 0x387b00
 void setActivating(bool on) {
     g_activating = on;
@@ -295,8 +295,8 @@ bool Game::execute(std::uint32_t dtMs, std::uint32_t timeMs, EntityFilter /*unus
     g_staggerB = g_divisorB != 0 && g_frameCounter % g_divisorB != 0;
     g_staggerA = g_divisorA != 0 && g_frameCounter % g_divisorA != 0;
     g_cameraValid = false;
-    if (void* camera = pending::CameraManager_FindDefaultCamera(); camera != nullptr &&
-                                                                    !pending::CameraNode_Detached(camera)) {
+    if (void* camera = pending::CameraManager_FindDefaultCamera();
+        camera != nullptr && !pending::CameraNode_Detached(camera)) {
         g_cameraValid = true;
         g_cameraPosition = pending::CameraNode_Position(camera);
     }
@@ -327,7 +327,8 @@ bool Game::postUpdate(std::uint32_t dtMs, std::uint32_t /*timeMs*/, bool paused,
             return false;
         engine::MoeProfiler::get().markPass(1);
         if ((g_passMask & kPassExecute) != 0) {
-            const EntityFilter filter = (g_passMask & kPassExecuteFilter) != 0 ? &Game::executePassFilter : nullptr;
+            const EntityFilter filter =
+                (g_passMask & kPassExecuteFilter) != 0 ? &Game::executePassFilter : nullptr;
             engine::traversePreOrder(
                 *root, [dtMs](MoeEntity& e) { return engine::MoeSystem::executeEntityCB(e, dtMs); }, filter);
         }

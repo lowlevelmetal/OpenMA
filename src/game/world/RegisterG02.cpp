@@ -9,7 +9,8 @@
 namespace ma::game {
 
 void registerG02(engine::Registry& registry) {
-    registry.addStaticInitialiser(139, 0x00235240, "blob shadow query scratch", &BlobShadow::constructQueryScratch);
+    registry.addStaticInitialiser(139, 0x00235240, "blob shadow query scratch",
+                                  &BlobShadow::constructQueryScratch);
     registry.addStaticInitialiser(140, 0x00235260, "blob shadow records", &BlobShadow::constructRecords);
 }
 

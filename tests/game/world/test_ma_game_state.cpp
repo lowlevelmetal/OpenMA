@@ -3,7 +3,6 @@
 // MADifficulty::GetScale), GlobalSettings (MA 0x000cbdd0 .. 0x000cbfb0) and
 // the game RNG (MA 0x00120660).
 #include "WorldTestSupport.h"
-
 #include "core/Random.h"
 #include "engine/core/GameTimer.h"
 #include "game/world/GameRandom.h"
@@ -73,8 +72,8 @@ TEST_F(GameStateTest, RescheduleAIDrawsFromItsOwnStream) {
     const std::uint32_t u = reference.randMod(5);
     s.rescheduleAI(brain);
     const float base = static_cast<float>(12.5 + static_cast<double>(interval));
-    const float expected =
-        static_cast<float>(static_cast<double>(u) * static_cast<double>(interval) * static_cast<double>(0.1f) + base);
+    const float expected = static_cast<float>(
+        static_cast<double>(u) * static_cast<double>(interval) * static_cast<double>(0.1f) + base);
     EXPECT_EQ(next, expected);
     engine::gameTimer().reset(0.0);
 }
@@ -116,7 +115,8 @@ TEST_F(GameStateTest, ShouldUpdateAIStaggersBySlot) {
         AIScheduleView brain{unit, &interval, &next[i], 2};
         EXPECT_FALSE(s.shouldUpdateAI(brain));
         EXPECT_EQ(s.aiSlot(), i + 1 < next.size() ? static_cast<std::int32_t>(i + 1) : 0);
-        const float expected = static_cast<float>(static_cast<double>(i) * static_cast<double>(0.0333f) + 2.0);
+        const float expected =
+            static_cast<float>(static_cast<double>(i) * static_cast<double>(0.0333f) + 2.0);
         EXPECT_EQ(next[i], expected);
     }
     EXPECT_EQ(s.aiUpdates(), 0);

@@ -8,8 +8,8 @@ namespace ma::game {
 
 namespace {
 
-bool g_cached = false;          // 0x387aec
-GlobalVolumes g_volumes;        // 0x3849c8..0x3849d0
+bool g_cached = false;   // 0x387aec
+GlobalVolumes g_volumes; // 0x3849c8..0x3849d0
 GlobalSettings::Storage g_storage;
 std::vector<std::byte> g_memoryFile; // OpenMA: without a storage
 bool g_memoryFileWritten = false;

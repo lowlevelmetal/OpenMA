@@ -46,7 +46,8 @@ void Renderer_ShutdownAndDestroy() {
     MA_PENDING(0x00033640, "mgRenderer::Destroy");
 }
 
-void Renderer_Clear(engine::mgD3DRenderer* /*renderer*/, std::uint32_t /*flags*/, std::uint32_t /*color*/, float /*z*/, std::uint32_t /*stencil*/) {
+void Renderer_Clear(engine::mgD3DRenderer* /*renderer*/, std::uint32_t /*flags*/, std::uint32_t /*color*/,
+                    float /*z*/, std::uint32_t /*stencil*/) {
     MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0x54 Clear)");
 }
 
@@ -62,7 +63,8 @@ void Renderer_Present(engine::mgD3DRenderer* /*renderer*/) {
     MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0x58 Present)");
 }
 
-bool Renderer_LoadTexture(engine::mgD3DRenderer* /*renderer*/, std::string_view /*path*/, void** /*texture*/) {
+bool Renderer_LoadTexture(engine::mgD3DRenderer* /*renderer*/, std::string_view /*path*/,
+                          void** /*texture*/) {
     MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0x40 LoadTexture)");
     return false;
 }
@@ -71,11 +73,13 @@ void Texture_Release(void* /*texture*/) {
     MA_PENDING(0x0003c500, "mgD3DTexture slot 10 Release");
 }
 
-void Renderer_DrawBlobShadows(engine::mgD3DRenderer* /*renderer*/, const BlobShadowRecord* /*records*/, std::uint32_t /*count*/, void* /*texture*/) {
+void Renderer_DrawBlobShadows(engine::mgD3DRenderer* /*renderer*/, const BlobShadowRecord* /*records*/,
+                              std::uint32_t /*count*/, void* /*texture*/) {
     MA_PENDING(0x000354f0, "Renderer::Init (the renderer's slot +0xbc blob shadows)");
 }
 
-bool MeshLoader_Load(engine::mgD3DRenderer* /*renderer*/, std::string_view /*path*/, engine::MeshResource** /*out*/) {
+bool MeshLoader_Load(engine::mgD3DRenderer* /*renderer*/, std::string_view /*path*/,
+                     engine::MeshResource** /*out*/) {
     MA_PENDING(0x00033970, "mgD3DRenderer slot 9 LoadMesh (to MA 0x00039ce0, E04)");
     return false;
 }
@@ -107,7 +111,8 @@ bool TextManager_SetLanguage(void* /*manager*/, int /*language*/) {
     return false;
 }
 
-bool TextManager_LoadTable(engine::TextManager* /*text*/, std::string_view /*path*/, engine::TextTable** /*out*/) {
+bool TextManager_LoadTable(engine::TextManager* /*text*/, std::string_view /*path*/,
+                           engine::TextTable** /*out*/) {
     MA_PENDING(0x0021c900, "TextManager::LoadTable");
     return false;
 }
@@ -164,7 +169,8 @@ int TextWriter_LineHeight(engine::TextWriter* /*writer*/) {
     return {};
 }
 
-void TextWriter_Draw(engine::TextWriter* /*writer*/, int /*x*/, int /*y*/, const float (&)[4], std::u16string_view /*text*/) {
+void TextWriter_Draw(engine::TextWriter* /*writer*/, int /*x*/, int /*y*/, const float (&)[4],
+                     std::u16string_view /*text*/) {
     MA_PENDING(0x0007b2f0, "TextWriter draw");
 }
 
@@ -802,7 +808,8 @@ void LoadLog_Close() {
     MA_PENDING(0x000dd9f0, "G15 0xdd9f0");
 }
 
-void TextWriter_DrawFormatted(engine::TextWriter* /*writer*/, int /*x*/, int /*y*/, const float (&)[4], std::u16string_view /*text*/) {
+void TextWriter_DrawFormatted(engine::TextWriter* /*writer*/, int /*x*/, int /*y*/, const float (&)[4],
+                              std::u16string_view /*text*/) {
     MA_PENDING(0x0007b280, "TextWriter formatted draw");
 }
 
@@ -882,7 +889,8 @@ bool ChatterBox_IsEventPlaying(ChatterBox* /*chatter*/, std::uint32_t /*handle*/
     return false;
 }
 
-std::uint32_t ChatterBox_PlayEvent(ChatterBox* /*chatter*/, std::string_view /*name*/, MoeEntity* /*owner*/, int /*flag*/) {
+std::uint32_t ChatterBox_PlayEvent(ChatterBox* /*chatter*/, std::string_view /*name*/, MoeEntity* /*owner*/,
+                                   int /*flag*/) {
     MA_PENDING(0x000d2060, "ChatterBox::PlayEvent");
     return {};
 }

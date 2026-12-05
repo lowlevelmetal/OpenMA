@@ -91,13 +91,13 @@ bool Renderer_LoadTexture(engine::mgD3DRenderer* renderer, std::string_view path
 // Release.
 void Texture_Release(void* texture);
 struct BlobShadowRecord {
-    float u = 0.0f;        // +0x00 world x / terrain width
-    float height = 0.0f;   // +0x04 above the ground
-    float v = 0.0f;        // +0x08 1 - world z / terrain depth
+    float u = 0.0f;            // +0x00 world x / terrain width
+    float height = 0.0f;       // +0x04 above the ground
+    float v = 0.0f;            // +0x08 1 - world z / terrain depth
     std::uint8_t rgba[4] = {}; // +0x0c
-    float sizeU = 0.0f;    // +0x10
-    float sizeV = 0.0f;    // +0x14
-    bool used = false;     // +0x18
+    float sizeU = 0.0f;        // +0x10
+    float sizeV = 0.0f;        // +0x14
+    bool used = false;         // +0x18
 };
 void Renderer_DrawBlobShadows(engine::mgD3DRenderer* renderer, const BlobShadowRecord* records,
                               std::uint32_t count, void* texture);
@@ -144,7 +144,8 @@ void TextWriter_Set7b450(engine::TextWriter* writer, int a, int b);
 int TextWriter_LineHeight(engine::TextWriter* writer);
 // MA 0x0007b2f0 (draw a line) and 0x0007b280 (draw formatted): the text is
 // formatted by the caller here.
-void TextWriter_Draw(engine::TextWriter* writer, int x, int y, const float (&scale)[4], std::u16string_view text);
+void TextWriter_Draw(engine::TextWriter* writer, int x, int y, const float (&scale)[4],
+                     std::u16string_view text);
 // MA 0x000111d0 SpriteBatch::Get (G01) + MA 0x00047a20 Sprite2DMgr::DrawRect
 // (E06): a filled rectangle in the 640x480 space.
 void Sprite2D_DrawRect(int x, int y, int w, int h, const std::uint8_t (&rgba)[4]);
@@ -196,10 +197,10 @@ void CameraNode_Projection(engine::SceneNode* camera, float* a, float* b, float*
 float BlobCaster_MinHeight(engine::SceneNode* node); // +0x178
 float BlobCaster_MaxHeight(engine::SceneNode* node); // +0x17c
 struct BlobCasterLook {
-    float nearSize = 0.0f;           // +0x180
-    float farSize = 0.0f;            // +0x184
-    std::uint8_t nearRgb[3] = {};    // +0x188
-    std::uint8_t farRgb[3] = {};     // +0x18c
+    float nearSize = 0.0f;        // +0x180
+    float farSize = 0.0f;         // +0x184
+    std::uint8_t nearRgb[3] = {}; // +0x188
+    std::uint8_t farRgb[3] = {};  // +0x18c
 };
 BlobCasterLook BlobCaster_Look(engine::SceneNode* node);
 
@@ -244,24 +245,24 @@ void LoadingScreen_Destroy(LoadingScreen* screen);
 // --- G03 player, options ------------------------------------------------------------------
 // GameOptions (MA 0x000e52d0 GameOptions::GameOptions, the singleton 0x387d68
 // of MA 0x000e5620 GameOptions::Get).
-bool GameOptions_IsMultiplayer();                              // +0x84
-void GameOptions_SetMissionNumber(std::uint32_t number);        // +0x94
-void GameOptions_SetFeObjectiveCount(std::uint32_t count);      // +0x98
-const std::string& GameOptions_MissionPath();                    // +0x18
-void GameOptions_SetMissionPath(const std::string& path);        // +0x18
-void GameOptions_SetMissionEndRequest(std::int32_t value);       // +0x11c (MA 0x00216f80)
-MoeEntity* GameOptions_HeaderRoot();                             // (+0x124)->+0x78
-void GameOptions_SetBriefingText(std::uint32_t textId);          // MA 0x000e50e0
-void GameOptions_SetTitleText(std::uint32_t textId);             // MA 0x000e50f0
-void GameOptions_SetMissionImage(const std::string& path);       // MA 0x000e5640
-void GameOptions_SetMapImage(const std::string& path);           // MA 0x000e5670
-void GameOptions_SetBriefingMovie(const std::string& path);      // MA 0x000e56a0
-void GameOptions_SetBriefingSound(const std::string& path, int index); // MA 0x000e56d0
+bool GameOptions_IsMultiplayer();                                          // +0x84
+void GameOptions_SetMissionNumber(std::uint32_t number);                   // +0x94
+void GameOptions_SetFeObjectiveCount(std::uint32_t count);                 // +0x98
+const std::string& GameOptions_MissionPath();                              // +0x18
+void GameOptions_SetMissionPath(const std::string& path);                  // +0x18
+void GameOptions_SetMissionEndRequest(std::int32_t value);                 // +0x11c (MA 0x00216f80)
+MoeEntity* GameOptions_HeaderRoot();                                       // (+0x124)->+0x78
+void GameOptions_SetBriefingText(std::uint32_t textId);                    // MA 0x000e50e0
+void GameOptions_SetTitleText(std::uint32_t textId);                       // MA 0x000e50f0
+void GameOptions_SetMissionImage(const std::string& path);                 // MA 0x000e5640
+void GameOptions_SetMapImage(const std::string& path);                     // MA 0x000e5670
+void GameOptions_SetBriefingMovie(const std::string& path);                // MA 0x000e56a0
+void GameOptions_SetBriefingSound(const std::string& path, int index);     // MA 0x000e56d0
 void GameOptions_SetAllowedMechs(const std::vector<std::uint32_t>& mechs); // MA 0x000e99c0
-void GameOptions_RefreshHeader();                                // MA 0x000e5290
-MoeEntity* GameOptions_GetSettingsEntity(int index);             // MA 0x000e54a0
-MoeEntity* GameOptions_GetPlayerLoadout(int player);             // MA 0x000e5800
-std::uint32_t GameOptions_GetPlayerMechUid(int player);          // MA 0x000e57e0
+void GameOptions_RefreshHeader();                                          // MA 0x000e5290
+MoeEntity* GameOptions_GetSettingsEntity(int index);                       // MA 0x000e54a0
+MoeEntity* GameOptions_GetPlayerLoadout(int player);                       // MA 0x000e5800
+std::uint32_t GameOptions_GetPlayerMechUid(int player);                    // MA 0x000e57e0
 // The profile blocks 0x386260 / 0x3849f0 (+0x95: the extra mechs unlocked)
 // and the current difficulty 0x386394.
 bool Profile_ExtraMechsUnlocked(int profile);
@@ -271,20 +272,20 @@ std::int32_t Profile_CurrentDifficulty();
 MoeEntity* PlayerList_GetPlayer(int index, engine::MoeEntityLibrary* library);
 std::vector<MoeEntity*> PlayerList_Players();
 // MAPlayer (MA 0x000d3fe0 MAPlayer::MAPlayer)
-MoeEntity* MAPlayer_GetVehicle(MoeEntity* player);             // MA 0x000d2880
-int MAPlayer_GetPort(MoeEntity* player);                         // MA 0x000d2390
-void MAPlayer_DestroyCameraController(MoeEntity* player);        // MA 0x000d24e0
-int MAPlayer_Index(MoeEntity* player);                           // +0xa8
-std::uint32_t MAPlayer_CameraUid(MoeEntity* player);             // +0xac
-bool MAPlayer_IsLocal(MoeEntity* player);                        // +0xc2
-bool MAPlayer_CanBeIt(MoeEntity* player);                        // +0xc3
-std::int32_t MAPlayer_Lives(MoeEntity* player);                  // +0xd0
-void MAPlayer_SetLives(MoeEntity* player, std::int32_t lives);   // +0xd0
-int MAPlayer_TeamSpawnIndex(MoeEntity* player);                  // +0xd4
+MoeEntity* MAPlayer_GetVehicle(MoeEntity* player);                       // MA 0x000d2880
+int MAPlayer_GetPort(MoeEntity* player);                                 // MA 0x000d2390
+void MAPlayer_DestroyCameraController(MoeEntity* player);                // MA 0x000d24e0
+int MAPlayer_Index(MoeEntity* player);                                   // +0xa8
+std::uint32_t MAPlayer_CameraUid(MoeEntity* player);                     // +0xac
+bool MAPlayer_IsLocal(MoeEntity* player);                                // +0xc2
+bool MAPlayer_CanBeIt(MoeEntity* player);                                // +0xc3
+std::int32_t MAPlayer_Lives(MoeEntity* player);                          // +0xd0
+void MAPlayer_SetLives(MoeEntity* player, std::int32_t lives);           // +0xd0
+int MAPlayer_TeamSpawnIndex(MoeEntity* player);                          // +0xd4
 void MAPlayer_SetDeathPosition(MoeEntity* player, const Vec3& position); // +0xdc
-void MAPlayer_SetRespawnTime(MoeEntity* player, float time);     // +0xe8
-PlayerController* MAPlayer_Controller(MoeEntity* player);        // +0xf4
-std::uint32_t MAPlayer_LoadoutTemplate(MoeEntity* player);       // +0x194
+void MAPlayer_SetRespawnTime(MoeEntity* player, float time);             // +0xe8
+PlayerController* MAPlayer_Controller(MoeEntity* player);                // +0xf4
+std::uint32_t MAPlayer_LoadoutTemplate(MoeEntity* player);               // +0x194
 // MechAssaultSettings (MA 0x0016f570 constructor, 0x0016f470 destructor):
 // RespawnSpot +0x78, ReloadMsn +0x79; the temporary copy RequestRespawn makes.
 struct SettingsCopy {
@@ -300,28 +301,29 @@ void PlayerController_DrawHud(PlayerController* controller);
 // MACorporal (MA 0x000eb280 MACorporal::MACorporal) and MAEntity (MA
 // 0x00103400 MAEntity::MAEntity).
 engine::MoePhysicsBody* MACorporal_GetPhysicsBody(MoeEntity* corporal); // MA 0x000e5e30
-Vec3 MACorporal_GetPosition(MoeEntity* corporal);                        // MA 0x000e7700
-X87 MACorporal_GetHeading(MoeEntity* corporal);                          // MA 0x000e7760
-void MACorporal_SetPosition(MoeEntity* corporal, const Vec3& position);  // MA 0x000e76b0
-void MACorporal_SetHeading(MoeEntity* corporal, float heading);          // MA 0x000e7790
-void MACorporal_LoadMTB(MoeEntity* corporal);                            // MA 0x000e9b20 (0, 0)
-void MACorporal_e8570(MoeEntity* mech);                                  // MA 0x000e8570
-void MACorporal_SetState(MoeEntity* corporal, int state);                // MA 0x000e96d0
-void MACorporal_e5dc0(MoeEntity* corporal);                              // MA 0x000e5dc0
-void MACorporal_SetFlag19(MoeEntity* corporal, bool on);                 // MA 0x000c6c90 (G08): +0x9c bit 19
-std::int32_t MACorporal_Hp(MoeEntity* corporal);                         // +0x88
-std::uint32_t MACorporal_Nation(MoeEntity* corporal);                    // +0x90
-bool MACorporal_Indestructible(MoeEntity* corporal);                     // +0x94
-std::uint32_t MACorporal_Flags(MoeEntity* corporal);                     // +0x9c
-void MACorporal_SetFlags(MoeEntity* corporal, std::uint32_t flags);      // +0x9c
-engine::SceneNode* MACorporal_SceneNode(MoeEntity* corporal);            // +0xa8
-std::uint32_t MACorporal_LoadoutTemplate(MoeEntity* corporal);           // +0xb8
-void MACorporal_SetLoadout(MoeEntity* corporal, std::uint32_t templateUid, MoeEntity* loadout); // +0xb8, +0xbc
+Vec3 MACorporal_GetPosition(MoeEntity* corporal);                       // MA 0x000e7700
+X87 MACorporal_GetHeading(MoeEntity* corporal);                         // MA 0x000e7760
+void MACorporal_SetPosition(MoeEntity* corporal, const Vec3& position); // MA 0x000e76b0
+void MACorporal_SetHeading(MoeEntity* corporal, float heading);         // MA 0x000e7790
+void MACorporal_LoadMTB(MoeEntity* corporal);                           // MA 0x000e9b20 (0, 0)
+void MACorporal_e8570(MoeEntity* mech);                                 // MA 0x000e8570
+void MACorporal_SetState(MoeEntity* corporal, int state);               // MA 0x000e96d0
+void MACorporal_e5dc0(MoeEntity* corporal);                             // MA 0x000e5dc0
+void MACorporal_SetFlag19(MoeEntity* corporal, bool on);                // MA 0x000c6c90 (G08): +0x9c bit 19
+std::int32_t MACorporal_Hp(MoeEntity* corporal);                        // +0x88
+std::uint32_t MACorporal_Nation(MoeEntity* corporal);                   // +0x90
+bool MACorporal_Indestructible(MoeEntity* corporal);                    // +0x94
+std::uint32_t MACorporal_Flags(MoeEntity* corporal);                    // +0x9c
+void MACorporal_SetFlags(MoeEntity* corporal, std::uint32_t flags);     // +0x9c
+engine::SceneNode* MACorporal_SceneNode(MoeEntity* corporal);           // +0xa8
+std::uint32_t MACorporal_LoadoutTemplate(MoeEntity* corporal);          // +0xb8
+void MACorporal_SetLoadout(MoeEntity* corporal, std::uint32_t templateUid,
+                           MoeEntity* loadout);                                  // +0xb8, +0xbc
 void MACorporal_SetModifierReference(MoeEntity* corporal, MoeEntity* reference); // +0xc0
-float MACorporal_CollisionInterval(MoeEntity* corporal);                 // +0x114
-float MACorporal_NextCollision(MoeEntity* corporal);                     // +0x118
-void MACorporal_SetNextCollision(MoeEntity* corporal, float time);       // +0x118
-std::uint32_t MACorporal_CollisionAlways(MoeEntity* corporal);           // +0x11c
+float MACorporal_CollisionInterval(MoeEntity* corporal);                         // +0x114
+float MACorporal_NextCollision(MoeEntity* corporal);                             // +0x118
+void MACorporal_SetNextCollision(MoeEntity* corporal, float time);               // +0x118
+std::uint32_t MACorporal_CollisionAlways(MoeEntity* corporal);                   // +0x11c
 // MAEntity +0x74 and +0x78 (the blob-shadow kinds BlobShadow::Init reads).
 std::uint32_t MAEntity_Field74(MoeEntity* entity);
 std::int32_t MAEntity_Field78(MoeEntity* entity);
@@ -382,18 +384,18 @@ void* MARoad_11d1c0(MoeEntity* road);
 // --- G15 cameras ---------------------------------------------------------------------------------
 // CameraManager (MA 0x00011820 CameraManager::Get, the singleton 0x352480).
 bool CameraManager_Exists();
-void CameraManager_Reset();                                // MA 0x000dd270
-void CameraManager_InitPlayerCameras();                    // MA 0x000dd6c0
-void* CameraManager_FindDefaultCamera();                   // MA 0x000dcfe0
-bool CameraNode_Detached(void* camera);                    // +0xb8
-Vec3 CameraNode_Position(void* camera);                    // SceneNode::GetPosition
-std::vector<void*> CameraManager_Cameras();               // the camera vector (begin +0, end +4)
-int CameraManager_GetCameraCount();                        // MA 0x000dce30
-void* CameraManager_GetCameraAt(int index);                // MA 0x000dce40
-bool Camera_Active(void* camera);                          // +0xba
-Vec3 Camera_Position(void* camera);                        // +0xa0
-float Camera_Range(void* camera);                          // +0xb0
-engine::SceneNode* Camera_Node(void* camera);              // +0x9c
+void CameraManager_Reset();                   // MA 0x000dd270
+void CameraManager_InitPlayerCameras();       // MA 0x000dd6c0
+void* CameraManager_FindDefaultCamera();      // MA 0x000dcfe0
+bool CameraNode_Detached(void* camera);       // +0xb8
+Vec3 CameraNode_Position(void* camera);       // SceneNode::GetPosition
+std::vector<void*> CameraManager_Cameras();   // the camera vector (begin +0, end +4)
+int CameraManager_GetCameraCount();           // MA 0x000dce30
+void* CameraManager_GetCameraAt(int index);   // MA 0x000dce40
+bool Camera_Active(void* camera);             // +0xba
+Vec3 Camera_Position(void* camera);           // +0xa0
+float Camera_Range(void* camera);             // +0xb0
+engine::SceneNode* Camera_Node(void* camera); // +0x9c
 // MACamera (MA 0x001409f0): slot 31 (+0x7c) retarget; MA 0x000e2560
 // MACameraThird::ResetUserPitch.
 void MACamera_Retarget(MoeEntity* camera);
@@ -417,20 +419,20 @@ bool MAEnvironment_HasShadowCasters();
 bool MAEnvironment_EffectsFlag();
 
 // --- G21 effects --------------------------------------------------------------------------------------
-void MAPowerUp_EnforceActiveLimit();            // MA 0x000cf780
-void MACorporalDestroyed_EnforceWreckLimit();   // MA 0x0017b1c0
+void MAPowerUp_EnforceActiveLimit();          // MA 0x000cf780
+void MACorporalDestroyed_EnforceWreckLimit(); // MA 0x0017b1c0
 
 // --- G27 mission root ---------------------------------------------------------------------------------
 // MARoot (MA 0x000fe5c0 MARoot::MARoot): the mission header fields.
 struct MissionHeader {
-    std::uint32_t missionNumber = 0;      // +0x10c
-    std::uint32_t feObjectiveCount = 0;   // +0x110
-    std::uint32_t briefingText = 0;       // +0x104
-    std::uint32_t titleText = 0;          // +0x108
-    std::string missionImage;             // +0xa4
-    std::string mapImage;                 // +0xb0
-    std::string briefingMovie;            // +0xbc
-    std::string briefingSounds[5];        // +0xc8 + 12 * i
+    std::uint32_t missionNumber = 0;         // +0x10c
+    std::uint32_t feObjectiveCount = 0;      // +0x110
+    std::uint32_t briefingText = 0;          // +0x104
+    std::uint32_t titleText = 0;             // +0x108
+    std::string missionImage;                // +0xa4
+    std::string mapImage;                    // +0xb0
+    std::string briefingMovie;               // +0xbc
+    std::string briefingSounds[5];           // +0xc8 + 12 * i
     std::vector<std::uint32_t> allowedMechs; // +0x98
 };
 MissionHeader MARoot_Header(MoeEntity* root);
@@ -450,9 +452,9 @@ ChatterBox* ChatterBox_Get();
 // The ChatterBox's database (ChatterBox+0x24, a DBNodeDB whose root is the
 // loaded SFX tree at ChatterBox+0x50); null without a ChatterBox.
 engine::DBNodeDB* ChatterBox_Database(ChatterBox* chatter);
-void ChatterBox_LocalizeWavPaths(ChatterBox* chatter, int language); // MA 0x000d2310
-void ChatterBox_BuildEventMap(ChatterBox* chatter);                  // MA 0x000d2140
-void ChatterBox_StopAll(ChatterBox* chatter);                        // MA 0x000d15d0
+void ChatterBox_LocalizeWavPaths(ChatterBox* chatter, int language);       // MA 0x000d2310
+void ChatterBox_BuildEventMap(ChatterBox* chatter);                        // MA 0x000d2140
+void ChatterBox_StopAll(ChatterBox* chatter);                              // MA 0x000d15d0
 bool ChatterBox_IsEventPlaying(ChatterBox* chatter, std::uint32_t handle); // MA 0x000d12f0
 std::uint32_t ChatterBox_PlayEvent(ChatterBox* chatter, std::string_view name, MoeEntity* owner,
                                    int flag); // MA 0x000d2060

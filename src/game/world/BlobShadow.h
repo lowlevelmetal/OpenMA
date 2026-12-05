@@ -65,14 +65,14 @@ void drawSpots(engine::SceneMgr* scene, void* terrain, void* texture, float alph
 // maximum: the spot's texture position, its size and colour, fading from
 // the near size and colour at the minimum height to the far ones at the
 // maximum (alpha 96 at the minimum).
-void buildRecords(const std::vector<engine::SceneNode*>& casters, std::vector<g02_pending::BlobShadowRecord>& records,
-                  void* terrain, float alpha = 1.0f);
+void buildRecords(const std::vector<engine::SceneNode*>& casters,
+                  std::vector<g02_pending::BlobShadowRecord>& records, void* terrain, float alpha = 1.0f);
 
 // The static vectors (slots 139 and 140: MA 0x00235240 and MA 0x00235260,
 // with MA 0x000cd1e0 and MA 0x000cd290 their constructors).
-std::vector<engine::SceneNode*>& queryScratch();               // 0x387c08
-std::vector<g02_pending::BlobShadowRecord>& records();          // 0x387c14
-std::vector<engine::SceneNode*>& casters();                     // 0x387c20
+std::vector<engine::SceneNode*>& queryScratch();       // 0x387c08
+std::vector<g02_pending::BlobShadowRecord>& records(); // 0x387c14
+std::vector<engine::SceneNode*>& casters();            // 0x387c20
 void constructQueryScratch();
 void constructRecords();
 // The statistics 0x3849c4 (casters drawn) and 0x3849c0.

@@ -3,7 +3,6 @@
 // 0x000c6fc0 / 0x000c6f70, MA 0x000c7b50 World::RemoveRedundantEntityCB;
 // local/re/maps/gameobj.md 4.5) and the World's construction.
 #include "WorldTestSupport.h"
-
 #include "engine/ai/MoeAStar.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "game/world/GameRandom.h"
