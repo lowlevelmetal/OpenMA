@@ -19,6 +19,12 @@ render::BlendFactor blendFactor(std::uint32_t d3dblend);
 render::BlendOp blendOp(std::uint32_t d3dblendop);
 render::StencilOp stencilOp(std::uint32_t d3dstencilop);
 Vec4 colorToVec4(D3DCOLOR c);
+// A pixel shader constant (r, g, b, a floats) as the D3DCOLOR the combiners
+// take (D3D library 0x00268e30 D3DDevice_SetPixelShaderConstant): each
+// component limited to 1 (a NaN becomes 1), then raised to 0, scaled by 255
+// and rounded to the nearest integer with ties to even (the SSE conversion
+// in its default rounding mode).
+D3DCOLOR pixelShaderConstantColor(const float* rgba);
 
 struct DepthBiasValues {
     bool enable = false;

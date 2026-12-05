@@ -1,6 +1,7 @@
 #include "xgfx/StateMapping.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace ma::xgfx {
 
@@ -88,6 +89,15 @@ StencilOp stencilOp(std::uint32_t op) {
 Vec4 colorToVec4(D3DCOLOR c) {
     return {static_cast<float>((c >> 16) & 0xFF) / 255.0f, static_cast<float>((c >> 8) & 0xFF) / 255.0f,
             static_cast<float>(c & 0xFF) / 255.0f, static_cast<float>(c >> 24) / 255.0f};
+}
+
+D3DCOLOR pixelShaderConstantColor(const float* rgba) {
+    auto u8 = [](float v) {
+        float x = v < 1.0f ? v : 1.0f; // the limit to 1 comes first: a NaN becomes 1
+        x = x > 0.0f ? x : 0.0f;
+        return static_cast<std::uint32_t>(std::nearbyint(x * 255.0f));
+    };
+    return D3DCOLOR_ARGB(u8(rgba[3]), u8(rgba[0]), u8(rgba[1]), u8(rgba[2]));
 }
 
 PipelineState pipelineState(std::span<const std::uint32_t> rs, bool hasDepth) {

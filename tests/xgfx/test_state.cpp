@@ -10,7 +10,9 @@
 
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cstring>
+#include <limits>
 #include <vector>
 
 using namespace ma;
@@ -94,6 +96,22 @@ TEST(StateMapping, ZBiasSetsThePolygonOffsetStates) {
     EXPECT_TRUE(pipelineState(rs, true).depthBias);
     applyZBias(rs, 0);
     EXPECT_FALSE(depthBias(rs).enable);
+}
+
+TEST(StateMapping, PixelShaderConstantsRoundAsTheLibraryDoes) {
+    // ARGB packing, limits, and a NaN taken as 1 (the limit to 1 comes first).
+    const float a[4] = {1.0f, 0.0f, 2.0f, -1.0f};
+    EXPECT_EQ(pixelShaderConstantColor(a), 0x00FF00FFu);
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    const float b[4] = {nan, 0.6f, 0.5f, 1.0f};
+    EXPECT_EQ(pixelShaderConstantColor(b), 0xFFFF9980u); // 0.6 * 255 = 153, 127.5 -> 128
+    // Exact halves round to even, not up: 0.5 -> 0 and 2.5 -> 2.
+    const float half = std::bit_cast<float>(989888641u);
+    const float twoAndAHalf = std::bit_cast<float>(1008771233u);
+    ASSERT_EQ(half * 255.0f, 0.5f);
+    ASSERT_EQ(twoAndAHalf * 255.0f, 2.5f);
+    const float c[4] = {half, twoAndAHalf, 0.0f, 1.0f};
+    EXPECT_EQ(pixelShaderConstantColor(c), 0xFF000200u);
 }
 
 TEST(StateMapping, FixedStateFogAlphaTestAndPoints) {

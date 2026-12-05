@@ -76,11 +76,6 @@ Mat44 normalMatrix(const Mat44& a) {
     return r;
 }
 
-D3DCOLOR floatToColor(const float* f) {
-    auto u8 = [](float v) { return static_cast<std::uint32_t>(std::clamp(v, 0.0f, 1.0f) * 255.0f + 0.5f); };
-    return D3DCOLOR_ARGB(u8(f[3]), u8(f[0]), u8(f[1]), u8(f[2]));
-}
-
 TextureKind kindOf(const Texture* t) {
     return t ? (t->IsCube() ? TextureKind::Cube : TextureKind::Tex2D) : TextureKind::None;
 }
@@ -610,7 +605,7 @@ void Device::SetPixelShaderConstant(std::uint32_t reg, const void* data, std::ui
     const auto* f = static_cast<const float*>(data);
     for (std::uint32_t i = 0; i < count; ++i) {
         const std::uint32_t n = reg + i;
-        const D3DCOLOR c = floatToColor(f + i * 4);
+        const D3DCOLOR c = pixelShaderConstantColor(f + i * 4);
         for (std::uint32_t s = 0; s < 8; ++s) {
             if (((m_psC0Mapping >> (s * 4)) & 0xF) == n)
                 m_rs[D3DRS_PSCONSTANT0_0 + s] = c;
