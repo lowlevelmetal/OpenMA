@@ -13,18 +13,18 @@ and the music controller that call it are the game's (unit G30).
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/engine/sound/SoundMgr.h/.cpp` | 321 / 782 | P | 0x0002d7d0-0x0002f9d0: SoundMgr, its pools, the DS stream pool entry, the stream thread |
-| `src/engine/sound/SoundVoice.h/.cpp` | 190 / 539 | P | 0x0002ff90-0x00030f60, vtable 0x2e9ae8 |
+| `src/engine/sound/SoundVoice.h/.cpp` | 190 / 540 | P | 0x0002ff90-0x00030f60, vtable 0x2e9ae8 |
 | `src/engine/sound/SoundResource.h/.cpp` | 107 / 145 | P | 0x0002fb80-0x0002fed0 |
 | `src/engine/sound/SoundStream.h` | 70 | P | vtable 0x2e9af8, 0x00030f80, 0x00030f90 |
 | `src/engine/sound/WaveBankStream.h/.cpp` | 149 / 515 | P | 0x00031b10-0x000329f0, 0x00032830 (no Ghidra function), 0x001946e0, vtable 0x2e9bf8 |
 | `src/engine/sound/WMAStream.h/.cpp` | 148 / 415 | P | 0x00030fb0-0x00031af0, vtable 0x2e9b48 |
 | `src/engine/sound/WaveBank.h/.cpp` | 142 / 157 | P | 0x00032a10-0x000331d0, vtables 0x2e9c44, 0x2e9c74 |
 | `src/engine/sound/WaveFile.h/.cpp` | 73 / 139 | P | 0x00033270-0x00033530 |
-| `src/engine/sound/MulDiv.h/.cpp` | 22 / 29 | M | XAPI's MulDiv (0x001f4570), whose rounding the volumes depend on |
+| `src/engine/sound/MulDiv.h/.cpp` | 22 / 33 | M | XAPI's MulDiv (0x001f4570), whose rounding the volumes depend on |
 | `src/engine/sound/FileMediaObject.h/.cpp` | 77 / 51 | O | replaces the XDK's asynchronous file media object (DSOUND 0x00293328) |
 | `src/engine/sound/SoundMemory.h` | 50 | P | the OS-heap usage moves repeated in nine functions |
 | `src/engine/sound/RegisterE02.cpp`, `E02.regunit` | 12 / 1 | O | the unit's (empty) registration |
-| `tests/engine/sound/test_{muldiv,sound_mgr,sound_streams}.cpp`, `SoundTestSupport.h` | 1210 | O | unit tests on synthetic banks, WAV files and discs |
+| `tests/engine/sound/test_{muldiv,sound_mgr,sound_streams}.cpp`, `SoundTestSupport.h` | 1215 | O | unit tests on synthetic banks, WAV files and discs |
 | `tests/engine/sound/test_retail_sound.cpp` | 156 | O | the seven retail banks, gated on `OPENMA_GAME_DATA` |
 
 Original address ranges (units.json): 0x2d7d0-0x2ddb9, 0x2dde0-0x300d8,
