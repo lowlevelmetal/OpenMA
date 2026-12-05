@@ -10,7 +10,7 @@ OpenMA's renderer needs (class O inside a P file, verdict `openma`).
 | --- | --- | --- |
 | `X87.h` | P | `_ftol2` 0x001d0a50 (C runtime, replaced but its rounding is the game's), mgFX's inline FISTP, the x87 precision model (numerics map section 2) |
 | `Scalar.h/.cpp` | P | the math module `Math::*` 0x001f5870-0x001f5dc0 |
-| `Vector.h/.cpp` | P | `Vector3::Normalize` 0x00037c50, 0x001f6ed0, 0x001f7480 |
+| `Vector.h/.cpp` | P | `Vector3::Normalize` 0x00037c50, 0x001f6ed0, 0x001f7480, `Vector3::NearlyEqual` 0x0004c6d0 |
 | `Matrix.h/.cpp` | M | `Matrix4::*` 0x001f5dd0-0x001f85f0, `Matrix3` 0x001fb830-0x001fb8f6, `Quaternion` 0x001fb720-0x001fb82c; D3DX helpers (O) |
 | `Transform.h/.cpp` | P | `Transform::*` 0x001f5560-0x001f5868 |
 | `Geometry.h/.cpp` | P | `OBB`, `Ray`, `Plane`, point-segment distance in 0x001f6f40-0x001f9ce6 |
@@ -75,6 +75,7 @@ precision on GCC x86-64, which the game's PC=53 arithmetic is not).
 | `Vec3::normalizeUnclamped` | `0x001f7480 Vector3::NormalizeCopy` | verified | Math::Sqrt instead of SqrtClamped (works in place despite the name) |
 | `Vec3::setNormalized` | `0x001f6ed0 Vec3::SetNormalized` | verified | reads each source component just before writing it |
 | `Vec3::cross` | inline in 0x001f8040, 0x001f8340 | verified | a·b - c·d per component, one rounding |
+| `Vec3::nearlyEqual` | `0x0004c6d0 Vector3::NearlyEqual` | verified | each difference rounded to float, `Math::Abs` of it at or below the tolerance (the test fails on above or unordered); added for unit E07's `SceneNode::SetScale` |
 | `Vec3::dot`, `Vec3::length`, `Vec2`, `Vec4` | | openma | conveniences; the original inlines every dot product in its own order, so ported code writes its sums out |
 | `Mat44::multiply`, `operator*`, `operator*=` | `0x001f5dd0 Matrix4::Multiply`, `0x001f6830`, `0x001f6460` | verified | b transposed into a static scratch matrix; per-element summation orders (`kMultiplyOrder`) read from the code; the out == a path computes each row before writing it, with the same orders |
 | `Mat44::transformPoint` | `0x001f65f0 Matrix4::TransformPoint` | verified | |
@@ -145,4 +146,4 @@ precision on GCC x86-64, which the game's PC=53 arithmetic is not).
 
 ## Summary
 
-verified 70, fixed 2, deviation 5, openma 5 (rows; several rows cover more than one function), missing 8 areas.
+verified 71, fixed 2, deviation 5, openma 5 (rows; several rows cover more than one function), missing 8 areas.

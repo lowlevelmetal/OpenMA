@@ -71,6 +71,18 @@ TEST(X87, FistpRoundsHalfToEven) {
 }
 
 // MA 0x001f5870 Math::Abs, 0x001f5880 Math::FMod
+// MA 0x0004c6d0 Vector3::NearlyEqual: each difference rounded to float, at
+// or below the tolerance; NaN fails.
+TEST(MathVector, NearlyEqualIsInclusiveAndFailsOnNaN) {
+    const Vec3 one{1.0f, 1.0f, 1.0f};
+    EXPECT_TRUE(one.nearlyEqual(one, 0.0f));
+    EXPECT_TRUE((Vec3{1.0001f, 0.9999f, 1.0f}).nearlyEqual(one, 0.0002f));
+    EXPECT_FALSE((Vec3{1.0f, 1.0f, 1.0003f}).nearlyEqual(one, 0.0002f));
+    // 0.5 + 0.25 is exactly 0.25 away: at the tolerance counts.
+    EXPECT_TRUE((Vec3{0.75f, 0.0f, 0.0f}).nearlyEqual({0.5f, 0.0f, 0.0f}, 0.25f));
+    EXPECT_FALSE((Vec3{std::numeric_limits<float>::quiet_NaN(), 1.0f, 1.0f}).nearlyEqual(one, 1.0f));
+}
+
 TEST(MathScalar, AbsAndFMod) {
     EXPECT_EQ(math::abs(-3.5f), 3.5);
     EXPECT_FALSE(std::signbit(math::abs(-0.0f)));

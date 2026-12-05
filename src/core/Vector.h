@@ -85,6 +85,9 @@ struct Vec3 {
     // MA 0x001f6ed0 Vec3::SetNormalized: this = v normalized as normalize()
     // does it (v may be this). Returns the length.
     X87 setNormalized(const Vec3& v);
+    // MA 0x0004c6d0 Vector3::NearlyEqual: each difference this - o, rounded
+    // to float, has Math::Abs at or below `tolerance` (NaN fails).
+    bool nearlyEqual(const Vec3& o, float tolerance) const;
     // OpenMA: a normalized copy (normalize() rules).
     Vec3 normalized() const {
         Vec3 r = *this;

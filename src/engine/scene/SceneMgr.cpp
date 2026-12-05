@@ -1,0 +1,377 @@
+#include "engine/scene/SceneMgr.h"
+
+#include "engine/scene/E07Pending.h"
+#include "engine/scene/RootNode.h"
+#include "engine/scene/SceneNode.h"
+#include "engine/scene/SceneNodeFactory.h"
+#include "engine/scene/SceneQuery.h"
+
+#include <algorithm>
+
+namespace ma::engine {
+
+namespace {
+
+// MA 0x00346138, 0x0034613c (initialised data: 2048.0f each).
+float g_globalParamA = 2048.0f;
+float g_globalParamB = 2048.0f;
+
+// MA 0x00071750: AnimationMgr::Update(dt) is an /OPT:ICF body that returns
+// true.
+bool animationMgrUpdate(AnimationMgr* mgr, std::uint32_t dtMs) {
+    (void)mgr;
+    (void)dtMs;
+    return true;
+}
+
+} // namespace
+
+// --- SceneMgrObserver ------------------------------------------------------------
+
+// MA 0x00052010 SceneObserver::Notify (the subject is the node's +0x14)
+bool SceneMgrObserver::notify(Subject* subject, std::int32_t event) {
+    SceneNode* node = static_cast<SceneNode*>(subject);
+    switch (static_cast<SceneEvent>(event)) {
+    case SceneEvent::Added:
+        return m_sceneMgr->addNode(node);
+    case SceneEvent::Removed:
+        return m_sceneMgr->removeNode(node);
+    case SceneEvent::Moved:
+        return m_sceneMgr->updateNodeInSds(node);
+    default:
+        return false;
+    }
+}
+
+// --- SceneMgr: life ---------------------------------------------------------------
+
+// MA 0x0004ba60 SceneMgr::SceneMgr
+SceneMgr::SceneMgr(mgD3DRenderer* renderer)
+    : m_map(std::make_unique<std::map<std::uint32_t, std::uint32_t>>()), m_renderer(renderer) {}
+
+// MA 0x0004bde0 SceneMgr::~SceneMgr; the map goes with MA 0x0004e9a0 (and its
+// jump thunk MA 0x0004ea30), the camera list's nodes with the list.
+SceneMgr::~SceneMgr() {
+    if (m_initialised)
+        shutdown();
+}
+
+// MA 0x0004be50 SceneMgr::Init
+bool SceneMgr::init(Sds* sds) {
+    if (m_initialised)
+        return false;
+    m_initialised = true;
+    m_sds = sds;
+    m_observer = std::make_unique<SceneMgrObserver>(this);
+    m_animationMgr = pending::animationMgrCreate();
+    if (pending::animationMgrInitGranny(m_animationMgr)) {
+        m_factory = std::make_unique<SceneNodeFactory>(m_renderer, m_animationMgr);
+        m_factory->setFileManager(m_files);
+        if (pending::rendererCreateDirectionalLight(m_renderer, &m_globalLight)) {
+            pending::lightEnable(m_globalLight, true);
+            m_sceneRenderer = pending::sceneRendererCreate(this, m_renderer);
+            if (m_sceneRenderer != nullptr) {
+                m_root = new RootNode(m_observer.get());
+                m_collisionQuery = pending::sceneCollisionQueryCreate(m_sds, m_root);
+                m_rayQuery = pending::sceneRayQueryCreate(m_sds, m_root);
+                void* batch = pending::spriteBatchGet();
+                pending::spriteBatchAttach(batch, m_renderer);
+                return true;
+            }
+        }
+    }
+    shutdown();
+    return false;
+}
+
+// MA 0x0004c060 SceneMgr::InitWithDummySDS
+bool SceneMgr::initWithDummySds() {
+    m_ownsSds = true;
+    return init(pending::dummySdsCreate());
+}
+
+// MA 0x0004bd00 SceneMgr::Shutdown. The original also frees what an
+// unfinished Init did not make (the root, the light) and crashes on it;
+// OpenMA skips what is missing.
+bool SceneMgr::shutdown() {
+    if (!m_initialised)
+        return false;
+    void* batch = pending::spriteBatchGet();
+    pending::spriteBatchDetach(batch);
+    if (m_globalLight != nullptr)
+        pending::rendererDestroyLight(m_renderer, m_globalLight);
+    m_globalLight = nullptr;
+    clearCameraList();
+    if (m_root != nullptr)
+        m_root->destroyTree();
+    m_root = nullptr;
+    pending::animationMgrShutdownGranny(m_animationMgr);
+    if (m_collisionQuery != nullptr)
+        pending::sceneCollisionQueryDestroy(m_collisionQuery);
+    m_collisionQuery = nullptr;
+    if (m_rayQuery != nullptr)
+        pending::sceneRayQueryDestroy(m_rayQuery);
+    m_rayQuery = nullptr;
+    if (m_sceneRenderer != nullptr)
+        pending::sceneRendererDestroy(m_sceneRenderer);
+    m_sceneRenderer = nullptr;
+    if (m_ownsSds && m_sds != nullptr)
+        pending::sdsDestroy(m_sds);
+    // MA 0x000117e0: the factory's destructor does nothing.
+    m_factory.reset();
+    if (m_animationMgr != nullptr)
+        pending::animationMgrDestroy(m_animationMgr);
+    m_animationMgr = nullptr;
+    m_observer.reset();
+    m_initialised = false;
+    return true;
+}
+
+// --- SceneMgr: nodes ----------------------------------------------------------------
+
+// MA 0x0004b620 SceneMgr::LoadNodeFile
+bool SceneMgr::loadNodeFile(std::string_view path, SceneNode** out, std::uint32_t flags) {
+    return m_factory->loadNodeFileWithFlags(path, out, flags);
+}
+
+// MA 0x0004b630 SceneMgr::CreateObject3D
+bool SceneMgr::createObject3D(SceneNode** out, void* mesh) {
+    return m_factory->createObject3D(out, mesh);
+}
+
+// MA 0x0004b640 SceneMgr::CreateCamera
+bool SceneMgr::createCamera(SceneNode** out) {
+    return m_factory->createCamera(out);
+}
+
+// MA 0x0004b650 SceneMgr::CreateDirectionalLight
+void SceneMgr::createDirectionalLight(SceneNode** out) {
+    m_factory->createDirectionalLight(out);
+}
+
+// MA 0x0004b660 SceneMgr::CreatePointLight
+void SceneMgr::createPointLight(SceneNode** out) {
+    m_factory->createPointLight(out);
+}
+
+// MA 0x0004b670 SceneMgr::AddToScene
+bool SceneMgr::addToScene(SceneNode* node, std::uint32_t unused, bool dynamic) {
+    (void)unused;
+    node->setDynamic(dynamic);
+    return m_root->addChild(node);
+}
+
+// MA 0x0004b6a0 SceneMgr::Update
+bool SceneMgr::update(std::uint32_t dtMs) {
+    m_rendered = true;
+    resetStats();
+    // OpenMA (frame rate): a new game frame for the nodes' previous matrices.
+    SceneNode::beginGameFrame();
+    if (m_updateMode != kFrozen) {
+        if (!animationMgrUpdate(m_animationMgr, dtMs))
+            return false;
+        m_root->updateRootChildren(m_updateMode == kForceAll, m_sds);
+    }
+    return true;
+}
+
+// MA 0x0004b840 SceneMgr::Render
+void SceneMgr::render() {
+    if (!m_rendered)
+        m_rendered = true;
+    renderViews(m_sceneRenderer, m_renderer, m_root, m_sds, m_cameras);
+}
+
+// MA 0x000501b0 (SceneRenderer::RenderViews). The renderer is the
+// SceneRenderer's +0, the one SceneMgr gave it (MA 0x0004f8e0).
+bool SceneMgr::renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, Sds* sds,
+                           const std::list<SceneNode*>& cameras) {
+    for (SceneNode* camera : cameras) {
+        if (pending::cameraNodeIsActive(camera))
+            pending::sceneRendererRenderView(sceneRenderer, root, sds, camera);
+    }
+    pending::rendererSetWorldMatrix(renderer, Mat44::identity());
+    return true;
+}
+
+// MA 0x0004bb20 SceneMgr::AddNode: a camera is registered as a view; the
+// node goes into the spatial database (a static node with flag 2, filed at
+// its root).
+bool SceneMgr::addNode(SceneNode* node) {
+    void* camera = nullptr;
+    if (node->getInterface(3, &camera))
+        m_cameras.push_back(node);
+    const std::uint32_t sdsFlags = (node->flags() & node_flags::kDynamic) == 0 ? 2u : 0u;
+    // A radius of 512 or more is reported (the report, MA 0x0002fbb0, is
+    // compiled out).
+    const BoundingSphere& sphere = node->worldSphere();
+    const SdsHandle handle = pending::sdsInsert(m_sds, node, sphere.center, sphere.radius, sdsFlags);
+    if (handle == nullptr)
+        return false;
+    node->setSdsHandle(handle);
+    return true;
+}
+
+// MA 0x0004ba00 SceneMgr::RemoveNode
+bool SceneMgr::removeNode(SceneNode* node) {
+    void* camera = nullptr;
+    if (node->getInterface(3, &camera))
+        unregisterCamera(node);
+    const bool removed = pending::sdsRemove(m_sds, node->sdsHandle());
+    if (removed)
+        node->setSdsHandle(nullptr);
+    return removed;
+}
+
+// MA 0x0004b860 SceneMgr::UpdateNodeInSDS
+bool SceneMgr::updateNodeInSds(SceneNode* node) {
+    const BoundingSphere& sphere = node->worldSphere();
+    pending::sdsUpdate(m_sds, node->sdsHandle(), sphere.center, sphere.radius);
+    return true;
+}
+
+// MA 0x0004b9c0 SceneMgr::UnregisterCamera: the first entry.
+bool SceneMgr::unregisterCamera(SceneNode* camera) {
+    const auto it = std::find(m_cameras.begin(), m_cameras.end(), camera);
+    if (it == m_cameras.end())
+        return false;
+    m_cameras.erase(it);
+    return true;
+}
+
+// MA 0x0004b900 SceneMgr::ClearCameraList
+void SceneMgr::clearCameraList() {
+    m_cameras.clear();
+}
+
+// MA 0x0004c620 SceneMgr::ResetStats
+void SceneMgr::resetStats() {
+    SceneNode::stats() = {};
+}
+
+// --- SceneMgr: the scene renderer's settings ------------------------------------------------
+
+// MA 0x0004b6f0 SceneMgr::SetShadowsEnabled
+void SceneMgr::setShadowsEnabled(bool enabled) {
+    pending::sceneRendererSetShadowsEnabled(m_sceneRenderer, enabled);
+}
+
+// MA 0x0004b700 SceneMgr::AreShadowsActive
+bool SceneMgr::areShadowsActive() {
+    return pending::sceneRendererAreShadowsActive(m_sceneRenderer);
+}
+
+// MA 0x0004b710 SceneMgr::SetShadowMode
+bool SceneMgr::setShadowMode(std::int32_t mode, bool flag) {
+    return pending::sceneRendererSetShadowMode(m_sceneRenderer, mode, flag);
+}
+
+// MA 0x0004b720 SceneMgr::SetShadowDistances
+bool SceneMgr::setShadowDistances(float a, float b) {
+    return pending::sceneRendererSetShadowDistances(m_sceneRenderer, a, b);
+}
+
+// MA 0x0004b730 SceneMgr::SetShadowColor
+bool SceneMgr::setShadowColor(const std::uint8_t* rgba) {
+    return pending::sceneRendererSetShadowColor(m_sceneRenderer, rgba);
+}
+
+// MA 0x0004b740 (SceneMgr::Forward_21b390 in the name table)
+bool SceneMgr::setShadowAngle(float radians) {
+    return pending::setFloatAt20(m_sceneRenderer, radians);
+}
+
+// MA 0x0004b7e0 SceneMgr::SetLightmapPassEnabled
+void SceneMgr::setLightmapPassEnabled(bool enabled) {
+    pending::sceneRendererSetLightmapPassEnabled(m_sceneRenderer, enabled);
+}
+
+// MA 0x0004b830 SceneMgr::SetSceneRendererHelper
+void SceneMgr::setSceneRendererHelper(void* helper) {
+    pending::sceneRendererSetHelper(m_sceneRenderer, helper);
+}
+
+// MA 0x0004b750 SceneMgr::SetGlobalLightColor
+void SceneMgr::setGlobalLightColor(const std::uint32_t* color) {
+    pending::lightSetColor(m_globalLight, color);
+}
+
+// MA 0x0004b780 SceneMgr::GetGlobalLightColor
+std::uint32_t* SceneMgr::getGlobalLightColor(std::uint32_t* color) {
+    pending::lightGetColor(m_globalLight, color);
+    return color;
+}
+
+// MA 0x0004b760 SceneMgr::SetFogEnable
+void SceneMgr::setFogEnable(bool enable) {
+    pending::rendererSetFogEnable(m_renderer, enable);
+}
+
+// MA 0x0004b770 SceneMgr::SetFog
+void SceneMgr::setFog(const std::uint32_t* color, float start, float end) {
+    pending::rendererSetFog(m_renderer, color, start, end);
+}
+
+// MA 0x0004b7f0 SceneMgr::SetGlobalParams
+void SceneMgr::setGlobalParams(float a, float b) {
+    g_globalParamA = a;
+    g_globalParamB = b;
+}
+
+// MA 0x0004b810 SceneMgr::GetGlobalParams
+void SceneMgr::getGlobalParams(float* a, float* b) {
+    *a = g_globalParamA;
+    *b = g_globalParamB;
+}
+
+// --- SceneMgr: queries ----------------------------------------------------------------------
+
+// MA 0x0004b7a0 SceneMgr::QueryA
+std::int32_t SceneMgr::queryA(void* a, void* b) {
+    return pending::sceneCollisionQueryRunA(m_collisionQuery, a, b);
+}
+
+// MA 0x0004b7b0 SceneMgr::QueryB
+void SceneMgr::queryB(void* a, void* b) {
+    pending::sceneCollisionQueryRunB(m_collisionQuery, a, b);
+}
+
+// MA 0x0004b7c0 SceneMgr::RayQuery
+bool SceneMgr::rayQuery(const SceneQuery& query, SceneQueryResult& result) {
+    return pending::sceneRayQueryRun(m_rayQuery, query, result);
+}
+
+// MA 0x0004b7d0 SceneMgr::SphereQuery
+bool SceneMgr::sphereQuery(const SceneQuery& query, std::list<SceneQueryResult>& results) {
+    return pending::sceneRayQueryRunAll(m_rayQuery, query, results);
+}
+
+// MA 0x0004b890 SceneMgr::RayPick
+void SceneMgr::rayPick(const Vec3 (&ray)[2], SceneNode** node, SceneNode** leaf, SceneNode* exclude,
+                       float length) {
+    SceneQuery query;
+    pending::sceneQueryInitRay(query, ray, length);
+    query.exclude = exclude;
+    SceneQueryResult result;
+    if (pending::sceneRayQueryRun(m_rayQuery, query, result)) {
+        if (node != nullptr)
+            *node = result.node;
+        if (leaf != nullptr)
+            *leaf = result.leaf;
+    }
+}
+
+// MA 0x0004bbd0 SceneMgr::CollectSegmentNodes (the hit list's nodes are
+// those of MA 0x0004b940/0x0004ba50, the pairs' of MA 0x0004b990).
+bool SceneMgr::collectSegmentNodes(const Vec3 (&ray)[2], float length,
+                                   std::list<std::pair<SceneNode*, float>>& out) {
+    SceneQuery query;
+    pending::sceneQueryInitRay(query, ray, length);
+    std::list<SceneQueryResult> hits;
+    const bool any = pending::sceneRayQueryRunAll(m_rayQuery, query, hits);
+    for (const SceneQueryResult& hit : hits)
+        out.emplace_back(hit.node, hit.distance);
+    return any;
+}
+
+} // namespace ma::engine

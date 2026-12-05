@@ -312,6 +312,15 @@ std::optional<std::string_view> IniFile::currentValueIfKey(std::string_view key)
     return str(rec.value);
 }
 
+// MA 0x50a20 IniFile::GetFileVersion
+float IniFile::getFileVersion() {
+    if (!findSection("[fileinfo]"))
+        return 1.0f;
+    float version = 0.0f;
+    scan("file_version", " %f", &version);
+    return version;
+}
+
 // MA 0x1fe9f0 IniFile::GetBool
 bool IniFile::getBool(std::string_view key, bool& out) {
     std::string word;
