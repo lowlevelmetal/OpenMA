@@ -8,7 +8,8 @@ add_library(ma_core STATIC
     StringUtil.cpp
     File.cpp
     Libm.cpp
-    Trace.cpp)
+    Trace.cpp
+    Crc32.cpp)
 target_include_directories(ma_core PUBLIC
     "${PROJECT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated")
