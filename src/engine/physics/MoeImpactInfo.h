@@ -24,10 +24,12 @@ struct MoeImpactInfo {
     // +0x2c: three words InitFromBody does not write (the original leaves the
     // stack's contents; OpenMA's are 0). No reader in unit E16.
     Vec3 unknown2c;
-    Vec3 normal;                 // +0x38 (the contact normal)
-    MoeEntity* other = nullptr;  // +0x44 (the entity hit; the body keeps it at +0x1e4)
-    std::uint32_t unknown48 = 0; // +0x48 (set by the collision code; no reader in E16)
-    std::uint32_t unknown4c = 0; // +0x4c
+    Vec3 normal;                // +0x38 (the contact normal)
+    MoeEntity* other = nullptr; // +0x44 (the entity hit; the body keeps it at +0x1e4)
+    // +0x48: the collision record's +0x10 (the other node of the pair), set
+    // by MACorporal::SendCollisionDamage (unit G04) and handed to slot 40.
+    const void* contact = nullptr;
+    float amount = 0.0f; // +0x4c (an MAMech's damage amount, unit G04's OnDamageMessage reads it)
 
     // MA 0x0021b030 MoeImpactInfo::InitFromBody(body): every field but
     // +0x2c..+0x34 zeroed; with a body, its mass, inverse inertia, velocity

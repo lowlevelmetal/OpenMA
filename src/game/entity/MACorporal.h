@@ -27,6 +27,7 @@
 
 namespace ma::engine {
 class MoeMsg;
+struct SceneCollisionHit;
 struct MaterialRenderState;
 struct Sphere;
 } // namespace ma::engine
@@ -189,7 +190,7 @@ public:
     // slot 40 (+0xa0) MA 0x000e5fa0: an ICF no-op with four arguments (in all
     // 22 classes); ApplyDamage calls it with the sender, the impact's +0x48,
     // the hit point and the normal.
-    virtual void slot40(engine::MoeEntity* /*sender*/, std::uint32_t /*data*/, const Vec3& /*point*/,
+    virtual void slot40(engine::MoeEntity* /*sender*/, const void* /*contact*/, const Vec3& /*point*/,
                         const Vec3& /*normal*/) {}
     // slot 41 (+0xa4) MA 0x00011b30 (no-op): PostDamage(msg).
     virtual void postDamage(const engine::MoeMsg& /*msg*/) {}
@@ -233,7 +234,7 @@ public:
     // MA 0x000e65e0 (unnamed; OpenMA: InitLights)
     void initLights();
     // MA 0x000e6be0 MACorporal::SendCollisionDamage
-    void sendCollisionDamage(const g04::CollisionContact& contact, MACorporal* other);
+    void sendCollisionDamage(const engine::SceneCollisionHit& contact, MACorporal* other);
     // MA 0x000e7310 MACorporal::OnDestroyedMessage
     void onDestroyedMessage(const engine::MoeMsg& msg);
     // MA 0x000e76b0 (unnamed; OpenMA: SetPosition), 0x000e7700
@@ -241,6 +242,10 @@ public:
     // SetHeading): the physics info until the body exists, then the body.
     void setPosition(const Vec3& position);
     Vec3 position() const;
+    // OpenMA: the body's position and angles, the corporal's own without a
+    // body (MACorporal.cpp).
+    Vec3 bodyPosition() const;
+    Vec3 bodyAngles() const;
     X87 heading() const;
     void setHeading(float heading);
     // MA 0x000e77c0 (unnamed; OpenMA: IsOwned): spawned by a spawner, or a

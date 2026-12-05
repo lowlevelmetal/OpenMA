@@ -7,9 +7,14 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeEntityModifier.h"
+#include "engine/physics/MoePhysicsBody.h"
+#include "engine/scene/Object3D.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "engine/sound/SoundVoice.h"
 #include "game/entity/G04Pending.h"
+#include "game/subobj/MAModSubObject.h"
+#include "game/world/World.h"
 #include "moe/PropertyBag.h"
 
 #include <cstring>
@@ -111,7 +116,7 @@ bool MACorporal::saveProperties(moe::PropertyBag& bag) {
     if (!m_body)
         bag.set("CorporalPos", Variant::makeVec3(m_physicsInfo->position));
     else
-        bag.set("CorporalPos", Variant::makeVec3(pending::MoePhysicsBody_position(m_body)));
+        bag.set("CorporalPos", Variant::makeVec3(m_body->state().position));
     bag.set("Corporal3DObj", Variant::makeString(m_modelPath));
     bag.set("CorporalMTB", Variant::makeString(m_mtbPath));
     bag.set("CorporalForceLandHeight", Variant::makeInt32((m_corporalFlags & cf::ForceLandHeight) ? 1 : 0));
@@ -129,16 +134,14 @@ bool MACorporal::saveProperties(moe::PropertyBag& bag) {
         bag.set("CorporalCollision", Variant::makeFloat(p.collision));
         bag.set("CorporalHeading", Variant::makeFloat(p.heading));
     } else {
-        bag.set("CorporalMass", Variant::makeFloat(pending::MoePhysicsBody_mass(m_body)));
-        bag.set("CorporalMaxSpeed", Variant::makeFloat(pending::MoePhysicsBody_maxSpeed(m_body)));
-        bag.set("CorporalMaxAccel", Variant::makeFloat(pending::MoePhysicsBody_maxAccel(m_body)));
-        bag.set("CorporalMaxAngularSpeed",
-                Variant::makeFloat(pending::MoePhysicsBody_maxRotationSpeed(m_body)));
-        bag.set("CorporalMaxAngularAccel",
-                Variant::makeFloat(pending::MoePhysicsBody_maxRotationAccel(m_body)));
-        bag.set("CorporalGravity", Variant::makeFloat(pending::MoePhysicsBody_gravity(m_body).y));
-        bag.set("CorporalCollision", Variant::makeFloat(pending::MoePhysicsBody_collisionCoeff(m_body)));
-        bag.set("CorporalHeading", Variant::makeFloat(pending::MoePhysicsBody_angles(m_body).x));
+        bag.set("CorporalMass", Variant::makeFloat(m_body->mass()));
+        bag.set("CorporalMaxSpeed", Variant::makeFloat(m_body->maxSpeed()));
+        bag.set("CorporalMaxAccel", Variant::makeFloat(m_body->maxAccel()));
+        bag.set("CorporalMaxAngularSpeed", Variant::makeFloat(m_body->maxRotationSpeed()));
+        bag.set("CorporalMaxAngularAccel", Variant::makeFloat(m_body->maxRotationAccel()));
+        bag.set("CorporalGravity", Variant::makeFloat(m_body->gravity().y));
+        bag.set("CorporalCollision", Variant::makeFloat(m_body->collisionCoeff()));
+        bag.set("CorporalHeading", Variant::makeFloat(m_body->state().angles().x));
     }
     bag.set("WeaponLoadout", Variant::makeUInt32(m_weaponLoadoutUid));
     bag.set("CorporalDestroyed", Variant::makeUInt32(m_destroyedTemplate));
@@ -194,16 +197,16 @@ bool MACorporal::loadProperties(const moe::PropertyBag& bag) {
     const Vec3 pos = bag.get("CorporalPos", Variant::makeVec3(Vec3{})).asVec3();
     if (!m_physicsInfo) {
         if (m_body)
-            pending::MoePhysicsBody_setPosition(m_body, pos);
+            m_body->state().position = pos;
     } else {
         m_physicsInfo->position = pos;
     }
     const float heading = bag.get("CorporalHeading", Variant::makeFloat(0.0f)).asFloat();
     if (!m_physicsInfo) {
         if (m_body) {
-            Vec3 a = pending::MoePhysicsBody_angles(m_body);
+            Vec3 a = m_body->state().angles();
             a.x = heading;
-            pending::MoePhysicsBody_setAngles(m_body, a);
+            m_body->state().setAngles(a);
         }
     } else {
         m_physicsInfo->heading = heading;
@@ -213,19 +216,14 @@ bool MACorporal::loadProperties(const moe::PropertyBag& bag) {
 
     // MA 0xc1200000: the gravity's default, -10.
     if (!m_physicsInfo) {
-        pending::MoePhysicsBody_setMass(m_body, bag.get("CorporalMass", Variant::makeFloat(0.0f)).asFloat());
-        pending::MoePhysicsBody_setMaxSpeed(m_body,
-                                            bag.get("CorporalMaxSpeed", Variant::makeFloat(0.0f)).asFloat());
-        pending::MoePhysicsBody_setMaxAccel(m_body,
-                                            bag.get("CorporalMaxAccel", Variant::makeFloat(0.0f)).asFloat());
-        pending::MoePhysicsBody_setMaxRotationSpeed(
-            m_body, bag.get("CorporalMaxAngularSpeed", Variant::makeFloat(0.0f)).asFloat());
-        pending::MoePhysicsBody_setMaxRotationAccel(
-            m_body, bag.get("CorporalMaxAngularAccel", Variant::makeFloat(0.0f)).asFloat());
+        m_body->setMass(bag.get("CorporalMass", Variant::makeFloat(0.0f)).asFloat());
+        m_body->setMaxSpeed(bag.get("CorporalMaxSpeed", Variant::makeFloat(0.0f)).asFloat());
+        m_body->setMaxAccel(bag.get("CorporalMaxAccel", Variant::makeFloat(0.0f)).asFloat());
+        m_body->setMaxRotationSpeed(bag.get("CorporalMaxAngularSpeed", Variant::makeFloat(0.0f)).asFloat());
+        m_body->setMaxRotationAccel(bag.get("CorporalMaxAngularAccel", Variant::makeFloat(0.0f)).asFloat());
         const float gravity = bag.get("CorporalGravity", Variant::makeFloat(-10.0f)).asFloat();
-        pending::MoePhysicsBody_setGravity(m_body, Vec3{0.0f, gravity, 0.0f});
-        pending::MoePhysicsBody_setCollisionCoeff(
-            m_body, bag.get("CorporalCollision", Variant::makeFloat(0.0f)).asFloat());
+        m_body->setGravity(Vec3{0.0f, gravity, 0.0f});
+        m_body->setCollisionCoeff(bag.get("CorporalCollision", Variant::makeFloat(0.0f)).asFloat());
     } else {
         CorporalPhysicsInfo& p = *m_physicsInfo;
         p.mass = bag.get("CorporalMass", Variant::makeFloat(0.0f)).asFloat();
@@ -271,7 +269,7 @@ void MACorporal::copyFrom(const MoeEntity& srcEntity, bool keepIdentity) {
         if (src.m_physicsInfo)
             return src.m_physicsInfo->heading;
         if (src.m_body)
-            return pending::MoePhysicsBody_angles(src.m_body).x;
+            return src.m_body->state().angles().x;
         return 0.0f;
     };
     if (!keepIdentity) {
@@ -279,10 +277,10 @@ void MACorporal::copyFrom(const MoeEntity& srcEntity, bool keepIdentity) {
             m_physicsInfo->position = src.position();
             m_physicsInfo->heading = srcHeading();
         } else {
-            pending::MoePhysicsBody_setPosition(m_body, src.position());
-            Vec3 a = pending::MoePhysicsBody_angles(m_body);
+            m_body->state().position = src.position();
+            Vec3 a = m_body->state().angles();
             a.x = srcHeading();
-            pending::MoePhysicsBody_setAngles(m_body, a);
+            m_body->state().setAngles(a);
         }
         const std::uint32_t s = src.m_corporalFlags;
         m_corporalFlags = (m_corporalFlags & ~cf::LightsDisabled) | (s & cf::LightsDisabled);
@@ -334,33 +332,31 @@ void MACorporal::copyFrom(const MoeEntity& srcEntity, bool keepIdentity) {
             p.gravity = s.gravity;
             p.collision = s.collision;
         } else {
-            p.mass = pending::MoePhysicsBody_mass(src.m_body);
-            p.maxSpeed = pending::MoePhysicsBody_maxSpeed(src.m_body);
-            p.maxAccel = pending::MoePhysicsBody_maxAccel(src.m_body);
-            p.maxAngularSpeed = pending::MoePhysicsBody_maxRotationSpeed(src.m_body);
-            p.maxAngularAccel = pending::MoePhysicsBody_maxRotationAccel(src.m_body);
-            p.gravity = pending::MoePhysicsBody_gravity(src.m_body).y;
-            p.collision = pending::MoePhysicsBody_collisionCoeff(src.m_body);
+            p.mass = src.m_body->mass();
+            p.maxSpeed = src.m_body->maxSpeed();
+            p.maxAccel = src.m_body->maxAccel();
+            p.maxAngularSpeed = src.m_body->maxRotationSpeed();
+            p.maxAngularAccel = src.m_body->maxRotationAccel();
+            p.gravity = src.m_body->gravity().y;
+            p.collision = src.m_body->collisionCoeff();
         }
     } else if (src.m_physicsInfo) {
         const CorporalPhysicsInfo& s = *src.m_physicsInfo;
-        pending::MoePhysicsBody_setMass(m_body, s.mass);
-        pending::MoePhysicsBody_setMaxSpeed(m_body, s.maxSpeed);
-        pending::MoePhysicsBody_setMaxAccel(m_body, s.maxAccel);
-        pending::MoePhysicsBody_setMaxRotationSpeed(m_body, s.maxAngularSpeed);
-        pending::MoePhysicsBody_setMaxRotationAccel(m_body, s.maxAngularAccel);
-        pending::MoePhysicsBody_setGravity(m_body, Vec3{0.0f, s.gravity, 0.0f});
-        pending::MoePhysicsBody_setCollisionCoeff(m_body, s.collision);
+        m_body->setMass(s.mass);
+        m_body->setMaxSpeed(s.maxSpeed);
+        m_body->setMaxAccel(s.maxAccel);
+        m_body->setMaxRotationSpeed(s.maxAngularSpeed);
+        m_body->setMaxRotationAccel(s.maxAngularAccel);
+        m_body->setGravity(Vec3{0.0f, s.gravity, 0.0f});
+        m_body->setCollisionCoeff(s.collision);
     } else {
-        pending::MoePhysicsBody_setMass(m_body, pending::MoePhysicsBody_mass(src.m_body));
-        pending::MoePhysicsBody_setMaxSpeed(m_body, pending::MoePhysicsBody_maxSpeed(src.m_body));
-        pending::MoePhysicsBody_setMaxAccel(m_body, pending::MoePhysicsBody_maxAccel(src.m_body));
-        pending::MoePhysicsBody_setMaxRotationSpeed(m_body,
-                                                    pending::MoePhysicsBody_maxRotationSpeed(src.m_body));
-        pending::MoePhysicsBody_setMaxRotationAccel(m_body,
-                                                    pending::MoePhysicsBody_maxRotationAccel(src.m_body));
-        pending::MoePhysicsBody_setGravity(m_body, pending::MoePhysicsBody_gravity(src.m_body));
-        pending::MoePhysicsBody_setCollisionCoeff(m_body, pending::MoePhysicsBody_collisionCoeff(src.m_body));
+        m_body->setMass(src.m_body->mass());
+        m_body->setMaxSpeed(src.m_body->maxSpeed());
+        m_body->setMaxAccel(src.m_body->maxAccel());
+        m_body->setMaxRotationSpeed(src.m_body->maxRotationSpeed());
+        m_body->setMaxRotationAccel(src.m_body->maxRotationAccel());
+        m_body->setGravity(src.m_body->gravity());
+        m_body->setCollisionCoeff(src.m_body->collisionCoeff());
     }
     MAEntity::copyFrom(srcEntity, keepIdentity);
 }
@@ -437,18 +433,20 @@ void MACorporal::createPhysicsBody() {
     if (m_body)
         return;
     m_body = pending::MAPhysicsBody_create(this);
+    if (m_body == nullptr) // OpenMA: until MAPhysicsBody (unit G07) lands; the info stays
+        return;
     const CorporalPhysicsInfo& p = *m_physicsInfo;
-    pending::MoePhysicsBody_setPosition(m_body, p.position);
-    pending::MoePhysicsBody_setMass(m_body, p.mass);
-    pending::MoePhysicsBody_setMaxSpeed(m_body, p.maxSpeed);
-    pending::MoePhysicsBody_setMaxAccel(m_body, p.maxAccel);
-    pending::MoePhysicsBody_setMaxRotationSpeed(m_body, p.maxAngularSpeed);
-    pending::MoePhysicsBody_setMaxRotationAccel(m_body, p.maxAngularAccel);
-    pending::MoePhysicsBody_setGravity(m_body, Vec3{0.0f, p.gravity, 0.0f});
-    pending::MoePhysicsBody_setCollisionCoeff(m_body, p.collision);
-    Vec3 a = pending::MoePhysicsBody_angles(m_body);
+    m_body->state().position = p.position;
+    m_body->setMass(p.mass);
+    m_body->setMaxSpeed(p.maxSpeed);
+    m_body->setMaxAccel(p.maxAccel);
+    m_body->setMaxRotationSpeed(p.maxAngularSpeed);
+    m_body->setMaxRotationAccel(p.maxAngularAccel);
+    m_body->setGravity(Vec3{0.0f, p.gravity, 0.0f});
+    m_body->setCollisionCoeff(p.collision);
+    Vec3 a = m_body->state().angles();
     a.x = p.heading;
-    pending::MoePhysicsBody_setAngles(m_body, a);
+    m_body->state().setAngles(a);
     m_physicsInfo.reset();
 }
 
@@ -459,7 +457,7 @@ void MACorporal::setPosition(const Vec3& p) {
         return;
     }
     if (m_body)
-        pending::MoePhysicsBody_setPosition(m_body, p);
+        m_body->state().position = p;
 }
 
 // MA 0x000e7700 MACorporal::GetPosition
@@ -468,7 +466,7 @@ Vec3 MACorporal::position() const {
         return m_physicsInfo->position;
     if (!m_body)
         return Vec3{};
-    return pending::MoePhysicsBody_position(m_body);
+    return m_body->state().position;
 }
 
 // MA 0x000e7760 MACorporal::GetHeading
@@ -477,7 +475,18 @@ X87 MACorporal::heading() const {
         return m_physicsInfo->heading;
     if (!m_body)
         return 0.0;
-    return pending::MoePhysicsBody_angles(m_body).x;
+    return m_body->state().angles().x;
+}
+
+// OpenMA: the body's position (+0x48) and angles (+0x74), or, without a
+// body (MAPhysicsBody, unit G07, pending), the corporal's own position and
+// heading with no pitch nor roll.
+Vec3 MACorporal::bodyPosition() const {
+    return m_body ? m_body->state().position : position();
+}
+
+Vec3 MACorporal::bodyAngles() const {
+    return m_body ? m_body->state().angles() : Vec3{static_cast<float>(heading()), 0.0f, 0.0f};
 }
 
 // MA 0x000e7790
@@ -487,9 +496,9 @@ void MACorporal::setHeading(float h) {
         return;
     }
     if (m_body) {
-        Vec3 a = pending::MoePhysicsBody_angles(m_body);
+        Vec3 a = m_body->state().angles();
         a.x = h;
-        pending::MoePhysicsBody_setAngles(m_body, a);
+        m_body->state().setAngles(a);
     }
 }
 
@@ -515,8 +524,10 @@ bool MACorporal::activate() {
         m_unknown11c = 0;
         m_nation = static_cast<MAEntity*>(p)->nation();
     }
-    if (m_corporalFlags & cf::AlignToTerrain)
-        pending::MoePhysicsBody_setFlags26c(m_body);
+    if ((m_corporalFlags & cf::AlignToTerrain) && m_body) { // OpenMA: a body (unit G07)
+        m_body->setAxisLocked(1, true);                     // +0x26c
+        m_body->setAxisLocked(2, true);                     // +0x26d
+    }
     if (!loadModel())
         return false;
     if (m_node && !findTargetNode())
@@ -534,8 +545,8 @@ bool MACorporal::preActivate() {
     bool ok = true;
     if (!isExactly(classId("MABuilding")) && !isExactly(classId("MATurret")) && !m_modelPath.empty()) {
         if (!pending::ResourceCache_preloadNodeByPath(m_modelPath)) {
-            pending::World_reportError(this,
-                                       std::format("Precache error loading scene node  '{}'", m_modelPath));
+            World::get().reportError(
+                this, std::format("Precache error loading scene node  '{}'", m_modelPath).c_str());
             ok = false;
         } else {
             loadMtb(true, false);
@@ -548,14 +559,15 @@ bool MACorporal::preActivate() {
         return engine::traversePreOrder(root, [](MoeEntity& e) { return e.preActivate(); });
     };
     const auto precache = [&](std::uint32_t uid, std::uint32_t classIdWanted, bool kindOf, const char* what) {
-        MoeEntity* e = pending::World_spawnTemplate(m_library, uid, true, true, false);
+        MoeEntity* e = World::get().spawnTemplate(m_library, uid, true, true, false);
         if (e && (kindOf ? e->isKindOf(classIdWanted) : e->isExactly(classIdWanted))) {
             ok = preActivateTree(*e) && ok;
             m_library->destroyEntityTree(*e);
             return;
         }
-        pending::World_reportError(this, std::format("Failed to create {} from template ID {} for precaching",
-                                                     what, static_cast<std::int32_t>(uid)));
+        World::get().reportError(this, std::format("Failed to create {} from template ID {} for precaching",
+                                                   what, static_cast<std::int32_t>(uid))
+                                           .c_str());
         ok = false;
     };
     if (m_destroyedTemplate != 0)
@@ -586,9 +598,9 @@ bool MACorporal::loadMtb(bool cacheOnly, bool force) {
         return true;
     if (!force && engine::MoeEntityLibrary::editorMode())
         return true;
-    if (!pending::World_attachModifierTree(this, tree, false))
-        pending::World_reportError(this,
-                                   std::format("Failed to init and attach mtb resource '{}'", m_mtbPath));
+    if (!World::attachModifierTree(this, tree, false)) // MA 0x000c7cb0
+        World::get().reportError(
+            this, std::format("Failed to init and attach mtb resource '{}'", m_mtbPath).c_str());
     return true;
 }
 
@@ -596,7 +608,7 @@ bool MACorporal::loadMtb(bool cacheOnly, bool force) {
 bool MACorporal::loadModel() {
     if (m_modelPath.empty())
         return true;
-    engine::SceneMgr* sceneMgr = pending::World_sceneMgr();
+    engine::SceneMgr* sceneMgr = World::get().sceneMgr();
     m_node = pending::ResourceCache_instantiateNode(m_modelPath);
     if (std::strstr(m_modelPath.c_str(), "bridge") || std::strstr(m_modelPath.c_str(), "Bridge"))
         m_isBridge = true;
@@ -617,7 +629,7 @@ bool MACorporal::loadModel() {
     if ((m_corporalFlags & cf::MechCrush) || (m_corporalFlags & cf::MechTopples))
         m_collisionType = 2;
     m_node->setPosition(position());
-    const Vec3 a = pending::MoePhysicsBody_angles(m_body);
+    const Vec3 a = bodyAngles();
     Transform rotation;
     rotation.setEuler(static_cast<float>(static_cast<X87>(a.x) * kDegToRad),
                       static_cast<float>(static_cast<X87>(a.y) * kDegToRad),
@@ -627,8 +639,10 @@ bool MACorporal::loadModel() {
         sceneMgr->addToScene(m_node, notMover ? 1u : 0u, true); // the second argument is unused
     m_node->setOwner(static_cast<MoeEntity*>(this));
     applyShadowType();
-    pending::MoePhysicsBody_setGravityDisabled(m_body, (m_corporalFlags & cf::ForceLandHeight) == 0);
-    pending::MoePhysicsBody_setTerrainFollow(m_body, (m_corporalFlags & cf::ForceLandHeight) != 0);
+    if (m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        m_body->setGravityDisabled((m_corporalFlags & cf::ForceLandHeight) == 0);
+        m_body->setTerrainFollow((m_corporalFlags & cf::ForceLandHeight) != 0);
+    }
     m_modelNode = m_node;
     if (m_modifierTree && engine::MoeEntitySubModifier::countRespond(*m_modifierTree, 1) != 0)
         m_corporalFlags |= cf::HasRespondStates;
@@ -705,7 +719,11 @@ bool MACorporal::findTargetNode() {
     engine::traversePostOrder(*this, &MACorporal::findTargetNodeCallback);
     if (!s_targetModifier)
         return true;
-    m_targetNode = pending::MAModSubObject_getNode(s_targetModifier);
+    // Its slot 29 (MA 0x00122b30 MAModSubObject::GetNode). OpenMA: a stand-in
+    // of a modifier class not ported yet has no node.
+    m_targetNode = s_targetModifier->isKindOf(classId("MAModSubObject"))
+                       ? static_cast<MAModSubObject*>(s_targetModifier)->node()
+                       : nullptr;
     return m_targetNode != nullptr;
 }
 
@@ -756,12 +774,12 @@ void MACorporal::setLightsDisabled(bool disabled) {
 void MACorporal::onRemove() {
     MAEntity::onRemove();
     if (m_voice) {
-        pending::SoundVoice_release(m_voice);
+        m_voice->release(0); // MA 0x00030340
         m_voice = nullptr;
     }
     if (m_node) {
         m_node->detachObserver(this);
-        (void)pending::World_sceneMgr();
+        (void)World::get().sceneMgr();
         if (m_corporalFlags & cf::Flag80000)
             m_node->destroyTree();
         m_node = nullptr;
@@ -834,16 +852,18 @@ void MACorporal::setExecuteEnabled(bool enabled) {
         return;
     if (!s_markerCone && !buildDisabledMarker())
         return;
-    engine::SceneMgr* sceneMgr = pending::World_sceneMgr();
+    engine::SceneMgr* sceneMgr = World::get().sceneMgr();
     SceneNode* marker = nullptr;
     if (!sceneMgr || !sceneMgr->createObject3D(&marker, nullptr))
         marker = nullptr;
     pending::mgMesh_slot15(s_markerCone);
-    pending::Object3D_addMesh(marker, s_markerCone, true);
+    if (marker) // OpenMA: the original adds to a null node
+        static_cast<engine::Object3D*>(marker)->addMesh(s_markerCone, true); // MA 0x00055450
     pending::mgMesh_release(s_markerCone);
     s_markerCone = nullptr;
     pending::mgMesh_slot15(s_markerSphere);
-    pending::Object3D_addMesh(marker, s_markerSphere, true);
+    if (marker)
+        static_cast<engine::Object3D*>(marker)->addMesh(s_markerSphere, true);
     pending::mgMesh_release(s_markerSphere);
     s_markerSphere = nullptr;
     if (!marker)

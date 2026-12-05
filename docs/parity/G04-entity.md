@@ -92,7 +92,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | --- | --- | --- | --- |
 | `nation::kTeamNations`, `fromTeamIndex` | `0x0034c4a4`, `0x001032e0` | verified | {1, 2, 3, 4, 7, 8, 9, 10}; OpenMA answers 0 outside 0..7 (the original reads past the table) |
 | `nation::toTeamIndex` | `0x001032f0 Nation::ToTeamIndex` | verified | |
-| `nation::teamName` | `0x001032a0` | verified | text 0x7d1f + i, 0x7db4 + i from 8, "" below 0 (World::GetText pending) |
+| `nation::teamName` | `0x001032a0` | verified | text 0x7d1f + i, 0x7db4 + i from 8, "" below 0 (World::GetText, a copy of the string) |
 | `nation::name` | `0x00103490` | verified | team text, 0 / 5 / 6 -> 0x7d8c / 0x7d8d / 0x7d8e, else "" |
 
 ### MADummyObj
@@ -123,7 +123,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | `MACorporal::copyFrom` | `0x000eab80 MACorporal::CopyFromTemplate` | verified | position and heading without keepIdentity; flag 0x400 in the editor, else for all but MAPerson; strings when the objects differ; physics between info and body in the four combinations. OpenMA copies only MAEntity's part from a non-corporal (a stand-in) |
 | `MACorporal::validate` | `0x000ea350 MACorporal::Validate` | verified | parent required and of the five classes (exactly); the three templates in the template library; a model without a node fails unless the parent is a spawner and the file exists (File::Exists pending, see below) |
 | `MACorporal::isValidParent` | `0x000e6750`, `0x00126cd0` (an identical copy in nine subclasses' slot 3) | verified | |
-| `MACorporal::createPhysicsBody`, `physicsBody` | `0x000e6350 MACorporal::CreatePhysicsBody`, `0x000e5e30 MACorporal::GetPhysicsBody` | verified | MAPhysicsBody (G07) pending; gravity (0, g, 0); the getter answers +0xa0 |
+| `MACorporal::createPhysicsBody`, `physicsBody` | `0x000e6350 MACorporal::CreatePhysicsBody`, `0x000e5e30 MACorporal::GetPhysicsBody` | verified | MAPhysicsBody (G07) pending: OpenMA keeps the physics info while no body is made; gravity (0, g, 0); the getter answers +0xa0 |
 | `setPosition`, `position`, `heading`, `setHeading` | `0x000e76b0`, `0x000e7700 GetPosition`, `0x000e7760 GetHeading`, `0x000e7790` | verified | the info until the body exists |
 | `MACorporal::activate` | `0x000eeb20 MACorporal::Activate` | verified | body; the loadout child; a spawner's child stops; a player's takes its nation; flag 0x800 -> body +0x26c; LoadModel; FindTargetNode; LoadRoadNodes |
 | `MACorporal::preActivate` | `0x000e9c20 MACorporal::Preload` | deviation | as the original; the walk over a precached template (0x0006be30, E15's PreActivateTree) is made with `traversePreOrder` because E15's port drops the answer the original ANDs in |
@@ -195,24 +195,33 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 
 ## Calls into other units
 
-Every call into a unit not landed goes through `G04Pending.h` (one stub per
-target, `MA_PENDING` with the target's address): G02 (the World, its network
-object, MAGameState), G27 (the resource cache, the resource zones), G03
-(GameOptions, MAPlayer), G14 (the HUD's sticky lock and target list), G05 (MAMech fields), G07
-(the damage and destroyed messages, MAPhysicsBody), E16 (the body's fields and
-setters, the impact info, the Approach helper), G08 (the weapon loadout),
-G22/G25 (the modifiers' node and flags), G09/G20/G21 (the damage sources'
-fields, MAEffect::AttachTo, wrecks, power-up drops), G17/G18/E13 (the
-terrain, the environment), G30 (ChatterBox), G11/G13 (the path database, the
-road parser), E02/E04/E06/E08 (the voice, the marker meshes and shapes, the
-scene's collision query). Two foundation pieces are stubbed for want of an
+The units merged with or before G04 are called directly: G02 (the World, its
+network object's wrappers, MAGameState), E16 (the body's fields and setters,
+MoeImpactInfo::InitFromBody, MoePhysics::DampedSpring 0x00218080), E02 (the
+voice's Release), E08 (Object3D::AddMesh, SceneMgr::CollisionQueryB as
+`collisionPair` with E08's request and hit records) and G22 (MAModSubObject's
+slot 29 GetNode). OpenMA: until MAPhysicsBody (G07) lands no body is made and
+the corporal keeps its physics info, which answers its position and heading;
+the code that reads or moves the body skips it (or reads the corporal's own
+position and heading, `bodyPosition`/`bodyAngles`), and a modifier that
+stands in for a class not ported yet has no node. Every call into a unit not
+landed goes through `G04Pending.h` (one stub per target, `MA_PENDING` with
+the target's address): G27 (the resource cache, the resource zones), G03
+(GameOptions, MAPlayer), G14 (the HUD's sticky lock and target list), G05
+(MAMech fields), G07 (the damage and destroyed messages, MAPhysicsBody), G08
+(the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
+damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
+G17/G18/E13 (the terrain, the environment), G30 (ChatterBox), G11/G13 (the
+path database, the road parser), E04/E06 (the marker meshes and shapes). Two foundation pieces are stubbed for want of an
 owner: File::Exists (0x00024920, vfs's `FileManager::exists`, needs the
 game's file-manager singleton, unit G01's App) and the OBB corner points
 (0x001f71e0, core's, not ported yet; E07 stubs it too).
 
-E07's `SceneMgr::queryB` (0x0004b7b0) takes untyped arguments and drops the
-answer the original returns: G04's collision code calls its own stub of the
-query object instead (0x00051bb0).
+The network game's slots 4-6 (MA 0x000c7370, 0x000c7350, 0x000c7330, through
+the World's wrappers) take the argument lists G04's callers push (the
+shooter and the fire report; the source, the target and its hit points; the
+destroyed entity and its five words); unit G02's NetGameHook was corrected
+to them at the merge.
 
 ## Missing
 

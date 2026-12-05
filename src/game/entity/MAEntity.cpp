@@ -3,6 +3,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "game/entity/G04Pending.h"
+#include "game/world/World.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -97,7 +98,7 @@ bool MAEntity::takeDamage(std::int32_t amount, MoeEntity* source) {
         return false;
     if (!m_indestructible) {
         // World::Get, then GameOptions::Get +0x84 (a network game).
-        if (g04_pending::GameOptions_isNetworkGame() && !g04_pending::World_netIsAuthority())
+        if (g04_pending::GameOptions_isNetworkGame() && !World::get().netIsHost())
             return false;
         const std::int32_t left = static_cast<std::int32_t>(static_cast<std::uint32_t>(m_hitPoints) -
                                                             static_cast<std::uint32_t>(amount));
@@ -106,7 +107,7 @@ bool MAEntity::takeDamage(std::int32_t amount, MoeEntity* source) {
         m_hitPoints = floored < m_maxHitPoints ? floored : m_maxHitPoints;
         m_hitPercent = hitPercentOf(m_hitPoints, m_maxHitPoints);
         if (g04_pending::GameOptions_isNetworkGame())
-            g04_pending::World_netReportDamage(source, this, m_hitPoints, 0, 0);
+            World::get().netSendDamage(source, this, m_hitPoints, 0, 0); // MA 0x000c7350
     }
     return m_hitPoints == 0;
 }

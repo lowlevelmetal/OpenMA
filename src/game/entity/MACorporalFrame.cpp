@@ -10,12 +10,19 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeEntityModifier.h"
 #include "engine/moe/MoeMsg.h"
+#include "engine/physics/MoeImpactInfo.h"
+#include "engine/physics/MoePhysics.h"
+#include "engine/physics/MoePhysicsBody.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "engine/scene/SceneQuery.h"
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/SDS.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
+#include "game/subobj/MAModSubObject.h"
+#include "game/world/MAGameState.h"
+#include "game/world/World.h"
 
 #include <bit>
 #include <cstring>
@@ -28,6 +35,17 @@ using engine::MoeEntity;
 using engine::SceneNode;
 namespace pending = g04_pending;
 namespace cf = corporal_flag;
+
+namespace {
+
+// The body's two kinematic bytes (+0x261 position, +0x262 angles) set: the
+// body is not moved by its own step this frame.
+void setKinematicFlags(engine::MoePhysicsBody* body) {
+    body->setKinematic(true);
+    body->setKinematicRotation(true);
+}
+
+} // namespace
 
 namespace {
 
@@ -62,9 +80,9 @@ bool s_showCollisions = false;
 // helpers that copy, clear and free them (MA 0x000e8630, 0x000e97e0,
 // 0x000e98e0, 0x000e9900, 0x000e9e00) are std::vector's.
 std::vector<void*> s_neighbours;
-std::vector<g04::CollisionContact> s_contacts;
-std::vector<g04::CollisionContact> s_accepted;
-std::vector<g04::CollisionContact> s_separation;
+std::vector<engine::SceneCollisionHit> s_contacts;
+std::vector<engine::SceneCollisionHit> s_accepted;
+std::vector<engine::SceneCollisionHit> s_separation;
 
 // A message's sender (or receiver) as an entity: the receiver interface
 // sits at +0x24 of an entity.
@@ -102,8 +120,10 @@ void MACorporal::update(std::uint32_t dtMs) {
         return;
     }
     if (m_corporalFlags & cf::Dying) {
-        pending::MoePhysicsBody_setFlags261(m_body);
-        pending::MoePhysicsBody_setVelocity1ac(m_body, Vec3{});
+        if (m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+            setKinematicFlags(m_body);
+            m_body->freeState().velocity = Vec3{};
+        }
         if (static_cast<double>(m_swapTime) < engine::gameTimer().gameTime())
             swapToDestroyed(!isExactly(classId("MAMech")));
     }
@@ -114,7 +134,8 @@ void MACorporal::update(std::uint32_t dtMs) {
         playAmbientEvent();
         m_corporalFlags |= cf::AmbientPlayed;
     }
-    pending::MoePhysicsBody_step(m_body, dtMs);
+    if (m_body) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        m_body->step(dtMs);
     updateAfterStep(dtMs);
     updateRespondState();
     MAEntity::update(dtMs);
@@ -134,10 +155,8 @@ void MACorporal::execute(std::uint32_t /*dtMs*/) {
         updateIgnoredCollision();
         return;
     }
-    if (void* state = pending::MAGameState_get()) {
-        if (pending::MAGameState_shouldProcessCollision(state, this))
-            processCollisions();
-    }
+    if (MAGameState::get().shouldProcessCollision(this)) // MA 0x000cbff0, MA 0x00181ef0
+        processCollisions();
     watch.stop();
 }
 
@@ -146,22 +165,22 @@ void MACorporal::execute(std::uint32_t /*dtMs*/) {
 // 0x800) and the body's angles; otherwise the body is told to skip (+0x261,
 // +0x262).
 bool MACorporal::syncModelToBody(std::uint32_t /*dtMs*/) {
-    if (void* state = pending::MAGameState_get()) {
-        if (pending::MAGameState_shouldSyncVisual(state, this)) {
-            m_node->setPosition(pending::MoePhysicsBody_position(m_body));
-            if (m_corporalFlags & cf::AlignToTerrain)
-                alignToTerrain();
-            const Vec3 a = pending::MoePhysicsBody_angles(m_body);
-            Transform rotation;
-            rotation.setEuler(static_cast<float>(static_cast<X87>(a.x) * kDegToRad),
-                              static_cast<float>(static_cast<X87>(a.y) * kDegToRad),
-                              static_cast<float>(static_cast<X87>(a.z) * kDegToRad));
-            m_node->setRotation(rotation);
+    if (MAGameState::get().shouldSyncVisual(this)) { // MA 0x000cbff0, MA 0x00181f80
+        if (m_body == nullptr)                       // OpenMA: no body until MAPhysicsBody (unit G07) lands
             return true;
-        }
+        m_node->setPosition(m_body->state().position);
+        if (m_corporalFlags & cf::AlignToTerrain)
+            alignToTerrain();
+        const Vec3 a = m_body->state().angles();
+        Transform rotation;
+        rotation.setEuler(static_cast<float>(static_cast<X87>(a.x) * kDegToRad),
+                          static_cast<float>(static_cast<X87>(a.y) * kDegToRad),
+                          static_cast<float>(static_cast<X87>(a.z) * kDegToRad));
+        m_node->setRotation(rotation);
+        return true;
     }
     if (m_body)
-        pending::MoePhysicsBody_setFlags261(m_body);
+        setKinematicFlags(m_body);
     return false;
 }
 
@@ -186,17 +205,17 @@ bool MACorporal::shouldCollideWith(MoeEntity* other) {
 void MACorporal::processCollisions() {
     if (!m_node || !hasFlag(engine::moe_flag::ExecuteEnabled) || !isCollidable())
         return;
-    engine::SceneMgr* sceneMgr = pending::World_sceneMgr();
-    engine::SDS* sds = pending::World_sds();
+    engine::SceneMgr* sceneMgr = World::get().sceneMgr();
+    engine::SDS* sds = World::get().sds();
     s_neighbours.clear();
     if (m_node->sdsHandle() && sds) // OpenMA: no spatial database while the world is pending
         sds->queryHandle(m_node->sdsHandle(), s_neighbours);
-    g04::CollisionQuery query;
+    engine::SceneCollisionRequest query;
     query.type = m_collisionType;
-    query.node = m_node;
-    query.other = nullptr;
-    query.flag = true;
-    query.allContacts = kCollisionAllContacts;
+    query.nodeA = m_node;
+    query.nodeB = nullptr;
+    query.wantContacts = true;
+    query.findAll = kCollisionAllContacts;
     for (void* n : s_neighbours) {
         auto* node = static_cast<SceneNode*>(n);
         if (!node)
@@ -204,18 +223,20 @@ void MACorporal::processCollisions() {
         auto* owner = static_cast<MoeEntity*>(node->owner());
         if (!owner || !owner->isCollidable() || !shouldCollideWith(owner))
             continue;
-        query.other = node;
+        query.nodeB = node;
         s_contacts.clear();
-        if (pending::SceneMgr_collisionQuery(sceneMgr, query, s_contacts) == 0)
+        // MA 0x0004b7b0 SceneMgr::CollisionQueryB (the query object's MA
+        // 0x00051bb0). OpenMA: a World without a scene finds none.
+        if (sceneMgr == nullptr || sceneMgr->collisionPair(query, s_contacts) == 0)
             continue;
         s_accepted.clear();
-        for (g04::CollisionContact& c : s_contacts) {
-            (void)c.normal.normalize();
+        for (engine::SceneCollisionHit& c : s_contacts) {
+            (void)c.direction.normalize();
             bool repeat = false;
-            for (const g04::CollisionContact& a : s_accepted) {
-                const X87 d =
-                    (static_cast<X87>(a.normal.z) * c.normal.z + static_cast<X87>(a.normal.x) * c.normal.x) +
-                    static_cast<X87>(a.normal.y) * c.normal.y;
+            for (const engine::SceneCollisionHit& a : s_accepted) {
+                const X87 d = (static_cast<X87>(a.direction.z) * c.direction.z +
+                               static_cast<X87>(a.direction.x) * c.direction.x) +
+                              static_cast<X87>(a.direction.y) * c.direction.y;
                 if (d > 0.8f) { // MA 0x002fcba8
                     repeat = true;
                     break;
@@ -259,30 +280,31 @@ bool MACorporal::highestCorner(const engine::BoundingVolume* volume, float& out)
 // body); then, unless other is static or the game state says its collision
 // is due, one to other from this with this body's impact and the reversed
 // normal.
-void MACorporal::sendCollisionDamage(const g04::CollisionContact& contact, MACorporal* other) {
-    Vec3 normal = contact.normal;
+void MACorporal::sendCollisionDamage(const engine::SceneCollisionHit& contact, MACorporal* other) {
+    Vec3 normal = contact.direction;
     if (other->m_corporalFlags & cf::StaticModel) {
         float top = 0;
-        if (highestCorner(contact.volume, top)) {
-            const X87 above = static_cast<X87>(top) - pending::MoePhysicsBody_position(m_body).y;
+        if (highestCorner(contact.volumeB, top)) {
+            const X87 above = static_cast<X87>(top) - bodyPosition().y;
             if (above < 1.0f) // MA 0x002e8dc0
                 normal = Vec3{0.0f, 0.0f, 0.0f};
         }
     }
-    g04::ImpactInfo toThis = pending::MoeImpactInfo_initFromBody(other->m_body);
-    toThis.hitPoint = Vec3{0.0f, 0.0f, 0.0f};
-    toThis.contactData = contact.data10;
+    engine::MoeImpactInfo toThis;
+    toThis.initFromBody(other->m_body); // MA 0x0021b030
+    toThis.leverArm = Vec3{0.0f, 0.0f, 0.0f};
+    toThis.contact = contact.topB;
     toThis.normal = normal;
     toThis.other = other;
     pending::MADamageMsg_send(this, other, toThis);
     m_lastCollisionTime = static_cast<float>(engine::gameTimer().gameTime());
-    void* state = pending::MAGameState_get();
-    if (state && !(other->m_corporalFlags & cf::StaticModel) &&
-        !pending::MAGameState_isCollisionDue(state, other)) {
-        g04::ImpactInfo toOther = pending::MoeImpactInfo_initFromBody(m_body);
-        toOther.hitPoint = Vec3{0.0f, 0.0f, 0.0f};
+    if (!(other->m_corporalFlags & cf::StaticModel) &&
+        !MAGameState::get().isCollisionDue(other)) { // MA 0x000cbff0, MA 0x00181e70
+        engine::MoeImpactInfo toOther;
+        toOther.initFromBody(m_body);
+        toOther.leverArm = Vec3{0.0f, 0.0f, 0.0f};
         toOther.normal = -normal;
-        toOther.contactData = contact.data10;
+        toOther.contact = contact.topB;
         toOther.other = other;
         pending::MADamageMsg_send(other, this, toOther);
     }
@@ -322,20 +344,21 @@ void MACorporal::updateIgnoredCollision() {
         m_corporalFlags &= ~cf::IgnoreCollision;
         return;
     }
-    engine::SceneMgr* sceneMgr = pending::World_sceneMgr();
-    g04::CollisionQuery query;
+    engine::SceneMgr* sceneMgr = World::get().sceneMgr();
+    engine::SceneCollisionRequest query;
     query.type = 2;
-    query.node = m_node;
+    query.nodeA = m_node;
     MACorporal* o = asCorporal(other);
-    query.other = o ? o->m_node : nullptr;
-    query.flag = false;
-    query.allContacts = 0;
+    query.nodeB = o ? o->m_node : nullptr;
+    query.wantContacts = false;
+    query.findAll = 0;
     s_separation.clear();
-    if (pending::SceneMgr_collisionQuery(sceneMgr, query, s_separation) != 0)
+    if (sceneMgr != nullptr && sceneMgr->collisionPair(query, s_separation) != 0)
         return;
     m_corporalFlags &= ~(cf::IgnoreCollision | cf::IgnoreUntilApart);
     m_ignoredUid = 0;
-    pending::MoePhysicsBody_setSpeedCap(m_body, 1000.0f);
+    if (m_body) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        m_body->setSpeedCap(1000.0f);
 }
 
 // --- messages and damage -----------------------------------------------------------------
@@ -365,10 +388,10 @@ void MACorporal::onDamageMessage(const engine::MoeMsg& msg) {
     if (!wasAlive || isAlive || (m_corporalFlags & cf::Dying))
         return;
     if (pending::GameOptions_isNetworkGame()) {
-        if (!pending::World_netIsAuthority())
+        if (!World::get().netIsHost()) // MA 0x000c7260
             return;
         if (!isExactly(classId("MAMech"))) {
-            pending::World_netReportKill(this, 1, 1, 0, -1, -1);
+            World::get().netSendDestroyed(this, 1, 1, 0, -1, -1); // MA 0x000c7330
             return;
         }
         if (pending::MAMech_type(this) == 0x16)
@@ -459,7 +482,7 @@ void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAl
             s_lastProjectileHitSound = gameTimeMs();
         }
         if (!fields.splash && !isKindOf(classId("MAMover")))
-            slot40(sender, fields.impact.contactData, fields.impact.hitPoint, fields.impact.normal);
+            slot40(sender, fields.impact.contact, fields.impact.leverArm, fields.impact.normal);
     }
 }
 
@@ -479,13 +502,13 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
     Vec3 at{0.0f, 0.0f, 0.0f};
     std::int32_t powerups = 0;
     if (m_body) {
-        at = pending::MoePhysicsBody_position(m_body);
+        at = m_body->state().position;
         for (MoeEntity* c = child(); c; c = c->sibling()) {
             if (c->isKindOf(classId("MAPowerupDrop")))
                 powerups += pending::MAPowerupDrop_count(c);
         }
-        pending::MoePhysicsBody_setFlags261(m_body);
-        pending::MoePhysicsBody_setVelocity1ac(m_body, Vec3{});
+        setKinematicFlags(m_body);
+        m_body->freeState().velocity = Vec3{};
     }
     std::int32_t spawned = 0;
     for (MoeEntity* c = child(); c; c = c->sibling()) {
@@ -500,8 +523,8 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
         MoeEntity* sender = entityOf(msg.sender());
         if (sender && sender->isExactly(classId("MAMech")) && (m_corporalFlags & cf::MechTopples)) {
             // Toward the mech that destroyed it.
-            const Vec3 mech = pending::MoePhysicsBody_position(static_cast<MACorporal*>(sender)->m_body);
-            const Vec3 self = pending::MoePhysicsBody_position(m_body);
+            const Vec3 mech = static_cast<MACorporal*>(sender)->bodyPosition();
+            const Vec3 self = bodyPosition();
             m_toppleDirection = Vec3{static_cast<float>(static_cast<X87>(mech.x) - self.x),
                                      static_cast<float>(static_cast<X87>(mech.y) - self.y),
                                      static_cast<float>(static_cast<X87>(mech.z) - self.z)};
@@ -532,12 +555,14 @@ void MACorporal::spawnEffect(std::uint32_t templateUid, const Vec3& at, float he
                              float roll, bool attach, std::uint32_t attachArg) {
     if (templateUid == 0)
         return;
-    MACorporal* fx = asCorporal(pending::World_spawnTemplate(m_library, templateUid, true, true, true));
+    MACorporal* fx = asCorporal(World::get().spawnTemplate(m_library, templateUid, true, true, true));
     if (!fx)
         return; // (OpenMA: also a stand-in for a class not ported yet)
     attachToTerrain(*fx);
-    pending::MoePhysicsBody_setPosition(fx->m_body, at);
-    pending::MoePhysicsBody_setAngles(fx->m_body, Vec3{heading, pitch, roll});
+    if (fx->m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        fx->m_body->state().position = at;
+        fx->m_body->state().setAngles(Vec3{heading, pitch, roll});
+    }
     fx->m_corporalFlags &= ~cf::StaticModel;
     if (attach)
         pending::MAEffect_attachTo(fx, this, attachArg);
@@ -553,8 +578,8 @@ void MACorporal::spawnEffect(std::uint32_t templateUid, const Vec3& at, float he
 void MACorporal::spawnDestructionEffect() {
     if (m_destroyedEffect == 0)
         return;
-    const Vec3 at = pending::MoePhysicsBody_position(m_body);
-    const Vec3 a = pending::MoePhysicsBody_angles(m_body);
+    const Vec3 at = bodyPosition();
+    const Vec3 a = bodyAngles();
     spawnEffect(m_destroyedEffect, at, a.x, a.y, a.z, isExactly(classId("MAMover")), 0);
 }
 
@@ -564,9 +589,9 @@ void MACorporal::spawnDestructionEffect() {
 // one starts burning (an MANoIteration parent hands it to the terrain).
 void MACorporal::spawnHitEffect(MoeEntity* sender, const engine::MoeMsg& msg) {
     const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
-    const Vec3 at = fields.splash ? position() : fields.impact.hitPoint;
+    const Vec3 at = fields.splash ? position() : fields.impact.leverArm;
     MACorporal* s = asCorporal(sender);
-    const Vec3 a = s ? pending::MoePhysicsBody_angles(s->m_body) : Vec3{};
+    const Vec3 a = s ? s->bodyAngles() : Vec3{};
     spawnEffect(m_hitEffect, at, a.x, a.y, a.z, false, 0);
     if (!(m_corporalFlags & cf::IsFlammable))
         return;
@@ -607,7 +632,11 @@ bool MACorporal::copyModifierPoseCB(MoeEntity& modifier, MACorporal& corporal) {
         !modifier.isExactly(classId("MASubObjRespondRotate")) &&
         !modifier.isExactly(classId("MASubObjRespondTranslate")))
         return true;
-    SceneNode* node = pending::MAModSubObject_getNode(&modifier);
+    // Slot 29 (MA 0x00122b30 MAModSubObject::GetNode). OpenMA: a stand-in of
+    // a modifier class not ported yet has no node.
+    SceneNode* node = modifier.isKindOf(classId("MAModSubObject"))
+                          ? static_cast<MAModSubObject&>(modifier).node()
+                          : nullptr;
     if (!node || !model)
         return true; // OpenMA: the original assumes both
     if (SceneNode* match = model->find(node->name(), engine::FindMode::Exact, 1)) {
@@ -619,8 +648,10 @@ bool MACorporal::copyModifierPoseCB(MoeEntity& modifier, MACorporal& corporal) {
 
 // MA 0x000e8fb0
 void MACorporal::handOverTo(MACorporal* replacement, bool copyPoses) {
-    pending::MoePhysicsBody_setPosition(replacement->m_body, pending::MoePhysicsBody_position(m_body));
-    pending::MoePhysicsBody_setAngles(replacement->m_body, pending::MoePhysicsBody_angles(m_body));
+    if (replacement->m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        replacement->m_body->state().position = bodyPosition();
+        replacement->m_body->state().setAngles(bodyAngles());
+    }
     if (copyPoses) {
         SceneNode* model = replacement->m_node;
         engine::traversePostOrder(*this, [&](MoeEntity& e) { return copyModifierPoseCB(e, *replacement); });
@@ -636,11 +667,11 @@ void MACorporal::handOverTo(MACorporal* replacement, bool copyPoses) {
 
 // MA 0x000e8de0 (and its tail MA 0x000e8f10)
 bool MACorporal::swapToDestroyed(bool copyPoses) {
-    if (isExactly(classId("MAFlyer")) || isExactly(classId("MAVehicle"))) {
-        Vec3 a = pending::MoePhysicsBody_angles(m_body);
+    if ((isExactly(classId("MAFlyer")) || isExactly(classId("MAVehicle"))) && m_body) { // OpenMA: a body
+        Vec3 a = m_body->state().angles();
         a.y = 0.0f;
         a.z = 0.0f;
-        pending::MoePhysicsBody_setAngles(m_body, a);
+        m_body->state().setAngles(a);
     }
     if (m_parent && m_parent->isExactly(classId("MANoIteration"))) {
         attachToTerrain(*this);
@@ -649,10 +680,12 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
     if (m_corporalFlags & cf::MechTopples) {
         if (!(m_corporalFlags & cf::Toppling)) {
             m_corporalFlags |= cf::Toppling;
-            pending::MoePhysicsBody_setMaxRotationSpeed(m_body, 100.0f);
-            pending::MoePhysicsBody_setMaxRotationAccel(m_body, 500.0f);
-            pending::MoePhysicsBody_setSteerToAngle(m_body, false);
-            pending::MoePhysicsBody_setDriveEnabled(m_body, false);
+            if (m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+                m_body->setMaxRotationSpeed(100.0f);
+                m_body->setMaxRotationAccel(500.0f);
+                m_body->setSteerToAngle(false);
+                m_body->setDriveEnabled(false);
+            }
             m_corporalFlags &= ~cf::StaticModel;
         }
         return false;
@@ -660,7 +693,7 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
     remove();
     if (!m_node)
         return false;
-    MoeEntity* spawned = pending::World_spawnTemplate(m_library, m_destroyedTemplate, true, true, true);
+    MoeEntity* spawned = World::get().spawnTemplate(m_library, m_destroyedTemplate, true, true, true);
     if (!spawned)
         return false;
     MACorporal* wreck = asCorporal(spawned);
@@ -671,7 +704,8 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
         pending::MACorporalDestroyed_registerWreck(wreck);
     wreck->m_corporalFlags =
         (wreck->m_corporalFlags & ~cf::ForceLandHeight) | (m_forceLandHeight ? cf::ForceLandHeight : 0u);
-    pending::MoePhysicsBody_setTerrainFollow(wreck->m_body, m_forceLandHeight);
+    if (wreck->m_body) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        wreck->m_body->setTerrainFollow(m_forceLandHeight);
     if (m_corporalFlags & cf::StaticModel) {
         Vec3 p = position();
         p.y = m_initialHeight;
@@ -689,7 +723,7 @@ void MACorporal::spawnPowerups() {
         if (c->isKindOf(classId("MAPowerupDrop")))
             powerups += pending::MAPowerupDrop_count(c);
     }
-    const Vec3 at = m_body ? pending::MoePhysicsBody_position(m_body) : Vec3{};
+    const Vec3 at = m_body ? m_body->state().position : Vec3{};
     std::int32_t spawned = 0;
     for (MoeEntity* c = child(); c; c = c->sibling()) {
         if (c->isKindOf(classId("MAPowerupDrop")))
@@ -720,8 +754,7 @@ void MACorporal::updatePathBlockers() {
         return;
     for (std::int32_t i = 0; i < 2; ++i) {
         if (engine::MoePathGraph* graph = pending::MAPathDB_getGraph(db, i))
-            graph->setTypeOfOwnedNodes(static_cast<std::int32_t>(m_uid),
-                                       pending::MoePhysicsBody_position(m_body), 100.0f, 0);
+            graph->setTypeOfOwnedNodes(static_cast<std::int32_t>(m_uid), bodyPosition(), 100.0f, 0);
     }
 }
 
@@ -807,8 +840,10 @@ void MACorporal::requestRespondState(std::int32_t state) {
 // into the body's heading frame, gives target pitch and roll; the body's
 // pitch and roll approach them with the rates at +0x80 and +0x88.
 void MACorporal::alignToTerrain() {
-    const Vec3 pos = pending::MoePhysicsBody_position(m_body);
-    const Vec3 ang = pending::MoePhysicsBody_angles(m_body);
+    if (m_body == nullptr) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        return;
+    const Vec3 pos = m_body->state().position;
+    const Vec3 ang = m_body->state().angles();
     float s = 0, c = 0;
     math::sinCos(static_cast<float>(static_cast<X87>(ang.x) * kDegToRad), &s, &c);
     const float r00 = static_cast<float>(static_cast<X87>(c) - static_cast<X87>(s) * 0.0f);
@@ -818,7 +853,7 @@ void MACorporal::alignToTerrain() {
     const float r11 = static_cast<float>(static_cast<X87>(s) * 0.0f + c);
     Vec3 n{};
     pending::Terrain_getHeightAndNormal(pos, n);
-    if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !pending::MoePhysicsBody_slot3(m_body, pos))
+    if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !m_body->isAirborne(m_body->state()))
         n = Vec3{0.0f, 1.0f, 0.0f};
     const X87 ny0 = static_cast<X87>(n.y) * 0.0f;
     const float a = static_cast<float>((static_cast<X87>(n.z) * r00 + static_cast<X87>(r01) * n.x) + ny0);
@@ -827,16 +862,18 @@ void MACorporal::alignToTerrain() {
     const float rollTarget = static_cast<float>(math::atan2(n.y, b) * kRadToDeg - kQuarterTurn);
     float dPitch = static_cast<float>(math::wrapDegrees180(ang.y) - pitchTarget);
     float dRoll = static_cast<float>(math::wrapDegrees180(ang.z) - rollTarget);
-    float rate80 = pending::MoePhysicsBody_field80(m_body);
-    float rate88 = pending::MoePhysicsBody_field88(m_body);
-    pending::MoePhysics_approach(&dPitch, &rate80, kTerrainTiltSpring, kTerrainTiltDamping);
-    pending::MoePhysics_approach(&dRoll, &rate88, kTerrainTiltSpring, kTerrainTiltDamping);
-    pending::MoePhysicsBody_setField80(m_body, rate80);
-    pending::MoePhysicsBody_setField88(m_body, rate88);
+    float rate80 = m_body->state().pitchRate;
+    float rate88 = m_body->state().rollRate;
+    (void)engine::MoePhysics::dampedSpring(dPitch, rate80, kTerrainTiltSpring,
+                                           kTerrainTiltDamping); // MA 0x00218080
+    (void)engine::MoePhysics::dampedSpring(dRoll, rate88, kTerrainTiltSpring,
+                                           kTerrainTiltDamping); // MA 0x00218080
+    m_body->state().pitchRate = rate80;
+    m_body->state().rollRate = rate88;
     Vec3 out = ang;
     out.y = static_cast<float>(static_cast<X87>(dPitch) + pitchTarget);
     out.z = static_cast<float>(static_cast<X87>(dRoll) + rollTarget);
-    pending::MoePhysicsBody_setAngles(m_body, Vec3{ang.x, out.y, out.z});
+    m_body->state().setAngles(Vec3{ang.x, out.y, out.z});
 }
 
 // MA 0x000e80b0: AlignToTerrain with a given normal (normalized in the
@@ -844,8 +881,10 @@ void MACorporal::alignToTerrain() {
 // approached with rates 100 and 2. The two Atan2 results are computed and
 // dropped.
 void MACorporal::alignToNormal(const Vec3& normal) {
-    const Vec3 pos = pending::MoePhysicsBody_position(m_body);
-    const Vec3 ang = pending::MoePhysicsBody_angles(m_body);
+    if (m_body == nullptr) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        return;
+    const Vec3 pos = m_body->state().position;
+    const Vec3 ang = m_body->state().angles();
     float s = 0, c = 0;
     math::sinCos(static_cast<float>(static_cast<X87>(ang.x) * kDegToRad), &s, &c);
     const float r00 = static_cast<float>(static_cast<X87>(c) - static_cast<X87>(s) * 0.0f);
@@ -854,7 +893,7 @@ void MACorporal::alignToNormal(const Vec3& normal) {
     const float r10 = static_cast<float>(static_cast<X87>(c) * 0.0f - s);
     const float r11 = static_cast<float>(static_cast<X87>(s) * 0.0f + c);
     Vec3 n = normal;
-    if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !pending::MoePhysicsBody_slot3(m_body, pos))
+    if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !m_body->isAirborne(m_body->state()))
         n = Vec3{0.0f, 1.0f, 0.0f};
     const X87 ny0 = static_cast<X87>(n.y) * 0.0f;
     Vec3 v;
@@ -869,15 +908,16 @@ void MACorporal::alignToNormal(const Vec3& normal) {
     const float rollTarget = static_cast<float>(static_cast<X87>(v.x) * -70.0f); // MA 0x002fca1c
     float dPitch = static_cast<float>(math::wrapDegrees180(ang.y) - pitchTarget);
     float dRoll = static_cast<float>(math::wrapDegrees180(ang.z) - rollTarget);
-    float rate80 = pending::MoePhysicsBody_field80(m_body);
-    float rate88 = pending::MoePhysicsBody_field88(m_body);
-    pending::MoePhysics_approach(&dPitch, &rate80, kNormalTiltSpring, kNormalTiltDamping);
-    pending::MoePhysics_approach(&dRoll, &rate88, kNormalTiltSpring, kNormalTiltDamping);
-    pending::MoePhysicsBody_setField80(m_body, rate80);
-    pending::MoePhysicsBody_setField88(m_body, rate88);
-    pending::MoePhysicsBody_setAngles(m_body,
-                                      Vec3{ang.x, static_cast<float>(static_cast<X87>(dPitch) + pitchTarget),
-                                           static_cast<float>(static_cast<X87>(dRoll) + rollTarget)});
+    float rate80 = m_body->state().pitchRate;
+    float rate88 = m_body->state().rollRate;
+    (void)engine::MoePhysics::dampedSpring(dPitch, rate80, kNormalTiltSpring,
+                                           kNormalTiltDamping); // MA 0x00218080
+    (void)engine::MoePhysics::dampedSpring(dRoll, rate88, kNormalTiltSpring,
+                                           kNormalTiltDamping); // MA 0x00218080
+    m_body->state().pitchRate = rate80;
+    m_body->state().rollRate = rate88;
+    m_body->state().setAngles(Vec3{ang.x, static_cast<float>(static_cast<X87>(dPitch) + pitchTarget),
+                                   static_cast<float>(static_cast<X87>(dRoll) + rollTarget)});
 }
 
 // MA 0x000e8b90: not for MASky2; the position put on the terrain's height.
@@ -889,7 +929,7 @@ void MACorporal::snapToTerrain() {
     if (m_physicsInfo)
         m_physicsInfo->position = p;
     else if (m_body)
-        pending::MoePhysicsBody_setPosition(m_body, p);
+        m_body->state().position = p;
     if (m_node)
         m_node->setPosition(p);
 }
@@ -898,12 +938,14 @@ void MACorporal::snapToTerrain() {
 // up vector's height falls under 20 degrees' worth the model fades out
 // (alpha = up.y * 2.864789, in [0, 1]); below 0 it is removed.
 void MACorporal::updateToppling(std::uint32_t dtMs) {
-    pending::MoePhysicsBody_step(m_body, dtMs);
-    pending::MoePhysicsBody_setTurnPercent(m_body, 0, 100, 0, 1);
-    m_node->setPosition(pending::MoePhysicsBody_position(m_body));
+    if (m_body == nullptr) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        return;
+    m_body->step(dtMs);
+    m_body->setTurnPercent(0, 100, 0, true);
+    m_node->setPosition(m_body->state().position);
     if (m_corporalFlags & cf::AlignToTerrain)
         alignToTerrain();
-    const Vec3 a = pending::MoePhysicsBody_angles(m_body);
+    const Vec3 a = m_body->state().angles();
     Transform rotation;
     rotation.setEuler(static_cast<float>(static_cast<X87>(a.x) * kDegToRad),
                       static_cast<float>(static_cast<X87>(a.y) * kDegToRad),
@@ -964,7 +1006,7 @@ bool MACorporal::freezeSteer() {
     m_corporalFlags |= cf::SteerFrozen;
     if (!m_body)
         return false;
-    pending::MoePhysicsBody_setSteerToAngle(m_body, false);
+    m_body->setSteerToAngle(false);
     return true;
 }
 
@@ -973,12 +1015,12 @@ void MACorporal::toggleSteer() {
     if (!(m_corporalFlags & cf::SteerFrozen)) {
         m_corporalFlags |= cf::SteerFrozen;
         if (m_body)
-            pending::MoePhysicsBody_setSteerToAngle(m_body, false);
+            m_body->setSteerToAngle(false);
         return;
     }
     m_corporalFlags &= ~cf::SteerFrozen;
     if (m_body)
-        pending::MoePhysicsBody_setSteerToAngle(m_body, true);
+        m_body->setSteerToAngle(true);
 }
 
 // MA 0x000e6580
@@ -1223,8 +1265,8 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
     const void* targets = pending::PlayerTargeting_getTargetList(hud);
     if (pending::MAWeaponLoadout_fireSalvo(m_weaponLoadout, targets, group, mode, inverse, true) &&
         pending::GameOptions_isNetworkGame() && !(m_flags & 0x10000u)) {
-        pending::World_netReportFire(this, pending::PlayerTargeting_getTargetList(hud), group, netMode,
-                                     netValue);
+        World::get().netSendWeaponTrigger(this, pending::PlayerTargeting_getTargetList(hud), group, netMode,
+                                          netValue);
     }
 }
 

@@ -81,18 +81,21 @@ public:
     virtual bool trackEntity(engine::MoeEntity* entity, std::uint32_t arg) = 0;
     // slot 3 (+0x0c) MA 0x001af020: stops tracking it (CD1Net::OnMsgMechState).
     virtual void untrackEntity(engine::MoeEntity* entity, std::uint32_t arg) = 0;
-    // slot 4 (+0x10) MA 0x001ad900: sends a weapon trigger state
-    // (MAEntity::SetWeaponTrigger).
-    virtual std::uint32_t sendWeaponTrigger(std::uint32_t a, engine::MoeEntity* entity, std::uint8_t b,
-                                            std::uint8_t c) = 0;
-    // slot 5 (+0x14) MA 0x001af760: sends damage (MAEntity::TakeDamage,
+    // slot 4 (+0x10) MA 0x001ad900: sends a salvo fired (the shooter, the
+    // aim object's target list, the group, the firing mode and its value;
+    // MACorporal::SetWeaponTrigger, MA 0x000e7ab0).
+    virtual std::uint32_t sendWeaponTrigger(engine::MoeEntity* shooter, const void* targets,
+                                            std::int32_t group, std::uint32_t mode, float value) = 0;
+    // slot 5 (+0x14) MA 0x001af760: sends damage, the source, the target and
+    // its new hit points (MAEntity::TakeDamage pushes 0, 0 for the last two;
     // MechArmor::ApplyDamage).
-    virtual std::uint32_t sendDamage(std::uint32_t a, engine::MoeEntity* entity, std::uint16_t b,
-                                     std::uint16_t c, std::uint8_t d) = 0;
-    // slot 6 (+0x18) MA 0x001ad6f0: a kill or destruction report
-    // (MACorporal::OnDamageMessage, MAMech::Update, MABuilding::OnDamage).
-    virtual std::uint32_t sendDestroyed(std::int32_t a, float b, float c, std::uint32_t d, std::int32_t e,
-                                        std::uint32_t f) = 0;
+    virtual std::uint32_t sendDamage(engine::MoeEntity* source, engine::MoeEntity* target,
+                                     std::int32_t hitPoints, std::int32_t a, std::int32_t b) = 0;
+    // slot 6 (+0x18) MA 0x001ad6f0: a kill or destruction report of the
+    // entity (MACorporal::OnDamageMessage pushes 1, 1, 0, -1, -1;
+    // MAMech::Update, MABuilding::OnDamage).
+    virtual std::uint32_t sendDestroyed(engine::MoeEntity* entity, std::int32_t a, std::int32_t b,
+                                        std::int32_t c, std::int32_t d, std::int32_t e) = 0;
     // slot 8 (+0x20) MA 0x001ad520 CD1Net::SendSpawnEffect (MAPowerupDrop).
     virtual std::uint32_t sendSpawnEffect() = 0;
     // slot 9 (+0x24) MA 0x001abe10 (MAMech::PostDamage).
@@ -153,7 +156,7 @@ struct MpMissionEntry {
 class World {
 public:
     // The error report callback (+0x9c): (context, text).
-    using ErrorCallback = void (*)(std::uint32_t context, const char* text);
+    using ErrorCallback = void (*)(const void* context, const char* text);
 
     // MA 0x000cb000 World::Get: the singleton, constructed on first use.
     static World& get();
@@ -297,7 +300,7 @@ public:
     // --- small services -------------------------------------------------------------
     // MA 0x000c71b0 World::ReportError(context, format, ...): formatted into
     // 2048 bytes and handed to the error callback, when there is one.
-    void reportError(std::uint32_t context, const char* text) const;
+    void reportError(const void* context, const char* text) const;
     // MA 0x000cb1e0 World::GetText(id): the text manager's string.
     std::u16string getText(std::uint32_t id) const;
     // MA 0x000c7e30 (unnamed; OpenMA: PostAppMessage): the application's
@@ -347,13 +350,13 @@ public:
     std::uint32_t netSendDefense(std::uint32_t a, std::uint8_t b); // MA 0x000c72d0
     std::uint32_t netSlot9(std::uint32_t a, std::int32_t b);       // MA 0x000c72f0
     std::uint32_t netSendSpawnEffect();                            // MA 0x000c7310
-    std::uint32_t netSendDestroyed(std::int32_t a, float b, float c, std::uint32_t d, std::int32_t e,
-                                   std::uint32_t f); // MA 0x000c7330
-    std::uint32_t netSendDamage(std::uint32_t a, engine::MoeEntity* entity, std::uint16_t b, std::uint16_t c,
-                                std::uint8_t d); // MA 0x000c7350
-    std::uint32_t netSendWeaponTrigger(std::uint32_t a, engine::MoeEntity* entity, std::uint8_t b,
-                                       std::uint8_t c); // MA 0x000c7370
-    void netSlot18();                                   // MA 0x000c73a0
+    std::uint32_t netSendDestroyed(engine::MoeEntity* entity, std::int32_t a, std::int32_t b, std::int32_t c,
+                                   std::int32_t d, std::int32_t e); // MA 0x000c7330
+    std::uint32_t netSendDamage(engine::MoeEntity* source, engine::MoeEntity* target, std::int32_t hitPoints,
+                                std::int32_t a, std::int32_t b); // MA 0x000c7350
+    std::uint32_t netSendWeaponTrigger(engine::MoeEntity* shooter, const void* targets, std::int32_t group,
+                                       std::uint32_t mode, float value); // MA 0x000c7370
+    void netSlot18();                                                    // MA 0x000c73a0
     // MA 0x000c7390 (named Game::SetHUDVisible; ECX is the World): the +0x4c
     // hook's slot 1.
     void setHudVisible();

@@ -647,7 +647,7 @@ bool World::hasMpMissionOfType(std::int32_t gameType) const {
 }
 
 // MA 0x000c71b0 World::ReportError (the formatting is the caller's here).
-void World::reportError(std::uint32_t context, const char* text) const {
+void World::reportError(const void* context, const char* text) const {
     if (m_errorCallback != nullptr)
         m_errorCallback(context, text);
 }
@@ -757,17 +757,18 @@ std::uint32_t World::netSlot9(std::uint32_t a, std::int32_t b) { // MA 0x000c72f
 std::uint32_t World::netSendSpawnEffect() { // MA 0x000c7310
     return m_netGame != nullptr ? m_netGame->sendSpawnEffect() : 0;
 }
-std::uint32_t World::netSendDestroyed(std::int32_t a, float b, float c, std::uint32_t d, std::int32_t e,
-                                      std::uint32_t f) { // MA 0x000c7330
-    return m_netGame != nullptr ? m_netGame->sendDestroyed(a, b, c, d, e, f) : 0;
+std::uint32_t World::netSendDestroyed(MoeEntity* entity, std::int32_t a, std::int32_t b, std::int32_t c,
+                                      std::int32_t d, std::int32_t e) { // MA 0x000c7330
+    return m_netGame != nullptr ? m_netGame->sendDestroyed(entity, a, b, c, d, e) : 0;
 }
-std::uint32_t World::netSendDamage(std::uint32_t a, MoeEntity* entity, std::uint16_t b, std::uint16_t c,
-                                   std::uint8_t d) { // MA 0x000c7350
-    return m_netGame != nullptr ? m_netGame->sendDamage(a, entity, b, c, d) : 0;
+std::uint32_t World::netSendDamage(MoeEntity* source, MoeEntity* target, std::int32_t hitPoints,
+                                   std::int32_t a,
+                                   std::int32_t b) { // MA 0x000c7350
+    return m_netGame != nullptr ? m_netGame->sendDamage(source, target, hitPoints, a, b) : 0;
 }
-std::uint32_t World::netSendWeaponTrigger(std::uint32_t a, MoeEntity* entity, std::uint8_t b,
-                                          std::uint8_t c) { // MA 0x000c7370
-    return m_netGame != nullptr ? m_netGame->sendWeaponTrigger(a, entity, b, c) : 0;
+std::uint32_t World::netSendWeaponTrigger(MoeEntity* shooter, const void* targets, std::int32_t group,
+                                          std::uint32_t mode, float value) { // MA 0x000c7370
+    return m_netGame != nullptr ? m_netGame->sendWeaponTrigger(shooter, targets, group, mode, value) : 0;
 }
 void World::netSlot18() { // MA 0x000c73a0
     if (m_netGame != nullptr)

@@ -7,78 +7,6 @@ namespace ma::game::g04_pending {
 using engine::MoeEntity;
 using engine::MoePhysicsBody;
 
-// --- G02 -----------------------------------------------------------------------------------------
-
-std::u16string_view World_getText(std::uint32_t /*id*/) {
-    MA_PENDING(0x000cb1e0, "World::GetText");
-    return u"";
-}
-
-bool World_netIsAuthority() {
-    MA_PENDING(0x000c7260, "World net object slot 1 (authority)");
-    return false;
-}
-
-void World_netReportDamage(MoeEntity* /*source*/, MoeEntity* /*target*/, std::int32_t /*hitPoints*/,
-                           std::int32_t /*a*/, std::int32_t /*b*/) {
-    MA_PENDING(0x000c7350, "World net object slot 5 (damage report)");
-}
-
-void World_netReportKill(MoeEntity* /*target*/, std::int32_t /*a*/, std::int32_t /*b*/, std::int32_t /*c*/,
-                         std::int32_t /*d*/, std::int32_t /*e*/) {
-    MA_PENDING(0x000c7330, "World net object slot 6 (kill report)");
-}
-
-void World_netReportFire(MoeEntity* /*shooter*/, const void* /*targets*/, std::int32_t /*group*/,
-                         std::uint32_t /*mode*/, float /*value*/) {
-    MA_PENDING(0x000c7370, "World net object slot 4 (fire report)");
-}
-
-engine::SceneMgr* World_sceneMgr() {
-    MA_PENDING(0x000cb000, "World::Get +0x14 (the scene manager)");
-    return nullptr;
-}
-
-engine::SDS* World_sds() {
-    MA_PENDING(0x000cb000, "World::Get +0x18 (the spatial database)");
-    return nullptr;
-}
-
-MoeEntity* World_spawnTemplate(engine::MoeEntityLibrary* /*library*/, std::uint32_t /*templateUid*/,
-                               bool /*a*/, bool /*b*/, bool /*activate*/) {
-    MA_PENDING(0x000cb450, "World::SpawnTemplate");
-    return nullptr;
-}
-
-void World_reportError(MoeEntity* /*entity*/, std::string_view /*message*/) {
-    MA_PENDING(0x000c71b0, "World::ReportError");
-}
-
-bool World_attachModifierTree(MoeEntity* /*entity*/, MoeEntity* /*tree*/, bool /*flag*/) {
-    MA_PENDING(0x000c7cb0, "World::AttachModifierTree");
-    return false;
-}
-
-void* MAGameState_get() {
-    MA_PENDING(0x000cbff0, "MAGameState::Get");
-    return nullptr;
-}
-
-bool MAGameState_isCollisionDue(void* /*state*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x00181e70, "MAGameState::IsCollisionDue");
-    return false;
-}
-
-bool MAGameState_shouldProcessCollision(void* /*state*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x00181ef0, "MAGameState::ShouldProcessCollision");
-    return false;
-}
-
-bool MAGameState_shouldSyncVisual(void* /*state*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x00181f80, "MAGameState::ShouldSyncVisual");
-    return false;
-}
-
 // --- G27 -----------------------------------------------------------------------------------------
 
 engine::SceneNode* ResourceCache_instantiateNode(std::string_view /*path*/) {
@@ -201,11 +129,13 @@ bool MATank_field8a5(const MoeEntity* /*tank*/) {
 
 // --- G07 -----------------------------------------------------------------------------------------
 
-void MADamageMsg_send(MoeEntity* /*receiver*/, MoeEntity* /*sender*/, const g04::ImpactInfo& /*impact*/) {
+void MADamageMsg_send(MoeEntity* /*receiver*/, MoeEntity* /*sender*/,
+                      const engine::MoeImpactInfo& /*impact*/) {
     MA_PENDING(0x00188670, "MADamageMsg::MADamageMsg / Send");
 }
 
-void MADestroyedMsg_post(MoeEntity* /*receiver*/, MoeEntity* /*sender*/, const g04::ImpactInfo* /*impact*/) {
+void MADestroyedMsg_post(MoeEntity* /*receiver*/, MoeEntity* /*sender*/,
+                         const engine::MoeImpactInfo* /*impact*/) {
     MA_PENDING(0x00186ed0, "MADestroyedMsg::MADestroyedMsg / Post");
 }
 
@@ -231,162 +161,6 @@ void MAPhysicsBody_destroy(MoePhysicsBody* /*body*/) {
 bool MAPhysicsBody_isOnGround(MoePhysicsBody* /*body*/, const Vec3& /*position*/) {
     MA_PENDING(0x00187520, "MAPhysicsBody::IsOnGround");
     return false;
-}
-
-// --- E16 -----------------------------------------------------------------------------------------
-
-Vec3 MoePhysicsBody_position(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x48 (position)");
-    return {};
-}
-
-void MoePhysicsBody_setPosition(MoePhysicsBody* /*body*/, const Vec3& /*p*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x48 (set position)");
-}
-
-Vec3 MoePhysicsBody_angles(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x74 (angles)");
-    return {};
-}
-
-void MoePhysicsBody_setAngles(MoePhysicsBody* /*body*/, const Vec3& /*a*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x74 (set angles)");
-}
-
-float MoePhysicsBody_field80(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x80");
-    return 0.0f;
-}
-
-float MoePhysicsBody_field88(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x88");
-    return 0.0f;
-}
-
-void MoePhysicsBody_setField80(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x80 (set)");
-}
-
-void MoePhysicsBody_setField88(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x88 (set)");
-}
-
-Vec3 MoePhysicsBody_gravity(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x130 (gravity)");
-    return {};
-}
-
-void MoePhysicsBody_setGravity(MoePhysicsBody* /*body*/, const Vec3& /*g*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x130 (set gravity)");
-}
-
-float MoePhysicsBody_maxSpeed(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x00216f10, "MoePhysicsBody +0x114 (max speed)");
-    return 0.0f;
-}
-
-float MoePhysicsBody_maxAccel(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x00216f80, "MoePhysicsBody +0x11c (max accel)");
-    return 0.0f;
-}
-
-float MoePhysicsBody_maxRotationSpeed(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x00216f90, "MoePhysicsBody +0x120 (max rotation speed)");
-    return 0.0f;
-}
-
-float MoePhysicsBody_maxRotationAccel(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x00216fb0, "MoePhysicsBody +0x128 (max rotation accel)");
-    return 0.0f;
-}
-
-float MoePhysicsBody_mass(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x13c (mass)");
-    return 0.0f;
-}
-
-float MoePhysicsBody_collisionCoeff(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x00216fc0, "MoePhysicsBody +0x158 (collision coefficient)");
-    return 0.0f;
-}
-
-void MoePhysicsBody_setVelocity1ac(MoePhysicsBody* /*body*/, const Vec3& /*v*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody +0x1ac");
-}
-
-void MoePhysicsBody_setFlags261(MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x001871a0, "MAPhysicsBody +0x261/+0x262");
-}
-
-void MoePhysicsBody_setFlags26c(MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x001871a0, "MAPhysicsBody +0x26c/+0x26d");
-}
-
-g04::ImpactInfo MoeImpactInfo_initFromBody(const MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x0021b030, "MoeImpactInfo::InitFromBody");
-    return {};
-}
-
-bool MoePhysicsBody_slot3(MoePhysicsBody* /*body*/, const Vec3& /*position*/) {
-    MA_PENDING(0x00217080, "MoePhysicsBody slot 3 (airborne)");
-    return false;
-}
-
-void MoePhysicsBody_setMass(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x002191c0, "MoePhysicsBody::SetMass");
-}
-
-void MoePhysicsBody_setMaxSpeed(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x00216f10, "MoePhysicsBody::SetMaxSpeed");
-}
-
-void MoePhysicsBody_setSpeedCap(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x00216f30, "MoePhysicsBody::SetSpeedCap");
-}
-
-void MoePhysicsBody_setMaxAccel(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x00216f80, "MoePhysicsBody::SetMaxAccel");
-}
-
-void MoePhysicsBody_setMaxRotationSpeed(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x00216f90, "MoePhysicsBody::SetMaxRotationSpeed");
-}
-
-void MoePhysicsBody_setMaxRotationAccel(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x00216fb0, "MoePhysicsBody::SetMaxRotationAccel");
-}
-
-void MoePhysicsBody_setCollisionCoeff(MoePhysicsBody* /*body*/, float /*v*/) {
-    MA_PENDING(0x00216fc0, "MoePhysicsBody::SetCollisionCoeff");
-}
-
-void MoePhysicsBody_setSteerToAngle(MoePhysicsBody* /*body*/, bool /*on*/) {
-    MA_PENDING(0x00216fd0, "MoePhysicsBody::SetSteerToAngle");
-}
-
-void MoePhysicsBody_setGravityDisabled(MoePhysicsBody* /*body*/, bool /*on*/) {
-    MA_PENDING(0x00216fe0, "MoePhysicsBody::SetGravityDisabled");
-}
-
-void MoePhysicsBody_setTerrainFollow(MoePhysicsBody* /*body*/, bool /*on*/) {
-    MA_PENDING(0x00216ff0, "MoePhysicsBody::SetTerrainFollow");
-}
-
-void MoePhysicsBody_setDriveEnabled(MoePhysicsBody* /*body*/, bool /*on*/) {
-    MA_PENDING(0x00217000, "MoePhysicsBody::SetDriveEnabled");
-}
-
-void MoePhysicsBody_setTurnPercent(MoePhysicsBody* /*body*/, std::int32_t /*a*/, std::int32_t /*b*/,
-                                   std::int32_t /*c*/, std::int32_t /*d*/) {
-    MA_PENDING(0x00217710, "MoePhysicsBody::SetTurnPercent");
-}
-
-void MoePhysicsBody_step(MoePhysicsBody* /*body*/, std::uint32_t /*dtMs*/) {
-    MA_PENDING(0x00219d60, "MoePhysicsBody::Step");
-}
-
-void MoePhysics_approach(float* /*value*/, float* /*rate*/, float /*a*/, float /*b*/) {
-    MA_PENDING(0x00218080, "FUN_00218080 (approach)");
 }
 
 // --- G08 -----------------------------------------------------------------------------------------
@@ -475,15 +249,10 @@ void MAWeaponLoadout_setClassEffects(MoeEntity* /*loadout*/, std::int32_t /*grou
     MA_PENDING(0x000c66a0, "MAWeaponLoadout::SetClassEffects");
 }
 
-// --- G22/G25 -------------------------------------------------------------------------------------
-
-engine::SceneNode* MAModSubObject_getNode(MoeEntity* /*modifier*/) {
-    MA_PENDING(0x00122b30, "MAModSubObject::GetNode (slot 29)");
-    return nullptr;
-}
+// --- G25 -----------------------------------------------------------------------------------------
 
 std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {
-    MA_PENDING(0x00122b30, "MAModSubObjectState +0xe0 (flags)");
+    MA_PENDING(0x0015d530, "MAModSubObjectState +0xe0 (flags)");
     return 0;
 }
 
@@ -600,11 +369,7 @@ void RoadDef_parseRoadsSection(std::vector<RoadNode*>& /*nodes*/, std::uint32_t 
     MA_PENDING(0x0011faa0, "RoadDef::ParseRoadsSection");
 }
 
-// --- E02/E04/E06/E08 -----------------------------------------------------------------------------
-
-void SoundVoice_release(SoundVoice* /*voice*/) {
-    MA_PENDING(0x00030340, "SoundVoice::Release");
-}
+// --- E04/E06 -------------------------------------------------------------------------------------
 
 bool Procedural_cone(float /*radius*/, float /*height*/, std::int32_t /*sides*/, std::uint32_t /*colour*/,
                      mgMesh** /*out*/) {
@@ -623,16 +388,6 @@ void mgMesh_slot15(mgMesh* /*mesh*/) {
 
 void mgMesh_release(mgMesh* /*mesh*/) {
     MA_PENDING(0x0004ae30, "mesh slot 29 (release)");
-}
-
-void Object3D_addMesh(engine::SceneNode* /*object*/, mgMesh* /*mesh*/, bool /*flag*/) {
-    MA_PENDING(0x00055450, "Object3D::AddMesh");
-}
-
-std::int32_t SceneMgr_collisionQuery(engine::SceneMgr* /*sceneMgr*/, const g04::CollisionQuery& /*query*/,
-                                     std::vector<g04::CollisionContact>& /*contacts*/) {
-    MA_PENDING(0x00051bb0, "SceneMgr::CollisionQueryB (SceneMgr +0x18)");
-    return 0;
 }
 
 void OBBVolume_corners(const engine::BoundingVolume& /*volume*/, Vec3 (&corners)[8]) {

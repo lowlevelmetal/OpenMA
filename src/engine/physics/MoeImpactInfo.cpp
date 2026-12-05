@@ -13,8 +13,8 @@ void MoeImpactInfo::initFromBody(const MoePhysicsBody* body) {
     leverArm = {0.0f, 0.0f, 0.0f};
     normal = {0.0f, 0.0f, 0.0f};
     other = nullptr;
-    unknown48 = 0;
-    unknown4c = 0;
+    contact = nullptr;
+    amount = 0.0f;
     if (body) {
         mass = body->mass();
         invInertia = body->inverseInertia();

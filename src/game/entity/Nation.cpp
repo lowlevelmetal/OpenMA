@@ -1,6 +1,7 @@
 #include "game/entity/Nation.h"
 
 #include "game/entity/G04Pending.h"
+#include "game/world/World.h"
 
 namespace ma::game::nation {
 
@@ -21,27 +22,27 @@ std::int32_t toTeamIndex(std::int32_t nation) {
 }
 
 // MA 0x001032a0
-std::u16string_view teamName(std::int32_t team) {
+std::u16string teamName(std::int32_t team) {
     if (team >= 0 && team < 8)
-        return g04_pending::World_getText(static_cast<std::uint32_t>(0x7d1f + team));
+        return World::get().getText(static_cast<std::uint32_t>(0x7d1f + team));
     if (team >= 8)
-        return g04_pending::World_getText(static_cast<std::uint32_t>(0x7db4 + team));
+        return World::get().getText(static_cast<std::uint32_t>(0x7db4 + team));
     return u""; // MA 0x0052ab14, the empty string
 }
 
 // MA 0x00103490
-std::u16string_view name(std::int32_t nation) {
+std::u16string name(std::int32_t nation) {
     for (std::int32_t i = 0; i < 8; ++i) {
         if (kTeamNations[static_cast<std::size_t>(i)] == nation)
-            return g04_pending::World_getText(static_cast<std::uint32_t>(0x7d1f + i));
+            return World::get().getText(static_cast<std::uint32_t>(0x7d1f + i));
     }
     switch (nation) {
     case 0:
-        return g04_pending::World_getText(0x7d8c);
+        return World::get().getText(0x7d8c);
     case 5:
-        return g04_pending::World_getText(0x7d8d);
+        return World::get().getText(0x7d8d);
     case 6:
-        return g04_pending::World_getText(0x7d8e);
+        return World::get().getText(0x7d8e);
     default:
         return u""; // MA 0x0052ab14
     }

@@ -34,6 +34,15 @@ struct MoeMotionState {
     // The member initialisers give the same; clear() does it again.
     void clear();
 
+    // The three angles (+0x2c heading, pitch, roll) as callers read and
+    // write them together (OpenMA accessors).
+    Vec3 angles() const { return Vec3{heading, pitch, roll}; }
+    void setAngles(const Vec3& a) {
+        heading = a.x;
+        pitch = a.y;
+        roll = a.z;
+    }
+
     // MA 0x0021b0b0 MoeMotionState::GetSpeed (the float, left in ST0)
     X87 getSpeed() const { return speed; }
     // MA 0x0021b0c0 MoeMotionState::SetSpeed

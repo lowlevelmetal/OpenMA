@@ -164,7 +164,11 @@ The FastLength3 callers 0x00218d50 and 0x00219ac0 call core's
 
 ## Calls into other units
 
-None go through pending stubs. MoeEntity's constructor, destructor,
+None go through pending stubs. MoeImpactInfo's +0x48 and +0x4c, which E16
+never reads, are named after unit G04's use since the merge (`contact`, the
+collision record's other node, and `amount`), and MoeMotionState has two
+OpenMA accessors for the three angles (`angles`, `setAngles`) that G04 reads
+and writes together. MoeEntity's constructor, destructor,
 CopyFrom, IsKindOf and HandleMessage (unit E15) are called directly; the
 "Moe\MoeEntity" heap of the two Create functions (unit E01) is replaced by
 the C++ allocator (deviation rows above). Core's `math::` functions (FMod,
