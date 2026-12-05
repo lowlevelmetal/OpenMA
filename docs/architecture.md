@@ -19,7 +19,7 @@ core  vfs  fmt  platform  render  xgfx  input  audio  video  ui  net  game  app
 | vfs | planned | read-only sources of the game's files: the Xbox disc image (XDVDFS, XISO or full dump), a folder of the disc's files, the `.mgf` archives, the mount stack |
 | fmt | planned | readers of the game's formats: XBE certificate (as data), XPR textures, Granny `.gr2`, XACT `.xwb`/`.xsb`, `.d1Bank`, ... |
 | platform | skeleton | SDL3 window and display modes, raw keyboard/mouse/gamepad devices (rumble kept, no force feedback), clock and frame limiter, native dialogs, ImGui platform glue |
-| render | skeleton | the RHI: `Device` with Vulkan 1.1 and OpenGL 3.3 backends (automatic Vulkan -> OpenGL fallback), scene target with MSAA and render scale, composite, `Overlay2D`, ImGui renderer, screenshots, `[Display]` settings |
+| render | in progress | the RHI: `Device` with Vulkan 1.1 and OpenGL 3.3 backends (automatic Vulkan -> OpenGL fallback) carrying the D3D8 state model (FVF-style vertex layouts, the Xbox texture formats, cube maps, render targets, D24S8 stencil, D3D blending, shader-side fixed function, runtime GLSL/SPIR-V shaders), scene target with MSAA and render scale, composite, `Overlay2D`, ImGui renderer, screenshots, `[Display]` settings |
 | xgfx | planned | a Direct3D 8 (Xbox) shaped layer over `render`: device state, resources in XPR/D3D layout, fixed-function emulation, shader translation; the ported renderer calls it where the original called D3D |
 | input | planned | the virtual Xbox controller per port (`XINPUT_GAMEPAD` shape) fed by keyboard, mouse and any SDL gamepad, with bindings |
 | audio | planned | software mixer with DirectSound semantics, SDL3 output, the game's sound banks |
