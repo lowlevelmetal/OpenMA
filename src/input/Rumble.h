@@ -6,6 +6,8 @@
 // milliseconds and a sustain flag, mixed once per frame into
 // XboxPad::SetRumble requests. The game's clock (gameTimeMs, 0x364608, the
 // timer's ftol(gameTime x 1000)) is passed in where the original reads it.
+// Each entry that sends (update, stopPort, stopAll) first lets the pad
+// driver's requests in flight complete (XboxPad::completeRequests).
 
 #include <array>
 #include <cstdint>

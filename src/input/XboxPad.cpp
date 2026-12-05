@@ -69,13 +69,18 @@ bool XboxPad::init() {
     return true;
 }
 
-void XboxPad::pollDevices() {
+void XboxPad::completeRequests() {
     // OpenMA: a rumble request is in flight from XInputSetState until the
     // controller's next output report, a few milliseconds: longer than the
     // microseconds between two requests of one Rumble::Update, shorter than
-    // a frame (inferred). It completes here, at the next frame's poll.
+    // a frame or the work between two calls into the mixer (inferred).
     for (Port& port : m_ports)
         port.pending = false;
+}
+
+void XboxPad::pollDevices() {
+    // A request made last frame has completed by now (completeRequests).
+    completeRequests();
 
     // MA 0x00027980 XboxPad::PollDevices. XGetDeviceChanges: what was
     // plugged in or pulled out since the last call.

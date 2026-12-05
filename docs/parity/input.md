@@ -56,7 +56,7 @@ Read from the executable with REA and checked against the retail XBE by
 | `input::XboxPad::pollDevices` | `0x00027980 XboxPad::PollDevices` | verified | per port: removal closes, insertion opens (removal first), an open port reads its report. XGetDeviceChanges is derived from the virtual ports' connected flags between polls |
 | `input::XboxPad::isConnected` | `0x000278f0 XboxPad::IsConnected` | verified | handle non-zero |
 | `input::XboxPad::setRumble` | `0x00027830 XboxPad::SetRumble` | verified | each argument clamped to at most 1; nothing on a closed port or while the last request is pending; a motor whose argument is >= 0 gets `ftol(x * 65535.0f)` from the exact x87 product (a float product would round 32815.9993 up); true when the request went out |
-| `input::XboxPad` request completion | XInputSetState (XAPI) | inferred | a request stays pending (`ERROR_IO_PENDING`) until the next frame's poll, so a second request to one port within a frame is dropped. The XDK has XInputSetState complete asynchronously after the USB transfer; the rule is the timing that follows from it, not observed |
+| `input::XboxPad::completeRequests` | XInputSetState (XAPI) | inferred | a request stays pending (`ERROR_IO_PENDING`) until the next poll or the next entry into the mixer (`Rumble::update`, `stopPort`, `stopAll`), so of the requests one call of the mixer makes to a port only the first goes out (two slots on one port in one Rumble::Update), while separate calls all get through: the StopAll that App::GameSession (`0x00015420`) makes right after the last frame's Rumble::Update stops the motors instead of being dropped and leaving them running. The XDK has XInputSetState complete asynchronously after the USB transfer (milliseconds); the rule is the timing that follows from it, not observed |
 | `input::XboxPad::state`, `requested`, `motors`, `rumblePending`, `setSource` | | openma | what the port reports, the feedback block's speeds, the motors of the controller in the port (what OpenMA sends to SDL) |
 | `input::ChannelTable::setChannel` | `0x0001cd50 Input::SetButtonValue` | verified | clamp to [-1, 1] (NaN passes); from zero, the press stamp when non-zero; from non-zero, the release stamp when zero; -0 is zero |
 | `input::ChannelTable::advanceStamp` | `0x0001cf20 Input::Update` (step 1) | verified | `ftol(frameClock * 1000.0)` (double constant), low 32 bits, `prev + 1` when not above `prev` (unsigned): past 2^32 ms the stamp creeps by 1 per frame |
@@ -149,12 +149,12 @@ feeds only the right stick and only through the original's channel rules.
 | --- | --- | --- | --- |
 | `src/input/Ftol.h` | 23 | P | input (numerics helper until core has it) |
 | `src/input/XInputState.h` | 55 | O | input (XInput replacement) |
-| `src/input/XboxPad.h` | 102 | M | input |
-| `src/input/XboxPad.cpp` | 180 | M | input |
+| `src/input/XboxPad.h` | 108 | M | input |
+| `src/input/XboxPad.cpp` | 185 | M | input |
 | `src/input/Channels.h` | 149 | P | input |
 | `src/input/Channels.cpp` | 220 | P | input |
-| `src/input/Rumble.h` | 77 | P | input |
-| `src/input/Rumble.cpp` | 158 | P | input |
+| `src/input/Rumble.h` | 79 | P | input |
+| `src/input/Rumble.cpp` | 164 | P | input |
 | `src/input/Recorder.h` | 99 | M | input |
 | `src/input/Recorder.cpp` | 214 | M | input |
 | `src/input/InputLayer.h` | 60 | P | input |
@@ -168,7 +168,7 @@ feeds only the right stick and only through the original's channel rules.
 | `src/input/ControlsPage.h` | 68 | O | input |
 | `src/input/ControlsPage.cpp` | 610 | O | input |
 | `src/input/CMakeLists.txt` | 16 | O | input |
-| `tests/input/test_parity_input.cpp` | 481 | O | input (parity tests) |
+| `tests/input/test_parity_input.cpp` | 501 | O | input (parity tests) |
 | `tests/input/test_parity_recorder.cpp` | 239 | O | input (parity tests) |
 | `tests/input/test_parity_retail.cpp` | 163 | O | input (parity tests, retail data) |
 | `tests/input/test_virtual_pad.cpp` | 353 | O | input |

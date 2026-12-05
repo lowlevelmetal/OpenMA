@@ -80,6 +80,12 @@ public:
     Motors motors(int port) const;
     // Whether a request is in flight (dwStatus == ERROR_IO_PENDING).
     bool rumblePending(int port) const;
+    // OpenMA: the requests in flight complete (XInputSetState finishing
+    // its USB transfer, inferred to take a few milliseconds). The poll and
+    // each entry into the rumble mixer (Rumble.h) call it, so of the
+    // requests one call of the mixer makes to a port only the first goes
+    // out, while requests from separate calls all do.
+    void completeRequests();
 
 private:
     struct Port {

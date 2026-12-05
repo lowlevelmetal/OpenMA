@@ -75,6 +75,7 @@ int Rumble::modify(int slot, int motor, float strength, std::uint32_t durationMs
 void Rumble::stopPort(int port) {
     // MA 0x0001c8d0 Rumble::StopPort. stopPort(-1) frees the slots without
     // a port, sending nothing.
+    m_pad.completeRequests(); // OpenMA: see XboxPad::completeRequests
     for (Slot& s : m_slots) {
         if (s.port != port)
             continue;
@@ -86,7 +87,11 @@ void Rumble::stopPort(int port) {
 }
 
 void Rumble::stopAll() {
-    // MA 0x0001c6c0 Rumble::StopAll.
+    // MA 0x0001c6c0 Rumble::StopAll. OpenMA: the requests of the last
+    // Rumble::Update have completed (XboxPad::completeRequests), so the
+    // stop at the end of a game session (App::GameSession calls StopAll
+    // right after the last frame's Rumble::Update) reaches the motors.
+    m_pad.completeRequests();
     for (int p = 0; p < 4; ++p)
         m_pad.setRumble(0.0f, 0.0f, p);
     clearEffects();
@@ -103,6 +108,7 @@ void Rumble::clearEffects() {
 
 void Rumble::update(bool paused, std::uint32_t nowMs) {
     // MA 0x0001c920 Rumble::Update.
+    m_pad.completeRequests(); // OpenMA: see XboxPad::completeRequests
     if (paused) {
         if (!m_pauseLatch) {
             m_pauseLatch = true;

@@ -410,6 +410,26 @@ TEST(ParityInput, RumbleSamePortSecondSendIsDropped) {
     EXPECT_EQ(r.pad.motors(0), (XboxPad::Motors{19660, 0}));
 }
 
+// MA 0x0001c6c0 Rumble::StopAll right after a frame's MA 0x0001c920
+// Rumble::Update, with no poll between (App::GameSession ending a
+// session): the update's requests have completed, so the stop goes out and
+// no motor is left running (inferred timing).
+TEST(ParityInput, RumbleStopAllAfterTheLastUpdateStops) {
+    RumbleRig r;
+    r.rumble.start(1, Rumble::kBoth, 0.8f, 3000, false, 0);
+    r.frame(false, 5);
+    EXPECT_EQ(r.pad.motors(1), (XboxPad::Motors{52428, 52428}));
+    EXPECT_TRUE(r.pad.rumblePending(1));
+    r.rumble.stopAll();
+    EXPECT_EQ(r.pad.motors(1), (XboxPad::Motors{0, 0}));
+    // The same for StopPort.
+    r.rumble.start(2, Rumble::kLeft, 1.0f, 3000, false, 5);
+    r.frame(false, 10);
+    EXPECT_EQ(r.pad.motors(2), (XboxPad::Motors{65535, 0}));
+    r.rumble.stopPort(2);
+    EXPECT_EQ(r.pad.motors(2), (XboxPad::Motors{0, 0}));
+}
+
 // MA 0x0001c920 Rumble::Update: the first paused frame stops all four
 // ports once; MA 0x0001c7e0 Rumble::Start: a sustained slot with duration 0
 // plays one frame.
