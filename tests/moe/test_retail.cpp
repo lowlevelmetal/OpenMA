@@ -3,27 +3,24 @@
 // unregistered ones, and the totals match the census of the data
 // (local/re/maps/census.md 4.6/4.7).
 //
-// The files come from the extracted archives: $OPENMA_EXTRACT_DIR, or
-// work/extract beside the OPENMA_GAME_DATA folder (local/disc and
-// local/work/extract in the maintainer's tree), one folder per archive with
-// its _manifest.tsv. TODO(vfs): read the archives of the mounted game data
-// instead once the vfs module can.
+// The files come from the archives at the root of the game source
+// OPENMA_GAME_DATA names (the disc image or a folder of its files), read
+// through the vfs module.
 #include "TestData.h"
-#include "core/File.h"
 #include "core/StringUtil.h"
 #include "moe/ClassRegistry.h"
 #include "moe/DBNodeStream.h"
 #include "moe/EntityLibrary.h"
 #include "moe/EntityStream.h"
+#include "vfs/GameSource.h"
+#include "vfs/MgfArchive.h"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
-#include <cstdlib>
-#include <filesystem>
 #include <format>
-#include <fstream>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -35,81 +32,62 @@ using namespace ma::moe;
 
 namespace {
 
-namespace fs = std::filesystem;
-
-const fs::path* extractDir() {
-    static const std::optional<fs::path> dir = []() -> std::optional<fs::path> {
-        std::error_code ec;
-        if (const char* env = std::getenv("OPENMA_EXTRACT_DIR"); env && *env)
-            if (fs::is_directory(str::toPath(env), ec))
-                return str::toPath(env);
-        if (const auto* data = test::gameData(); data && !data->isImage) {
-            const fs::path p = data->path.parent_path() / "work" / "extract";
-            if (fs::is_directory(p, ec))
-                return p;
-        }
-        return std::nullopt;
-    }();
-    return dir ? &*dir : nullptr;
-}
-
 struct RetailFile {
     std::string ext;  // lower case, without the dot
     std::string name; // "<archive>:<path>"
-    fs::path path;
+    std::shared_ptr<const vfs::MgfArchive> archive;
+    std::size_t entry = 0; // in archive->entries()
 };
 
-// The first copy of every distinct content (by the manifests' content CRC and
-// size) of the five stream extensions, over every archive.
+std::optional<std::vector<std::byte>> readRetailFile(const RetailFile& f) {
+    const auto file = f.archive->openEntry(f.archive->entries()[f.entry]);
+    if (!file)
+        return std::nullopt;
+    auto bytes = file->readAll();
+    if (bytes.size() != f.archive->entries()[f.entry].size)
+        return std::nullopt;
+    return bytes;
+}
+
+// The first copy of every distinct content (by the archives' content CRC and
+// size) of the five stream extensions, over every archive in name order.
 const std::vector<RetailFile>& retailFiles() {
     static const std::vector<RetailFile> files = [] {
         std::vector<RetailFile> out;
-        std::set<std::tuple<std::string, std::string, std::string>> seen; // ext, crc, size
-        std::vector<fs::path> archives;
-        std::error_code ec;
-        for (const auto& e : fs::directory_iterator(*extractDir(), ec))
-            if (e.is_directory(ec) && str::iendsWith(str::fromPath(e.path().filename()), ".mgf"))
-                archives.push_back(e.path());
-        std::sort(archives.begin(), archives.end());
-        for (const auto& archive : archives) {
-            std::ifstream manifest(archive / "_manifest.tsv");
-            std::string line;
-            std::getline(manifest, line); // header: index path size offset crc ...
-            while (std::getline(manifest, line)) {
-                const auto cols = str::split(line, '\t');
-                if (cols.size() < 5)
-                    continue;
-                const std::string_view path = cols[1];
+        const vfs::GameSource* source = test::gameSource();
+        if (!source || !source->files)
+            return out;
+        std::set<std::tuple<std::string, std::uint32_t, std::uint32_t>> seen; // ext, crc, size
+        std::vector<std::string> archives;
+        for (const std::string& p : vfs::packagePaths(*source->files))
+            archives.push_back(p.substr(3)); // without "D:\"
+        std::ranges::sort(archives, [](const std::string& a, const std::string& b) {
+            return str::lower(a) < str::lower(b);
+        });
+        for (const std::string& name : archives) {
+            const auto archive = test::gameArchive(name);
+            if (!archive) {
+                ADD_FAILURE() << name << " does not open";
+                continue;
+            }
+            for (std::size_t i = 0; i < archive->entries().size(); ++i) {
+                const auto& entry = archive->entries()[i];
+                const std::string path = archive->entryPath(i);
                 const auto dot = path.rfind('.');
-                if (dot == std::string_view::npos)
+                if (dot == std::string::npos)
                     continue;
-                const std::string ext = str::lower(path.substr(dot + 1));
+                const std::string ext = str::lower(std::string_view(path).substr(dot + 1));
                 if (ext != "wdf" && ext != "sdf" && ext != "mtb" && ext != "ggf" && ext != "cbx")
                     continue;
-                if (!seen.emplace(ext, std::string(cols[4]), std::string(cols[2])).second)
+                if (!seen.emplace(ext, entry.crc, entry.size).second)
                     continue;
-                std::string rel(path);
-                for (char& c : rel)
-                    if (c == '\\')
-                        c = '/';
-                while (!rel.empty() && rel.front() == '/')
-                    rel.erase(rel.begin());
-                out.push_back({ext, str::fromPath(archive.filename()) + ":" + std::string(path),
-                               archive / str::toPath(rel)});
+                out.push_back({ext, name + ":" + path, archive, i});
             }
         }
         return out;
     }();
     return files;
 }
-
-#define MA_REQUIRE_EXTRACTED_DATA()                                                                          \
-    do {                                                                                                     \
-        MA_REQUIRE_GAME_DATA();                                                                              \
-        if (!extractDir())                                                                                   \
-            GTEST_SKIP() << "no extracted archives: set OPENMA_EXTRACT_DIR, or keep them in work/extract "   \
-                            "beside the OPENMA_GAME_DATA folder";                                            \
-    } while (0)
 
 struct Tally {
     std::size_t files = 0;
@@ -121,7 +99,7 @@ struct Tally {
 } // namespace
 
 TEST(RetailMoe, EveryEntityStreamParsesAndLoads) {
-    MA_REQUIRE_EXTRACTED_DATA();
+    MA_REQUIRE_GAME_DATA();
     std::map<std::string, Tally> tally;
     std::size_t maxString = 0, duplicateKeys = 0, nestedDB = 0, nestedObjects = 0;
     std::set<std::uint32_t> nestedClasses, unresolvedKeys, unresolvedNestedKeys;
@@ -129,7 +107,7 @@ TEST(RetailMoe, EveryEntityStreamParsesAndLoads) {
         if (f.ext != "wdf" && f.ext != "sdf" && f.ext != "mtb")
             continue;
         SCOPED_TRACE(f.name);
-        const auto data = file::readBinary(f.path);
+        const auto data = readRetailFile(f);
         ASSERT_TRUE(data);
         std::string error;
         const auto s = readEntityStream(*data, &error);
@@ -232,7 +210,7 @@ TEST(RetailMoe, EveryEntityStreamParsesAndLoads) {
 }
 
 TEST(RetailMoe, EveryDBNodeStreamParses) {
-    MA_REQUIRE_EXTRACTED_DATA();
+    MA_REQUIRE_GAME_DATA();
     std::map<std::string, Tally> tally;
     std::size_t notStored = 0;
     std::set<std::uint32_t> unresolvedKeys;
@@ -240,7 +218,7 @@ TEST(RetailMoe, EveryDBNodeStreamParses) {
         if (f.ext != "ggf" && f.ext != "cbx")
             continue;
         SCOPED_TRACE(f.name);
-        const auto data = file::readBinary(f.path);
+        const auto data = readRetailFile(f);
         ASSERT_TRUE(data);
         std::string error;
         // ObjectDB::LoadFile passes the type its caller wants: 0 for GoGui

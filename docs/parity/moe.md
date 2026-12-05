@@ -4,7 +4,7 @@
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/moe/Variant.h/.cpp` | 175 / 870 | P | `Variant` (0x22d00, 0x2a160, 0x2a9c0, the accessors), the C runtime pieces it calls |
+| `src/moe/Variant.h/.cpp` | 171 / 864 | P | `Variant` (0x22d00, 0x2a160, 0x2a9c0, the accessors), the C runtime pieces it calls |
 | `src/moe/PropertyBag.h/.cpp` | 84 / 71 | P | the Moe bag (0x6f450, 0x6fb70, 0x6fc50, 0x71760, 0x717c0, 0x718f0), the DBNode bag (0x2d3d0, 0x2d5f0, 0x2d6b0) |
 | `src/moe/EntityStream.h/.cpp`, `ByteReader.h` | 71 / 165, 54 | F | `MoeEntityStream::Read` 0x70270, reading half |
 | `src/moe/DBNodeStream.h/.cpp` | 55 / 157 | F | `DBNodeStream::Read` 0x2c1f0, reading half |
@@ -14,7 +14,7 @@
 | `src/moe/EntityLibrary.h/.cpp` | 128 / 180 | M | `MoeEntityLibrary` creation, UIDs, lookups and the loading half of 0x70270 |
 | `src/moe/Dump.h/.cpp`, `tools/matool/cmd_moe.cpp` | 37 / 269, 92 | O | `matool moe` / `matool db` |
 | `tools/re/gen_moe_tables.py` | 294 | O | generates `ClassTables.cpp` from `local/re/maps/objects.md` |
-| `tests/moe/*` | 1220 | O | unit tests; `test_retail.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/moe/*` | 1198 | O | unit tests; `test_retail.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Formats: [moe-stream.md](../formats/moe-stream.md),
 [dbnode-stream.md](../formats/dbnode-stream.md).
@@ -30,7 +30,7 @@ Formats: [moe-stream.md](../formats/moe-stream.md),
 | `moe::Variant::asInt32` / `asUInt32` / `asUInt8` / `asFloat` / `asBool` / `asString` / `asVec3` / `asColour` | `0x0006a240`, `0x0002bbe0`, `0x0008c1a0`, `0x0006a2f0`, `0x000ace10`, `0x0002c9c0`, `0x0006a3b0`, `0x00088460` (named MAComponentMovie::Helper_88460; it is the colour accessor) | verified | slot when the type matches, else ConvertFrom into a temporary (a static one for AsString, AsVec3 and the colour accessor). AsFloat returns through the x87 stack. AsBool returns the raw byte; the port returns `!= 0` (retail bools are 0 or 1) |
 | accessor fallbacks (no conversion rule) | same | deviation | the original returns the temporary's uninitialised slot (a stale static value for AsVec3), recurses without end for a none source and for the colour accessor on anything but a colour; the port returns zeros. No retail value reaches these paths |
 | `moe::crtAtoi` | `0x001d1483 atoi` (C runtime) | inferred | VC7 runtime semantics: white space, one sign, decimal digits, wrap on overflow |
-| `moe::ftol` | `0x001d0a50 _ftol2` (C runtime) | inferred | truncation to 64 bits, 0x8000000000000000 for NaN and out of range |
+| `ma::ftol` (core/X87.h, shared with the other modules) | `0x001d0a50 _ftol2` (C runtime) | inferred | truncation to 64 bits, 0x8000000000000000 for NaN and out of range |
 | `formatFixed6` (Variant.cpp) | `0x001d09f5 sprintf "%f"` (C runtime) | inferred | 17 significant digits then zeros, `1.#INF00`-style specials, from the VC7 runtime's behaviour |
 | `scanFloats` (Variant.cpp) | `0x001d221a sscanf "%f, %f[, %f]"` (C runtime) | inferred | a field that does not parse ends the scan; value read as a double and stored as a float; beyond the double range HUGE_VAL, below it 0 with the sign (fixed: underflow gave HUGE_VAL) |
 | `moe::PropertyBag::hashKey` | `0x0006f450 MoeHash::HashName` | verified | CRC-32 of the key's bytes; "" hashes to 0xFFFFFFFF |
