@@ -79,7 +79,7 @@ bool mountGameSource(Vfs& vfs, GameSource& source, std::string* error = nullptr)
 
 // The archives the front end runs with, as drive paths in the order the
 // game mounts them: D:\Movies.mgf and D:\Text.mgf at boot
-// (MA 0x000c7710 App::InitFileManager), D:\Common.mgf once the intro has
+// (MA 0x000c7710 World::MountCoreArchives), D:\Common.mgf once the intro has
 // cached it (MA 0x00011f40). A level's archive comes after them.
 const std::vector<std::string>& bootPackagePaths();
 

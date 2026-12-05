@@ -145,9 +145,9 @@ std::string GameSource::problem() const {
 }
 
 const std::vector<std::string>& requiredDiscFiles() {
-    // The archives App::InitFileManager mounts at boot and the intro caches
-    // (local/re/maps/files.md section 7), and the bank of sound effects
-    // opened from the disc directly.
+    // The archives World::MountCoreArchives (MA 0x000c7710) mounts at boot
+    // and the intro caches (local/re/maps/files.md section 7), and the bank
+    // of sound effects opened from the disc directly.
     static const std::vector<std::string> files = {"Common.mgf", "text.mgf", "movies.mgf",
                                                    "Audio/SFX.d1Bank"};
     return files;

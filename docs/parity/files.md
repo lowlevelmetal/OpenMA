@@ -139,7 +139,7 @@ The API stays so the intro and the loading screen port one-to-one.
 | `0x000242f0`, `0x00024300` | the open-log hook (`-loadorder`) | a development aid, not needed |
 | `0x0001f6a0`-`0x0001f9a0`, `0x0001fa50`, `0x0001fe50`, `0x0001fea0`, `0x00020690 MakeDirPath` | the directory-tree mode | not needed: retail never enables it (`InitPools(false, ...)` at `0x000c7710`) |
 | `0x00021160`-`0x00021d00` (enabled paths), `0x00029050`-`0x00029fb0` | the Z: cache, `Control.cache`, the FileCopy thread | replaced: packed archives are read in place |
-| `0x000c7710 App::InitFileManager`, `0x00011f40`, `0x000140e0`, `0x00012df0` | which packages are mounted when | the boot and level-loading port (game module); `vfs::bootPackagePaths` lists the boot order |
+| `0x000c7710 World::MountCoreArchives`, `0x00011f40`, `0x000140e0`, `0x00012df0` | which packages are mounted when | the boot and level-loading port (game module); `vfs::bootPackagePaths` lists the boot order |
 | `0x0001f4f0` | the command-line switches (`clearcache`, `fillcache`, `loadorder`, `m:`) | the boot port |
 
 ## Summary
