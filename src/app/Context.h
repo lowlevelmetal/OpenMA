@@ -4,12 +4,14 @@
 #include "app/CommandLine.h"
 #include "app/GameData.h"
 #include "app/Settings.h"
+#include "core/GameSettings.h"
 #include "input/Pads.h"
 #include "platform/Input.h"
 #include "render/DisplaySettings.h"
 #include "render/ImGuiRenderer.h"
 #include "render/Overlay2D.h"
 #include "render/Renderer.h"
+#include "ui/SettingsPage.h"
 #include "vfs/Vfs.h"
 
 #include <filesystem>
@@ -30,6 +32,11 @@ struct Context {
     Settings settings;
     std::filesystem::path settingsPath;
     render::DisplaySettings display;
+    // [Audio], [Game] and [Advanced] (core/GameSettings.h): the settings page
+    // changes them while the game runs; the modules read them from here.
+    settings::Audio audio;
+    settings::Game game;
+    settings::Advanced advanced;
 
     render::Renderer renderer;
     platform::Input input;
@@ -66,6 +73,14 @@ struct Context {
     // OpenMA: F10's frame rate counter ([Display] ShowFps, read at start).
     bool showFps = false;
 
+    // OpenMA's settings page (F2 or a gamepad's Guide button), over any screen.
+    std::unique_ptr<ui::SettingsPage> settingsPage;
+    // The game must not advance this frame: the settings page is open, or
+    // ([Game] PauseInBackground) another window has the focus. Set by app::run
+    // before Screen::update; the game screen skips the original's frame while
+    // it is set.
+    bool gamePaused = false;
+
     // Writes settings (including [Display]) to disk.
     void saveSettings();
 };
@@ -82,8 +97,15 @@ public:
     virtual void drawOverlay(Context&) {}
     // The window was activated again after another application had it.
     virtual void activated(Context&) {}
-    // The screen binds the key itself (app::run then leaves F10-F12 to it).
+    // The screen binds the key itself (app::run then leaves F2 and F10-F12 to it).
     virtual bool bindsKey(platform::Key) const { return false; }
+    // OpenMA: the renderer is about to be replaced (another backend chosen on
+    // the settings page). Release every device resource and return true, or
+    // return false to keep the renderer (the change then waits for the next
+    // start).
+    virtual bool releaseRenderer(Context&) { return true; }
+    // The new renderer is in place: make the device resources again.
+    virtual void rendererReplaced(Context&) {}
 };
 
 } // namespace ma::app

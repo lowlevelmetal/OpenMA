@@ -76,6 +76,12 @@ struct Options {
 bool parseArgs(int argc, char** argv, Options& o) {
     o.settings.windowWidth = 1280;
     o.settings.windowHeight = 720;
+    // The renderer's features rather than the game's defaults (which are the original's: no cap above
+    // 30 Hz, no multisampling, the game's own filtering, a pillarboxed 4:3 picture).
+    o.settings.frameCap = 0;
+    o.settings.msaa = 4;
+    o.settings.anisotropy = 8;
+    o.settings.fovMode = FovMode::HorPlus;
     for (int i = 1; i < argc; ++i) {
         const std::string_view a = argv[i];
         auto next = [&]() -> std::string_view { return i + 1 < argc ? std::string_view(argv[++i]) : ""; };
@@ -487,7 +493,7 @@ int main(int argc, char** argv) {
             ImGui::Combo("UI scale", &ui, "Fit\0Stretch\0Integer\0");
             pending.uiScale = static_cast<UiScaleMode>(ui);
             int fov = static_cast<int>(pending.fovMode);
-            ImGui::Combo("FOV", &fov, "Hor+\0Vert-\0Stretch\0");
+            ImGui::Combo("FOV", &fov, "Hor+\0Vert-\0Stretch\0Original\0");
             pending.fovMode = static_cast<FovMode>(fov);
             ImGui::InputInt("Frame cap", &pending.frameCap);
             apply = ImGui::Button("Apply");

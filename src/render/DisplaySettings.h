@@ -28,9 +28,10 @@ enum class UiScaleMode : std::uint8_t {
 
 // How the field of view adapts to aspect ratios other than the original 4:3.
 enum class FovMode : std::uint8_t {
-    HorPlus,   // keep the 4:3 vertical FOV, widen horizontally (default)
+    HorPlus,   // OpenMA: keep the 4:3 vertical FOV, widen horizontally
     VertMinus, // keep the original horizontal FOV, crop vertically
-    Stretch,   // render 4:3 and stretch to the window (original look on widescreen)
+    Stretch,   // render 4:3 and stretch to the window
+    Original,  // the original's 4:3 picture (the 640x480 screen fitted to the window), pillarboxed (default)
 };
 
 // Every display option the game persists. Stored in the [Display] section
@@ -43,13 +44,26 @@ struct DisplaySettings {
     int windowHeight = 960;
     platform::DisplayMode fullscreenMode; // exclusive fullscreen mode; 0x0 = desktop
     VsyncMode vsync = VsyncMode::On;
-    int frameCap = 0;                     // fps limit, 0 = unlimited
-    std::uint32_t msaa = 4;               // 1, 2, 4, 8
-    std::uint32_t anisotropy = 8;         // 1 = off
+    // fps limit, 0 = unlimited. The default is the original's rate: with its
+    // vsync on (set in MA 0x00012aa0 App::App, read by 0x00012060
+    // App::InitRenderer) it presents with the interval 0x80000002 (0x000370b0
+    // mgD3DDevice::BuildPresentParameters), every second vertical blank of a
+    // 60 Hz television: 30 pictures a second (inferred from the XDK's
+    // meaning of the interval; 25 on a 50 Hz PAL television).
+    int frameCap = 30;
+    // 1, 2, 4, 8. 1 is the original's: no multisampling unless started with
+    // its development switch -aa (App::InitRenderer).
+    std::uint32_t msaa = 1;
+    // 1 = the original's texture filtering (each stage as the game sets it);
+    // 2..16 = anisotropic filtering at that level on every texture (OpenMA).
+    std::uint32_t anisotropy = 1;
     float renderScale = 1.0f;             // 3D resolution relative to the window (0.25 .. 2)
     UiScaleMode uiScale = UiScaleMode::Fit;
-    FovMode fovMode = FovMode::HorPlus;
+    FovMode fovMode = FovMode::Original;
     float maxAspect = 0.0f;               // Hor+ limit for ultrawide (e.g. 2.4); 0 = none
+    // OpenMA: the output's gamma (0.5 .. 2), 1 = the picture as the game draws
+    // it (the analysis finds no gamma ramp set by the original).
+    float gamma = 1.0f;
     int gpu = -1;                         // Vulkan physical device index, -1 = automatic
     bool validation = false;              // graphics API debug layers
 

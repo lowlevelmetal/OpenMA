@@ -24,6 +24,8 @@ public:
     }
 
     void update(Context& ctx, double) override {
+        // TODO(game): the original's frame runs here, and not while ctx.gamePaused is set (the settings page
+        // is open, or another window has the focus with [Game] PauseInBackground).
         const ImGuiViewport* vp = ImGui::GetMainViewport();
         ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, {0.5f, 0.5f});
         ImGui::Begin("##openma", nullptr,

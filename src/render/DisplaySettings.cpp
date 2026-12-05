@@ -5,6 +5,7 @@
 #include "core/StringUtil.h"
 
 #include <algorithm>
+#include <cmath>
 #include <format>
 
 namespace ma::render {
@@ -36,7 +37,8 @@ constexpr std::pair<VsyncMode, const char*> kVsync[] = {
 constexpr std::pair<UiScaleMode, const char*> kUiScale[] = {
     {UiScaleMode::Fit, "fit"}, {UiScaleMode::Stretch, "stretch"}, {UiScaleMode::Integer, "integer"}};
 constexpr std::pair<FovMode, const char*> kFov[] = {
-    {FovMode::HorPlus, "hor+"}, {FovMode::VertMinus, "vert-"}, {FovMode::Stretch, "stretch"}};
+    {FovMode::HorPlus, "hor+"}, {FovMode::VertMinus, "vert-"}, {FovMode::Stretch, "stretch"},
+    {FovMode::Original, "original"}};
 
 } // namespace
 
@@ -87,6 +89,7 @@ void DisplaySettings::load(const IniFile& ini, std::string_view s) {
     if (auto v = ini.get(s, "FOV"))
         parseFovMode(*v, fovMode);
     maxAspect = static_cast<float>(ini.getDouble(s, "MaxAspect", maxAspect));
+    gamma = static_cast<float>(ini.getDouble(s, "Gamma", gamma));
     gpu = static_cast<int>(ini.getInt(s, "GPU", gpu));
     validation = ini.getBool(s, "Validation", validation);
     sanitize();
@@ -109,6 +112,7 @@ void DisplaySettings::save(IniFile& ini, std::string_view s) const {
     ini.set(s, "UIScale", uiScaleModeName(uiScale));
     ini.set(s, "FOV", fovModeName(fovMode));
     ini.set(s, "MaxAspect", std::format("{:g}", maxAspect));
+    ini.set(s, "Gamma", std::format("{:g}", gamma));
     ini.setInt(s, "GPU", gpu);
     ini.setBool(s, "Validation", validation);
 }
@@ -131,6 +135,7 @@ void DisplaySettings::sanitize() {
     renderScale = std::clamp(renderScale, 0.25f, 2.0f);
     if (maxAspect < 0.0f || (maxAspect > 0.0f && maxAspect < 4.0f / 3.0f))
         maxAspect = 0.0f;
+    gamma = std::isfinite(gamma) ? std::clamp(gamma, 0.5f, 2.0f) : 1.0f;
 }
 
 } // namespace ma::render

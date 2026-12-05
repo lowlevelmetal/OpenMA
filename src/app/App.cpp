@@ -19,6 +19,7 @@
 
 #include <SDL3/SDL_events.h>
 #include <imgui.h>
+#include <imgui_impl_sdl3.h>
 
 #include <algorithm>
 #include <cfloat>
@@ -64,6 +65,21 @@ std::filesystem::path bundledFontPath(std::string_view fileName) {
     return {};
 }
 
+render::RendererConfig rendererConfig(const render::DisplaySettings& settings) {
+    render::RendererConfig rc;
+    rc.settings = settings;
+    rc.title = "OpenMA";
+    rc.pipelineCachePath = paths::userDataDir() / "vk_pipeline_cache.bin";
+    return rc;
+}
+
+// ImGui's SDL side for the window. OpenMA: every gamepad drives ImGui's navigation (the settings page opens
+// from any pad's Guide button), not only the first.
+void initImGuiPlatform(Context& ctx) {
+    platform::imgui::init(ctx.window());
+    ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_AutoAll);
+}
+
 void setupImGui(Context& ctx) {
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
@@ -81,8 +97,74 @@ void setupImGui(Context& ctx) {
     const float scale = ctx.window().displayScale();
     style.ScaleAllSizes(scale);
     style.FontScaleDpi = scale;
-    platform::imgui::init(ctx.window());
+    initImGuiPlatform(ctx);
     ctx.imgui = std::make_unique<render::ImGuiRenderer>(ctx.device());
+}
+
+// OpenMA: replaces the renderer with one made from `settings` (another backend chosen on the settings
+// page), between frames, as rendertest does: the screen, ImGui's renderer and the 2D overlay let go of the
+// device, the window and the device are made again, and they take the new one. False when the screen keeps
+// its device resources (the change then waits for the next start).
+bool replaceRenderer(Context& ctx, Screen& screen, const render::DisplaySettings& settings) {
+    if (!screen.releaseRenderer(ctx))
+        return false;
+    ctx.device().waitIdle();
+    ctx.imgui.reset();
+    ctx.overlay.reset();
+    platform::imgui::shutdown();
+    ctx.renderer.device.reset();
+    ctx.renderer.window.reset();
+    std::string error;
+    auto renderer = render::createRenderer(rendererConfig(settings), &error);
+    if (!renderer) {
+        log::error("renderer: {}", error);
+        platform::showMessage(platform::MessageKind::Error, "OpenMA",
+                              "Cannot start Vulkan or OpenGL:\n" + error);
+        ctx.quit = true;
+        return false;
+    }
+    ctx.renderer = std::move(*renderer);
+    if (!ctx.renderer.fallbackReason.empty())
+        log::warn("renderer: {}", ctx.renderer.fallbackReason);
+    const auto& info = ctx.device().info();
+    log::info("renderer: {} on {}", info.apiVersion, info.deviceName);
+    initImGuiPlatform(ctx);
+    ctx.imgui = std::make_unique<render::ImGuiRenderer>(ctx.device());
+    ctx.overlay = std::make_unique<render::Overlay2D>(ctx.device());
+    screen.rendererReplaced(ctx);
+    return true;
+}
+
+// The settings page's view of the app (ui sits below app, so it gets references and hooks).
+ui::SettingsContext settingsContext(Context& ctx, std::unique_ptr<Screen>& screen) {
+    ui::SettingsContext s{.renderer = ctx.renderer,
+                          .display = ctx.display,
+                          .audio = ctx.audio,
+                          .game = ctx.game,
+                          .advanced = ctx.advanced,
+                          .showFps = ctx.showFps,
+                          .afterFrame = ctx.afterFrame};
+    s.input = &ctx.input;
+    s.save = [&ctx] { ctx.saveSettings(); };
+    s.replaceRenderer = [&ctx, &screen](const render::DisplaySettings& next) {
+        return replaceRenderer(ctx, *screen, next);
+    };
+    s.gameData.current = [&ctx] { return ctx.gameSource ? ctx.gameSource->describe() : std::string(); };
+    s.gameData.currentPath = [&ctx] {
+        return ctx.gameSource ? str::fromPath(ctx.gameSource->path) : std::string();
+    };
+    s.gameData.configured = [&ctx] { return configuredGameSource(ctx.settings); };
+    s.gameData.check = [](const std::string& path) {
+        const SourceCheck c = checkGameSource(str::toPath(path));
+        return ui::GameDataHooks::Check{c.ok, c.message};
+    };
+    s.gameData.runSetup = [&ctx] { ctx.nextScreen = makeSetupScreen(ctx); };
+    s.audioDevices = ui::audioOutputDevices;
+    s.settingsPath = ctx.settingsPath;
+    s.logPath = ctx.commandLine.logFile ? str::toPath(*ctx.commandLine.logFile)
+                                        : paths::userDataDir() / "openma.log";
+    s.logLevelFromCommandLine = ctx.commandLine.logLevel.has_value();
+    return s;
 }
 
 // Uses the game data source given with --source or configured, when it is
@@ -201,7 +283,13 @@ int run(const CommandLine& cl) {
     ctx.display.load(ctx.settings.ini);
     ctx.showFps = ctx.settings.ini.getBool("Display", "ShowFps", false);
     ctx.pads.loadSettings(ctx.settings.ini);
+    ctx.audio.load(ctx.settings.ini);
+    ctx.game.load(ctx.settings.ini);
+    ctx.advanced.load(ctx.settings.ini);
     applyCommandLine(cl, ctx.display);
+    // The log level: --log-level's for this run (main set it), else [Advanced] LogLevel.
+    if (!cl.logLevel)
+        log::setLevel(ctx.advanced.logLevel);
 
     std::string error;
     platform::InitOptions init;
@@ -212,11 +300,7 @@ int run(const CommandLine& cl) {
         return 1;
     }
 
-    render::RendererConfig rc;
-    rc.settings = ctx.display;
-    rc.title = "OpenMA";
-    rc.pipelineCachePath = paths::userDataDir() / "vk_pipeline_cache.bin";
-    auto renderer = render::createRenderer(rc, &error);
+    auto renderer = render::createRenderer(rendererConfig(ctx.display), &error);
     if (!renderer) {
         log::error("renderer: {}", error);
         platform::showMessage(platform::MessageKind::Error, "OpenMA",
@@ -236,6 +320,12 @@ int run(const CommandLine& cl) {
 
     useConfiguredSource(ctx);
     std::unique_ptr<Screen> screen = ctx.gameSource ? makeGameScreen(ctx) : makeSetupScreen(ctx);
+    ctx.settingsPage = std::make_unique<ui::SettingsPage>(settingsContext(ctx, screen));
+    ui::addStandardTabs(*ctx.settingsPage);
+    // Development aid: OPENMA_DEBUG_SETTINGS=<tab> opens the settings page at the start on that tab (its name
+    // or its number from 1), for pictures of it (with --frames and --screenshot).
+    if (const char* tab = std::getenv("OPENMA_DEBUG_SETTINGS"))
+        ctx.settingsPage->open(tab);
 
     platform::FrameClock clock;
     platform::FrameLimiter limiter;
@@ -261,10 +351,10 @@ int run(const CommandLine& cl) {
             if (active && !wasActive)
                 screen->activated(ctx);
         }
-        // TODO(game): the Xbox had no other application to switch to. Whether
-        // OpenMA pauses the game while its window is in the background is an
-        // OpenMA option ("pause in background", off in multiplayer), added
-        // with the game.
+        // The Xbox had no other application to switch to: whether the game
+        // pauses while OpenMA's window is in the background is an OpenMA
+        // option ([Game] PauseInBackground, below). TODO(game): never in a
+        // network game.
 
         double dt = clock.tick();
         // Development aid: OPENMA_DEBUG_FIXED_DT=<seconds> steps every frame
@@ -293,6 +383,11 @@ int run(const CommandLine& cl) {
         platform::imgui::newFrame();
         ImGui::NewFrame();
         held.forward(ctx.input, ImGui::GetIO().WantTextInput);
+        // OpenMA: F2 or a gamepad's Guide button opens and closes the settings page, over any screen. The
+        // game stands still while it is open, and (an OpenMA option) while another window has the focus.
+        if (ui::SettingsPage::toggleRequested(ctx.input, screen->bindsKey(platform::Key::F2)))
+            ctx.settingsPage->toggle();
+        ctx.gamePaused = ctx.settingsPage->pausesGame(active);
         // The virtual Xbox controllers from this frame's devices; the keys and the mouse stay with Dear ImGui
         // while one of OpenMA's own windows has them.
         ctx.pads.sample(ctx.input, dt,
@@ -303,7 +398,10 @@ int run(const CommandLine& cl) {
             const timing::Scope t("update");
             screen->update(ctx, dt);
         }
-        ctx.pads.applyRumble(ctx.input, active);
+        ctx.settingsPage->draw();
+        // The pads' motors stop while the game stands still (the settings page is open, or the window is in
+        // the background) and pick up the game's rumble again when it runs.
+        ctx.pads.applyRumble(ctx.input, active && !ctx.gamePaused);
         // OpenMA: F10 toggles a frame rate counter in the top right corner ([Display] ShowFps; not in MA),
         // averaged over half a second. F11 switches between a window and full screen (desktop). A screen may
         // bind these keys itself (Screen::bindsKey).
@@ -401,17 +499,21 @@ int run(const CommandLine& cl) {
             ctx.quit = true;
         }
         for (auto& fn : std::exchange(ctx.afterFrame, {}))
-            fn();
+            if (ctx.renderer.device) // none after a failed renderer replacement (the game then quits)
+                fn();
         if (ctx.nextScreen)
             screen = std::move(ctx.nextScreen);
     }
 
-    ctx.device().waitIdle();
+    if (ctx.renderer.device)
+        ctx.device().waitIdle();
     screen.reset();
     ctx.saveSettings();
+    ctx.settingsPage.reset();
     ctx.imgui.reset();
     ctx.overlay.reset();
-    platform::imgui::shutdown();
+    if (ImGui::GetIO().BackendPlatformUserData) // not after a failed renderer replacement
+        platform::imgui::shutdown();
     ImGui::DestroyContext();
     ctx.renderer.device.reset();
     ctx.renderer.window.reset();

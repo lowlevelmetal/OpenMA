@@ -18,7 +18,8 @@ add_library(ma_core STATIC
     Random.cpp
     Timer.cpp
     CmdLine.cpp
-    LaunchData.cpp)
+    LaunchData.cpp
+    GameSettings.cpp)
 target_include_directories(ma_core PUBLIC
     "${PROJECT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated")

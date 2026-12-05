@@ -15,7 +15,7 @@ constexpr float kFov = 55.0f * kDegToRad; // a vertical FOV on the 4:3 original
 } // namespace
 
 TEST(Projection, FourByThreeMatchesOriginalInEveryMode) {
-    for (FovMode m : {FovMode::HorPlus, FovMode::VertMinus, FovMode::Stretch}) {
+    for (FovMode m : {FovMode::HorPlus, FovMode::VertMinus, FovMode::Stretch, FovMode::Original}) {
         const ProjectionParams p = computeProjection(kFov, 4.0f / 3.0f, m);
         EXPECT_NEAR(p.fovY, kFov, 1e-5f) << fovModeName(m);
         EXPECT_NEAR(p.aspect, 4.0f / 3.0f, 1e-6f);
@@ -51,6 +51,15 @@ TEST(Projection, StretchUsesOriginalAspect) {
     const ProjectionParams p = computeProjection(kFov, 16.0f / 9.0f, FovMode::Stretch);
     EXPECT_FLOAT_EQ(p.aspect, 4.0f / 3.0f);
     EXPECT_FLOAT_EQ(p.fovY, kFov);
+}
+
+TEST(Projection, OriginalKeepsTheFourByThreePicture) {
+    // Drawn into the window's 4:3 rectangle (pillarboxed): the original's projection whatever the window.
+    for (float aspect : {16.0f / 9.0f, 21.0f / 9.0f, 1.25f}) {
+        const ProjectionParams p = computeProjection(kFov, aspect, FovMode::Original);
+        EXPECT_FLOAT_EQ(p.aspect, 4.0f / 3.0f);
+        EXPECT_FLOAT_EQ(p.fovY, kFov);
+    }
 }
 
 TEST(UiLayout, FitLetterboxesWideScreens) {
