@@ -62,8 +62,11 @@ std::int16_t stickRawFor(float deflection) {
 std::array<std::int16_t, 2> MouseStick::update(Vec2 delta, double dt, const MouseSettings& settings) {
     if (dt > 0.0) {
         const float scale = settings.sensitivity / (kFullDeflectionSpeed * static_cast<float>(dt));
-        const float tx = std::clamp(delta.x * scale, -1.0f, 1.0f);
-        const float ty = std::clamp(-delta.y * scale * (settings.invertY ? -1.0f : 1.0f), -1.0f, 1.0f);
+        // A NaN target (a NaN motion, or 0 x inf when dt is below the
+        // float range) reads as at rest, so it cannot stick in the stick.
+        auto target = [](float v) { return std::isnan(v) ? 0.0f : std::clamp(v, -1.0f, 1.0f); };
+        const float tx = target(delta.x * scale);
+        const float ty = target(-delta.y * scale * (settings.invertY ? -1.0f : 1.0f));
         const float k =
             settings.smoothing > 0.0f
                 ? 1.0f - static_cast<float>(libm::exp(-dt / static_cast<double>(settings.smoothing)))
