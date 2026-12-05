@@ -7,8 +7,30 @@ matters to the game, what in OpenMA ports or replaces it and how close the
 port is. The records are the project's map from the original to the port
 and its list of what is still missing.
 
-Records so far: [core](core.md) (the math library, random numbers, the
-game clock, the command line and the launch-data store).
+## Results
+
+One record per area so far. Rows count OpenMA functions (a row may cover
+several original functions); "Missing" counts the rows of each record's
+Missing table, original functions or areas nothing ports yet.
+
+| Area | Record | Module | Rows | Verified | Fixed | Deviation | Inferred | Open | OpenMA | Missing |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Math, random numbers, game clock, command line, launch data | [core](core.md) | core | 82 | 70 | 2 | 5 | 0 | 0 | 5 | 8 |
+| The file layer, the disc and its archives | [files](files.md) | vfs | 48 | 32 | 0 | 9 | 2 | 0 | 5 | 9 |
+| Data formats: chunks, INI, textures, text, fonts, meshes, materials, scene nodes, effects, roads, path graphs, movie descriptors, mission tables | [fmt](fmt.md) | fmt | 124 | 79 | 2 | 24 | 9 | 0 | 10 | 25 |
+| Granny .gr2 files and animation sampling | [model](model.md) | model | 69 | 56 | 1 | 8 | 0 | 3 | 1 | 12 |
+| Variant values, property bags, class registries, entity and DBNode streams | [moe](moe.md) | moe | 37 | 28 | 0 | 1 | 4 | 0 | 4 | 7 |
+| The RHI's Direct3D 8 features | [render](render.md) | render | 14 | 0 | 0 | 0 | 12 | 0 | 2 | 2 |
+| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 26 | 8 | 0 | 1 | 15 | 0 | 2 | 10 |
+| Pad driver, channel table, rumble, input recorder | [input](input.md) | input | 46 | 40 | 0 | 2 | 1 | 0 | 3 | 11 |
+| Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 8 |
+| Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
+| The settings page's defaults (display, sound, controls, game) | [settings](settings.md) | ui | 19 | 7 | 0 | 4 | 2 | 1 | 5 | 5 |
+| All | | | 516 | 329 | 10 | 56 | 64 | 5 | 52 | 101 |
+
+The game module (`src/game/`), which ports the game's own logic, has not
+started; the records above cover the engine services, file formats and
+library replacements it will build on.
 
 ## What a record cites
 
@@ -115,7 +137,9 @@ per record, with the same verdicts.
 
 ## Manifest
 
-Every source file with its line count, class and area. Until the first
-records, every file in `src/`, `tools/` and `tests/` is class O (the
-skeleton taken from OpenMM2 and OpenMA's own infrastructure); `src/game/`
-is P or M by default.
+Every source file with its line count, class and area. Each record lists
+its own area's files in its scope or its manifest (audio, files, fmt,
+input, model, moe and video with line counts). A file no record lists is
+class O (the skeleton taken from OpenMM2 and OpenMA's own infrastructure:
+the platform layer, the app, matool, rendertest); `src/game/` is P or M by
+default.

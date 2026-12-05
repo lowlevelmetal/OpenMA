@@ -9,25 +9,30 @@ link only the modules listed before it in `OPENMA_MODULES` (root
 exists, so modules land independently.
 
 ```
-core  vfs  fmt  platform  render  xgfx  input  audio  video  ui  net  game  app
- ──────────────────────────── may use any module to its left ────────────────▶
+core  vfs  fmt  model  moe  platform  render  xgfx  input  audio  video  ui  net  game  app
+ ─────────────────────────────────── may use any module to its left ────────────────────▶
 ```
+
+Each ported area has a parity record (`docs/parity/`, results in
+[parity/README.md](parity/README.md)).
 
 | Module | Status | Responsibility |
 |--------|--------|----------------|
-| core | partly ported | logging, INI settings, files (`RandomAccessFile`, `SubFile`), paths, strings, the platform-identical libm; ported from the original: the math module, vectors, matrices, transform and box geometry (`core/Math.h`), the MT19937 and C runtime random streams, the game clock and stopwatch, the command line and the launch-data store ([parity/core.md](parity/core.md)) |
-| vfs | ported | read-only sources of the game's files: the Xbox disc image (XDVDFS, XISO or full dump), a folder of the disc's files, the `.mgf` archives (plain and packed), the mount stack; the engine's file layer (path rules, `FileManager`, `StreamIO`, `FileCache`), see `docs/parity/files.md` |
-| fmt | planned | readers of the game's formats: XBE certificate (as data), XPR textures, Granny `.gr2`, XACT `.xwb`/`.xsb`, `.d1Bank`, ... |
+| core | partly ported | logging, INI settings, files (`RandomAccessFile`, `SubFile`), paths, strings, the engine's CRC-32 name hashes, the platform-identical libm, the x87 model (`X87.h`: `ftol`, the FISTP roundings); ported from the original: the math module, vectors, matrices, transform and box geometry (`core/Math.h`), the MT19937 and C runtime random streams, the game clock and stopwatch, the command line and the launch-data store ([parity/core.md](parity/core.md)); the `[Audio]`, `[Game]` and `[Advanced]` settings other modules read (`GameSettings.h`) |
+| vfs | ported | read-only sources of the game's files: the Xbox disc image (XDVDFS, XISO or full dump), a folder of the disc's files, the `.mgf` archives (plain and packed), the mount stack, the game source's identification and check; the engine's file layer (path rules, `FileManager`, `StreamIO`, `FileCache`) ([parity/files.md](parity/files.md)) |
+| fmt | ported (readers) | readers of the game's formats as their loaders read them: MGIc chunk files, the engine's INI dialect, PIC and DDS textures (swizzle, DXT), string tables and fonts, vertex and index data, meshes, materials, scene nodes and bounding volumes, effect sequences, roads, path graphs, movie descriptors, the mission tables ([parity/fmt.md](parity/fmt.md)) |
+| model | ported (reader and sampler) | the Granny `.gr2` reader (container, relocations, type tree, skeletons, animations) and the runtime's animation playback (basis conversion, B-spline curves, controls, local pose blending) that replace RAD Granny ([parity/model.md](parity/model.md)) |
+| moe | ported (readers and loader) | the engine's object model: `Variant` values, the property bags, both class registries and the key dictionary, the Moe entity and DBNode stream readers and the entity library's load order ([parity/moe.md](parity/moe.md)) |
 | platform | skeleton | SDL3 window and display modes, raw keyboard/mouse/gamepad devices (rumble kept, no force feedback), clock and frame limiter, native dialogs, ImGui platform glue |
-| render | in progress | the RHI: `Device` with Vulkan 1.1 and OpenGL 3.3 backends (automatic Vulkan -> OpenGL fallback) carrying the D3D8 state model (FVF-style vertex layouts, the Xbox texture formats, cube maps, render targets, D24S8 stencil, D3D blending, shader-side fixed function, runtime GLSL/SPIR-V shaders), scene target with MSAA and render scale, composite, `Overlay2D`, ImGui renderer, screenshots, `[Display]` settings |
-| xgfx | in progress | a Direct3D 8 (Xbox) shaped layer over `render` (`xgfx::Device`, the XDK's names and values): render and texture stage states with the Xbox numbering, transforms, material, lights, textures and buffers in the Xbox layouts, render targets, gamma; the fixed function as generated GLSL; the game's NV2A vertex programs translated to GLSL and its register-combiner pixel shaders emulated, both read from the user's XBE; the ported renderer calls it where the original called D3D |
-| input | planned | the virtual Xbox controller per port (`XINPUT_GAMEPAD` shape) fed by keyboard, mouse and any SDL gamepad, with bindings |
-| audio | planned | software mixer with DirectSound semantics, SDL3 output, the game's sound banks |
-| video | started | Bink 1 movies: the container, video and DCT audio decoders translated from FFmpeg, a player (`Movie`) and its 5.1 sound stream (`MovieAudio`); see `docs/formats/bink.md` |
-| ui | planned | the OpenMA settings page and ImGui widgets |
+| render | in progress | the RHI: `Device` with Vulkan 1.1 and OpenGL 3.3 backends (automatic Vulkan -> OpenGL fallback) carrying the D3D8 state model (FVF-style vertex layouts, the Xbox texture formats, cube maps, render targets, D24S8 stencil, D3D blending, shader-side fixed function, runtime GLSL/SPIR-V shaders), scene target with MSAA and render scale, composite, `Overlay2D`, ImGui renderer, screenshots, `[Display]` settings; `rendertest --conformance` compares every feature on both backends, headless ([parity/render.md](parity/render.md)) |
+| xgfx | in progress | a Direct3D 8 (Xbox) shaped layer over `render` (`xgfx::Device`, the XDK's names and values): render and texture stage states with the Xbox numbering, transforms, material, lights, textures and buffers in the Xbox layouts, render targets, gamma; the fixed function as generated GLSL; the game's NV2A vertex programs translated to GLSL and its register-combiner pixel shaders emulated, both read from the user's XBE; the ported renderer calls it where the original called D3D ([parity/xgfx.md](parity/xgfx.md)) |
+| input | ported (input layer) | the original's input layer (the pad driver's translation into channels, the channel table and its menu helpers, the rumble mixer, the input recorder) and OpenMA's four virtual Xbox controllers fed by the keyboard, the mouse and any SDL gamepad through rebindable `[Controls]` bindings, with the settings page's Controls tab ([parity/input.md](parity/input.md), [controls.md](controls.md)) |
+| audio | in progress | the `.d1Bank` sound banks with Xbox ADPCM, the game's volume table and rolloff curve, DirectSound's 3D arithmetic, a software mixer with the Xbox DirectSound's semantics and its SDL3 output ([parity/audio.md](parity/audio.md)); the game's SoundMgr and wave-bank streams are still to port |
+| video | started | Bink 1 movies: the container, video and DCT audio decoders translated from FFmpeg, a player (`Movie`) and its 5.1 sound stream (`MovieAudio`); see `docs/formats/bink.md` and [parity/video.md](parity/video.md) |
+| ui | in progress | the OpenMA settings page (F2 or a gamepad's Guide button, over any screen): Video, Audio, Controls, Game, Game data and Advanced tabs, keyboard and gamepad navigation, the original's defaults ([parity/settings.md](parity/settings.md)) |
 | net | planned | transport and LAN discovery replacing Xbox System Link |
 | game | planned | the ported game code: the original executable's own logic |
-| app | skeleton | command line, `openma.ini`, game data setup, the main loop and its screens |
+| app | in progress | command line, `openma.ini`, game data setup, the main loop and its screens; it mounts the game source, samples the virtual controllers every frame, hosts the settings page and opens the sound output |
 
 ## Game data
 
@@ -48,8 +53,14 @@ drive as the Xbox did.
 ## The main loop
 
 `app::run` owns the frame: events (to ImGui first, then to `platform::Input`),
-`Screen::update`, `drawScene`, the overlay pass with ImGui, present. OpenMA's
-own screens (setup, later the settings page) are `Screen`s; the original's
+`Screen::update`, `drawScene`, the overlay pass with ImGui, present. Each
+frame it also samples the four virtual Xbox controllers (`Context::pads`)
+after the events, draws the settings page over the screen after its update
+and sends the controllers' rumble to the gamepads; while the page is open
+`Context::gamePaused` is set. The sound output (`Context::mixer` played by
+`Context::audioOut`) is opened at start from `[Audio]` and opened again when
+the page changes the speakers or the device. OpenMA's own screens (setup)
+are `Screen`s; the original's
 per-frame body (its timer, input poll, game state machine and renderer, see
 the boot map) runs inside the game screen once ported, so the original's own
 front end, missions and multiplayer stay in ported code. The original

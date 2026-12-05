@@ -15,8 +15,40 @@ that, OpenMA adds:
   the original Xbox controller
 - a settings page for controls, video, audio and gameplay options
 
-> **Status:** early development. The executable is being mapped and the
-> engine foundations are being built.
+> **Status:** early development. The game itself does not run yet: its
+> own logic (the `game` module) is the next part to port. What exists is the
+> foundation it will run on, each part checked against the original
+> executable and the retail data (see [docs/parity](docs/parity/README.md)).
+
+What works today:
+
+- **Game data**: OpenMA reads your disc image (`.iso`, XDVDFS) or a folder
+  of the disc's files directly, including the packed `.mgf` archives, and
+  recognises the game by its executable's title id. The setup screen
+  accepts either.
+- **The settings page** (F2, or a gamepad's Guide button, over any screen):
+  video (renderer, display mode, frame rate, picture), audio (the original's
+  three volumes plus a master volume, speakers, output device, language),
+  controls, game options (the values a new profile starts with) and
+  development options. It works with the mouse, the keyboard and a gamepad,
+  and changes apply at once.
+- **Controls**: four virtual Xbox controllers fed by the keyboard, the mouse
+  and any SDL gamepad, with click-to-rebind bindings, a live drawing of the
+  controller and rumble on the pads (see [docs/controls.md](docs/controls.md)).
+- **Engine foundations ported from the original**: its math library,
+  random number streams, game clock, file layer, object model (entity and
+  form streams), the input layer, the volume tables and DirectSound
+  arithmetic, and the readers of its data formats.
+- **Replacements for the libraries the Xbox game linked**: a Direct3D 8
+  (Xbox) layer over Vulkan and OpenGL that runs the game's own vertex
+  programs and pixel shaders, a DirectSound-style software mixer, a Granny
+  animation reader and sampler, and a Bink movie decoder.
+- **`matool`**, the developer tool for the game's files: `source` (check a
+  game data source), `ls`, `cat` and `extract` (the disc's files and the
+  archives' contents), `tex` (textures to PNG), `text`, `font`, `mesh`,
+  `mat`, `node`, `cfx`, `obj` (a model's meshes as Wavefront OBJ), `gr2`
+  (Granny files), `moe` and `db` (entity and form streams) and `bank`
+  (sound banks, extracted as WAV). `matool` without arguments lists them.
 
 ## You need the original game
 
@@ -51,8 +83,8 @@ disc image or a folder of its files) and are skipped without it.
 
 Useful command-line options: `--source <path>` (game data for this run),
 `--backend vulkan|opengl`, `--windowed`/`--fullscreen`, `--setup`; in the
-game F10 shows the frame rate, F11 toggles full screen and F12 saves a
-screenshot. `openma --help` lists the rest.
+game F2 opens the settings page, F10 shows the frame rate, F11 toggles full
+screen and F12 saves a screenshot. `openma --help` lists the rest.
 
 ## License
 

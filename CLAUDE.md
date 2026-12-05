@@ -69,7 +69,12 @@ controllers laid out like the Xbox controller, a settings page).
   higher ones: a module links only modules before it in that list. A module
   is built once its `CMakeLists.txt` exists. See `docs/architecture.md`.
 - `tests/<module>/test_*.cpp` — gtest executable `test_<module>`.
-  `tests/TestData.h` provides `MA_REQUIRE_GAME_DATA()` / `test::gameData()`.
+  `tests/TestData.h` provides `MA_REQUIRE_GAME_DATA()`, `test::gameData()`
+  (the game source's root mounted as a `vfs::Vfs`, the disc image or a
+  folder alike), `test::gameSource()`, `test::gameArchive(name)` and
+  builders of synthetic discs and archives. Retail tests read the game's
+  files through these, never from host paths, so they also run on the
+  disc image.
 - `tools/matool/` — developer tool for the game data; `tools/re/` — the
   analysis scripts (they read local files and write under `local/`).
 - `docs/formats/*.md` — file format notes, written as formats are verified.
@@ -81,11 +86,14 @@ controllers laid out like the Xbox controller, a settings page).
 - C++23, CMake ≥ 3.25, warnings clean on GCC, Clang and MSVC.
 - Namespaces `ma::<module>`; files `PascalCase.cpp/.h`; members `m_name`.
 - Formatting: `.clang-format` (4 spaces, 110 columns).
-- Math follows the original's conventions (see `src/core/Math.h`): 32-bit
-  floats, the same vector/matrix layout and handedness as the Xbox code
-  (D3D style: row vectors, row-major 4x4 with the translation in row 3,
-  left-handed, +Y up, +Z forward). `Math.h` is a placeholder until the
-  original's math library is ported; ported game code uses `core/Libm.h`,
+- Math follows the original's conventions (see `src/core/Math.h`, the
+  original's math library as ported): 32-bit floats, the same
+  vector/matrix layout and handedness as the Xbox code (D3D style: row
+  vectors, row-major 4x4 with the translation in row 3, left-handed, +Y up,
+  +Z forward). Ported code keeps x87 intermediates in double and rounds to
+  float where the original stores one (`core/X87.h`), converts with
+  `ma::ftol`/`ftol32`/`ftolU32` (the C runtime's `_ftol2`) rather than a
+  private copy, and calls `math::` (`core/Scalar.h`) and `core/Libm.h`,
   never the C runtime's transcendental functions (a test scans `src/game`).
 - Parsers take bytes (`std::span<const std::byte>`) and return
   `std::optional`/`bool` plus an error string; they never throw or abort on
@@ -98,7 +106,9 @@ controllers laid out like the Xbox controller, a settings page).
   the original showed or did is an option, off unless chosen.
 - Development aids are `OPENMA_DEBUG_*` environment variables
   (`OPENMA_DEBUG_TIMING`, `OPENMA_DEBUG_HITCHES`, `OPENMA_DEBUG_FIXED_DT`,
-  `OPENMA_DEBUG_SHOT_FRAMES`), off unless set.
+  `OPENMA_DEBUG_SHOT_FRAMES`, `OPENMA_DEBUG_SETTINGS`,
+  `OPENMA_DEBUG_INPUT_PLAYBACK`/`_RECORD`, `OPENMA_DEBUG_XGFX_SHADERS`),
+  off unless set.
 - Errors: no exceptions in `src/`; failures return `bool`, `std::optional`
   or a null pointer and fill an optional `std::string* error`. Log with a
   lower-case subsystem prefix (`log::info("vfs: ...")`).
@@ -116,7 +126,9 @@ cmake --build --preset linux-gcc-release
 OPENMA_GAME_DATA=/path/to/MechAssault.iso ctest --preset linux-gcc-release
 out/build/linux-gcc-release/bin/openma --source /path/to/disc-folder
 out/build/linux-gcc-release/bin/rendertest --backend opengl --frames 60
-out/build/linux-gcc-release/bin/matool source /path/to/disc-folder
+out/build/linux-gcc-release/bin/rendertest --conformance   # headless, both backends
+out/build/linux-gcc-release/bin/matool source /path/to/MechAssault.iso
+out/build/linux-gcc-release/bin/matool ls --all /path/to/MechAssault.iso '*.gr2'
 ```
 
 Presets: `linux-{gcc,clang}-{debug,release}`, `windows-msvc`,
