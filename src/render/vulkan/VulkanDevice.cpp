@@ -331,9 +331,13 @@ struct SwapImage {
 };
 
 // A render target pass's attachments (formats; UNDEFINED = none).
+// `alpha` is false for colour formats without alpha (X8R8G8B8 stores as
+// B8G8R8A8 too): their pipelines mask alpha writes, so they need their own
+// pass id in the pipeline cache.
 struct TargetPassSig {
     VkFormat color = VK_FORMAT_UNDEFINED;
     VkFormat depth = VK_FORMAT_UNDEFINED;
+    bool alpha = true;
     bool operator==(const TargetPassSig&) const = default;
 };
 
@@ -2689,6 +2693,7 @@ void VulkanDevice::beginTargetPass() {
     Extent2D extent{};
     if (color) {
         sig.color = color->vkFormat;
+        sig.alpha = formatInfo(color->format).hasAlpha;
         views.push_back(attachView(*color, m_target.colorFace, m_target.colorMip));
         extent = {mipDim(color->width, m_target.colorMip), mipDim(color->height, m_target.colorMip)};
     }
@@ -2719,7 +2724,7 @@ void VulkanDevice::beginTargetPass() {
     m_passId = m_targetPassId;
     m_passExtent = extent;
     m_passHasDepth = depth != nullptr;
-    m_passColorAlpha = !color || formatInfo(color->format).hasAlpha;
+    m_passColorAlpha = sig.alpha;
     resetBindings();
 }
 
