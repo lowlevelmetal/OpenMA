@@ -113,8 +113,9 @@ engine::TextManager* TextManager_Create();
 engine::FontManager* FontManager_Create();
 void FontManager_Destroy(engine::FontManager* fonts);
 void TextManager_Destroy(engine::TextManager* text);
-// MA 0x0021ca10 (E06): the language of the text and font managers.
-void TextManager_SetLanguage(int language);
+// MA 0x0021ca10 (E06) TextManager::SetLanguage, also called on the font
+// manager: the language (+0x08) set when it is 1..4; answers whether it was.
+bool TextManager_SetLanguage(void* manager, int language);
 // MA 0x0021c900 TextManager::LoadTable(path, &table)
 bool TextManager_LoadTable(engine::TextManager* text, std::string_view path, engine::TextTable** out);
 // The table's slot +0x0c (its release).

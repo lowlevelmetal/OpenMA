@@ -98,8 +98,9 @@ void TextManager_Destroy(engine::TextManager* /*text*/) {
     MA_PENDING(0x0021c7d0, "TextManager (its deleting destructor)");
 }
 
-void TextManager_SetLanguage(int /*language*/) {
+bool TextManager_SetLanguage(void* /*manager*/, int /*language*/) {
     MA_PENDING(0x0021ca10, "TextManager::SetLanguage");
+    return false;
 }
 
 bool TextManager_LoadTable(engine::TextManager* /*text*/, std::string_view /*path*/, engine::TextTable** /*out*/) {

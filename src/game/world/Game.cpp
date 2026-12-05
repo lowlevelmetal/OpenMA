@@ -228,8 +228,7 @@ bool Game::init() {
     pending::SoundMgr_SetMasterVolume(world.soundMgr(), 0, volumes.sfx);
     pending::SoundMgr_SetMasterVolume(world.soundMgr(), 2, volumes.music);
     pending::SoundMgr_SetMasterVolume(world.soundMgr(), 1, volumes.speech);
-    world.initFontManager(0, nullptr);
-    if (!world.initFonts())
+    if (!world.initFontManager(0, nullptr) || !world.initFonts())
         return false;
     pending::MovieManager_Get(world.soundMgr());
     world.loadStringTables(1, 0, true);

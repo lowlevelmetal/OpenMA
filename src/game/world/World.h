@@ -179,7 +179,8 @@ public:
     bool mountCoreArchives(vfs::FileManager* files);
     // MA 0x000c6ef0 (named maybe_World::InitStep3; OpenMA: InitTextManager):
     // the text manager (+0x50) made when missing, then the language set
-    // (GetGameLanguage when 0).
+    // (GetGameLanguage when 0); answers SetLanguage's answer (a language
+    // 1..4).
     bool initTextManager(int language);
     // MA 0x000c6cb0 (named maybe_World::InitRenderLink): the given renderer,
     // or the engine's (Renderer::GetChecked, owned, bit 2).
@@ -197,8 +198,9 @@ public:
     // of 0.33f; a SoundMgr that fails to initialise is deleted.
     bool initSound(engine::SoundMgr* sound);
     // MA 0x000c6e20 (named maybe_World::InitStep8; OpenMA: InitFontManager):
-    // the given font manager or a new one (bit 5), then the language set.
-    void initFontManager(int language, engine::FontManager* fonts);
+    // the given font manager or a new one (bit 5), then its language set
+    // (GetGameLanguage when 0); answers SetLanguage's answer.
+    bool initFontManager(int language, engine::FontManager* fonts);
     // MA 0x000c7930 World::InitFonts: with a font manager and no writer yet,
     // \fonts\ArialReg20.mgfont and a text writer set up with it (+0x54).
     bool initFonts();

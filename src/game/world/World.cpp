@@ -304,8 +304,7 @@ bool World::initTextManager(int language) {
         language = gameLanguageCode();
     if (m_textManager == nullptr)
         m_textManager = pending::TextManager_Create();
-    pending::TextManager_SetLanguage(language);
-    return m_textManager != nullptr; // the original falls off with AL undefined; inferred true when made
+    return pending::TextManager_SetLanguage(m_textManager, language);
 }
 
 // MA 0x000c6cb0 (named maybe_World::InitRenderLink)
@@ -374,7 +373,7 @@ bool World::initSound(engine::SoundMgr* sound) {
 }
 
 // MA 0x000c6e20 (named maybe_World::InitStep8)
-void World::initFontManager(int language, engine::FontManager* fonts) {
+bool World::initFontManager(int language, engine::FontManager* fonts) {
     if (fonts == nullptr) {
         m_fontManager = pending::FontManager_Create();
         m_owned |= kOwnsFonts;
@@ -384,7 +383,7 @@ void World::initFontManager(int language, engine::FontManager* fonts) {
     }
     if (language == 0)
         language = gameLanguageCode();
-    pending::TextManager_SetLanguage(language);
+    return pending::TextManager_SetLanguage(m_fontManager, language);
 }
 
 // MA 0x000c7930 World::InitFonts. The writer's colour is the table at
@@ -400,7 +399,7 @@ bool World::initFonts() {
     m_textWriter = pending::TextWriter_Create();
     const float scale[4] = {1.0f, 0.0f, 0.0f, 0.01f}; // 0x3f800000, 0, 0, 0x3c23d70a
     pending::TextWriter_SetFont(m_textWriter, font);
-    const float colour[4] = {1.0f, 1.0f, 1.0f, 1.0f}; // inferred: 0x34fff0 (white) not read yet
+    const float colour[4] = {1.0f, 1.0f, 1.0f, 1.0f}; // 0x34fff0: four 0x3f800000
     pending::TextWriter_SetColor(m_textWriter, colour);
     pending::TextWriter_Set7b490(m_textWriter, 1);
     pending::TextWriter_Set7b420(m_textWriter, scale);
