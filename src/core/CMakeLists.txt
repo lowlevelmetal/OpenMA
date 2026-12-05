@@ -10,7 +10,8 @@ add_library(ma_core STATIC
     Libm.cpp
     Trace.cpp
     Crc32.cpp
-    Scalar.cpp)
+    Scalar.cpp
+    Random.cpp)
 target_include_directories(ma_core PUBLIC
     "${PROJECT_SOURCE_DIR}/src"
     "${CMAKE_CURRENT_BINARY_DIR}/generated")
