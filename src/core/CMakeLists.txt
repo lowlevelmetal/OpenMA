@@ -11,6 +11,10 @@ add_library(ma_core STATIC
     Trace.cpp
     Crc32.cpp
     Scalar.cpp
+    Vector.cpp
+    Matrix.cpp
+    Transform.cpp
+    Geometry.cpp
     Random.cpp)
 target_include_directories(ma_core PUBLIC
     "${PROJECT_SOURCE_DIR}/src"

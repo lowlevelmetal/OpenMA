@@ -93,7 +93,7 @@ TEST(Version, NamesTheProject) {
                                                 std::to_string(kProjectVersionPatch));
 }
 
-// The placeholder math follows Direct3D's conventions (core/Math.h).
+// The math follows Direct3D's conventions (core/Math.h).
 TEST(Math, RotationsAreLeftHanded) {
     // D3DXMatrixRotationY: +Z (forward) turns towards +X (right) for a positive angle.
     const Vec4 z = Mat44::rotationY(kHalfPi).transform({0, 0, 1, 0});
