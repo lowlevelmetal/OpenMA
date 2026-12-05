@@ -66,7 +66,10 @@ mixedMarshallingCount`.
   decoder only. *Retail*: 0 in all 1,950 sections; OpenMA refuses others.
 - A section with expanded size 0 gets no memory (`0x76760`); pointers into
   it are null. *Retail*: only section 0 holds data; alignment 4 (sections
-  0-3) or 32 (4, 5).
+  0-3) or 32 (4, 5); the expanded size equals the data size, and the
+  sections take at most 94% of their file. OpenMA refuses sections whose
+  expanded sizes add up to more than the file, so a malformed file cannot
+  make it allocate more than its own size.
 - Mixed marshalling (`0x72780`) swaps 16- and 8-bit data of byte-swapped
   files only. *Retail*: no entries.
 
@@ -116,6 +119,12 @@ runtime's table at `0x348700`):
 
 A type's size is the sum of its members' sizes; a member other than Inline
 takes its size times `max(width, 1)` (`0x72870`, `0x72940`, `0x72a70`).
+OpenMA gives no size to a type that contains itself inline or nests inline
+types more than 256 deep (*retail*: two deep), where the runtime would
+recurse without end. Because OpenMA copies what it decodes and the runtime
+uses the data in place, OpenMA also refuses a file whose references, shared
+many times over, decode to more than 4 times its size (*retail*: at most
+once its size).
 *Retail* files use types 1, 2, 3, 4, 5, 7, 8, 9, 10, 12, 15 and 19.
 
 `matool gr2 tree <file>` prints the tree of a file and everything reachable
