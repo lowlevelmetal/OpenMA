@@ -2,6 +2,8 @@
 # registries, the Moe entity and DBNode stream readers, the entity library.
 add_library(ma_moe STATIC
     Variant.cpp
-    PropertyBag.cpp)
+    PropertyBag.cpp
+    ClassTables.cpp
+    ClassRegistry.cpp)
 target_link_libraries(ma_moe PUBLIC OpenMA::core)
 add_library(OpenMA::moe ALIAS ma_moe)
