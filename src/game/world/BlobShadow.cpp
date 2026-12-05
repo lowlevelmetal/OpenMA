@@ -188,12 +188,13 @@ bool BlobShadow::gatherCasters(engine::SceneMgr* scene, SceneNode* camera, std::
 
 // MA 0x000cdf20 (assembly checked)
 void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters,
-                              std::vector<pending::BlobShadowRecord>& records, void* /*terrain*/) {
+                              std::vector<pending::BlobShadowRecord>& records, void* /*terrain*/, float alpha) {
     const float invX = static_cast<float>(kOne / pending::Terrain_GetWorldSizeX());
     const float invZ = static_cast<float>(kOne / pending::Terrain_GetWorldSizeZ());
     records.clear();
     for (SceneNode* node : casters) {
-        const Vec3 world = node->worldPosition();
+        // OpenMA (frame rate): between game frames, the blended position.
+        const Vec3 world = alpha >= 1.0f ? node->worldPosition() : node->drawWorld(alpha).row(3);
         const X87 h = world.y - pending::Terrain_GetHeight(world);
         const float hf = static_cast<float>(h);
         if (!(h > 0.0))
@@ -236,16 +237,16 @@ void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters,
 }
 
 // MA 0x000ce1a0
-void BlobShadow::drawSpots(engine::SceneMgr* /*scene*/, void* terrain, void* texture) {
+void BlobShadow::drawSpots(engine::SceneMgr* /*scene*/, void* terrain, void* texture, float alpha) {
     g_casterCount = static_cast<std::uint32_t>(g_casters.size());
     g_stat3849c0 = 0;
-    buildRecords(g_casters, g_records, terrain);
+    buildRecords(g_casters, g_records, terrain, alpha);
     pending::Renderer_DrawBlobShadows(pending::Renderer_Get(), g_records.data(),
                                       static_cast<std::uint32_t>(g_records.size()), texture);
 }
 
 // MA 0x000ce220
-bool BlobShadow::render() {
+bool BlobShadow::render(float alpha) {
     if (!game_state::blobShadowsOn() || game_state::shadowTexture() == nullptr)
         return false;
     engine::SceneMgr* scene = World::get().sceneMgr();
@@ -256,7 +257,7 @@ bool BlobShadow::render() {
         if (pending::Camera_Active(camera))
             gatherCasters(scene, pending::Camera_Node(camera), g_casters);
     }
-    drawSpots(scene, terrain, game_state::shadowTexture());
+    drawSpots(scene, terrain, game_state::shadowTexture(), alpha);
     return true;
 }
 

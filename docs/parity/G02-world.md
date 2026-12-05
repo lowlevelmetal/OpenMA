@@ -122,6 +122,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `BlobShadow::setReceiveTypeCB` | `0x000cbcd0` (unnamed) | verified |  |
 | `BlobShadow::findShadowLight` | `0x000ccba0` (unnamed) | verified | the first active child of the root that is a visible light of kind 2. |
 | `BlobShadow::render` | `0x000ce220` (unnamed) | verified | drawing only. |
+| `BlobShadow::render(alpha)`, `drawSpots`, `buildRecords` (the alpha) | (OpenMA, PLAN 4.11) | openma | a drawn frame between game frames passes its blend alpha and the spots follow the casters' blended world positions (SceneNode::drawWorld); alpha 1, the default and the Original 30 Hz mode, is the original's drawing. The SDS gathering uses the current state. Added in review; untested until E10 and E13 land (the caster and terrain stubs give no records). |
 | `BlobShadow::gatherCasters` | `0x000cde00` (unnamed) | verified | assembly read (float stores and the half-distance centre, radius 0.625f * distance). |
 | `BlobShadow::collectCasters` | `0x000cdd60` (unnamed) | verified |  |
 | `BlobShadow::drawSpots` | `0x000ce1a0` (unnamed) | verified |  |

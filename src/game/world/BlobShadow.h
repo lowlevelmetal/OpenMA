@@ -45,8 +45,12 @@ bool setReceiveTypeCB(engine::MoeEntity& entity, bool alternate);
 engine::SceneNode* findShadowLight(engine::SceneNode* root);
 
 // MA 0x000ce220 (unnamed; OpenMA: BlobShadow::Render): for each active
-// camera the casters near it are gathered, then their spots drawn.
-bool render();
+// camera the casters near it are gathered, then their spots drawn. OpenMA
+// (frame rate, PLAN 4.11): a drawn frame between game frames passes its
+// blend `alpha`, and the spots follow the casters' blended world positions
+// (SceneNode::drawWorld); alpha 1 is the original's drawing. The gathering
+// (the SDS query) uses the current state.
+bool render(float alpha = 1.0f);
 // MA 0x000cde00 (unnamed; OpenMA: GatherCasters(scene, camera, out)): the
 // SDS's sphere query of radius 0.625 * the camera's view distance, centred
 // half that distance ahead of the camera; then the casters below each hit.
@@ -55,14 +59,14 @@ bool gatherCasters(engine::SceneMgr* scene, engine::SceneNode* camera, std::vect
 // it is a light that casts a blob shadow, then its active children's.
 bool collectCasters(engine::SceneNode* node, std::vector<engine::SceneNode*>& out);
 // MA 0x000ce1a0 (unnamed; OpenMA: DrawSpots(scene, terrain, texture))
-void drawSpots(engine::SceneMgr* scene, void* terrain, void* texture);
+void drawSpots(engine::SceneMgr* scene, void* terrain, void* texture, float alpha = 1.0f);
 // MA 0x000cdf20 (unnamed; OpenMA: BuildRecords(casters, records, terrain)):
 // a record for each caster above the ground and not higher than its
 // maximum: the spot's texture position, its size and colour, fading from
 // the near size and colour at the minimum height to the far ones at the
 // maximum (alpha 96 at the minimum).
 void buildRecords(const std::vector<engine::SceneNode*>& casters, std::vector<g02_pending::BlobShadowRecord>& records,
-                  void* terrain);
+                  void* terrain, float alpha = 1.0f);
 
 // The static vectors (slots 139 and 140: MA 0x00235240 and MA 0x00235260,
 // with MA 0x000cd1e0 and MA 0x000cd290 their constructors).
