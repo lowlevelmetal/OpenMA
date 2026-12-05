@@ -27,6 +27,7 @@ ProjectionParams computeProjection(float fovY4x3, float viewportAspect, FovMode 
         p.aspect = viewportAspect;
         break;
     case FovMode::Stretch:
+    case FovMode::Original: // drawn into the 4:3 rectangle of the window, as on the original's screen
         p.fovY = fovY4x3;
         p.aspect = kOriginalAspect;
         break;

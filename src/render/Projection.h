@@ -30,6 +30,14 @@ struct ProjectionParams {
 //   VertMinus - the horizontal FOV of the 4:3 original is kept; wider
 //               screens see less vertically.
 //   Stretch   - the 4:3 image is stretched to the viewport.
+//   Original  - the original's 4:3 projection; the caller draws into the
+//               4:3 rectangle of the window (computeUiLayout's Fit
+//               safeRect), with bars at the sides of a wider window.
+// The original keeps a horizontal FOV in degrees and turns it into the
+// vertical one linearly, fovY = (1 / aspect) * fov * 0.017453292 (MA
+// 0x000390f0 mgD3DCamera::Apply; aspect = the viewport's), so `fovY4x3` is
+// that value at 4:3: 48 degrees for mgD3DCamera's default 64, 36 for the 48
+// of the game's cameras (0x001409f0 MACamera::MACamera and the retail data).
 ProjectionParams computeProjection(float fovY4x3, float viewportAspect, FovMode mode, float maxAspect = 0.0f);
 
 // Maps the 640x480 virtual UI space onto an output of arbitrary size.

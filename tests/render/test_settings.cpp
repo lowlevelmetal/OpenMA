@@ -29,6 +29,7 @@ TEST(DisplaySettings, RoundTripsThroughIni) {
     s.uiScale = UiScaleMode::Integer;
     s.fovMode = FovMode::VertMinus;
     s.maxAspect = 2.4f;
+    s.gamma = 1.3f;
     s.gpu = 1;
     s.validation = true;
 
@@ -52,6 +53,7 @@ TEST(DisplaySettings, RoundTripsThroughIni) {
     EXPECT_EQ(r.uiScale, UiScaleMode::Integer);
     EXPECT_EQ(r.fovMode, FovMode::VertMinus);
     EXPECT_FLOAT_EQ(r.maxAspect, 2.4f);
+    EXPECT_FLOAT_EQ(r.gamma, 1.3f);
     EXPECT_EQ(r.gpu, 1);
     EXPECT_TRUE(r.validation);
 }
@@ -70,8 +72,27 @@ TEST(DisplaySettings, ToleratesHandEditedValues) {
     EXPECT_FLOAT_EQ(s.renderScale, 2.0f);
     EXPECT_EQ(s.frameCap, 10);
     EXPECT_EQ(s.windowWidth, 320);
-    EXPECT_EQ(s.fovMode, FovMode::HorPlus); // unknown value keeps the default
+    EXPECT_EQ(s.fovMode, FovMode::Original); // unknown value keeps the default
     EXPECT_EQ(s.uiScale, UiScaleMode::Stretch);
+}
+
+TEST(DisplaySettings, DefaultsAreTheOriginals) {
+    const DisplaySettings s;
+    EXPECT_EQ(s.frameCap, 30); // every second vertical blank at 60 Hz
+    EXPECT_EQ(s.msaa, 1u);
+    EXPECT_EQ(s.anisotropy, 1u);
+    EXPECT_EQ(s.fovMode, FovMode::Original);
+    EXPECT_FLOAT_EQ(s.gamma, 1.0f);
+    for (FovMode m : {FovMode::HorPlus, FovMode::VertMinus, FovMode::Stretch, FovMode::Original}) {
+        FovMode back{};
+        EXPECT_TRUE(parseFovMode(fovModeName(m), back));
+        EXPECT_EQ(back, m);
+    }
+    IniFile ini;
+    ini.parse("[Display]\nGamma=nan\n");
+    DisplaySettings g;
+    g.load(ini);
+    EXPECT_FLOAT_EQ(g.gamma, 1.0f);
 }
 
 TEST(PipelineState, KeysAreDistinct) {
