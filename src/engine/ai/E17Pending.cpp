@@ -51,16 +51,6 @@ std::int32_t LQTSDS_GetMemoryUsage(const LQTSDS*) {
     return 0;
 }
 
-MoePathNode* MoePathGraph_FindQuadrantById(const MoePathGraph&, std::int32_t) {
-    MA_PENDING(0x00219dd0, "MoePathGraph::FindQuadrantById");
-    return nullptr;
-}
-
-std::int32_t MoePathGraph_ComputeMaxId(MoePathGraph&) {
-    MA_PENDING(0x00219e10, "MoePathGraph::ComputeMaxId");
-    return 0;
-}
-
 bool IniFile_Load(fmt::IniFile&, std::string_view) {
     MA_PENDING(0x001ff510, "IniFile::Load");
     return false;

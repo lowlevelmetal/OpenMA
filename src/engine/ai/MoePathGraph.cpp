@@ -92,7 +92,7 @@ bool MoePathGraph::loadBytes(std::span<const std::byte> file) {
 // MA 0x0021ae50 MoePathGraph::Load, from the file's load on.
 bool MoePathGraph::finishLoad(fmt::IniFile& ini, bool loaded) {
     if (loaded && readQuadrants(ini) && readNodes(ini)) {
-        pendingE17::MoePathGraph_ComputeMaxId(*this);
+        computeMaxId();
         (void)memoryUsage(); // computed and discarded, as in the original
         if (!kToolsBuild)
             m_nodes.clear();
@@ -194,7 +194,27 @@ MoePathNode* MoePathGraph::nodeOrQuadrantById(std::int32_t id) const {
     const auto it = m_byId.find(id);
     if (it != m_byId.end() && it->second != nullptr)
         return it->second;
-    return pendingE17::MoePathGraph_FindQuadrantById(*this, id);
+    return quadrantById(id);
+}
+
+// MA 0x00219dd0
+MoePathQuadrant* MoePathGraph::quadrantById(std::int32_t id) const {
+    for (const auto& quadrant : m_quadrants)
+        if (quadrant->m_id == id)
+            return quadrant.get();
+    return nullptr;
+}
+
+// MA 0x00219e10
+std::int32_t MoePathGraph::computeMaxId() {
+    m_maxId = 0;
+    for (const MoePathNode* node : m_nodes)
+        if (m_maxId < node->m_id)
+            m_maxId = node->m_id;
+    for (const auto& quadrant : m_quadrants)
+        if (m_maxId < quadrant->m_id)
+            m_maxId = quadrant->m_id;
+    return m_maxId;
 }
 
 // MA 0x0021a170 MoePathGraph::FindNearestNode

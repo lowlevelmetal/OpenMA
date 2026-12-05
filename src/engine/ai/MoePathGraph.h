@@ -85,6 +85,11 @@ public:
     MoePathNode* nodeById(std::int32_t id) const;
     // MA 0x0021a340: nodeById, else the quadrant with that id.
     MoePathNode* nodeOrQuadrantById(std::int32_t id) const;
+    // MA 0x00219dd0: the first quadrant whose id is `id`, or null.
+    MoePathQuadrant* quadrantById(std::int32_t id) const;
+    // MA 0x00219e10: +0x38 = the largest id of the listed nodes, then of the
+    // quadrants, starting from 0 (a signed compare); returns it.
+    std::int32_t computeMaxId();
     // MA 0x0021a170 MoePathGraph::FindNearestNode: of the nodes the spatial
     // database returns for the sphere (position, radius), those of `type`
     // (any when 0), the nearest by pathDistance strictly below the best so

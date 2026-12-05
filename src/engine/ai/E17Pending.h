@@ -29,8 +29,6 @@ namespace ma::engine {
 
 class LQTSDS;    // E18: the loose quad-tree spatial database (MA vtable 0x0031aaa0)
 class LQTHandle; // E18: an object's entry in it
-class MoePathNode;
-class MoePathGraph;
 
 namespace pendingE17 {
 
@@ -61,14 +59,6 @@ void LQTSDS_Remove(LQTSDS* sds, LQTHandle* handle);
 void LQTSDS_QuerySphere(LQTSDS* sds, const Vec3& centre, float radius, std::vector<void*>& out);
 // slot 9, MA 0x00203610 LQTSDS::GetMemoryUsage.
 std::int32_t LQTSDS_GetMemoryUsage(const LQTSDS* sds);
-
-// --- MoePathGraph's own, assigned to E16 by the plan (see the parity record)
-// MA 0x00219dd0: the quadrant whose id is `id` (a linear search of +0x10).
-// Neutral: none.
-MoePathNode* MoePathGraph_FindQuadrantById(const MoePathGraph& graph, std::int32_t id);
-// MA 0x00219e10: +0x38 = the largest id of the nodes (+4) and quadrants
-// (+0x10), starting from 0; returns it. Neutral: +0x38 unchanged, 0.
-std::int32_t MoePathGraph_ComputeMaxId(MoePathGraph& graph);
 
 // --- fmt: the parts of mgCore's IniFile it has not ported ------------------
 // MA 0x001ff510 IniFile::Load(path): reads the file through the file layer

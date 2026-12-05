@@ -142,6 +142,34 @@ TEST(ParityPathGraph, ReadsQuadrantsBeforeTheNodes) {
         graph.loadBytes(mapFile("Nodes: = 0\r\nQuadrants: = 1", "", " = 100 0 0 0 0 0 0\r\n = 1 2 3 4 5 6")));
 }
 
+// MA 0x00219dd0 (a quadrant by id) and 0x00219e10 (the largest id): links
+// to quadrants resolve, and a node added after a load is numbered after the
+// largest id of the nodes and quadrants.
+TEST(ParityPathGraph, LinksQuadrantsAndNumbersAfterTheLargestId) {
+    const auto file =
+        mapFile("Nodes: = 2\r\nQuadrants: = 2", " = 5 1 0 0 0 0 1\r\n = 101\r\n = 7 1 0 0 0 0 0",
+                " = 100 0 0 50 0 60 1\r\n = 101\r\n = 50 1 60 10 20 30 0\r\n"
+                " = 101 0 0 0 0 0 1\r\n = 100\r\n = 0 0 0 1 1 1 0");
+    MoePathGraph graph;
+    ASSERT_TRUE(graph.loadBytes(file));
+    ASSERT_EQ(graph.quadrants().size(), 2u);
+    MoePathQuadrant* q100 = graph.quadrants()[0].get();
+    MoePathQuadrant* q101 = graph.quadrants()[1].get();
+    EXPECT_EQ(graph.quadrantById(100), q100);
+    EXPECT_EQ(graph.quadrantById(101), q101);
+    EXPECT_EQ(graph.quadrantById(5), nullptr);
+    EXPECT_EQ(q100->m_neighbours, (std::vector<MoePathNode*>{q101}));
+    EXPECT_EQ(q101->m_neighbours, (std::vector<MoePathNode*>{q100}));
+    EXPECT_EQ(byId(graph, 5)->m_neighbours, (std::vector<MoePathNode*>{q101}));
+    EXPECT_TRUE(byId(graph, 7)->m_neighbours.empty());
+    EXPECT_EQ(graph.maxId(), 101);
+    EXPECT_EQ(graph.addNode(std::make_unique<MoePathNode>())->m_id, 102);
+    // Recomputed from the listed nodes (one now) and the quadrants.
+    EXPECT_EQ(graph.computeMaxId(), 102);
+    graph.clear();
+    EXPECT_EQ(graph.computeMaxId(), 0);
+}
+
 // MA 0x0021c290 (MoePathQuadrant slot 3): -ex <= dx < ex, -ez <= dz < ez;
 // dz is rounded to float, dx is not.
 TEST(ParityPathGraph, QuadrantContainsTheXzRectangle) {
