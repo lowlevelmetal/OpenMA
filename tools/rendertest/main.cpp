@@ -321,7 +321,7 @@ int main(int argc, char** argv) {
                              "                  [--width W] [--height H] [--mode windowed|borderless|fullscreen]\n"
                              "                  [--msaa N] [--scale S] [--vsync on|off|adaptive|mailbox]\n"
                              "                  [--ui fit|stretch|integer] [--fov hor+|vert-|stretch]\n"
-                             "                  [--validation] [--no-ui]");
+                             "                  [--validation] [--no-ui] [--stress]");
         return 2;
     }
     if (const char* lvl = std::getenv("OPENMA_LOG_LEVEL")) {
