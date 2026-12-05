@@ -85,7 +85,7 @@ Read from the executable with REA and checked against the retail XBE by
 | `input::Rumble::clearEffects` | `0x0001c680 Rumble::ClearEffects` | verified | every slot freed, nothing sent. Both also clear two dwords (`0x356630`, `0x356634`) nothing reads |
 | `input::Rumble::update` | `0x0001c920 Rumble::Update` | verified | paused: (0, 0) to all four ports on the first paused frame only (latch). Otherwise one running maximum of left and right over all slots in index order (not per port), sent to each slot's port; an expired timed slot is freed, sends (0, 0) and resets the maximum; a sustained slot with duration 0 is freed after its send |
 | `input::InputRecorder::now` | `0x0001c5f0 FrameClock::Now` | verified | live: the real clock, cached; playing back: the cached clock, read from the stream only while it is 0.0 (the first frame) |
-| `input::InputRecorder::decide` | `0x0001c560 FrameClock::OpenRecordFile`, `0x0001c5f0 FrameClock::Now` (first call) | deviation | the original finds `/Si<file>` (playback, "rb") and then `/So<file>` (record, "wb") on its command line and puts the path on `D:\`; OpenMA takes host paths from `OPENMA_DEBUG_INPUT_PLAYBACK` and `OPENMA_DEBUG_INPUT_RECORD`, in the same order, with the same modes 1-3 |
+| `input::InputRecorder::decide` | `0x0001c560 FrameClock::OpenRecordFile`, `0x0001c5f0 FrameClock::Now` (first call) | deviation | the original finds `/Si<file>` (playback, "rb") and then `/So<file>` (record, "wb") on its command line and puts the path on `D:\`; OpenMA takes host paths from `OPENMA_DEBUG_INPUT_PLAYBACK` and `OPENMA_DEBUG_INPUT_RECORD`, in the same order, with the same modes 1-3. OpenMA reads a playback file whole and refuses one over 1 GiB (the original streams it with fread) |
 | `input::InputRecorder::isPlayback` | `0x0001c5e0 FrameClock::IsPlayback` | verified | |
 | `input::InputRecorder::recordOrPlayback` | `0x0001cdf0 Input::ReadPlaybackRecords` | deviation | record: the cached clock's low dword raised to at least 20 (unsigned), the 8 bytes written, then `{int32 channel, float value}` for each of device 1's live channels that differs from the snapshot (float compare). Playback: 8-byte entries read over the cached clock while the low dword is below 20, each applied with SetButtonValue to device 1. Deviation: at the end of the stream OpenMA stops; the original tests feof only after the loop, so when the last frame changed a channel the failed read leaves that record in place and the loop never ends (a hang). A truncated last entry is ignored (the C runtime would have copied the partial bytes) |
 | `input::InputRecorder::inspect`, `startPlayback`, `startRecording`, `stop`, `flush` | | openma | in-memory recordings for tests and tools; a parser that reports malformed streams |
@@ -156,13 +156,13 @@ feeds only the right stick and only through the original's channel rules.
 | `src/input/Rumble.h` | 77 | P | input |
 | `src/input/Rumble.cpp` | 158 | P | input |
 | `src/input/Recorder.h` | 99 | M | input |
-| `src/input/Recorder.cpp` | 203 | M | input |
+| `src/input/Recorder.cpp` | 214 | M | input |
 | `src/input/InputLayer.h` | 60 | P | input |
 | `src/input/InputLayer.cpp` | 33 | P | input |
 | `src/input/Bindings.h` | 220 | O | input |
-| `src/input/Bindings.cpp` | 468 | O | input |
+| `src/input/Bindings.cpp` | 477 | O | input |
 | `src/input/VirtualPad.h` | 88 | O | input |
-| `src/input/VirtualPad.cpp` | 190 | O | input |
+| `src/input/VirtualPad.cpp` | 193 | O | input |
 | `src/input/Pads.h` | 110 | O | input |
 | `src/input/Pads.cpp` | 119 | O | input |
 | `src/input/ControlsPage.h` | 68 | O | input |
@@ -172,8 +172,9 @@ feeds only the right stick and only through the original's channel rules.
 | `tests/input/test_parity_recorder.cpp` | 239 | O | input (parity tests) |
 | `tests/input/test_parity_retail.cpp` | 163 | O | input (parity tests, retail data) |
 | `tests/input/test_virtual_pad.cpp` | 353 | O | input |
-| `tests/input/test_bindings.cpp` | 245 | O | input |
+| `tests/input/test_bindings.cpp` | 247 | O | input |
 | `tests/input/test_controls_page.cpp` | 159 | O | input |
+| `tests/input/test_robustness.cpp` | 216 | O | input (malformed and extreme inputs) |
 
 Summary: 40 rows verified, 0 fixed, 2 deviation, 1 inferred, 0 open, 3
 openma; 11 Missing rows (the layers above the channel table).
