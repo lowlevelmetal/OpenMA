@@ -3,6 +3,7 @@
 #include "audio/Volume.h"
 #include "core/Libm.h"
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -160,18 +161,24 @@ Result calculate(const Listener& listener, const Source& source) {
         top = listener.top.normalized();
     }
     const Vec3 right = top.cross(front).normalized();
-    float f = rel.dot(front);
-    float s = rel.dot(right);
-    const float h = std::sqrt(f * f + s * s);
-    if (h > 1e-6f) {
-        f /= h;
-        s /= h;
+    // In double, so that an unnormalised FLT_MAX direction cannot overflow;
+    // a NaN or degenerate orientation counts as ahead, never as a NaN gain.
+    const auto along3 = [&rel](const Vec3& axis) {
+        return static_cast<double>(rel.x) * axis.x + static_cast<double>(rel.y) * axis.y +
+               static_cast<double>(rel.z) * axis.z;
+    };
+    double f = along3(front);
+    double s = along3(right);
+    const double h = std::sqrt(f * f + s * s);
+    if (h > 1e-6 && std::isfinite(h)) {
+        f = std::clamp(f / h, -1.0, 1.0);
+        s = std::clamp(s / h, -1.0, 1.0);
     } else {
-        f = 1.0f; // on the listener or straight above/below: ahead, as DSOUND's azimuth 0
-        s = 0.0f;
+        f = 1.0; // on the listener or straight above/below: ahead, as DSOUND's azimuth 0
+        s = 0.0;
     }
-    const float wf = 0.5f * (1.0f + f);
-    const float wr = 0.5f * (1.0f + s);
+    const auto wf = static_cast<float>(0.5 * (1.0 + f));
+    const auto wr = static_cast<float>(0.5 * (1.0 + s));
     r.panMillibels = {gainToMillibels(std::sqrt(wf * (1.0f - wr))), gainToMillibels(std::sqrt(wf * wr)),
                       gainToMillibels(std::sqrt((1.0f - wf) * (1.0f - wr))),
                       gainToMillibels(std::sqrt((1.0f - wf) * wr))};

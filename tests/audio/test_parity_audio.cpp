@@ -218,6 +218,18 @@ TEST(ParityAudio, Calculate3DFarAway) {
     EXPECT_EQ(r.distance, kFar);
     EXPECT_EQ(r.direction, (Vec3{kFar, 3.0f, 0.0f}));
     EXPECT_EQ(r.distanceMillibels, ds3d::distanceAttenuation(kFar, s, 1.0f));
+    // OpenMA's pan still sees it to the right, without overflowing.
+    EXPECT_EQ(r.panMillibels[0], -10000);
+    EXPECT_EQ(r.panMillibels[2], -10000);
+    EXPECT_EQ(r.panMillibels[1], r.panMillibels[3]);
+    EXPECT_GT(r.panMillibels[1], -400);
+    // A degenerate listener orientation pans as straight ahead, never NaN.
+    l.front = {};
+    s.position = {1.0f, 2.0f, 3.0f};
+    const auto ahead = ds3d::calculate(l, s);
+    EXPECT_EQ(ahead.panMillibels[0], ahead.panMillibels[1]);
+    EXPECT_EQ(ahead.panMillibels[2], -10000);
+    EXPECT_EQ(ahead.panMillibels[3], -10000);
 }
 
 // DSOUND 0x29554c / 0x296ab3: 4096 * log2(1 - x / 343); +4096 at or below

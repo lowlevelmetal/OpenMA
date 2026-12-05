@@ -37,7 +37,7 @@ bit and so, rarely, move a truncated millibel value by one.
 | `ds3d::dopplerPitch` | DSOUND `0x0029554c`, `0x00296ab3` | inferred | 0 for a zero speed, the sentinel -32767 at or above 343 m/s, +4096 at or below -343, else `round(4096 · log2((float)(1 − x / 343)))`, which falls below -4096 near 343; the speed stays on the x87 stack (double), not a float |
 | `ds3d::calculate` (distance, direction) | DSOUND `0x002950cd`, `0x00296a42`, `0x00294e5f` | fixed | world-space source minus listener position (the voice's own in head-relative mode), stored as floats; length `sqrt((x² + y²) + z²)` in double, then `1/length` times each component, stored as floats; 0 for the zero vector. Review fix: when a component is exactly `FLT_MAX` the library returns `FLT_MAX` as the distance and leaves the vector unnormalised; the port normalised it |
 | `ds3d::calculate` (doppler speed) | DSOUND `0x0029554c` | fixed | velocity (minus the listener's unless head-relative) · direction summed z, y, x, × listener distance factor × voice distance factor × voice doppler factor × listener doppler factor, in that order. Review fix: the velocity differences stay on the x87 stack (double); the port rounded them to float first |
-| `ds3d::calculate` (pan) | DSOUND `0x00295745`, `0x0029560e`, `0x00295382`, `0x0029546e` | open | OpenMA: a constant-power pan over the four 3D bins from the direction in the listener's horizontal plane. The library instead derives azimuth and elevation in degrees, picks an HRTF filter pair from them (`0x0029560e`, tables at `0x002aea20` / `0x0029d460`) for the crosstalk bins, splits front and rear (`0x00295382`) and, for voices whose fifth mix bin is the centre (the game's 3D voices), gives the centre `T1[az] · T1[el]` and the front pair `1 − T2[az] · T2[el]` within ±45° (`0x0029546e`, tables `0x0029d180` / `0x0029d238`); not ported, see Missing |
+| `ds3d::calculate` (pan) | DSOUND `0x00295745`, `0x0029560e`, `0x00295382`, `0x0029546e` | open | OpenMA: a constant-power pan over the four 3D bins from the direction in the listener's horizontal plane (in double, clamped; a degenerate orientation or a non-finite direction pans straight ahead, so no NaN gain reaches the bins). The library instead derives azimuth and elevation in degrees, picks an HRTF filter pair from them (`0x0029560e`, tables at `0x002aea20` / `0x0029d460`) for the crosstalk bins, splits front and rear (`0x00295382`) and, for voices whose fifth mix bin is the centre (the game's 3D voices), gives the centre `T1[az] · T1[el]` and the front pair `1 − T2[az] · T2[el]` within ±45° (`0x0029546e`, tables `0x0029d180` / `0x0029d238`); not ported, see Missing |
 
 ## D1Bank.h / D1Bank.cpp (F)
 
@@ -161,7 +161,7 @@ mapping table (42 calls) is the O replacement's contract, not audited per functi
 | `src/audio/CMakeLists.txt` | 19 | O |
 | `src/audio/AudioDevice.h`, `.cpp` | 51 + 108 | O |
 | `src/audio/D1Bank.h`, `.cpp` | 108 + 150 | F |
-| `src/audio/Ds3d.h`, `.cpp` | 111 + 181 | M |
+| `src/audio/Ds3d.h`, `.cpp` | 111 + 188 | M |
 | `src/audio/Mixer.h`, `.cpp` | 236 + 876 | O |
 | `src/audio/PcmBuffer.h`, `.cpp` | 39 + 44 | F |
 | `src/audio/Volume.h`, `.cpp` | 46 + 62 | M |
@@ -169,4 +169,4 @@ mapping table (42 calls) is the O replacement's contract, not audited per functi
 | `src/audio/WaveFormat.h`, `.cpp` | 70 + 117 | F |
 | `src/audio/XboxAdpcm.h`, `.cpp` | 57 + 132 | F |
 | `tools/matool/cmd_bank.cpp` | 242 | O |
-| `tests/audio/test_*.cpp` | 1425 | O |
+| `tests/audio/test_*.cpp` | 1437 | O |
