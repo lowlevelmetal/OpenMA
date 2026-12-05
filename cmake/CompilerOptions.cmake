@@ -8,10 +8,12 @@ add_library(OpenMA::options ALIAS openma_options)
 target_compile_features(openma_options INTERFACE cxx_std_23)
 
 # Floating point: the same results on every compiler and platform, so that
-# ported game code rounds as the original's 32-bit float code did, the same
-# way whichever toolchain built it (and network peers, replays and tests
-# agree). Every float and double operation is rounded as IEEE 754 says, in
-# the order the source writes it:
+# the ported game code computes alike whichever toolchain built it (and
+# network peers and tests agree). The original's code is x87, which can keep
+# intermediates in extended precision until they are stored; where a port
+# needs those bits it computes them explicitly (in double, as core/Libm.h
+# does) and its parity record says so. Every float and double operation is
+# rounded as IEEE 754 says, in the order the source writes it:
 #   * no contraction of a * b + c into a fused multiply-add, which rounds
 #     once instead of twice: GCC defaults to -ffp-contract=fast for C++ and
 #     Clang to on, which fuse wherever the target has FMA (-march=native,
