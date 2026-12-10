@@ -48,11 +48,12 @@ public:
     virtual bool setRenderState(const MaterialRenderState& state) = 0;
     // slot 5
     virtual const MaterialRenderState* renderState() const = 0;
-    // slots 6-9: the colours, as bytes (red, green, blue).
-    virtual bool setDiffuse(const std::uint8_t* rgb) = 0;
-    virtual bool setSelfIllumination(const std::uint8_t* rgb) = 0;
-    virtual bool setSpecular(float power, float strength, const std::uint8_t* rgb) = 0;
-    virtual void diffuse(std::uint8_t* rgba) const = 0;
+    // slots 6-9: the colours, as the bytes of a D3DCOLOR (blue, green, red,
+    // alpha; MA 0x0003c5c0 reads byte 2 into red).
+    virtual bool setDiffuse(const std::uint8_t* bgr) = 0;
+    virtual bool setSelfIllumination(const std::uint8_t* bgr) = 0;
+    virtual bool setSpecular(float power, float strength, const std::uint8_t* bgr) = 0;
+    virtual void diffuse(std::uint8_t* bgra) const = 0;
     // slot 10: how many textures it has; slot 11: one of them, with a new
     // reference.
     virtual std::int32_t textureCount() const = 0;
