@@ -21,7 +21,9 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
 #include <cstring>
+#include <limits>
 #include <string>
 #include <vector>
 
@@ -162,6 +164,39 @@ TEST(VertexData, CreateOnceAndTheLockFlag) {
     EXPECT_FALSE(data.unlock());
     EXPECT_TRUE(data.buildBuffer());
     EXPECT_FALSE(data.locked());
+}
+
+// MA 0x00040180 VertexData::BuildBuffer with memory (a test double's lock):
+// the minimum is kept only while it is less than the vertex's value and the
+// maximum only while it is greater, so a NaN on either side takes the
+// vertex's value, as the original's FCOMP tests do.
+TEST(VertexData, BuildBufferKeepsTheComparisonsNaNPolarity) {
+    class MemoryVertexData : public VertexData {
+    public:
+        MemoryVertexData() : VertexData(nullptr) {}
+        void* lock(std::uint32_t) override { return memory.data(); }
+        bool unlock() override { return true; }
+        std::vector<float> memory;
+    };
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    MemoryVertexData data;
+    ASSERT_TRUE(data.create(0x1, 3, nullptr, nullptr)); // positions only, stride 12
+    data.memory = {1.0f, 2.0f, 3.0f, nan, 0.0f, 5.0f, 0.0f, nan, 4.0f};
+    EXPECT_TRUE(data.buildBuffer());
+    Vec3 min, max;
+    data.bounds(&min, &max);
+    EXPECT_EQ(min.x, 0.0f); // NaN after the second vertex, then 0
+    EXPECT_TRUE(std::isnan(min.y));
+    EXPECT_EQ(min.z, 3.0f);
+    EXPECT_EQ(max.x, 0.0f);
+    EXPECT_TRUE(std::isnan(max.y));
+    EXPECT_EQ(max.z, 5.0f);
+    // Ordered values: the plain box.
+    data.memory = {1.0f, 2.0f, 3.0f, -1.0f, 4.0f, 0.5f, 2.0f, -2.0f, 3.0f};
+    EXPECT_TRUE(data.buildBuffer());
+    data.bounds(&min, &max);
+    EXPECT_EQ(min, (Vec3{-1.0f, -2.0f, 0.5f}));
+    EXPECT_EQ(max, (Vec3{2.0f, 4.0f, 3.0f}));
 }
 
 // MA 0x00040800 VertexData::LoadBinary: version 3, the box from 'info', the

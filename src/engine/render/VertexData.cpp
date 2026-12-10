@@ -168,8 +168,10 @@ bool VertexData::unlock() {
 }
 
 // MA 0x00040180 VertexData::BuildBuffer. The comparisons keep the
-// original's polarity: a smaller-or-equal value replaces the minimum, a
-// larger-or-equal one the maximum.
+// original's polarity, so a NaN behaves the same: the minimum is kept only
+// when it is less than the vertex's value (FCOMP, `test ah,5; jp`), the
+// maximum only when it is greater (`test ah,0x41; jnz`); otherwise, an
+// unordered pair included, the vertex's value is taken.
 bool VertexData::buildBuffer() {
     if (!m_created)
         return false;
@@ -182,12 +184,12 @@ bool VertexData::buildBuffer() {
                 m_min = {v[0], v[1], v[2]};
                 m_max = {v[0], v[1], v[2]};
             } else {
-                m_min.x = v[0] <= m_min.x ? v[0] : m_min.x;
-                m_min.y = v[1] <= m_min.y ? v[1] : m_min.y;
-                m_min.z = v[2] <= m_min.z ? v[2] : m_min.z;
-                m_max.x = m_max.x <= v[0] ? v[0] : m_max.x;
-                m_max.y = m_max.y <= v[1] ? v[1] : m_max.y;
-                m_max.z = m_max.z <= v[2] ? v[2] : m_max.z;
+                m_min.x = m_min.x < v[0] ? m_min.x : v[0];
+                m_min.y = m_min.y < v[1] ? m_min.y : v[1];
+                m_min.z = m_min.z < v[2] ? m_min.z : v[2];
+                m_max.x = m_max.x > v[0] ? m_max.x : v[0];
+                m_max.y = m_max.y > v[1] ? m_max.y : v[1];
+                m_max.z = m_max.z > v[2] ? m_max.z : v[2];
             }
             p += m_stride;
         }
@@ -306,7 +308,8 @@ bool VertexData::loadText(std::span<const std::byte> file, xgfx::Device* device)
     return true;
 }
 
-// MA 0x00040a80 VertexData::LoadFile (the resource interface's slot 4)
+// MA 0x00040a80 VertexData::LoadFile (the resource interface's slot 4; Ghidra's
+// function MA 0x00040a7c starts at the four nops before it)
 bool VertexData::loadResource(const char* name) {
     MeshManager* owner = manager();
     xgfx::Device* device = owner != nullptr ? owner->device() : nullptr;
