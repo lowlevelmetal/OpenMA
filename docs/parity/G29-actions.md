@@ -70,8 +70,8 @@ in MAAction.h. The editor slots 16-18 are not declared.
 
 How it was read: every function with REA, pseudocode for the structure and
 the assembly wherever the pseudocode lost a branch, an argument or a
-register (0x104640 read through its pseudocode, 0x165f40, 0x1665e0,
-0x166e80, 0x167580, 0x1682d0, 0x169950, 0x16a300, 0x16a410, 0x16a870,
+register (0x104640, 0x165f40, 0x1665e0,
+0x166e80, 0x167580, 0x1682d0, 0x168600, 0x169950, 0x16a300, 0x16a410, 0x16a870,
 0x16af80, 0x16c650 with its jump table 0x16c6a8, 0x16d010, 0x16d140,
 0x16e7a0 with its jump table 0x16e9ec, 0x16eb00, 0x16ee60, and the callers'
 0x175c10 MATrigger::Fire and 0x6be30 PreActivateTree); bytes for the key
@@ -114,7 +114,7 @@ it.
 | `MAActionNationWin::MAActionNationWin`, `create`, `~` | `0x001046b0`, `0x001047d0 Create`, `0x001046e0`, `0x001044a0` | verified | flag 0x8; the fields are left unset by the original (0 here) |
 | `MAActionNationWin::typeName`, `classInfo` | `0x00104510`, `0x00104490` | verified | "Action - Nation Win" |
 | `MAActionNationWin::copyFrom` | `0x001044d0 MAActionNationWin::CopyFrom` | deviation | nation and flag unless keepIdentity. OpenMA: taken from an MAActionNationWin only (the original asks IsKindOf, ignores the answer and reads src's fields); the same guard in every CopyFrom below, as E15's and G22's |
-| `MAActionNationWin::perform` | `0x00104640 MAActionNationWin::Execute` | verified | without the flag or a trigger source: 0x388b18 = own nation; else the triggering entity, when an MAEntity, gives its nation (+0x90); none: unchanged |
+| `MAActionNationWin::perform` | `0x00104640 MAActionNationWin::Execute` | verified | assembly read: without the flag or a trigger source: 0x388b18 = own nation; else the triggering entity, when an MAEntity, gives its nation (+0x90); none: unchanged |
 | `MAActionNationWin::saveProperties`, `loadProperties` | `0x001048a0`, `0x00104a20` | verified | m_nWinNation, m_bUseTriggerNation (int32; the flag loads as != 0) |
 | `MAActionNationWin::winningNation`, `setWinningNation` | the static 0x388b18 | openma | accessors of the global G32 and G40 read |
 | `MAActionSwitchModel::MAActionSwitchModel`, `create`, `~` | `0x00165df0`, `0x00165fc0 Create`, `0x00165e20`, `0x00165cd0` | verified | the three fields 0, flag 0x8 |
@@ -143,7 +143,7 @@ it.
 | `MAActionNation::typeName`, `classInfo` | `0x00167eb0`, `0x00167e30` | verified | "Action - Nation Set" |
 | `MAActionNation::copyFrom` | `0x00167e60` | deviation | guard |
 | `MAActionNation::setEntityNation` | `0x001682d0` (unnamed) | deviation | assembly read: MAGameState::Get first; a player with a vehicle stands for it (GetVehicle asked twice); a new side nation (not 0, not 5) appends the UID (+0x28) to MAGameState's tracked list (0x107430, G07, pending), an old side nation forgets it (0x181fe0); then +0x90. OpenMA: a vehicle that stands in for a class not ported yet has no nation to change |
-| `MAActionNation::perform` | `0x00168600 MAActionNation::Execute` | verified | the trigger nation as NationWin's; the set's MAEntity members, then the entity |
+| `MAActionNation::perform` | `0x00168600 MAActionNation::Execute` | verified | assembly read: the trigger nation as NationWin's; the set's MAEntity members, then the entity |
 | `MAActionNation::saveProperties`, `loadProperties` | `0x00168360`, `0x001687b0` | verified | AISet, ActionEntity (uint32), Nation, m_bUseTriggerNation (int32) |
 | `MAActionPopupMenu::MAActionPopupMenu`, `create`, `~` | `0x00168b60`, `0x00168d70 Create`, `0x00168b90`, `0x00168a90` | verified | both ids 0, +0x7c set, flag 0x8 |
 | `MAActionPopupMenu::typeName`, `classInfo` | `0x00168af0`, `0x00168a80` | verified | "Popup Menu" |
