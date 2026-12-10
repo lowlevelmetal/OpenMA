@@ -40,16 +40,16 @@ static initialiser 0x236670.
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/game/player/InputEvent.h/.cpp` | 42 / 48 | P | InputEvent |
-| `src/game/player/ControlMap.h/.cpp` | 201 / 336 | P | InputAction, ControlMap, the action names |
+| `src/game/player/ControlMap.h/.cpp` | 202 / 336 | P | InputAction, ControlMap, the action names |
 | `src/game/player/MAInputMsg.h/.cpp` | 46 / 22 | P | MAInputMsg |
 | `src/game/player/MAInput.h/.cpp` | 104 / 168 | P | MAInput |
 | `src/game/player/PlayerController.h/.cpp` | 256 / 279 | P | the abstract base, PlayerController, NullController |
 | `src/game/player/CorporalController.h/.cpp` | 165 / 269 | P | CorporalController, FlyerController, MoverController, the stick curve |
-| `src/game/player/MechController.h/.cpp` | 90 / 223 | P | MechControllerBase, MechController |
-| `src/game/player/MAPlayer.h/.cpp` | 365 / 687 | P | MAPlayer, the player list |
+| `src/game/player/MechController.h/.cpp` | 92 / 223 | P | MechControllerBase, MechController |
+| `src/game/player/MAPlayer.h/.cpp` | 369 / 687 | P | MAPlayer, the player list |
 | `src/game/player/MAPlayerBetty.cpp` | 174 | P | the voice warnings |
 | `src/game/player/PlayerStats.h/.cpp` | 40 / 66 | P | the statistics |
-| `src/game/player/GameOptions.h/.cpp` | 179 / 173 | P | GameOptions |
+| `src/game/player/GameOptions.h/.cpp` | 184 / 173 | P | GameOptions |
 | `src/game/player/MechAssaultSettings.h/.cpp` | 73 / 74 | P | MechAssaultSettings |
 | `src/game/player/DebugDrive.h/.cpp` | 23 / 73 | P | the debug drive |
 | `src/game/player/PlayerAccess.h` | 90 | P | MAPlayer's members for code that holds a player as a MoeEntity |
