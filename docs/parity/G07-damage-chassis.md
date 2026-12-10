@@ -15,16 +15,18 @@ MAGroundProbeFilter; the damage (0x65) and destroyed (0x66) messages.
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/game/mech/MAMover.h/.cpp` | 214 / 648 | P | MAMover (0x1e4 bytes, 47 slots), MAGameState's UID list helper |
-| `src/game/mech/MechArmor.h/.cpp` | 160 / 465 | P | MechArmor (0x7c bytes at MAMech +0x1e4), ArmorLocation's layout |
+| `src/game/mech/MechArmor.h/.cpp` | 167 / 479 | P | MechArmor (0x7c bytes at MAMech +0x1e4), ArmorLocation's layout |
 | `src/game/mech/MAPhysicsBody.h/.cpp` | 152 / 603 | P | MAPhysicsBody (0x2a4 bytes, 8 slots), MAGroundProbeFilter |
 | `src/game/mech/MAMessages.h/.cpp` | 87 / 84 | P | MADamageMsg, MADestroyedMsg (0x6c bytes each) |
 | `src/game/mech/RegisterG07.cpp`, `G07.regunit` | 15 / 1 | P | MAMover's factory |
-| `src/game/mech/G07Pending.h/.cpp` | 177 / 276 | O | the stubs of G07's calls into code not ported yet |
-| `tests/game/mech/*` | 865 | O | unit tests (no retail data: the classes' retail users are stand-ins yet) |
+| `src/game/mech/G07Pending.h/.cpp` | 172 / 271 | O | the stubs of G07's calls into code not ported yet |
+| `tests/game/mech/*` | 905 | O | unit tests (no retail data: the classes' retail users are stand-ins yet) |
 
 Original address ranges: 0xf10d0-0xf10ee, 0x104bb0-0x104cb0,
 0x104cd0-0x105756, 0x105aa0-0x105c15, 0x105c30-0x105dee, 0x1067d0-0x108b4f,
-0x186ed0-0x18885b, 0x235530-0x235548 (87 functions).
+0x186ed0-0x18885b, 0x235530-0x235548 (87 functions), and 0x189ed0-0x189f24
+(ArmorLocation's constructor and Damage, filed with G11 by the plan and
+moved to G07 at review: only MechArmor calls them).
 
 Classes: MAMover (vtables 0x300058, 0x30003c at +0x98, 0x300044 at +0x24,
 0x30004c at +0x20, read from the executable: slots 0-46), MAPhysicsBody
@@ -59,7 +61,9 @@ polarities noted per row. The constants were read from the executable
 | `MADestroyedMsg::isValid` | `0x00195180 MAMsg::IsValid` | verified | as above |
 | `MADestroyedMsg::post` | `0x00186fc0 MADestroyedMsg::Post` | deviation | as Send (the flag and the impact copied) |
 | `MADamageMsg::from`, `MADestroyedMsg::from` | — | openma | the message read as its class when its type is 0x65 / 0x66 |
-| `MechArmor::MechArmor` | `0x00104bb0 MechArmor::MechArmor` | verified | decomp: owner; the six locations constructed (MA 0x00189ed0, unit G11: 1, 1, 100, 0, 0 — the members' initialisers), then the masks 0x800, 0x800, 0x1000, 0x2000, 0x4000, 0x8000 |
+| `ArmorLocation` (member initialisers) | `0x00189ed0` (ArmorLocation::ArmorLocation) | verified | decomp: +0x0 = 1, +0x4 = 1, +0xc = 0, +0x10 = 0, +0x8 = 100. Filed with G11 by the plan's address ranges; only MechArmor's constructor calls it (review: moved to G07 in `segments.py`) |
+| `ArmorLocation::damage` | `0x00189ef0 ArmorLocation::Damage` | verified | assembly read: +0x10 set: false, nothing changed; otherwise hp = hp - amount (SUB, 32-bit wrap), masked to 0 when at or below 0 (SETLE/DEC/AND), percent = hp * 100 / max (IMUL, IDIV: `hitPercentOf`), true. Filed with G11 by the plan's address ranges; only MechArmor 0x1051a0 and 0x1052f0 call it (review: moved to G07 in `segments.py`, ported here) |
+| `MechArmor::MechArmor` | `0x00104bb0 MechArmor::MechArmor` | verified | decomp: owner; the six locations constructed (MA 0x00189ed0: 1, 1, 100, 0, 0 — the members' initialisers), then the masks 0x800, 0x800, 0x1000, 0x2000, 0x4000, 0x8000 |
 | `MechArmor::~MechArmor` | `0x00104c00 MechArmor::~MechArmor` | verified | the locations' no-op destructors |
 | `MechArmor::findLocationStateCallback` | `0x00104c20 MechArmor::FindLocationStateCallback` | verified | decomp: an MAModSubObjectState whose flags (+0xe0, unit G25) carry the location's bit is kept in 0x388b24, false stops the walk; locations 0 and 1 share 0x800, 5 tests bit 15 |
 | `MechArmor::applyTemplateCB` | `0x00104ca0` | verified | the entity's library (+0x68) applies its template; true |
@@ -73,7 +77,7 @@ polarities noted per row. The constants were read from the executable
 | `MechArmor::isLocationDestroyed`, `isDestroyed` | `0x00104f80`, `0x00104fb0` | verified | below 1 (-1 outside 0..5); either torso |
 | `MechArmor::detachArm` | `0x00104fd0 MechArmor::DetachArm` | verified | the limb template (MAMech +0x970 left, +0x974 right) spawned (scene nodes, no loadouts, not activated), IsKindOf(MACorporal) asked and dropped, templates applied (0x104ca0), MAMech 0xf5f30 prepares it, activated (MAEntity::ActivateCB), described "Left Arm"/"Right Arm" (0x300030/0x300024), attached to the mech at the end, its node (+0xa8) added to the arm's parent node (slot 1). OpenMA: a limb without a node adds nothing |
 | `MechArmor::destroyArmLocation` | `0x001050f0 MechArmor::DestroyArmLocation` | verified | false only without mech or mech node; arms (4, 5) with a state: IsKindOf(MAModSubObject) dropped, its node (slot 29), its **parent** marked for deletion, World 0xc8010(mech, node), DetachArm(location == 4, node's parent), the node's DestroyTree (slot 4), 0x53d30 on the mech's node, 0xc6110 on the loadout; the second argument is never read |
-| `MechArmor::damageLocationWith` | `0x001051a0` | verified | decomp: a location with hit points takes ArmorLocation::Damage (unit G11, pending); left at 0: DestroyArmLocation's answer |
+| `MechArmor::damageLocationWith` | `0x001051a0` | verified | decomp: a location with hit points takes ArmorLocation::Damage (its answer dropped); left at 0: DestroyArmLocation's answer |
 | `MechArmor::setLocationHitPoints` | `0x00105200` | verified | assembly: location 0 needs no state; another must find its state (else false); a location with hit points takes the value and value * 100 / max; at 0 DestroyArmLocation(location, node, state) |
 | `MechArmor::damageLocation` | `0x00105290 MechArmor::DamageLocation` | verified | decomp: as 0x105200's search, then 0x1051a0 |
 | `MechArmor::applyDamage` | `0x001052f0 MechArmor::ApplyDamage` | verified | x87/ftol: assembly read. The port (0xef5f0) first; nothing at or below 0; the limb {4, 5, 2, 3}[GameRandom::Get()->Next() & 3] is drawn **before** the network checks (mech.md said CRT rand(): it is the game RNG); network: only the host, and a player's mech ignores hits within 0.3f s of the player's +0xe8 (`!(t - last < 0.3)`, NaN applies); the front torso takes the damage when its hit points are not 0 (had > 0 remembered); the limb for a mech without a player, or in a network game for a leg draw (> 1); the rumble above 160 without a cap, unless the tag is -1, with the strength stored as a float in the argument slot; network: the damage report (0xc7350: the attacker's vehicle, the mech, front, the limb's hit points or -1, the limb) when the front had hit points, and when that destroyed the front: +0x110 = attacker, the kill report (0xc72b0) unless type 0x16, the destroyed report (0xc7330(mech, 1, 1, 0, attacker, -1)) |
@@ -148,7 +152,7 @@ and not in the unit.
 | `0x000c6110` | G08 | DestroyArmLocation | nothing |
 | MAProjectile +0x1f0/+0x218/+0x228/+0x258 (`0x00128ee0`) | G09 | the damage readers | 0, -1 |
 | MATurret +0x890, MATank +0x8a5 (`0x001381b0`, `0x001399e0`) | G10 | Activate, the zones, the pushes | 0, false |
-| `0x00189ef0 ArmorLocation::Damage`, MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MechArmor, MAMover, Move | the location unchanged, false; nothing; 0 |
+| MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | nothing; 0 |
 | `0x000de590 MATerrain::GetHeight`, `0x000de9d0 GetNormal`, `0x0013b9f0 MATerrainInfo::Get`, `0x0013baa0`, `0x0013ba70`, `0x0013bb00`, TerrainLayer +0x10 | G17 | MAPhysicsBody | 0, (0, 1, 0), none (no zones) |
 | `0x000628a0 Terrain::GetHeight`, `0x00062ad0 GetHeightAndNormal` | E13 | TerrainSlopeNormal, ResolveSteepSlope | 0, the normal unchanged |
 | `0x00053d30` (AnimNode::RebindBones) | E10 | DestroyArmLocation | nothing |
@@ -188,7 +192,6 @@ an MAPhysicsBody when it activates (MACorporal::CreatePhysicsBody).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x00189ed0`, `0x00189ef0` | ArmorLocation's constructor and Damage, filed with unit G11 (AI brains) by the plan's address ranges; they belong with MechArmor. The constructor's values are ArmorLocation's member initialisers; Damage is a stub, so no location loses hit points yet | moving both to G07 in `segments.py` (or G11 porting them) |
 | the terrain | heights 0, normal up, no zones: the move's terrain rules and the slope slide act on flat ground | units G17, E13 |
 | the arm limbs | no MAModSubObjectState is ported, so no arm location finds its modifier | units G25, G05 |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
@@ -202,7 +205,9 @@ without flag 0x800, the follow-up posted by a handler delivered in the same
 DispatchAll. `test_mech_armor.cpp`: the constructor's six locations and
 masks, the accessors and their bounds (-1 / 0 / -1), the percentage in
 integers, IsLocationDestroyed/IsDestroyed, LocationFromNodeMask, the
-location-0 path of 0x105200, ApplyDamage's single game-RNG draw per hit
+location-0 path of 0x105200, ArmorLocation::Damage (the clamp at 0, the
+wrap, the lock), ApplyDamage's front-torso damage and its single game-RNG
+draw per hit
 (none at or below 0) against a reference MT19937, the limb table, and
 DamageFromMessage's truncated amount. `test_mover.cpp`: the constructor's
 values, the factory, IsValidParent, the properties (keys, defaults, the two
@@ -219,5 +224,6 @@ and without gravity, GetGroundHeight's resting rule, the probe filter.
 
 ## Summary
 
-82 rows (covering the 87 functions of the unit): verified 75, fixed 0,
-deviation 5, inferred 0, open 0, openma 2; not ported 0; missing 4.
+84 rows (covering the 87 functions of the unit and ArmorLocation's two,
+0x189ed0 and 0x189ef0, moved from G11 at review): verified 77, fixed 0,
+deviation 5, inferred 0, open 0, openma 2; not ported 0; missing 3.

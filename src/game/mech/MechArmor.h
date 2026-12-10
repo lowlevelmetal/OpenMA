@@ -29,15 +29,22 @@ namespace ma::game {
 
 class MACorporal;
 
-// One location (0x14 bytes). Its constructor and its damage rule (MA
-// 0x00189ed0, MA 0x00189ef0 ArmorLocation::Damage) are filed with unit G11
-// by the plan; the constructor's values are the members' initialisers here.
+// One location (0x14 bytes). Both functions sit at the start of the AI
+// brains' address range, which the plan files with unit G11; only MechArmor
+// calls them, so they are ported here (the plan's rules give them to G07).
 struct ArmorLocation {
+    // MA 0x00189ed0 ArmorLocation::ArmorLocation: 1 of 1 hit points (100%),
+    // no node mask, damage taken (the member initialisers below).
     std::int32_t maxHitPoints = 1; // +0x00
     std::int32_t hitPoints = 1;    // +0x04
     std::int32_t percent = 100;    // +0x08
     std::uint32_t nodeMask = 0;    // +0x0c (set by MechArmor's constructor)
     bool ignoresDamage = false;    // +0x10 (ArmorLocation::Damage skips a location with it set)
+
+    // MA 0x00189ef0 ArmorLocation::Damage(amount): false for a location that
+    // ignores damage; otherwise the hit points drop by the amount (32-bit
+    // wrap), stop at 0, the percentage follows, and true.
+    bool damage(std::int32_t amount);
 };
 
 class MechArmor {

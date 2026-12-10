@@ -79,6 +79,20 @@ void startDamageRumble(std::int32_t port, std::int32_t amount) {
 
 } // namespace
 
+// --- one location -------------------------------------------------------------------------------
+
+// MA 0x00189ef0 ArmorLocation::Damage
+bool ArmorLocation::damage(std::int32_t amount) {
+    if (ignoresDamage)
+        return false;
+    // SUB wraps; a result at or below 0 is masked to 0.
+    const auto left =
+        static_cast<std::int32_t>(static_cast<std::uint32_t>(hitPoints) - static_cast<std::uint32_t>(amount));
+    hitPoints = left > 0 ? left : 0;
+    percent = hitPercentOf(hitPoints, maxHitPoints); // IMUL by 100, IDIV by the maximum
+    return true;
+}
+
 // --- construction -----------------------------------------------------------------------------
 
 // MA 0x00104bb0 MechArmor::MechArmor
@@ -304,7 +318,7 @@ bool MechArmor::damageLocationWith(std::int32_t amount, std::int32_t location, S
     ArmorLocation& l = m_locations[static_cast<std::size_t>(location)];
     if (l.hitPoints == 0)
         return false;
-    pending::ArmorLocation_damage(l, amount); // MA 0x00189ef0
+    (void)l.damage(amount); // MA 0x00189ef0, its answer dropped
     if (l.hitPoints != 0)
         return false;
     return destroyArmLocation(location, node, state);
@@ -382,7 +396,7 @@ void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int
     const std::int32_t front = m_locations[FrontTorso].hitPoints;
     const bool frontHadHitPoints = front > 0;
     if (front != 0)
-        pending::ArmorLocation_damage(m_locations[FrontTorso], amount); // MA 0x00189ef0
+        (void)m_locations[FrontTorso].damage(amount); // MA 0x00189ef0
     const std::int32_t limb = kLimbs[draw];
     if (!underPlayer || (pending::GameOptions_isNetworkGame() && draw > 1))
         damageLocation(amount, limb);

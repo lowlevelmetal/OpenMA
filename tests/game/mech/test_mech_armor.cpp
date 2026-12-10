@@ -2,11 +2,8 @@
 // bounds, the node masks, and the damage rule's random limb draw (from the
 // game RNG). Each test names the original function whose rule it checks.
 //
-// The damage arithmetic of one location (MA 0x00189ef0
-// ArmorLocation::Damage) is filed with unit G11 and still pending, and the
-// limbs' MAModSubObjectState modifiers are unit G25's: those parts are
-// checked when their units land.
-#include "core/Pending.h"
+// The limbs' MAModSubObjectState modifiers are unit G25's: the limb's share
+// of a hit is checked when that unit lands.
 #include "core/Random.h"
 #include "engine/moe/MoeMsg.h"
 #include "game/mech/MAMessages.h"
@@ -15,6 +12,9 @@
 #include "game/world/GameRandom.h"
 
 #include <gtest/gtest.h>
+
+#include <cstdint>
+#include <limits>
 
 using namespace ma;
 using namespace ma::game;
@@ -129,20 +129,60 @@ TEST(G07Armor, SetLocationHitPoints) {
     EXPECT_EQ(armor.hitPoints(4), 1);
 }
 
+// MA 0x00189ef0 ArmorLocation::Damage: the hit points drop by the amount
+// (a negative amount raises them), stop at 0 (also when the subtraction
+// wraps), and the percentage follows in integers; a location that ignores
+// damage answers false and keeps everything.
+TEST(G07Armor, LocationDamage) {
+    ArmorLocation l;
+    l.maxHitPoints = 400;
+    l.hitPoints = 400;
+    EXPECT_TRUE(l.damage(50));
+    EXPECT_EQ(l.hitPoints, 350);
+    EXPECT_EQ(l.percent, 87) << "350 * 100 / 400, truncated";
+    EXPECT_TRUE(l.damage(-20));
+    EXPECT_EQ(l.hitPoints, 370);
+    EXPECT_EQ(l.percent, 92);
+    EXPECT_TRUE(l.damage(1000));
+    EXPECT_EQ(l.hitPoints, 0);
+    EXPECT_EQ(l.percent, 0);
+    l.hitPoints = 1;
+    EXPECT_TRUE(l.damage(std::numeric_limits<std::int32_t>::min()));
+    EXPECT_EQ(l.hitPoints, 0) << "1 - INT32_MIN wraps negative: 0";
+    l.hitPoints = 100;
+    l.percent = 25;
+    l.ignoresDamage = true;
+    EXPECT_FALSE(l.damage(50));
+    EXPECT_EQ(l.hitPoints, 100);
+    EXPECT_EQ(l.percent, 25);
+}
+
 // MA 0x001052f0 MechArmor::ApplyDamage: nothing at or below 0 (not even a
 // draw); otherwise exactly one draw from the game RNG for the limb, whatever
-// the mech, and the front torso's damage (ArmorLocation::Damage).
+// the mech, and the front torso takes the amount in full (the limb's share
+// needs its MAModSubObjectState, unit G25).
 TEST(G07Armor, ApplyDamageDrawsOneLimb) {
     MAMover mech;
     MechArmor armor(&mech);
+    for (std::int32_t i = 0; i < MechArmor::LocationCount; ++i) {
+        armor.setMaxHitPoints(i, 400);
+        armor.setHitPoints(i, 400);
+    }
     MTRandom reference = reseedGameRandom(0x1234u);
     armor.applyDamage(0, -1, 1);
     armor.applyDamage(-5, -1, 1);
     EXPECT_EQ(GameRandom::get().next(), reference.next()) << "no draw for no damage";
+    EXPECT_EQ(armor.hitPoints(0), 400);
     armor.applyDamage(50, -1, 1);
     (void)reference.next();
     EXPECT_EQ(GameRandom::get().next(), reference.next()) << "one draw per hit";
-    EXPECT_TRUE(pending::wasReported(0x00189ef0)) << "the front torso takes the hit";
+    EXPECT_EQ(armor.hitPoints(0), 350) << "the front torso takes the hit";
+    EXPECT_EQ(armor.percent(0), 87);
+    for (std::int32_t i = 1; i < MechArmor::LocationCount; ++i)
+        EXPECT_EQ(armor.hitPoints(i), 400) << i;
+    armor.applyDamage(500, -1, 1);
+    EXPECT_EQ(armor.hitPoints(0), 0);
+    EXPECT_TRUE(armor.isDestroyed());
 }
 
 // The limb ApplyDamage picks: {left arm, right arm, left leg, right leg}

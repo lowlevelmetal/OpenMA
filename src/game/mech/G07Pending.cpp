@@ -181,11 +181,6 @@ bool MATank_field8a5(const MoeEntity* /*tank*/) {
 
 // --- G11 -----------------------------------------------------------------------------------------
 
-bool ArmorLocation_damage(ArmorLocation& /*location*/, std::int32_t /*amount*/) {
-    MA_PENDING(0x00189ef0, "ArmorLocation::Damage");
-    return false;
-}
-
 void MAAIBrain_setEnabled(MAAIBrain* /*brain*/, bool /*enabled*/) {
     MA_PENDING(0x0018a230, "MAAIBrain +0x84 (enabled)");
 }
