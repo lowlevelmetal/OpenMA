@@ -54,8 +54,11 @@ public:
     std::int32_t type() const { return m_type; }
     void setType(std::int32_t type) { m_type = type; }
     MoeMsgReceiver* sender() const { return m_sender; }
-    // +0x10, read through the folded "+0x10" getter MA 0x00071680.
+    // +0x10, read through the folded "+0x10" getter MA 0x00071680 and
+    // written through the folded setter MA 0x00071690 (MAPlayer forwards a
+    // camera message to its vehicle with it).
     MoeMsgReceiver* receiver() const { return m_receiver; }
+    void setReceiver(MoeMsgReceiver* receiver) { m_receiver = receiver; }
     std::uint32_t marker() const { return m_marker; }
     std::uint32_t magic() const { return m_magic; }
 

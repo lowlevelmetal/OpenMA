@@ -59,17 +59,6 @@ void MAResourceUpdate_enter(engine::MoeEntity* zone, engine::MoeEntity* entity);
 void MAResourceUpdate_inside(engine::MoeEntity* zone, engine::MoeEntity* entity);
 void MAResourceUpdate_leave(engine::MoeEntity* zone, engine::MoeEntity* entity);
 
-// --- G03: game options, the player -------------------------------------------------------
-// MA 0x000e5620 GameOptions::Get, +0x84: a network game is running.
-bool GameOptions_isNetworkGame();
-// MA 0x000d2460 MAPlayer::OnWeaponGroupSelected(group, info)
-void MAPlayer_onWeaponGroupSelected(engine::MoeEntity* player, std::int32_t group, std::uint32_t info);
-// MAPlayer +0xa8 (constructor MA 0x000d3fe0): the player's index.
-std::int32_t MAPlayer_index(const engine::MoeEntity* player);
-// MAPlayer +0xec (constructor MA 0x000d3fe0): the statistics object; its
-// slot 0 reads a statistic, slot 1 writes one. Adds one to `stat`.
-void MAPlayer_incrementStat(engine::MoeEntity* player, std::int32_t stat);
-
 // --- G14: the aim object SetWeaponTrigger is handed ------------------------------------------
 // The player's HUD (MAPlayerHUD, vtable 0x00311590, or its base
 // PlayerTargeting 0x003126f8; local/re/maps/camera.md 10.4), called through

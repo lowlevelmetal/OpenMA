@@ -114,7 +114,7 @@ public:
     // slot 16 (+0x40) MA 0x001a9d10: the time limit in seconds (minutes * 60).
     virtual std::int32_t timeLimitSeconds() = 0;
     // slot 18 (+0x48) MA 0x001ac890 (PlayerController::OnBlack).
-    virtual void slot18() = 0;
+    virtual void slot18(engine::MoeEntity* player, bool on) = 0;
 
 protected:
     NetGameHook() = default;
@@ -356,7 +356,10 @@ public:
                                 std::int32_t a, std::int32_t b); // MA 0x000c7350
     std::uint32_t netSendWeaponTrigger(engine::MoeEntity* shooter, const void* targets, std::int32_t group,
                                        std::uint32_t mode, float value); // MA 0x000c7370
-    void netSlot18();                                                    // MA 0x000c73a0
+    // MA 0x000c73a0: the network object's slot 18 with the two arguments
+    // passed on (a tail jump; `ret 8` without one). The player controller's
+    // Black handler calls it with the player and whether Black is down.
+    void netSlot18(engine::MoeEntity* player, bool on);
     // MA 0x000c7390 (named Game::SetHUDVisible; ECX is the World): the +0x4c
     // hook's slot 1.
     void setHudVisible();

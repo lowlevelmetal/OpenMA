@@ -22,38 +22,6 @@ void ContentCache_Clear() {
 
 
 
-bool GameOptions_IsMultiplayer() {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x84)");
-    return false;
-}
-
-void GameOptions_SetMissionNumber(std::uint32_t /*number*/) {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x94)");
-}
-
-void GameOptions_SetFeObjectiveCount(std::uint32_t /*count*/) {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x98)");
-}
-
-const std::string& GameOptions_MissionPath() {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x18)");
-    static const std::string empty;
-    return empty;
-}
-
-void GameOptions_SetMissionPath(const std::string& /*path*/) {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x18)");
-}
-
-void GameOptions_SetMissionEndRequest(std::int32_t /*value*/) {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x11c)");
-}
-
-MoeEntity* GameOptions_HeaderRoot() {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x124 game, its +0x78 header root)");
-    return {};
-}
-
 void GameOptions_SetBriefingText(std::uint32_t /*textId*/) {
     MA_PENDING(0x000e50e0, "GameOptions briefing text");
 }
@@ -62,137 +30,18 @@ void GameOptions_SetTitleText(std::uint32_t /*textId*/) {
     MA_PENDING(0x000e50f0, "GameOptions title text");
 }
 
-void GameOptions_SetMissionImage(const std::string& /*path*/) {
-    MA_PENDING(0x000e5640, "GameOptions mission image");
-}
-
-void GameOptions_SetMapImage(const std::string& /*path*/) {
-    MA_PENDING(0x000e5670, "GameOptions map image");
-}
-
-void GameOptions_SetBriefingMovie(const std::string& /*path*/) {
-    MA_PENDING(0x000e56a0, "GameOptions briefing movie");
-}
-
-void GameOptions_SetBriefingSound(const std::string& /*path*/, int /*index*/) {
-    MA_PENDING(0x000e56d0, "GameOptions briefing sound");
-}
-
-void GameOptions_SetAllowedMechs(const std::vector<std::uint32_t>& /*mechs*/) {
-    MA_PENDING(0x000e99c0, "GameOptions allowed mechs (+0x128)");
-}
-
-void GameOptions_RefreshHeader() {
-    MA_PENDING(0x000e5290, "GameOptions 0xe5290");
-}
-
-MoeEntity* GameOptions_GetSettingsEntity(int /*index*/) {
-    MA_PENDING(0x000e54a0, "GameOptions::GetSettingsEntity");
-    return {};
-}
-
-MoeEntity* GameOptions_GetPlayerLoadout(int /*player*/) {
-    MA_PENDING(0x000e5800, "GameOptions player loadout");
-    return {};
-}
-
-std::uint32_t GameOptions_GetPlayerMechUid(int /*player*/) {
-    MA_PENDING(0x000e57e0, "GameOptions::GetPlayerMechUID");
-    return {};
-}
-
 bool Profile_ExtraMechsUnlocked(int /*profile*/) {
-    MA_PENDING(0x000e52d0, "GameOptions::GameOptions (the profile's +0x95)");
+    MA_PENDING(0x00089ac0, "MACampaignManager::CreateDefaultProfile (the profile's +0x95)");
     return false;
 }
 
 std::int32_t Profile_CurrentDifficulty() {
-    MA_PENDING(0x000e52d0, "GameOptions::GameOptions (the difficulty 0x386394)");
+    MA_PENDING(0x00089ac0, "MACampaignManager::CreateDefaultProfile (the difficulty 0x386394)");
     return {};
 }
 
-MoeEntity* PlayerList_GetPlayer(int /*index*/, engine::MoeEntityLibrary* /*library*/) {
-    MA_PENDING(0x000d2770, "PlayerList::GetPlayer");
-    return {};
-}
-
-std::vector<MoeEntity*> PlayerList_Players() {
-    MA_PENDING(0x000d2770, "PlayerList::GetPlayer (the table 0x387cf4)");
-    return {};
-}
-
-MoeEntity* MAPlayer_GetVehicle(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d2880, "MAPlayer::GetVehicle");
-    return {};
-}
-
-int MAPlayer_GetPort(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d2390, "MAPlayer::GetPort");
-    return {};
-}
-
-void MAPlayer_DestroyCameraController(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d24e0, "MAPlayer::DestroyCameraController");
-}
-
-int MAPlayer_Index(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xa8");
-    return {};
-}
-
-std::uint32_t MAPlayer_CameraUid(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xac");
-    return {};
-}
-
-bool MAPlayer_IsLocal(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xc2");
-    return false;
-}
-
-bool MAPlayer_CanBeIt(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xc3");
-    return false;
-}
-
-std::int32_t MAPlayer_Lives(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xd0");
-    return {};
-}
-
-void MAPlayer_SetLives(MoeEntity* /*player*/, std::int32_t /*lives*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xd0");
-}
-
-int MAPlayer_TeamSpawnIndex(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xd4");
-    return {};
-}
-
-void MAPlayer_SetDeathPosition(MoeEntity* /*player*/, const Vec3& /*position*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xdc");
-}
-
-void MAPlayer_SetRespawnTime(MoeEntity* /*player*/, float /*time*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xe8");
-}
-
-PlayerController* MAPlayer_Controller(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xf4");
-    return {};
-}
-
-std::uint32_t MAPlayer_LoadoutTemplate(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0x194");
-    return {};
-}
-
-void MechAssaultSettings_CopyFrom(SettingsCopy& /*settings*/, MoeEntity* /*source*/) {
-    MA_PENDING(0x0016f570, "MechAssaultSettings (slot 14 CopyFrom)");
-}
-
-void PlayerController_DrawHud(PlayerController* /*controller*/) {
-    MA_PENDING(0x00197720, "PlayerController slot 7");
+void MAPlayerHUD_Draw(MAPlayerHUD* /*hud*/) {
+    MA_PENDING(0x00186c80, "MAPlayerHUD slot 7 (the draw)");
 }
 
 void MACorporal_SetFlag19(MoeEntity* /*corporal*/, bool /*on*/) {

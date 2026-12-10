@@ -18,6 +18,9 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/LoadingScreen.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -515,8 +518,8 @@ void Game::drawInitProgressBar() const {
 
 // MA 0x000d2b30 Game::RenderPlayerHUDs. 0x34bd5c is 1 in retail.
 void Game::renderPlayerHUDs() {
-    for (MoeEntity* player : pending::PlayerList_Players()) {
-        if (!pending::MAPlayer_IsLocal(player))
+    for (MoeEntity* player : PlayerList::players()) {
+        if (!player_access::isLocal(player))
             continue;
         MoeEntity* vehicle = nullptr;
         for (MoeEntity* c = player->child(); c != nullptr; c = c->sibling()) {
@@ -525,9 +528,9 @@ void Game::renderPlayerHUDs() {
                 break;
             }
         }
-        PlayerController* controller = pending::MAPlayer_Controller(player);
-        if (controller != nullptr && vehicle != nullptr && entity_access::hitPoints(vehicle) > 0)
-            pending::PlayerController_DrawHud(controller);
+        MAPlayerHUD* hud = player_access::hud(player);
+        if (hud != nullptr && vehicle != nullptr && entity_access::hitPoints(vehicle) > 0)
+            pending::MAPlayerHUD_Draw(hud);
     }
 }
 

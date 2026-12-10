@@ -21,6 +21,8 @@
 #include "engine/terrain/Terrain.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
+#include "game/player/GameOptions.h"
+#include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
@@ -388,7 +390,7 @@ void MACorporal::onDamageMessage(const engine::MoeMsg& msg) {
     postDamage(msg);
     if (!wasAlive || isAlive || (m_corporalFlags & cf::Dying))
         return;
-    if (pending::GameOptions_isNetworkGame()) {
+    if (GameOptions::get().isMultiplayer()) {
         if (!World::get().netIsHost()) // MA 0x000c7260
             return;
         if (!isExactly(classId("MAMech"))) {
@@ -443,7 +445,7 @@ void MACorporal::preDamage(const engine::MoeMsg& msg) {
         amount = ftolU32(fields.impact.amount);
         MoeEntity* owner = sender->parent();
         if (owner && owner->isExactly(classId("MAPlayer")))
-            attacker = pending::MAPlayer_index(owner);
+            attacker = player_access::index(owner);
     }
     if (!skipThreshold && amount <= m_damageThreshold)
         return;
@@ -495,7 +497,7 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
             continue;
         for (MoeEntity* c = child(); c; c = c->sibling()) {
             if (c->isExactly(classId("MAObjectiveType")))
-                pending::MAPlayer_incrementStat(p, 0x17);
+                player_access::addStat(p, 0x17, 1); // MA 0x000e5850 MAPlayer::AddStat, inlined
         }
         break;
     }
@@ -1143,7 +1145,7 @@ void MACorporal::notifyWeaponGroupSelected() {
         return;
     const std::uint32_t info =
         m_weaponLoadout ? pending::MAWeaponLoadout_c5240(m_weaponLoadout, m_selectedWeaponGroup) : 0u;
-    pending::MAPlayer_onWeaponGroupSelected(m_parent, m_selectedWeaponGroup, info);
+    player_access::onWeaponGroupSelected(m_parent, m_selectedWeaponGroup, info);
 }
 
 // MA 0x000e90b0 (named MAEntity::SelectWeaponGroup): a group with range is
@@ -1263,7 +1265,7 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
     }
     std::uint32_t netMode = 0;
     float netValue = 0.0f;
-    if (pending::GameOptions_isNetworkGame() && !(m_flags & 0x10000u)) {
+    if (GameOptions::get().isMultiplayer() && !(m_flags & 0x10000u)) {
         netMode = pending::MAWeaponLoadout_c5dd0(m_weaponLoadout, group);
         netValue = pending::MAWeaponLoadout_c5e80(m_weaponLoadout, group);
     }
@@ -1271,7 +1273,7 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
     // the original evaluates them, and again for the report.
     const void* targets = pending::PlayerTargeting_getTargetList(hud);
     if (pending::MAWeaponLoadout_fireSalvo(m_weaponLoadout, targets, group, mode, inverse, true) &&
-        pending::GameOptions_isNetworkGame() && !(m_flags & 0x10000u)) {
+        GameOptions::get().isMultiplayer() && !(m_flags & 0x10000u)) {
         World::get().netSendWeaponTrigger(this, pending::PlayerTargeting_getTargetList(hud), group, netMode,
                                           netValue);
     }
