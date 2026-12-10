@@ -161,6 +161,9 @@ public:
     std::int32_t attachCount() const { return m_attachCount; }
     mgD3DRenderer* renderer() const { return m_renderer; }
     mgMesh* wireCube() const { return m_wireCube; }
+    // +0x30, +0x34: 500 and 0 from the constructor; nothing reads them.
+    std::int32_t unknown30() const { return m_unknown30; }
+    std::int32_t unknown34() const { return m_unknown34; }
 
 private:
     std::int32_t m_attachCount = 0;      // +0x00
