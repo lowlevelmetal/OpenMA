@@ -278,6 +278,6 @@ once and cloned into a level library.
 
 ## Summary
 
-116 rows (covering 159 of the unit's 162 functions and the three it took
-from STL): verified 86, fixed 0, deviation 25, inferred 0, open 2, openma 3;
+117 rows (covering 159 of the unit's 162 functions and the three it took
+from STL): verified 87, fixed 0, deviation 25, inferred 0, open 2, openma 3;
 not ported 2 (the editor's choice lists); missing 1 (reassigned to E04).
