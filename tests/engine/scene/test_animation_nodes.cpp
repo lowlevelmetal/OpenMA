@@ -21,6 +21,8 @@
 #include <gtest/gtest.h>
 
 #include <array>
+#include <cmath>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -341,6 +343,27 @@ TEST(AnimationNodes, StoppingEndsPlayAndTheActivityFades) {
     rig.node->updateTransforms(true);
     rig.node->prepare(Frustum{}, Vec3{});
     EXPECT_EQ(rig.node->flags() & kLocalDirty, 0u);
+    gameTimer().reset(0.0);
+}
+
+// MA 0x000588d0 AnimControl::GetProgress, MA 0x00058940: the clock is
+// compared with the duration by C0 alone (`test ah,1`), so an unordered
+// (NaN) clock counts as before the end: the progress is the NaN quotient and
+// a single loop still runs.
+TEST(AnimationNodes, ANanClockCountsAsBeforeTheEnd) {
+    Rig rig;
+    rig.addWalk("[animation1]\nname = \"walk\"\nloop_count = 1\nprimary = true\nsynch_point = -1\n"
+                "blend_in_duration = 0\n");
+    gameTimer().reset(30.0);
+    rig.node->playAnimationIndex(1, 1.0f, 1.0f);
+    rig.node->updateTransforms(true);
+    AnimControl& walk = rig.node->animations()[0];
+    ASSERT_TRUE(walk.playing());
+    ASSERT_NE(walk.control(), nullptr);
+    EXPECT_TRUE(walk.running());
+    walk.control()->setClock(std::numeric_limits<float>::quiet_NaN());
+    EXPECT_TRUE(std::isnan(walk.progress()));
+    EXPECT_TRUE(walk.running());
     gameTimer().reset(0.0);
 }
 

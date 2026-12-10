@@ -64,12 +64,13 @@ public:
     bool updatePlaying();
     // MA 0x000588d0 AnimControl::GetProgress: the local clock over the
     // duration (from the end when reversed, the clock rounded to float);
-    // 0 when not playing or at or past the end. Unrounded.
+    // 0 when not playing or at or past the end (a NaN divides). Unrounded.
     X87 progress() const;
     // MA 0x00058930: reads the control's duration (MA 0x00071b10) and keeps
     // nothing: no effect.
     void reset() const;
-    // MA 0x00058940: playing, and for a single loop not yet at its end.
+    // MA 0x00058940: playing, and for a single loop not yet at its end (a
+    // NaN clock counts as running).
     bool running() const;
     // MA 0x00058990 AnimControl::Play: on the model instance at the game
     // clock (GrannyPlayControlledAnimation); false when a non-primary

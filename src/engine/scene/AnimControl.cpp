@@ -128,7 +128,9 @@ X87 AnimControl::progress() const {
     const X87 duration = m_control->localDuration(); // MA 0x00071b10
     if (m_reversed)
         clock = static_cast<float>(duration - clock);
-    if (clock < duration)
+    // Only C0 is tested (`test ah,1`): below the duration or unordered, so a
+    // NaN clock or duration divides.
+    if (!(clock >= duration))
         return clock / duration;
     return 0.0;
 }
@@ -150,7 +152,8 @@ bool AnimControl::running() const {
     const float raw = m_control->rawLocalClock();
     const X87 duration = m_control->localDuration();
     const X87 clock = m_reversed ? duration - raw : static_cast<X87>(raw);
-    return clock < duration;
+    // `test ah,1` as in GetProgress: a NaN still runs.
+    return !(clock >= duration);
 }
 
 // MA 0x00058990 AnimControl::Play
