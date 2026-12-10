@@ -13,16 +13,16 @@ the shader binding of the Shield and UVAnimate modifiers).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/subobj/MAModSubObject.h/.cpp` | 203 / 412 | M | MAModSubObject (0xe0 bytes, 30 slots, the node listener at +0xc4), StepClamp, PrecacheEffect, BindVertexShaderToMeshes; OpenMA: the shared bodies of the respond labels and the effect-file check, the listener's detach in the destructor |
-| `src/game/subobj/MAModSubObjectEffect.h/.cpp` | 155 / 274 | P | MAModSubObjectEffect (0x130 bytes) |
-| `src/game/subobj/MASubObjRespondEffect.h/.cpp` | 84 / 149 | P | MASubObjRespondEffect (0xf4 bytes) |
+| `src/game/subobj/MAModSubObject.h/.cpp` | 203 / 413 | M | MAModSubObject (0xe0 bytes, 30 slots, the node listener at +0xc4), StepClamp, PrecacheEffect, BindVertexShaderToMeshes; OpenMA: the shared bodies of the respond labels and the effect-file check, the listener's detach in the destructor |
+| `src/game/subobj/MAModSubObjectEffect.h/.cpp` | 155 / 275 | P | MAModSubObjectEffect (0x130 bytes) |
+| `src/game/subobj/MASubObjRespondEffect.h/.cpp` | 84 / 150 | P | MASubObjRespondEffect (0xf4 bytes) |
 | `src/game/subobj/MASubObjRespondSound.h/.cpp` | 99 / 137 | P | MASubObjRespondSound (0x100 bytes) |
 | `src/game/subobj/MASubObjRespondRotate.h/.cpp` | 96 / 178 | P | MASubObjRespondRotate (0x108 bytes) |
 | `src/game/subobj/MASubObjRespondTranslate.h/.cpp` | 92 / 160 | P | MASubObjRespondTranslate (0x108 bytes) |
 | `src/game/subobj/MAModModelReplace.h/.cpp` | 59 / 77 | P | MAModModelReplace (0xa0 bytes, 25 slots) |
 | `src/game/subobj/RegisterG22.cpp`, `G22.regunit` | 32 / 1 | P | the seven classes' factories |
-| `src/game/subobj/G22Pending.h/.cpp` | 160 / 260 | O | the stubs of G22's calls into code not ported yet |
-| `tests/game/subobj/*` | 1137 | O | unit tests; `test_retail_subobj.cpp` is gated on `OPENMA_GAME_DATA` |
+| `src/game/subobj/G22Pending.h/.cpp` | 151 / 244 | O | the stubs of G22's calls into code not ported yet |
+| `tests/game/subobj/*` | 1139 | O | unit tests; `test_retail_subobj.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x120700-0x120795, 0x120940-0x120be0,
 0x120d40-0x12101b, 0x121030-0x121235, 0x121470-0x122242, 0x122430-0x122456,
@@ -182,7 +182,6 @@ and is at full health. The material and mesh stand-ins are E03's
 
 | MA | Owner | Called by | Neutral value |
 | --- | --- | --- | --- |
-| `0x000fc680 ResourceCache::InstantiateEffect`, `0x000fcc10 PreloadEffect` | G27 | the effect classes | none; true |
 | `0x000ef020`, MAMech +0x59c, +0x1e4 (`0x000f3cd0`) | G05 | ShouldRun, GetNode | false, 0, none |
 | `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | none |
 | g_precipEnabled, g_precipIntensity, g_rainEffect (`0x000d4e60`, `0x000d4e30`, `0x000da690`), `0x000d4ee0 MAEnvironment::Get`, `0x000d4e00 GetDirectionalColor` | G18 | CheckRain, ApplyRainIntensity, BindVertexShaderToMeshes | false, 0, false, none |
@@ -201,7 +200,7 @@ Transform and MTRandom, moe's Variant and PropertyBag.
 | MA | What | Needs |
 | --- | --- | --- |
 | `0x0011d640`, `0x0011eff0` | MASubObjRespondRotate's TranslateRotation (24 instances in the shipped trees, 4 in Mission01) | unit G13 |
-| the effect node | every effect modifier plays nothing until the ResourceCache lands (the effect node, unit E12, and its sequencer, unit E11, are called directly) | unit G27 |
+| the effect node | the effect modifiers make their effect nodes through the ResourceCache (G27), the effect node (E12) and its sequencer (E11), all called directly; nothing is drawn until the vertex buffer pool is ported | the vertex buffer pool (unassigned between E04 and E05) |
 | the target's model | a target that stands in for a class not ported yet (MAMech, MABuilding, ...) has no model: no modifier binds a node on it (GetNode then disables the modifier) | units G05, G10, G20, ... |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 

@@ -26,12 +26,12 @@ three class registrations 0x235400, 0x2354f0, 0x2364f0.
 | `src/game/entity/MAEntity.h/.cpp` | 141 / 170 | P | MAEntity |
 | `src/game/entity/MADummyObj.h/.cpp` | 61 / 57 | P | MADummyObj |
 | `src/game/entity/MACorporal.h` | 452 | P | MACorporal's class, flags, physics info |
-| `src/game/entity/MACorporal.cpp` | 885 | P | lifetime, properties, templates, validation, the body, activation, the model, lights, removal, the disabled marker |
-| `src/game/entity/MACorporalFrame.cpp` | 1277 | P | update and execute, collisions, damage and destroyed messages, effects and the wreck, terrain, toppling, burning, the weapon groups, the respond states |
+| `src/game/entity/MACorporal.cpp` | 886 | P | lifetime, properties, templates, validation, the body, activation, the model, lights, removal, the disabled marker |
+| `src/game/entity/MACorporalFrame.cpp` | 1276 | P | update and execute, collisions, damage and destroyed messages, effects and the wreck, terrain, toppling, burning, the weapon groups, the respond states |
 | `src/game/entity/Nation.h/.cpp` | 39 / 51 | P | the team table and the nations' names |
 | `src/game/entity/RegisterG04.cpp`, `G04.regunit` | 20 / 1 | P | the factories |
 | `src/game/entity/G04Types.h` | 54 | O | forward declarations and the data stand-ins of other units' records |
-| `src/game/entity/G04Pending.h/.cpp` | 230 / 406 | O | the unit's `MA_PENDING` stubs |
+| `src/game/entity/G04Pending.h/.cpp` | 205 / 353 | O | the unit's `MA_PENDING` stubs |
 | `tests/game/entity/test_entity.cpp` | 327 | O | unit tests (no data) |
 | `tests/game/entity/test_retail_corporal.cpp` | 167 | O | Mission01's corporals against their records |
 
@@ -207,7 +207,7 @@ reads or moves the body skips it (or reads the corporal's own position and
 heading, `bodyPosition`/`bodyAngles`), and a modifier that
 stands in for a class not ported yet has no node. Every call into a unit not
 landed goes through `G04Pending.h` (one stub per target, `MA_PENDING` with
-the target's address): G27 (the resource cache, the resource zones), G03
+the target's address): G03
 (GameOptions, MAPlayer), G14 (the HUD's sticky lock and target list), G05
 (MAMech fields), G08
 (the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the

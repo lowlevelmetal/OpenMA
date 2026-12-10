@@ -29,6 +29,8 @@
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
 #include "game/mech/MechArmor.h"
+#include "game/mission/MissionState.h"
+#include "game/mission/ResourceCache.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
@@ -310,10 +312,10 @@ void setNoIterationDescend(bool on) {
 }
 } // namespace world_detail
 
-// MA 0x000c8b90 World::World. The ResourceCache at +0x58 (MA 0x000fcef0) is
-// G27's.
+// MA 0x000c8b90 World::World. The ResourceCache at +0x58 (MA 0x000fcef0, an
+// embedded object in the original, owned here).
 World::World() {
-    m_resourceCache = pending::ResourceCache_Create();
+    m_resourceCache = new ResourceCache();
     for (std::string_view name : kInstantiatedClasses)
         instantiateOnce(name);
 }
@@ -397,7 +399,7 @@ World::~World() {
     GameRandom::destroy();
     // The ResourceCache (MA 0x000fce50) and the mission table (MA 0x000c8a10,
     // STLport's vector destructor).
-    pending::ResourceCache_Destroy(m_resourceCache);
+    delete m_resourceCache; // MA 0x000fce50
     m_resourceCache = nullptr;
 }
 
@@ -726,9 +728,9 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
         pending::MAMech_ClearArmFlags(vehicle);
 }
 
-// MA 0x000c8790. The statistics are the mission objectives' (0x3886c0..:
-// ten counters set to 30, the it-records cleared, the vehicle's UID
-// appended); they belong to G27, which reads them.
+// MA 0x000c8790. The "it" player's vehicle becomes objective 0 of the
+// mission state (its variables 30, its texts and strings cleared, the
+// vehicle's UID its one object), which the HUD's carat points at.
 bool World::trackItPlayerStats() {
     if (m_itPlayer < 0 || !GameOptions::get().isMultiplayer())
         return false;
@@ -736,7 +738,7 @@ bool World::trackItPlayerStats() {
     MoeEntity* vehicle = player != nullptr ? player_access::vehicle(player) : nullptr;
     if (vehicle == nullptr)
         return false;
-    pending::MissionStats_ResetIt(vehicle->uid());
+    MissionState::get().trackItVehicle(vehicle->uid());
     return true;
 }
 

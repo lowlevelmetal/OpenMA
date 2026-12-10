@@ -8,6 +8,7 @@
 #include "engine/fx/Sequencer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
+#include "game/mission/ResourceCache.h"
 #include "game/subobj/G22Pending.h"
 #include "game/world/Game.h"
 #include "game/world/GameRandom.h"
@@ -202,7 +203,7 @@ bool MAModSubObjectEffect::checkRain() {
 // MA 0x001209d0 MAModSubObjectEffect::EnsureEffect
 bool MAModSubObjectEffect::ensureEffect() {
     if (!m_effect && !m_effectFile.empty()) {
-        m_effect = pending::ResourceCache_InstantiateEffect(World::get().resourceCache(), m_effectFile);
+        m_effect = World::get().resourceCache()->instantiateEffect(m_effectFile);
         if (!m_effect)
             return false;
         m_effect->setName(m_effectFile); // MA 0x0004e740

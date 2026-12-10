@@ -16,6 +16,7 @@
 #include "engine/sprite/RenderHelper.h"
 #include "game/entity/G04Pending.h"
 #include "game/mech/MAPhysicsBody.h"
+#include "game/mission/ResourceCache.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -547,7 +548,7 @@ bool MACorporal::activate() {
 bool MACorporal::preActivate() {
     bool ok = true;
     if (!isExactly(classId("MABuilding")) && !isExactly(classId("MATurret")) && !m_modelPath.empty()) {
-        if (!pending::ResourceCache_preloadNodeByPath(m_modelPath)) {
+        if (!World::get().resourceCache()->preloadNodeByPath(m_modelPath)) {
             World::get().reportError(
                 this, std::format("Precache error loading scene node  '{}'", m_modelPath).c_str());
             ok = false;
@@ -576,7 +577,7 @@ bool MACorporal::preActivate() {
     if (m_destroyedTemplate != 0)
         precache(m_destroyedTemplate, classId("MACorporalDestroyed"), false, "destroyed object");
     if (m_corporalFlags & cf::IsFlammable) {
-        if (!pending::ResourceCache_preloadEffect(
+        if (!World::get().resourceCache()->preloadEffect(
                 "\\SpecialEffects\\BD_BuildingFire_MD\\BD_BuildingFire_MD.cfx"))
             ok = false;
     }
@@ -593,10 +594,10 @@ bool MACorporal::preActivate() {
 bool MACorporal::loadMtb(bool cacheOnly, bool force) {
     if (m_mtbPath.empty())
         return true;
-    pending::ResourceCache_loadMtb(m_mtbPath);
+    World::get().resourceCache()->loadMtb(m_mtbPath); // MA 0x000fd190
     if (cacheOnly)
         return true;
-    MoeEntity* tree = pending::ResourceCache_instantiateMtb(m_mtbPath, m_library);
+    MoeEntity* tree = World::get().resourceCache()->instantiateMtb(m_mtbPath, m_library); // MA 0x000fd290
     if (!tree || !tree->child())
         return true;
     if (!force && engine::MoeEntityLibrary::editorMode())
@@ -612,7 +613,7 @@ bool MACorporal::loadModel() {
     if (m_modelPath.empty())
         return true;
     engine::SceneMgr* sceneMgr = World::get().sceneMgr();
-    m_node = pending::ResourceCache_instantiateNode(m_modelPath);
+    m_node = World::get().resourceCache()->instantiateNode(m_modelPath); // MA 0x000fc7e0
     if (std::strstr(m_modelPath.c_str(), "bridge") || std::strstr(m_modelPath.c_str(), "Bridge"))
         m_isBridge = true;
     if (!m_node)

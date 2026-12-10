@@ -11,13 +11,12 @@
 // stubbed the same way and cited with the constructor of the class that owns
 // the field; calls through another unit's vtables are cited with the slot.
 //
-// What the neutral values leave working: without the ResourceCache (G27) the
-// effect modifiers never get an effect; a target that stands in for a class
-// not ported yet has no model, so GetNode binds nothing and IsNearAnyCamera
-// answers true (a target without a model counts as near), and the damage
-// gate sees it at full health (100 %). The World, the game RNG, MACorporal,
-// the sound voices, Object3D and the mgFX effect node and emitters (units
-// G02, G04, E02, E08, E12) are called directly.
+// What the neutral values leave working: a target that stands in for a
+// class not ported yet has no model, so GetNode binds nothing and
+// IsNearAnyCamera answers true (a target without a model counts as near),
+// and the damage gate sees it at full health (100 %). The World, the game
+// RNG, MACorporal, the sound voices, Object3D, mgFX and the ResourceCache
+// (units G02, G04, E02, E08, E11, E12, G27) are called directly.
 
 #include "core/Math.h"
 #include "core/Random.h"
@@ -66,7 +65,6 @@ using FxEmitter = engine::mgfx::Emitter;     // E12
 class CameraManager; // G15
 class MAEnvironment; // G18
 class MechArmor;     // G07
-class ResourceCache; // G27
 
 namespace pendingG22 {
 
@@ -75,13 +73,6 @@ namespace pendingG22 {
 // port passes file managers explicitly). Neutral: none.
 vfs::FileManager* FileManager_Get();
 
-// --- G27: the ResourceCache -----------------------------------------------------------
-// MA 0x000fc680 ResourceCache::InstantiateEffect(file): a new mgFX::SceneNode
-// playing the .cfx file. Neutral: none.
-engine::SceneNode* ResourceCache_InstantiateEffect(ResourceCache* cache, const std::string& file);
-// MA 0x000fcc10 ResourceCache::PreloadEffect(file). Neutral: true (nothing to
-// preload), so that the activation's preload walk goes on.
-bool ResourceCache_PreloadEffect(ResourceCache* cache, const std::string& file);
 
 // --- G05: MAMech --------------------------------------------------------------------
 // MA 0x000ef020 (unnamed): whether the resource (1..7) is in use this frame

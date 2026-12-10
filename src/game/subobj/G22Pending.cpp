@@ -13,22 +13,6 @@ vfs::FileManager* FileManager_Get() {
     return nullptr;
 }
 
-// --- G27 ---------------------------------------------------------------------------
-
-engine::SceneNode* ResourceCache_InstantiateEffect(ResourceCache* cache, const std::string& file) {
-    (void)cache;
-    (void)file;
-    MA_PENDING(0x000fc680, "ResourceCache::InstantiateEffect");
-    return nullptr;
-}
-
-bool ResourceCache_PreloadEffect(ResourceCache* cache, const std::string& file) {
-    (void)cache;
-    (void)file;
-    MA_PENDING(0x000fcc10, "ResourceCache::PreloadEffect");
-    return true;
-}
-
 // --- G05 ---------------------------------------------------------------------------
 
 bool MAMech_resourceActive(engine::MoeEntity& mech, std::int32_t type) {
