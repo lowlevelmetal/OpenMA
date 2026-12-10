@@ -86,7 +86,7 @@ bool SceneMgr::init(SDS* sds) {
                 m_collisionQuery = new SceneCollisionQuery(m_sds, m_root); // MA 0x000516a0
                 m_rayQuery = new SceneRayQuery(m_sds, m_root);             // MA 0x00051e00
                 // MA 0x00048bf0: the sprite batch takes the renderer.
-                if (Sprite2DMgr* batch = pending::spriteBatchGet())
+                if (Sprite2DMgr* batch = Sprite2DMgr::get())
                     batch->attach(m_renderer);
                 return true;
             }
@@ -109,7 +109,7 @@ bool SceneMgr::shutdown() {
     if (!m_initialised)
         return false;
     // MA 0x00048e50: the sprite batch lets the renderer go.
-    if (Sprite2DMgr* batch = pending::spriteBatchGet())
+    if (Sprite2DMgr* batch = Sprite2DMgr::get())
         batch->detach();
     if (m_globalLight != nullptr)
         if (m_renderer != nullptr)                   // OpenMA: a scene without a renderer

@@ -6,7 +6,7 @@
 #include "engine/render/D3DLightMgr.h"
 #include "engine/render/RenderStateCache.h"
 #include "engine/render/materials/D3DLight.h"
-#include "engine/render/materials/E05Pending.h"
+#include "engine/render/mgTexture.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "fmt/IniFile.h"
@@ -143,7 +143,7 @@ bool BumpMaterial::parseParams(fmt::IniFile& ini) {
 
 // MA 0x0003fd20
 void BumpMaterial::postLoad() {
-    if (m_base != nullptr && e05pending::textureAlphaBits(m_base) > 1 &&
+    if (m_base != nullptr && m_base->compressionClass() > 1 &&
         (m_state.blend() == 0 || m_state.blend() == 1))
         switchToAlphaBlending();
 }

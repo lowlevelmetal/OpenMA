@@ -341,7 +341,7 @@ std::int32_t drawGlyphs(std::int32_t x, std::int32_t y, const TextWriter& writer
                         const fmt::FontGlyph* const* glyphs, std::int32_t count) {
     if (g_observer != nullptr)
         g_observer(x, y, glyphs, count, g_observerContext);
-    Sprite2DMgr* batch = e06pending::spriteBatchGet();
+    Sprite2DMgr* batch = Sprite2DMgr::get();
     if (batch == nullptr)
         return 0;
     mgFont* font = writer.acquireFont();

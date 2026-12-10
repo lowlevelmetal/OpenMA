@@ -4,7 +4,7 @@
 #include "core/StringUtil.h"
 #include "core/X87.h"
 #include "engine/render/RenderStateCache.h"
-#include "engine/render/materials/E05Pending.h"
+#include "engine/render/mgTexture.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "fmt/IniFile.h"
@@ -138,7 +138,7 @@ bool EnvMaterial::parseParams(fmt::IniFile& ini) {
 
 // MA 0x00043640
 void EnvMaterial::postLoad() {
-    if (m_envMapType != 2 && m_base != nullptr && e05pending::textureAlphaBits(m_base) > 1 &&
+    if (m_envMapType != 2 && m_base != nullptr && m_base->compressionClass() > 1 &&
         (m_state.blend() == 0 || m_state.blend() == 1))
         switchToAlphaBlending();
 }

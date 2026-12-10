@@ -151,12 +151,12 @@ public:
 
     xgfx::Device* device() const { return m_device; }
     // The D3D texture (+0x20).
-    xgfx::Texture* d3dTexture() const { return m_texture.get(); }
+    xgfx::Texture* d3dTexture() const override { return m_texture.get(); }
     std::int32_t width() const { return m_width; }
     std::int32_t height() const { return m_height; }
     std::int32_t levels() const { return m_levels; }
     std::int32_t usageIndex() const { return m_usageIndex; }
-    std::int32_t compressionClass() const { return m_compressionClass; }
+    std::int32_t compressionClass() const override { return m_compressionClass; }
     TextureManager* manager() const;
 
 private:

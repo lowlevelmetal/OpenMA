@@ -68,6 +68,12 @@ public:
     virtual bool setParams(const void* params) = 0;
     // A BASE material's texture (slot 15).
     bool setTexture(const MaterialTextureBinding& binding) { return setParams(&binding); }
+
+    // OpenMA: slot 7 of the material's resource interface (+4, MA 0x00026910
+    // CachedResource::IsUnique, the flag at +0x10), which unit E04's meshes
+    // read (mgMaterial answers its own; a material without the interface,
+    // a test's, is not unique). Not a slot of this vtable.
+    virtual bool isUniqueResource() const { return false; }
 };
 
 } // namespace ma::engine

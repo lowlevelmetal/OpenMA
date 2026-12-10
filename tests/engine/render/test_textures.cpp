@@ -171,7 +171,9 @@ TEST(Textures, DumpStatsOfNoTextures) {
     printed().clear();
     EXPECT_FALSE(manager.dumpStats(&capture));
     ASSERT_GE(printed().size(), 2u);
-    EXPECT_EQ(printed()[1], "b.tif, , 0x0, 0, 0, 2\n");
+    // The format of a texture without memory reads 0, which the XDK names
+    // D3DFMT_L8 (MA 0x0003ae00).
+    EXPECT_EQ(printed()[1], "b.tif, D3DFMT_L8, 0x0, 0, 0, 2\n");
     EXPECT_EQ(printed()[3], "     Total Textures: 1, 0 KB\n");
     EXPECT_EQ(printed()[4], "    Textures Shared: 1, 0 KB\n");
     EXPECT_EQ(printed()[10], "           1-Other : 0 KB\n");

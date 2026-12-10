@@ -5,7 +5,6 @@
 #include "engine/render/mgTexture.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "engine/scene/E07Pending.h"
-#include "engine/scene/E08Pending.h"
 
 namespace ma::engine {
 
@@ -88,7 +87,7 @@ bool CameraController::setEnabled(bool enabled) {
 // viewport's corner, width and height as they are (each through _ftol2 of
 // the viewport size, as an integer, times the fraction).
 bool CameraController::apply(mgCamera* camera) {
-    Sprite2DMgr* batch = pending::spriteBatchGet(); // MA 0x000111d0 SpriteBatch::Get
+    Sprite2DMgr* batch = Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
     ViewportRect viewport;
     camera->viewport(&viewport); // camera slot 10
     const X87 width = viewport.width;

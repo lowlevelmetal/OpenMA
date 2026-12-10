@@ -2,7 +2,7 @@
 
 #include "core/X87.h"
 #include "engine/render/RenderStateCache.h"
-#include "engine/render/materials/E05Pending.h"
+#include "engine/render/mgTexture.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "fmt/IniFile.h"
@@ -102,7 +102,7 @@ bool BaseMaterial::parseParams(fmt::IniFile& ini) {
 
 // MA 0x0003fd20
 void BaseMaterial::postLoad() {
-    if (m_texture != nullptr && e05pending::textureAlphaBits(m_texture) > 1 &&
+    if (m_texture != nullptr && m_texture->compressionClass() > 1 &&
         (m_state.blend() == 0 || m_state.blend() == 1))
         switchToAlphaBlending();
 }

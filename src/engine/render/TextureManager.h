@@ -53,6 +53,9 @@ public:
     bool dumpStats(Printer printer);
 
     xgfx::Device* device() const { return m_device; }
+    // MA 0x0003abc0 (ICF with MaterialManager::DeleteAll): every texture
+    // deleted. True.
+    bool deleteAll();
     const std::list<Entry>& textures() const { return m_textures; }
 
 private:

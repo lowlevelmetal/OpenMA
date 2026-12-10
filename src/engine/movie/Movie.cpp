@@ -529,7 +529,7 @@ bool BinkMovie::draw() {
     if (m_bink == nullptr)
         return false;
     if (m_playing) {
-        Sprite2DMgr* batch = e06pending::spriteBatchGet();
+        Sprite2DMgr* batch = Sprite2DMgr::get();
         const std::int32_t rect[4] = {m_x, m_y, m_w, m_h};
         // The texels: (float) of the unsigned width and height.
         const float u1 = static_cast<float>(static_cast<X87>(unsignedOf(m_bink->width())));
@@ -790,7 +790,7 @@ bool SpriteMovie::draw() {
     if (!m_playing)
         return true;
     const Frame& frame = m_frames[static_cast<std::size_t>(m_current)];
-    Sprite2DMgr* batch = e06pending::spriteBatchGet();
+    Sprite2DMgr* batch = Sprite2DMgr::get();
     std::int32_t rect[4] = {m_x + frame.dx, m_y + frame.dy, m_w, m_h};
     std::int32_t tw = 0;
     std::int32_t th = 0;

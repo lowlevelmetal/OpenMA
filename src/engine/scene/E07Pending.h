@@ -24,11 +24,6 @@ class SceneNode;
 
 namespace pending {
 
-// --- G01: the sprite batch ---------------------------------------------------------------
-// MA 0x000111d0 SpriteBatch::Get: the Sprite2DMgr singleton, made on first
-// use; null while pending.
-Sprite2DMgr* spriteBatchGet();
-
 // --- core: the box classes' corner points ------------------------------------------
 // The world box of an OBBVolume (+0x14) through its vtable slot 0, MA
 // 0x001f71e0 (core's, not ported yet): its eight corners. Leaves them as

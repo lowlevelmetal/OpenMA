@@ -5,7 +5,7 @@
 #include "engine/core/FrameHashTable.h"
 #include "engine/core/Memory.h"
 #include "engine/render/RenderStateCache.h"
-#include "engine/render/materials/E05Pending.h"
+#include "engine/render/mgTexture.h"
 #include "engine/render/materials/MaterialManager.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "fmt/IniFile.h"
@@ -71,8 +71,10 @@ void mgMaterial::operator delete(void* p) noexcept {
     ::operator delete(p);
 }
 
+// mgD3DTexture +0x20 (unit E04; made by MA 0x0003e8a0). OpenMA: null for
+// no texture.
 xgfx::Texture* d3dTextureOf(mgTexture* texture) {
-    return e05pending::textureD3D(texture);
+    return texture != nullptr ? texture->d3dTexture() : nullptr;
 }
 
 std::uint32_t rendererFogColor() {

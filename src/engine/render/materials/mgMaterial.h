@@ -107,6 +107,7 @@ public:
     int refCount() const override { return CachedResource::refCount(); }
     void addRef() override { CachedResource::addRef(); }
     int release() override { return CachedResource::release(); }
+    bool isUniqueResource() const override { return CachedResource::isUnique(); }
 
     // --- mgMaterial's slots ---------------------------------------------------------------
     // slot 16 (+0x40) MA 0x0003cea0 mgMaterial::SetupPass(pass, stage,

@@ -53,9 +53,11 @@ public:
     RenderHelper(const RenderHelper&) = delete;
     RenderHelper& operator=(const RenderHelper&) = delete;
 
-    // The singleton (0x00352488) as it is (RenderHelper::Get, which makes
-    // it, is unit G01's).
+    // The singleton (0x00352488) as it is, null when none was made.
     static RenderHelper* current();
+    // MA 0x00011900 RenderHelper::Get: the singleton, made on first use (0x38
+    // bytes; the constructor makes itself the singleton).
+    static RenderHelper* get();
 
     // MA 0x0004ae80: counted; the first attach keeps the renderer and makes
     // the fixed meshes (MA 0x0004aa60). True, or the meshes' result.

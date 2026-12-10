@@ -27,6 +27,8 @@
 
 #include "engine/render/MaterialRenderState.h"
 
+#include "engine/render/SpriteMeshes.h"
+
 #include <array>
 #include <cstdint>
 #include <deque>
@@ -78,31 +80,10 @@ struct Point2 {
     float y = 0.0f;
 };
 
-// A pool of meshes (0x58 bytes): a free and a used deque of meshes, the
-// number of meshes it fills itself with and the factory making them.
-class Sprite2DLayer {
-public:
-    using Factory = mgMesh* (*)();
-
-    // MA 0x00048990: both deques empty (their maps made by MA 0x00047530),
-    // the mesh count and the factory kept.
-    Sprite2DLayer(std::int32_t meshCount, Factory make);
-
-    // MA 0x00047890 (named Sprite2DLayer::Flush; in no unit of the plan): every
-    // used mesh, oldest first, back at the end of the free list.
-    void flush();
-
-    std::deque<mgMesh*>& freeMeshes() { return m_free; }
-    std::deque<mgMesh*>& usedMeshes() { return m_used; }
-    std::int32_t capacity() const { return m_capacity; }
-    Factory factory() const { return m_factory; }
-
-private:
-    std::deque<mgMesh*> m_free; // +0x00
-    std::deque<mgMesh*> m_used; // +0x28
-    std::int32_t m_capacity;    // +0x50
-    Factory m_factory;          // +0x54
-};
+// A layer is unit E04's pool of meshes (engine/render/SpriteMeshes.h, 0x58
+// bytes: MA 0x00048990 constructs it, 0x00047690 fills it, 0x000476e0 hands
+// out a mesh, 0x00047890 recycles the used ones, 0x00047970 releases all).
+using Sprite2DLayer = SpriteMeshPool;
 
 class Sprite2DMgr {
 public:
@@ -121,6 +102,9 @@ public:
     // The singleton (0x0035128c) as it is, not made (SpriteBatch::Get, which
     // makes it, is unit G01's).
     static Sprite2DMgr* current();
+    // MA 0x000111d0 SpriteBatch::Get: the singleton, made on first use (0x18c
+    // bytes; the constructor makes itself the singleton).
+    static Sprite2DMgr* get();
 
     // MA 0x00048bf0: counted; the first attach keeps the renderer, fills the
     // layers 0 and 1, makes the line mesh (+0x18) and fills the layers 2 and

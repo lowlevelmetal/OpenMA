@@ -6,18 +6,6 @@
 
 namespace ma::engine::e04pending {
 
-// --- G27 ----------------------------------------------------------------------------------------
-
-CachedResource* resourceCacheFindOrLoadByCrc(ResourceCache* cache, const char* name, bool* cached,
-                                             std::int32_t type) {
-    (void)cache;
-    (void)name;
-    (void)cached;
-    (void)type;
-    MA_PENDING(0x001ff670, "ResourceCache::FindOrLoadByCrc");
-    return nullptr;
-}
-
 // --- E05 ----------------------------------------------------------------------------------------
 
 xgfx::VertexBuffer* vertexPoolAlloc(std::uint32_t bytes) {
@@ -45,35 +33,10 @@ void vertexPoolFree(xgfx::VertexBuffer* buffer, std::uint32_t bytes) {
     MA_PENDING(0x00046680, "VertexBufferPool::Free");
 }
 
-bool textureManagerDeleteAll(TextureManager* textures) {
-    (void)textures;
-    MA_PENDING(0x0003abc0, "TextureManager (delete every texture)");
-    return true;
-}
-
 std::int32_t textureManagerMemoryUsed(TextureManager* textures) {
     (void)textures;
     MA_PENDING(0x0003b240, "TextureManager (texture memory)");
     return 0;
-}
-
-const char* d3dFormatToString(std::uint32_t format) {
-    (void)format;
-    MA_PENDING(0x0003ae00, "D3DFormatToString");
-    return "";
-}
-
-bool materialIsUnique(mgMaterialBase* material) {
-    (void)material;
-    MA_PENDING(0x0003cdb0, "mgMaterial (its resource interface: slot 7, the unique flag)");
-    return false;
-}
-
-// --- G01 / E06 ----------------------------------------------------------------------------------
-
-mgD3DRenderer* spriteManagerRenderer() {
-    MA_PENDING(0x000111d0, "SpriteBatch::Get (Sprite2DMgr+0x04, the renderer)");
-    return nullptr;
 }
 
 // --- F:fmt ----------------------------------------------------------------------------------------

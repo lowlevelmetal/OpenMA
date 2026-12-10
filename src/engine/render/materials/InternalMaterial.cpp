@@ -1,7 +1,7 @@
 #include "engine/render/materials/InternalMaterial.h"
 
 #include "engine/render/RenderStateCache.h"
-#include "engine/render/materials/E05Pending.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 
@@ -137,13 +137,13 @@ bool InternalMaterial::renderSourceToTarget() {
         return false;
     mgD3DRenderer* renderer = mgD3DRenderer::instance();
     renderer->pushRenderTarget(m_target, false, false); // slot 62
-    void* batch = e05pending::spriteBatchGet();
+    Sprite2DMgr* batch = Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
     std::int32_t width = 0;
     std::int32_t height = 0;
     m_source->getSize(&width, &height); // slot 3; the square uses the width only
-    const e05pending::SpriteRect source{0, 0, width, width};
-    const e05pending::SpriteRect target{0, 0, width, width};
-    e05pending::spriteBatchDraw(batch, m_source, source, target, 0xff808080u, true);
+    const std::int32_t source[4] = {0, 0, width, width};
+    const std::int32_t target[4] = {0, 0, width, width};
+    batch->drawTexture(m_source, source, target, 0xff808080u, 1); // MA 0x00048d00
     renderer->popRenderTarget(); // slot 63
     return true;
 }

@@ -3,9 +3,11 @@
 #include "core/Scalar.h"
 #include "core/X87.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/IndexData.h"
+#include "engine/render/VertexData.h"
 #include "engine/render/mgMaterialBase.h"
+#include "engine/render/mgMesh.h"
 #include "engine/render/mgTexture.h"
-#include "engine/sprite/E06Pending.h"
 
 #include <cstring>
 
@@ -51,25 +53,12 @@ constexpr float kHalf = 0.5f;
 
 } // namespace
 
-// MA 0x00048990
-Sprite2DLayer::Sprite2DLayer(std::int32_t meshCount, Factory make) : m_capacity(meshCount), m_factory(make) {}
-
-// MA 0x00047890
-void Sprite2DLayer::flush() {
-    const std::size_t used = m_used.size();
-    for (std::size_t i = 0; i < used; ++i) {
-        mgMesh* mesh = m_used.front();
-        m_used.pop_front();
-        m_free.push_back(mesh);
-    }
-}
-
 // MA 0x00048a20 Sprite2DMgr::Sprite2DMgr
 Sprite2DMgr::Sprite2DMgr()
-    : m_layers{Sprite2DLayer(0x10, &e06pending::makeLayer0Mesh),
-               Sprite2DLayer(500, &e06pending::makeLayer1Mesh),
-               Sprite2DLayer(0x10, &e06pending::makeLayer2Mesh),
-               Sprite2DLayer(0x10, &e06pending::makeLayer3Mesh)} {
+    : m_layers{Sprite2DLayer(0x10, &createSolidQuadForPool), // MA 0x00047470
+               Sprite2DLayer(500, &createSpriteQuadForPool),   // MA 0x00047480
+               Sprite2DLayer(0x10, &createLineLoopForPool),    // MA 0x00047490
+               Sprite2DLayer(0x10, &createLineForPool)} {      // MA 0x000474a0
     g_instance = this;
 }
 
@@ -85,15 +74,23 @@ Sprite2DMgr* Sprite2DMgr::current() {
     return g_instance;
 }
 
+// MA 0x000111d0 SpriteBatch::Get
+Sprite2DMgr* Sprite2DMgr::get() {
+    if (g_instance == nullptr)
+        new Sprite2DMgr(); // the constructor sets g_instance
+    return g_instance;
+}
+
 void Sprite2DMgr::releaseMeshes() {
-    e06pending::layerReleaseAll(m_layers[0]);
-    e06pending::layerReleaseAll(m_layers[1]);
+    m_layers[0].releaseAll(); // MA 0x00047970
+    m_layers[1].releaseAll(); // MA 0x00047970
     if (m_lineMesh != nullptr) {
-        e06pending::meshRelease(m_lineMesh);
+        if (m_lineMesh != nullptr)
+            m_lineMesh->release(); // slot 29
         m_lineMesh = nullptr;
     }
-    e06pending::layerReleaseAll(m_layers[2]);
-    e06pending::layerReleaseAll(m_layers[3]);
+    m_layers[2].releaseAll(); // MA 0x00047970
+    m_layers[3].releaseAll(); // MA 0x00047970
 }
 
 // MA 0x00048bf0
@@ -101,11 +98,11 @@ bool Sprite2DMgr::attach(mgD3DRenderer* renderer) {
     const std::int32_t count = m_attachCount++;
     if (count + 1 < 2) {
         m_renderer = renderer;
-        e06pending::layerFill(m_layers[0]);
-        e06pending::layerFill(m_layers[1]);
-        m_lineMesh = e06pending::makeLineMesh(*this);
-        e06pending::layerFill(m_layers[2]);
-        e06pending::layerFill(m_layers[3]);
+        m_layers[0].fill(); // MA 0x00047690
+        m_layers[1].fill(); // MA 0x00047690
+        m_lineMesh = makeSpritePointMesh(m_renderer); // MA 0x00047180
+        m_layers[2].fill(); // MA 0x00047690
+        m_layers[3].fill(); // MA 0x00047690
     }
     return true;
 }
@@ -125,7 +122,7 @@ bool Sprite2DMgr::detach() {
 // MA 0x00048960 Sprite2DMgr::FlushAll
 void Sprite2DMgr::flushAll() {
     for (Sprite2DLayer& layer : m_layers)
-        layer.flush();
+        layer.recycleAll(); // MA 0x00047890
 }
 
 void Sprite2DMgr::setColorBlend(MaterialRenderState& state, std::uint8_t alpha) {
@@ -139,7 +136,8 @@ void Sprite2DMgr::setColorBlend(MaterialRenderState& state, std::uint8_t alpha) 
 
 bool Sprite2DMgr::drawWithColorBlend(mgMesh* mesh, std::uint8_t alpha, bool releaseBeforeDraw) {
     mgMaterialBase* own = nullptr;
-    e06pending::meshGetMaterial(mesh, &own);
+    if (mesh != nullptr)
+        mesh->material((&own)); // slot 10
     if (own != nullptr) {
         MaterialRenderState state = *own->renderState();
         setColorBlend(state, alpha);
@@ -157,25 +155,30 @@ bool Sprite2DMgr::drawWithColorBlend(mgMesh* mesh, std::uint8_t alpha, bool rele
 
 // MA 0x00047a20 Sprite2DMgr::DrawRect
 bool Sprite2DMgr::drawRect(const std::int32_t* rect, const ColorBytes& color, mgMaterialBase* material) {
-    m_rectMesh = e06pending::layerAcquire(m_layers[0]);
+    m_rectMesh = m_layers[0].acquire(); // MA 0x000476e0
     if (m_rectMesh == nullptr) // OpenMA: the pools are pending
         return false;
     VertexGroup* vertices = nullptr;
-    e06pending::meshGetVertexGroup(m_rectMesh, &vertices);
-    m_rectVertices = e06pending::vertexGroupLock(vertices, kLockFlags);
+    if (m_rectMesh != nullptr)
+        m_rectMesh->vertexData((&vertices)); // slot 8
+    m_rectVertices = (vertices != nullptr ? vertices->lock(kLockFlags) : nullptr);
     if (m_rectVertices != nullptr) {
         const std::array<SpriteVertex, 4> v = rectVertices(rect, packColor(color), m_z);
         for (std::size_t i = 0; i < v.size(); ++i)
             writeVertex(m_rectVertices, i, v[i], false);
     }
-    e06pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     m_rectVertices = nullptr;
-    e06pending::vertexGroupRelease(vertices);
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
 
     mgMaterialBase* own = nullptr;
-    e06pending::meshGetMaterial(m_rectMesh, &own);
+    if (m_rectMesh != nullptr)
+        m_rectMesh->material((&own)); // slot 10
     if (material != nullptr) {
-        e06pending::meshSetMaterial(m_rectMesh, material);
+        if (m_rectMesh != nullptr)
+            m_rectMesh->setMaterial(material); // slot 6
     } else if (own != nullptr) {
         MaterialRenderState state = *own->renderState();
         setColorBlend(state, color[3]);
@@ -183,7 +186,8 @@ bool Sprite2DMgr::drawRect(const std::int32_t* rect, const ColorBytes& color, mg
     }
     const bool drawn = m_renderer != nullptr && m_renderer->drawMesh(m_rectMesh);
     if (material != nullptr)
-        e06pending::meshSetMaterial(m_rectMesh, own);
+        if (m_rectMesh != nullptr)
+            m_rectMesh->setMaterial(own); // slot 6
     if (own != nullptr)
         own->release();
     return drawn;
@@ -193,27 +197,33 @@ bool Sprite2DMgr::drawRect(const std::int32_t* rect, const ColorBytes& color, mg
 bool Sprite2DMgr::drawQuad(mgMaterialBase* material, float u0, float v0, float u1, float v1,
                            const Point2& topRight, const Point2& topLeft, const Point2& bottomRight,
                            const Point2& bottomLeft, std::uint32_t color) {
-    m_quadMesh = e06pending::layerAcquire(m_layers[1]);
+    m_quadMesh = m_layers[1].acquire(); // MA 0x000476e0
     if (m_quadMesh == nullptr)
         return false;
     VertexGroup* vertices = nullptr;
-    e06pending::meshGetVertexGroup(m_quadMesh, &vertices);
-    m_quadVertices = e06pending::vertexGroupLock(vertices, kLockFlags);
+    if (m_quadMesh != nullptr)
+        m_quadMesh->vertexData((&vertices)); // slot 8
+    m_quadVertices = (vertices != nullptr ? vertices->lock(kLockFlags) : nullptr);
     if (m_quadVertices != nullptr) {
         const std::array<SpriteTexVertex, 4> v =
             quadVertices(u0, v0, u1, v1, topRight, topLeft, bottomRight, bottomLeft, color, m_z);
         for (std::size_t i = 0; i < v.size(); ++i)
             writeTexVertex(m_quadVertices, i, v[i]);
     }
-    e06pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     m_quadVertices = nullptr;
-    e06pending::vertexGroupRelease(vertices);
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
 
     mgMaterialBase* own = nullptr;
-    e06pending::meshGetMaterial(m_quadMesh, &own);
-    e06pending::meshSetMaterial(m_quadMesh, material);
+    if (m_quadMesh != nullptr)
+        m_quadMesh->material((&own)); // slot 10
+    if (m_quadMesh != nullptr)
+        m_quadMesh->setMaterial(material); // slot 6
     const bool drawn = m_renderer != nullptr && m_renderer->drawMesh(m_quadMesh);
-    e06pending::meshSetMaterial(m_quadMesh, own);
+    if (m_quadMesh != nullptr)
+        m_quadMesh->setMaterial(own); // slot 6
     if (own != nullptr)
         own->release();
     return drawn;
@@ -222,13 +232,13 @@ bool Sprite2DMgr::drawQuad(mgMaterialBase* material, float u0, float v0, float u
 // MA 0x00047dc0
 bool Sprite2DMgr::drawRotatedQuad(mgMaterialBase* material, float u0, float v0, float u1, float v1,
                                   const std::int32_t* rect, std::uint32_t color, float angle) {
-    float topRight[3] = {};
-    float topLeft[3] = {};
-    float bottomRight[3] = {};
-    float bottomLeft[3] = {};
-    e06pending::rotatedRectCorners(rect, angle, topRight, topLeft, bottomRight, bottomLeft);
-    return drawQuad(material, u0, v0, u1, v1, {topRight[0], topRight[1]}, {topLeft[0], topLeft[1]},
-                    {bottomRight[0], bottomRight[1]}, {bottomLeft[0], bottomLeft[1]}, color);
+    Vec3 topRight;
+    Vec3 topLeft;
+    Vec3 bottomRight;
+    Vec3 bottomLeft;
+    rotatedRectCorners(rect, angle, &topRight, &topLeft, &bottomRight, &bottomLeft); // MA 0x00046f60
+    return drawQuad(material, u0, v0, u1, v1, {topRight.x, topRight.y}, {topLeft.x, topLeft.y},
+                    {bottomRight.x, bottomRight.y}, {bottomLeft.x, bottomLeft.y}, color);
 }
 
 // MA 0x00047e40
@@ -237,19 +247,22 @@ bool Sprite2DMgr::drawThickLine(const Point2& p0, const Point2& p1, const ColorB
     std::array<SpriteVertex, 4> v;
     if (!thickLineVertices(p0, p1, packColor(color), width, m_z, &v))
         return false;
-    m_rectMesh = e06pending::layerAcquire(m_layers[0]);
+    m_rectMesh = m_layers[0].acquire(); // MA 0x000476e0
     if (m_rectMesh == nullptr)
         return false;
     VertexGroup* vertices = nullptr;
-    e06pending::meshGetVertexGroup(m_rectMesh, &vertices);
-    m_rectVertices = e06pending::vertexGroupLock(vertices, kLockFlags);
+    if (m_rectMesh != nullptr)
+        m_rectMesh->vertexData((&vertices)); // slot 8
+    m_rectVertices = (vertices != nullptr ? vertices->lock(kLockFlags) : nullptr);
     if (m_rectVertices != nullptr) {
         for (std::size_t i = 0; i < v.size(); ++i)
             writeVertex(m_rectVertices, i, v[i], false);
     }
-    e06pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     m_rectVertices = nullptr;
-    e06pending::vertexGroupRelease(vertices);
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
     return drawWithColorBlend(m_rectMesh, color[3], true);
 }
 
@@ -281,23 +294,27 @@ bool Sprite2DMgr::drawThickFrame(const std::int32_t* rect, const ColorBytes& col
 // MA 0x000481e0
 bool Sprite2DMgr::drawTexturedRect(mgTexture* texture, float u0, float v0, float u1, float v1,
                                    const std::int32_t* rect, std::uint32_t color, std::int32_t blend) {
-    m_quadMesh = e06pending::layerAcquire(m_layers[1]);
+    m_quadMesh = m_layers[1].acquire(); // MA 0x000476e0
     if (m_quadMesh == nullptr)
         return false;
     VertexGroup* vertices = nullptr;
-    e06pending::meshGetVertexGroup(m_quadMesh, &vertices);
-    m_quadVertices = e06pending::vertexGroupLock(vertices, kLockFlags);
+    if (m_quadMesh != nullptr)
+        m_quadMesh->vertexData((&vertices)); // slot 8
+    m_quadVertices = (vertices != nullptr ? vertices->lock(kLockFlags) : nullptr);
     if (m_quadVertices != nullptr) {
         const std::array<SpriteTexVertex, 4> v = texturedRectVertices(u0, v0, u1, v1, rect, color, m_z);
         for (std::size_t i = 0; i < v.size(); ++i)
             writeTexVertex(m_quadVertices, i, v[i]);
     }
-    e06pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     m_quadVertices = nullptr;
-    e06pending::vertexGroupRelease(vertices);
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
 
     mgMaterialBase* own = nullptr;
-    e06pending::meshGetMaterial(m_quadMesh, &own);
+    if (m_quadMesh != nullptr)
+        m_quadMesh->material((&own)); // slot 10
     MaterialTextureBinding binding;
     binding.texture = texture;
     binding.flag = true;
@@ -317,19 +334,22 @@ bool Sprite2DMgr::drawTexturedRect(mgTexture* texture, float u0, float v0, float
 
 // MA 0x00048470
 bool Sprite2DMgr::drawLine(const Point2& p0, const Point2& p1, const ColorBytes& color) {
-    m_thinLineMesh = e06pending::layerAcquire(m_layers[3]);
+    m_thinLineMesh = m_layers[3].acquire(); // MA 0x000476e0
     if (m_thinLineMesh == nullptr)
         return false;
     VertexGroup* vertices = nullptr;
-    e06pending::meshGetVertexGroup(m_thinLineMesh, &vertices);
-    void* locked = e06pending::vertexGroupLock(vertices, kLockFlags);
+    if (m_thinLineMesh != nullptr)
+        m_thinLineMesh->vertexData((&vertices)); // slot 8
+    void* locked = (vertices != nullptr ? vertices->lock(kLockFlags) : nullptr);
     if (locked != nullptr) {
         const std::uint32_t packed = packColor(color);
         writeVertex(locked, 0, {p0.x, p0.y, m_z, 0.0f, packed}, true);
         writeVertex(locked, 1, {p1.x, p1.y, m_z, 0.0f, packed}, true);
     }
-    e06pending::vertexGroupUnlock(vertices);
-    e06pending::vertexGroupRelease(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
     return drawWithColorBlend(m_thinLineMesh, color[3], true);
 }
 
@@ -337,19 +357,22 @@ bool Sprite2DMgr::drawLine(const Point2& p0, const Point2& p1, const ColorBytes&
 bool Sprite2DMgr::drawPolyline(const Point2* points, std::int32_t count, const ColorBytes& color) {
     if (count < 2)
         return false;
-    m_polylineMesh = e06pending::layerAcquire(m_layers[2]);
+    m_polylineMesh = m_layers[2].acquire(); // MA 0x000476e0
     if (m_polylineMesh == nullptr)
         return false;
     VertexGroup* vertices = nullptr;
-    e06pending::meshGetVertexGroup(m_polylineMesh, &vertices);
-    if (count > e06pending::vertexGroupCount(vertices) + 1) {
-        e06pending::vertexGroupRelease(vertices);
+    if (m_polylineMesh != nullptr)
+        m_polylineMesh->vertexData((&vertices)); // slot 8
+    if (count > (vertices != nullptr ? vertices->count() : 0) + 1) {
+        if (vertices != nullptr)
+            vertices->release(); // slot 9
         vertices = nullptr;
         if (m_renderer != nullptr)
             m_renderer->createVertexGroup(0x29, count + 1, 0, &vertices);
-        e06pending::meshSetVertexGroup(m_polylineMesh, vertices);
+        if (m_polylineMesh != nullptr)
+            m_polylineMesh->setVertexData(vertices); // slot 4
     }
-    void* locked = e06pending::vertexGroupLock(vertices, kLockFlags);
+    void* locked = (vertices != nullptr ? vertices->lock(kLockFlags) : nullptr);
     if (locked != nullptr) {
         const std::uint32_t packed = packColor(color);
         for (std::int32_t i = 0; i < count; ++i)
@@ -359,10 +382,14 @@ bool Sprite2DMgr::drawPolyline(const Point2* points, std::int32_t count, const C
         std::memcpy(static_cast<std::byte*>(locked) + static_cast<std::size_t>(count) * sizeof(SpriteVertex),
                     locked, sizeof(SpriteVertex));
     }
-    e06pending::vertexGroupUnlock(vertices);
-    e06pending::vertexGroupRelease(vertices);
-    e06pending::meshSetVertexRange(m_polylineMesh, 0, count + 1);
-    e06pending::meshSetPrimitiveRange(m_polylineMesh, 0, count * 2);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
+    if (m_polylineMesh != nullptr)
+        m_polylineMesh->setVertexRange(0, (count + 1)); // slot 18
+    if (m_polylineMesh != nullptr)
+        m_polylineMesh->setIndexRange(0, (count * 2)); // slot 22
     return drawWithColorBlend(m_polylineMesh, color[3], true);
 }
 

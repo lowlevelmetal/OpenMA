@@ -2,6 +2,7 @@
 
 #include "engine/core/Debug.h"
 #include "engine/render/E04Pending.h"
+#include "engine/render/materials/VertexDeclaration.h"
 #include "engine/render/mgD3DTexture.h"
 #include "xgfx/XboxD3D.h"
 
@@ -15,7 +16,16 @@ TextureManager::TextureManager(xgfx::Device* device) : m_device(device) {}
 // MA 0x0003b910 (MA 0x0003b990 deleting)
 TextureManager::~TextureManager() {
     if (!m_textures.empty())
-        e04pending::textureManagerDeleteAll(this); // MA 0x0003abc0
+        deleteAll(); // MA 0x0003abc0
+}
+
+// MA 0x0003abc0 (the /OPT:ICF body MaterialManager::DeleteAll shares, unit
+// E05): every texture deleted; each leaves the list through its destructor
+// (slot 3, forget).
+bool TextureManager::deleteAll() {
+    while (!m_textures.empty())
+        delete m_textures.front().resource;
+    return true;
 }
 
 // MA 0x0003b9b0
@@ -96,9 +106,9 @@ bool TextureManager::dumpStats(Printer printer) {
         classBytes[bucket] += size;
         ++classCount[bucket];
         total += size;
-        const char* formatName = e04pending::d3dFormatToString(format); // MA 0x0003ae00
+        const std::string formatName(d3dFormatName(static_cast<std::int32_t>(format))); // MA 0x0003ae00
         const char* name = texture->name();                             // slot 6
-        printer("%s, %s, %dx%d, %d, %d, %d\n", name != nullptr ? name : "", formatName, width, height, levels,
+        printer("%s, %s, %dx%d, %d, %d, %d\n", name != nullptr ? name : "", formatName.c_str(), width, height, levels,
                 size, refs);
     }
     printer("Summary:\n");

@@ -7,13 +7,6 @@
 
 namespace ma::engine::pending {
 
-// --- E06/G01 -----------------------------------------------------------------------
-
-Sprite2DMgr* spriteBatchGet() {
-    MA_PENDING(0x000111d0, "SpriteBatch::Get");
-    return nullptr;
-}
-
 // --- core -----------------------------------------------------------------------------
 
 void obbVolumeCorners(const OBBVolume& obb, Vec3 (&corners)[8]) {

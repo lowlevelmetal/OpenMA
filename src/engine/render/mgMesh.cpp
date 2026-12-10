@@ -103,7 +103,7 @@ bool mgMesh::copyFrom(const mgMesh& other) {
         m_name = other.m_name;
     setVertexData(other.m_vertices); // slot 4
     setIndexData(other.m_indices);   // slot 5
-    if (other.m_material != nullptr && e04pending::materialIsUnique(other.m_material)) {
+    if (other.m_material != nullptr && other.m_material->isUniqueResource()) {
         mgMaterialBase* copy = nullptr;
         other.m_material->clone(&copy); // the material's slot 2
         setMaterial(copy);              // slot 6
@@ -272,7 +272,7 @@ bool mgMesh::setIndexRange(std::int32_t first, std::int32_t count) {
 bool mgMesh::isUnique() const {
     if (m_material == nullptr)
         return CachedResource::isUnique(); // MA 0x00026910
-    if (m_shader == nullptr && !e04pending::materialIsUnique(m_material))
+    if (m_shader == nullptr && !m_material->isUniqueResource())
         return CachedResource::isUnique();
     return true;
 }
@@ -344,7 +344,7 @@ bool mgMesh::parseIni(fmt::IniFile& ini) {
     if (found && m_manager != nullptr && m_manager->findVertexData(verticesName.c_str(), &vertices) &&
         m_manager->findIndexData(facesName.c_str(), &indices) &&
         mgD3DRenderer::instance()->findMaterial(materialName.c_str(), &material)) { // slot 14
-        if (e04pending::materialIsUnique(material))
+        if (material->isUniqueResource())
             setUnique(true);     // MA 0x00026920
         setVertexData(vertices); // slot 4
         setIndexData(indices);   // slot 5

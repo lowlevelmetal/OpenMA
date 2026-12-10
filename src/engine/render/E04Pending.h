@@ -33,15 +33,6 @@ class mgMaterialBase;
 
 namespace e04pending {
 
-// --- G27: the resource caches' lookup ---------------------------------------------------------
-// MA 0x001ff670 ResourceCache::FindOrLoadByCrc(name, &cached, type) (slot 2
-// of the cache root 0x31a834, listed under unit G27): the resource whose
-// file has the same content CRC (File::GetCrc), or a new one loaded through
-// slot 1 and filed under the CRC; a unique one (resource slot 7) is cloned
-// (slot 6). The caller gets a new reference. Null while pending.
-CachedResource* resourceCacheFindOrLoadByCrc(ResourceCache* cache, const char* name, bool* cached,
-                                             std::int32_t type);
-
 // --- E05: the vertex buffer pool (the static object 0x367918) ------------------------------------
 // MA 0x00046780 VertexBufferPool::Alloc(bytes): a vertex buffer of at least
 // that size from the pool's pages (null while pending).
@@ -56,28 +47,9 @@ bool vertexPoolUnlock(xgfx::VertexBuffer* buffer);
 void vertexPoolFree(xgfx::VertexBuffer* buffer, std::uint32_t bytes);
 
 // --- E05: the texture manager's functions in E05's range ----------------------------------------
-// MA 0x0003abc0 (the /OPT:ICF body MaterialManager and TextureManager
-// share): every resource of the list at +0x08 deleted, front first. Nothing
-// while pending.
-bool textureManagerDeleteAll(TextureManager* textures);
 // MA 0x0003b240: the bytes of every texture's levels plus 0x20 each (the
 // out-of-memory report computes it and drops it). 0 while pending.
 std::int32_t textureManagerMemoryUsed(TextureManager* textures);
-// MA 0x0003ae00 D3DFormatToString (the format in EAX): the format's name.
-// "" while pending.
-const char* d3dFormatToString(std::uint32_t format);
-
-// --- E05: materials ------------------------------------------------------------------------------
-// The material's resource interface (+0x04) slot 7 (MA 0x00026910, the
-// unique flag of E04's CachedResource) on unit E05's mgMaterial (MA
-// 0x0003cdb0, not ported yet). False while pending.
-bool materialIsUnique(mgMaterialBase* material);
-
-// --- G01 / E06: the sprite manager ------------------------------------------------------------
-// MA 0x000111d0 SpriteBatch::Get (Sprite2DMgr's singleton, made on first
-// use) and its renderer (Sprite2DMgr+0x04, set by Sprite2DMgr::Init MA
-// 0x00048bf0, unit E06). Null while pending.
-mgD3DRenderer* spriteManagerRenderer();
 
 // --- F:fmt (missing from the foundation module) -----------------------------------------------
 // MA 0x001ff9c0 TiffReader::Load(stream, &bitmap, description, 0, 0): a

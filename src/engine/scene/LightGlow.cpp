@@ -14,7 +14,6 @@
 #include "engine/render/mgTexture.h"
 #include "engine/render/mgVertexShader.h"
 #include "engine/scene/E07Pending.h"
-#include "engine/scene/E08Pending.h"
 #include "fmt/IniFile.h"
 
 #include <string>

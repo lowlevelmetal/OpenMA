@@ -8,6 +8,10 @@
 
 #include <cstdint>
 
+namespace ma::xgfx {
+class Texture;
+}
+
 namespace ma::engine {
 
 class mgTexture {
@@ -38,6 +42,13 @@ public:
     virtual int refCount() const = 0;
     virtual void addRef() = 0;
     virtual int release() = 0;
+
+    // OpenMA (not slots of this vtable): what the materials (unit E05) read
+    // of an mgD3DTexture (unit E04) directly: the D3D texture (+0x20, made by
+    // MA 0x0003e8a0) and the alpha class (+0x28, MA 0x0003efa0). A texture
+    // that is not an mgD3DTexture (a test's) has neither.
+    virtual xgfx::Texture* d3dTexture() const { return nullptr; }
+    virtual std::int32_t compressionClass() const { return 0; }
 };
 
 // MA 0x0003e7e0: for a power-of-two size, the mip levels whose sides are

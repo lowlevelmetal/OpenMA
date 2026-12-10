@@ -129,31 +129,18 @@ TEST(Sprite2D, Circles) {
     EXPECT_EQ(std::bit_cast<std::uint32_t>(points[4].y), std::bit_cast<std::uint32_t>(points[0].y));
 }
 
-// MA 0x00047890: the used meshes, oldest first, go to the back of the free
-// list. MA 0x00048960 FlushAll does it for the four layers.
-TEST(Sprite2D, LayerFlush) {
-    Sprite2DLayer layer(4, nullptr);
-    auto* a = reinterpret_cast<mgMesh*>(0x10);
-    auto* b = reinterpret_cast<mgMesh*>(0x20);
-    auto* c = reinterpret_cast<mgMesh*>(0x30);
-    layer.freeMeshes() = {a};
-    layer.usedMeshes() = {b, c};
-    layer.flush();
-    EXPECT_EQ(layer.usedMeshes().size(), 0u);
-    ASSERT_EQ(layer.freeMeshes().size(), 3u);
-    EXPECT_EQ(layer.freeMeshes()[1], b);
-    EXPECT_EQ(layer.freeMeshes()[2], c);
-}
+// The layers are unit E04's pools (SpriteMeshPool, tested with E04's
+// meshes: MA 0x00047890 recycles the used meshes, oldest first).
 
 // MA 0x00048a20, 0x00048bf0, 0x00048e50: the constructor sets the
 // singleton; attaches are counted, the last detach deletes it.
 TEST(Sprite2D, AttachAndDetach) {
     auto* manager = new Sprite2DMgr();
     EXPECT_EQ(Sprite2DMgr::current(), manager);
-    EXPECT_EQ(manager->layer(0).capacity(), 16);
-    EXPECT_EQ(manager->layer(1).capacity(), 500);
-    EXPECT_EQ(manager->layer(2).capacity(), 16);
-    EXPECT_EQ(manager->layer(3).capacity(), 16);
+    EXPECT_EQ(manager->layer(0).count(), 16);
+    EXPECT_EQ(manager->layer(1).count(), 500);
+    EXPECT_EQ(manager->layer(2).count(), 16);
+    EXPECT_EQ(manager->layer(3).count(), 16);
     EXPECT_EQ(manager->z(), 0.0f);
     EXPECT_TRUE(manager->attach(nullptr));
     EXPECT_TRUE(manager->attach(nullptr));
@@ -164,7 +151,8 @@ TEST(Sprite2D, AttachAndDetach) {
     EXPECT_EQ(Sprite2DMgr::current(), nullptr);
 }
 
-// With the pools pending nothing is drawn, and nothing breaks.
+// Without a renderer the pools hold no meshes: nothing is drawn, and
+// nothing breaks.
 TEST(Sprite2D, DrawsNothingWhilePending) {
     Sprite2DMgr manager;
     const std::int32_t rect[4] = {0, 0, 10, 10};

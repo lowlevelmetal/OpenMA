@@ -3,6 +3,7 @@
 #include "core/Scalar.h"
 #include "core/X87.h"
 #include "engine/render/E04Pending.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/MaterialRenderState.h"
 #include "engine/render/MeshManager.h"
@@ -52,7 +53,7 @@ mgMesh* finish(mgRenderer* renderer, std::int32_t type, VertexGroup* vertices, I
 
 // MA 0x00046ce0
 mgMesh* makeSpriteQuadMesh(mgRenderer* renderer) {
-    if (renderer == nullptr) // OpenMA: no sprite manager while it is pending
+    if (renderer == nullptr) // OpenMA: a sprite manager not attached to a renderer (tests)
         return nullptr;
     const std::uint16_t indices[6] = {0, 1, 2, 3, 2, 1};
     VertexGroup* vertices = nullptr;
@@ -165,22 +166,22 @@ mgMesh* makeSpriteLineLoopMesh(mgRenderer* renderer, std::int32_t count) {
 
 // MA 0x00047470
 mgMesh* createSolidQuadForPool() {
-    return makeSolidQuadMesh(e04pending::spriteManagerRenderer());
+    return makeSolidQuadMesh(Sprite2DMgr::get()->renderer());
 }
 
 // MA 0x00047480
 mgMesh* createSpriteQuadForPool() {
-    return makeSpriteQuadMesh(e04pending::spriteManagerRenderer());
+    return makeSpriteQuadMesh(Sprite2DMgr::get()->renderer());
 }
 
 // MA 0x00047490
 mgMesh* createLineLoopForPool() {
-    return makeSpriteLineLoopMesh(e04pending::spriteManagerRenderer(), 0x28);
+    return makeSpriteLineLoopMesh(Sprite2DMgr::get()->renderer(), 0x28);
 }
 
 // MA 0x000474a0
 mgMesh* createLineForPool() {
-    return makeSpriteLineMesh(e04pending::spriteManagerRenderer());
+    return makeSpriteLineMesh(Sprite2DMgr::get()->renderer());
 }
 
 // MA 0x00046f60 (x87: the half sizes kept unrounded for the centre's x,

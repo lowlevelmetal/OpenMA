@@ -3,7 +3,10 @@
 #include "core/Transform.h"
 #include "core/X87.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/IndexData.h"
+#include "engine/render/VertexData.h"
 #include "engine/render/mgMaterialBase.h"
+#include "engine/render/mgMesh.h"
 #include "engine/sprite/E06Pending.h"
 #include "engine/sprite/ProcShape.h"
 
@@ -38,8 +41,8 @@ mgMaterialBase* newMaterial(mgD3DRenderer* renderer, std::int32_t type,
     if (renderer != nullptr)
         renderer->createMaterial(type, &material);
     MaterialRenderState state;
-    e06pending::materialRenderStateConstruct(state);
-    e06pending::materialRenderStateReset(state);
+    state.construct(); // MA 0x0003d530
+    state.setDefaults(); // MA 0x0003d550
     setState(state);
     if (material != nullptr)
         material->setRenderState(state);
@@ -48,13 +51,17 @@ mgMaterialBase* newMaterial(mgD3DRenderer* renderer, std::int32_t type,
 
 // The tail every fixed-mesh builder shares: the mesh of `type`, the vertex
 // group and index list released, the material released; null on failure.
-mgMesh* finishMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices, mgMaterialBase* material) {
+mgMesh* finishMesh(mgD3DRenderer* renderer, std::int32_t type, VertexGroup* vertices, IndexList* indices,
+                   mgMaterialBase* material) {
     mgMesh* mesh = nullptr;
-    if (!e06pending::meshManagerCreateMesh(type, vertices, indices, material, &mesh))
+    // Renderer slot 8, MA 0x00039d10 (OpenMA: no renderer, no mesh).
+    if (renderer == nullptr || !renderer->createMesh(type, vertices, indices, material, &mesh))
         mesh = nullptr;
-    e06pending::vertexGroupRelease(vertices);
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
     if (indices != nullptr)
-        e06pending::indexListRelease(indices);
+        if (indices != nullptr)
+            indices->release(); // slot 7
     if (material != nullptr)
         material->release();
     return mesh;
@@ -74,6 +81,13 @@ RenderHelper::~RenderHelper() {
 }
 
 RenderHelper* RenderHelper::current() {
+    return g_instance;
+}
+
+// MA 0x00011900 RenderHelper::Get
+RenderHelper* RenderHelper::get() {
+    if (g_instance == nullptr)
+        new RenderHelper(); // MA 0x00048fa0; the constructor sets g_instance
     return g_instance;
 }
 
@@ -109,9 +123,11 @@ mgMesh* RenderHelper::createMesh(std::int32_t vertexCount, std::int32_t indexCou
         m_renderer->createIndexList(indexCount, nullptr, &indices);
     }
     mgMesh* mesh = nullptr;
-    const bool made = e06pending::meshManagerCreateMesh(0, vertices, indices, material, &mesh);
-    e06pending::vertexGroupRelease(vertices);
-    e06pending::indexListRelease(indices);
+    const bool made = m_renderer != nullptr && m_renderer->createMesh(0, vertices, indices, material, &mesh); // slot 8
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
+    if (indices != nullptr)
+        indices->release(); // slot 7
     return made ? mesh : nullptr;
 }
 
@@ -122,8 +138,8 @@ bool RenderHelper::makeWireCube(float size, std::int32_t /*unused*/, mgMesh** ou
     if (m_renderer != nullptr)
         m_renderer->createMaterial(0, &material);
     MaterialRenderState state;
-    e06pending::materialRenderStateConstruct(state);
-    e06pending::materialRenderStateReset(state);
+    state.construct(); // MA 0x0003d530
+    state.setDefaults(); // MA 0x0003d550
     state.bits |= 0x3;
     state.mask |= 0x1;
     if (material != nullptr)
@@ -132,10 +148,13 @@ bool RenderHelper::makeWireCube(float size, std::int32_t /*unused*/, mgMesh** ou
     if (m_renderer != nullptr)
         m_renderer->createIndexList(0x1e, wireCubeIndices().data(), &indices);
     VertexGroup* vertices = nullptr;
-    e06pending::meshManagerCreateVertexGroupFrom(3, 8, data.data(), &vertices);
-    const bool made = e06pending::meshManagerCreateMesh(2, vertices, indices, material, out);
-    e06pending::vertexGroupRelease(vertices);
-    e06pending::indexListRelease(indices);
+    if (m_renderer != nullptr)
+        m_renderer->createVertexGroup(3, 8, data.data(), &vertices); // slot 11, MA 0x000398f0
+    const bool made = m_renderer != nullptr && m_renderer->createMesh(2, vertices, indices, material, out); // slot 8
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
+    if (indices != nullptr)
+        indices->release(); // slot 7
     if (material != nullptr)
         material->release();
     return made;
@@ -146,16 +165,17 @@ mgMesh* RenderHelper::makeQuad() {
     VertexGroup* vertices = nullptr;
     if (m_renderer != nullptr)
         m_renderer->createVertexGroup(9, 4, 0, &vertices);
-    if (void* locked = e06pending::vertexGroupLock(vertices, 2))
+    if (void* locked = (vertices != nullptr ? vertices->lock(2) : nullptr))
         std::memset(locked, 0, 0x10 * 4);
     m_quadVertices = nullptr;
-    e06pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     mgMaterialBase* material = newMaterial(m_renderer, 0, &setFlatPointFiltered);
     static constexpr std::uint16_t kIndices[6] = {0, 1, 2, 3, 2, 1};
     IndexList* indices = nullptr;
     if (m_renderer != nullptr)
         m_renderer->createIndexList(6, kIndices, &indices);
-    return finishMesh(0, vertices, indices, material);
+    return finishMesh(m_renderer, 0, vertices, indices, material);
 }
 
 // MA 0x00049790
@@ -163,14 +183,15 @@ mgMesh* RenderHelper::makeColorQuad() {
     VertexGroup* vertices = nullptr;
     if (m_renderer != nullptr)
         m_renderer->createVertexGroup(0x1009, 4, 0, &vertices);
-    m_colorQuadVertices = e06pending::vertexGroupLock(vertices, 2);
+    m_colorQuadVertices = (vertices != nullptr ? vertices->lock(2) : nullptr);
     if (m_colorQuadVertices != nullptr) {
         std::memset(m_colorQuadVertices, 0, 0x18 * 4);
         const std::uint32_t color = 0x0fffffff;
         std::memcpy(static_cast<std::byte*>(m_colorQuadVertices) + 0xc, &color, 4);
     }
     m_colorQuadVertices = nullptr;
-    e06pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     mgMaterialBase* material = newMaterial(m_renderer, 1, [](MaterialRenderState& state) {
         state.bits = (state.bits & ~0x2u) | 0x1u;
         state.mask |= 0x1u;
@@ -179,7 +200,7 @@ mgMesh* RenderHelper::makeColorQuad() {
     IndexList* indices = nullptr;
     if (m_renderer != nullptr)
         m_renderer->createIndexList(6, kIndices, &indices);
-    return finishMesh(0, vertices, indices, material);
+    return finishMesh(m_renderer, 0, vertices, indices, material);
 }
 
 // MA 0x000498b0
@@ -192,7 +213,7 @@ mgMesh* RenderHelper::makePoint() {
         m_renderer->createIndexList(1, kIndices, &indices);
     }
     mgMaterialBase* material = newMaterial(m_renderer, 0, &setFlatPointFiltered);
-    return finishMesh(3, vertices, indices, material);
+    return finishMesh(m_renderer, 3, vertices, indices, material);
 }
 
 // MA 0x00049990
@@ -205,7 +226,7 @@ mgMesh* RenderHelper::makeLine() {
         m_renderer->createIndexList(2, kIndices, &indices);
     }
     mgMaterialBase* material = newMaterial(m_renderer, 0, &setFlatPointFiltered);
-    return finishMesh(2, vertices, indices, material);
+    return finishMesh(m_renderer, 2, vertices, indices, material);
 }
 
 // MA 0x00049a70
@@ -214,36 +235,42 @@ mgMesh* RenderHelper::makeLines(std::int32_t count) {
     if (m_renderer != nullptr)
         m_renderer->createVertexGroup(9, count, 0, &vertices);
     mgMaterialBase* material = newMaterial(m_renderer, 0, &setFlatPointFiltered);
-    return finishMesh(2, vertices, nullptr, material);
+    return finishMesh(m_renderer, 2, vertices, nullptr, material);
 }
 
 // MA 0x00049b20
 void RenderHelper::fillShapeGrid(const ProcShape& shape, std::int32_t cols, std::int32_t rows, mgMesh* mesh,
                                  std::int32_t firstVertex, bool flip) {
     VertexGroup* vertices = nullptr;
-    e06pending::meshGetVertexGroup(mesh, &vertices);
-    e06pending::vertexGroupCount(vertices); // slot +0x14, not used
-    auto* locked = static_cast<ShapeVertex*>(e06pending::vertexGroupLock(vertices, 2));
+    if (mesh != nullptr)
+        mesh->vertexData((&vertices)); // slot 8
+    (vertices != nullptr ? vertices->count() : 0); // slot +0x14, not used
+    auto* locked = static_cast<ShapeVertex*>((vertices != nullptr ? vertices->lock(2) : nullptr));
     if (locked != nullptr) {
         const std::vector<ShapeVertex> grid = shapeGridVertices(shape, cols, rows, flip);
         std::memcpy(locked + firstVertex, grid.data(), grid.size() * sizeof(ShapeVertex));
     }
-    e06pending::vertexGroupUnlock(vertices);
-    e06pending::vertexGroupRelease(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
 }
 
 // MA 0x00049c60
 void RenderHelper::fillShapeIndices(std::int32_t cols, std::int32_t rows, mgMesh* mesh,
                                     std::int32_t baseVertex, std::int32_t firstIndex, bool flip) {
     IndexList* indices = nullptr;
-    e06pending::meshGetIndexList(mesh, &indices);
-    std::uint16_t* locked = e06pending::indexListLock(indices);
+    if (mesh != nullptr)
+        mesh->indexData((&indices)); // slot 9
+    std::uint16_t* locked = (indices != nullptr ? indices->lock() : nullptr);
     if (locked != nullptr) {
         const std::vector<std::uint16_t> grid = shapeGridIndices(cols, rows, baseVertex, flip);
         std::memcpy(locked + firstIndex, grid.data(), grid.size() * sizeof(std::uint16_t));
     }
-    e06pending::indexListUnlock(indices);
-    e06pending::indexListRelease(indices);
+    if (indices != nullptr)
+        indices->unlock(); // slot 4
+    if (indices != nullptr)
+        indices->release(); // slot 7
 }
 
 // MA 0x0004a350
@@ -260,15 +287,18 @@ bool RenderHelper::fillBox(const Obb& box, mgMesh** mesh) {
     Vec3 corners[8];
     e06pending::obbCorners(box, corners);
     VertexGroup* vertices = nullptr;
-    e06pending::meshGetVertexGroup(*mesh, &vertices);
-    auto* locked = static_cast<ShapeVertex*>(e06pending::vertexGroupLock(vertices, 2));
+    if ((*mesh) != nullptr)
+        (*mesh)->vertexData((&vertices)); // slot 8
+    auto* locked = static_cast<ShapeVertex*>((vertices != nullptr ? vertices->lock(2) : nullptr));
     if (locked != nullptr) {
         const std::array<ShapeVertex, 24> v = boxVertices(corners, box);
         std::memcpy(locked, v.data(), sizeof(v));
     }
-    e06pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     const bool unlocked = vertices != nullptr; // OpenMA: Unlock's answer while it is pending
-    e06pending::vertexGroupRelease(vertices);
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
     return unlocked;
 }
 
@@ -310,7 +340,8 @@ void RenderHelper::setWorldFromObb(const Obb& box) {
 bool RenderHelper::drawObb(const Obb& box, const ColorBytes& color) {
     setWorldFromObb(box);
     mgMaterialBase* material = nullptr;
-    e06pending::meshGetMaterial(m_wireCube, &material);
+    if (m_wireCube != nullptr)
+        m_wireCube->material((&material)); // slot 10
     if (material != nullptr) {
         material->setDiffuse(color.data());
         material->release();
@@ -363,18 +394,21 @@ mgMesh* RenderHelper::makeBoxMesh() {
     VertexGroup* vertices = nullptr;
     if (m_renderer != nullptr)
         m_renderer->createVertexGroup(kShapeFvf, 0x18, 0, &vertices);
-    if (void* locked = e06pending::vertexGroupLock(vertices, 2))
+    if (void* locked = (vertices != nullptr ? vertices->lock(2) : nullptr))
         std::memset(locked, 0, 0x90 * 4);
     m_boxVertices = nullptr;
-    e06pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     IndexList* indices = nullptr;
     if (m_renderer != nullptr)
         m_renderer->createIndexList(0x24, boxIndices().data(), &indices);
     mgMesh* mesh = nullptr;
-    if (!e06pending::meshManagerCreateMesh(0, vertices, indices, nullptr, &mesh))
+    if (m_renderer == nullptr || !m_renderer->createMesh(0, vertices, indices, nullptr, &mesh)) // slot 8
         mesh = nullptr;
-    e06pending::vertexGroupRelease(vertices);
-    e06pending::indexListRelease(indices);
+    if (vertices != nullptr)
+        vertices->release(); // slot 9
+    if (indices != nullptr)
+        indices->release(); // slot 7
     Obb unit;
     unit.setFromAxes({0.0f, 0.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f});
     if (mesh != nullptr)
@@ -400,7 +434,8 @@ bool RenderHelper::drawArrow(const Vec3& position, Transform& transform, float l
     // OpenMA: no draw of a mesh that was not made (the original draws it).
     const bool drawn = mesh != nullptr && drawMeshAt(mesh, position, transform, {1.0f, 1.0f, 1.0f});
     if (mesh != nullptr)
-        e06pending::meshRelease(mesh);
+        if (mesh != nullptr)
+            mesh->release(); // slot 29
     return built || drawn;
 }
 
@@ -413,7 +448,7 @@ bool RenderHelper::buildBoxMesh(float size, mgMaterialBase* material, mgMesh** o
     if (*out == nullptr) // OpenMA: the original goes on with the null mesh
         return false;
     const bool filled = fillBox(box, out);
-    const bool set = e06pending::meshSetMaterial(*out, material);
+    const bool set = (*out)->setMaterial(material); // slot 6
     return set || filled;
 }
 
@@ -486,7 +521,8 @@ bool RenderHelper::drawSphere(const Vec3& center, float radius, std::int32_t seg
     orientation.setIdentityEuler();
     const bool drawn = drawMeshAt(mesh, center, orientation, {1.0f, 1.0f, 1.0f});
     if (mesh != nullptr)
-        e06pending::meshRelease(mesh);
+        if (mesh != nullptr)
+            mesh->release(); // slot 29
     return drawn || built;
 }
 
