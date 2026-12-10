@@ -126,8 +126,8 @@ bool InternalMaterial::setSourceTexture(mgTexture* texture) {
     m_source = texture;
     std::int32_t width = 0;
     std::int32_t height = 0;
-    texture->getSize(&width, &height);                                                      // slot 3
-    m_target = mgD3DRenderer::instance()->createRenderTargetTexture(width, height != 0, 0); // slot 61
+    texture->getSize(&width, &height);                                                     // slot 3
+    m_target = mgD3DRenderer::instance()->createRenderTargetTexture(width, height, false); // slot 61
     return true;
 }
 

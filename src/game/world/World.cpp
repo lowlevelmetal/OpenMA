@@ -479,10 +479,15 @@ bool World::initRenderLink(engine::mgD3DRenderer* renderer) {
     if (renderer == nullptr) {
         engine::mgD3DRenderer::getChecked(&m_renderer); // MA 0x00033670
         m_owned |= kOwnsRenderer;
-        return true;
+    } else {
+        m_renderer = renderer;
+        m_owned &= ~kOwnsRenderer;
     }
-    m_renderer = renderer;
-    m_owned &= ~kOwnsRenderer;
+    // OpenMA: the renderer's managers (textures, materials, meshes) and
+    // shaders read through the World's file manager (the original's file
+    // layer is a singleton).
+    if (m_renderer != nullptr && m_files != nullptr)
+        m_renderer->setFileManager(m_files);
     return true;
 }
 

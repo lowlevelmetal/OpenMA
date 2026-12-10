@@ -6,39 +6,6 @@
 
 namespace ma::engine::e04pending {
 
-// --- E05 ----------------------------------------------------------------------------------------
-
-xgfx::VertexBuffer* vertexPoolAlloc(std::uint32_t bytes) {
-    (void)bytes;
-    MA_PENDING(0x00046780, "VertexBufferPool::Alloc");
-    return nullptr;
-}
-
-void* vertexPoolLock(xgfx::VertexBuffer* buffer, std::uint32_t flags) {
-    (void)buffer;
-    (void)flags;
-    MA_PENDING(0x00045ac0, "VertexBufferPool::Lock");
-    return nullptr;
-}
-
-bool vertexPoolUnlock(xgfx::VertexBuffer* buffer) {
-    (void)buffer;
-    MA_PENDING(0x00045a40, "VertexBufferPool::Unlock");
-    return true;
-}
-
-void vertexPoolFree(xgfx::VertexBuffer* buffer, std::uint32_t bytes) {
-    (void)buffer;
-    (void)bytes;
-    MA_PENDING(0x00046680, "VertexBufferPool::Free");
-}
-
-std::int32_t textureManagerMemoryUsed(TextureManager* textures) {
-    (void)textures;
-    MA_PENDING(0x0003b240, "TextureManager (texture memory)");
-    return 0;
-}
-
 // --- F:fmt ----------------------------------------------------------------------------------------
 
 std::optional<fmt::PicImage> tiffReaderLoad(std::span<const std::byte> file, std::string* description) {

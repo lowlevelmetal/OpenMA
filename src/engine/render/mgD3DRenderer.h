@@ -161,8 +161,8 @@ public:
                                                       const std::uint32_t* program) = 0; // slot 59
     virtual bool setVertexShaderConstant(std::int32_t reg, const void* data,
                                          std::int32_t count) = 0; // slot 60
-    virtual mgTexture* createRenderTargetTexture(std::int32_t size, bool alpha,
-                                                 std::int32_t a3) = 0;                        // slot 61
+    virtual mgTexture* createRenderTargetTexture(std::int32_t width, std::int32_t height,
+                                                 bool linear) = 0;                            // slot 61
     virtual bool pushRenderTarget(mgTexture* texture, bool useDepth, bool scaleViewport) = 0; // slot 62
     virtual bool popRenderTarget() = 0;                                                       // slot 63
     virtual bool resetRenderTargets() = 0;                                                    // slot 64
@@ -335,8 +335,10 @@ public:
     // slot 60 MA 0x00033ff0 mgD3DRenderer::SetVertexShaderConstant(reg,
     // data, count) (one and four registers through the fast setters).
     bool setVertexShaderConstant(std::int32_t reg, const void* data, std::int32_t count) override;
-    // slot 61 MA 0x00034030: the texture manager's render target, or null.
-    mgTexture* createRenderTargetTexture(std::int32_t size, bool alpha, std::int32_t a3) override;
+    // slot 61 MA 0x00034030: the texture manager's render target (MA
+    // 0x0003b3b0: one level, the back buffer's depth, linear or swizzled), or
+    // null.
+    mgTexture* createRenderTargetTexture(std::int32_t width, std::int32_t height, bool linear) override;
     // slots 62-64 MA 0x00034070, 0x00034090, 0x00034080: the render-target
     // stack's Push, Pop and Reset.
     bool pushRenderTarget(mgTexture* texture, bool useDepth, bool scaleViewport) override;

@@ -3,7 +3,6 @@
 #include "core/Matrix.h"
 #include "core/X87.h"
 #include "engine/core/Memory.h"
-#include "engine/render/E04Pending.h"
 #include "engine/render/EmbeddedPrograms.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/MeshManager.h"

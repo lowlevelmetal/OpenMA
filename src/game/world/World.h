@@ -200,7 +200,8 @@ public:
     // 1..4).
     bool initTextManager(int language);
     // MA 0x000c6cb0 (named maybe_World::InitRenderLink): the given renderer,
-    // or the engine's (Renderer::GetChecked, owned, bit 2).
+    // or the engine's (Renderer::GetChecked, owned, bit 2). OpenMA: the
+    // renderer is given the World's file manager.
     bool initRenderLink(engine::mgD3DRenderer* renderer);
     // MA 0x000c7e50 (named maybe_World::InitScene): the given scene manager,
     // or a new LQTSDS (origin 0, 4096, 8 levels) at +0x18 and a SceneMgr on

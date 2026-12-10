@@ -59,6 +59,7 @@ own programs from the instruction layout.
 | `Device::LightEnable` (8 active) | `0x00036130` D3DLightMgr (a pool of 64 indices) | inferred | Any index; at most 8 enabled, the NV2A's limit |
 | `Device::Clear`, `SetViewport`, `SetRenderTarget`, `CopyRects`, `Present`, fences | `0x00266a10` D3DDevice_Clear; `0x00033890` Renderer::Clear, `0x00037820`; `0x00036df0`/`0x00036f30`/`0x00036d30` RenderTargetStack; `0x00034590`; `0x00037490` DeviceWrapper::Present | inferred | The back buffer is the game's 640x480, scaled to the RHI's scene target; viewport reset to the target by SetRenderTarget; Clear clears the viewport, or its rectangles clipped to the viewport, and leaves depth and stencil alone without a depth buffer, as D3DDevice_Clear does; any of D3DCLEAR_TARGET_R/G/B/A clears all four channels, where the NV2A clears only those named (the game always passes all four, `0x00037820`). Fences complete with the frame (the RHI paces the CPU) |
 | render target depth | `0x00036df0` RenderTargetStack::Push, `0x00036990` | deviation | The original renders into a texture with the main depth buffer when it is large enough; the RHI needs depth and colour of one size, so xgfx uses a private depth texture of the target's size: depth written in a target pass is not seen by the scene (and the reverse) |
+| `Device::GetStreamSource` | `0x00263b30` D3DDevice_GetStreamSource (called by the vertex buffer pool's Free, `0x00046680`) | inferred | Stream 0's buffer and stride (the RHI has one stream: null and 0 for the others). No reference is taken: the game compares the pointer and drops it |
 | `Device::SetGammaRamp` | none (XDK D3DDevice_SetGammaRamp) | inferred | The Xbox applies the ramp at scan-out; xgfx applies it to the scene target at Present (a copy and a lookup pass, nothing when the ramp is the identity) |
 | `Device` passes, shader cache, constant blocks, `ShaderGen`, `OPENMA_DEBUG_XGFX_SHADERS` | none | openma | Generated GLSL per state key, compiled once through `render::Device::createShader`; vertex buffers written after a draw in the same frame are drawn from per-frame memory |
 | `tools/rendertest` xgfx cases | none | openma | Headless; probes against the CPU references; both backends compared |
@@ -80,4 +81,4 @@ own programs from the instruction layout.
 
 ## Summary
 
-26 rows: 8 verified, 15 inferred, 1 deviation, 2 openma.
+27 rows: 8 verified, 16 inferred, 1 deviation, 2 openma.

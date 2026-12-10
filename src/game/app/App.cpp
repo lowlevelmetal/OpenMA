@@ -201,7 +201,9 @@ void setControllerPicture(bool on) {
     state().controllerPicture = on;
 }
 void reset() {
-    delete state().frontEndMusic;
+    // The front end's music stream is the sound manager's: it went with the
+    // World (SoundMgr::DestroyAllStreams, MA 0x0002e5e0), which every
+    // teardown destroys first; only the pointer is forgotten here.
     state() = State{};
 }
 } // namespace app_state

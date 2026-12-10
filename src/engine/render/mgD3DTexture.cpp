@@ -433,7 +433,7 @@ std::unique_ptr<xgfx::Texture> createTextureFromBitmap(xgfx::Device* device, con
 void reportTextureOutOfMemory(const char* what, const char* file, int line) {
     mgD3DRenderer* renderer = mgD3DRenderer::instance();
     if (renderer->textureManager() != nullptr)
-        e04pending::textureManagerMemoryUsed(renderer->textureManager()); // MA 0x0003b240, result dropped
+        renderer->textureManager()->memoryUsed(); // MA 0x0003b240, its result dropped
     char message[256];
     std::snprintf(message, sizeof(message), "%s Ran Out Of Memory!", what);
     verify(message, file, line);

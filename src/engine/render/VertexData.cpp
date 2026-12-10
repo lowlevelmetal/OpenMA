@@ -1,7 +1,6 @@
 #include "engine/render/VertexData.h"
 
 #include "engine/core/Memory.h"
-#include "engine/render/E04Pending.h"
 #include "engine/render/MeshManager.h"
 #include "engine/render/mgVertexShader.h"
 #include "fmt/ChunkIO.h"
@@ -87,10 +86,11 @@ VertexData::~VertexData() {
         owner->remove(m_node); // MA 0x00039e10
     if (m_created) {
         if (m_locked) {
-            e04pending::vertexPoolUnlock(m_buffer);
+            VertexBufferPool::instance().unlock(m_buffer); // MA 0x00045a40
             m_locked = false;
         }
-        e04pending::vertexPoolFree(m_buffer, static_cast<std::uint32_t>(m_stride * m_count));
+        VertexBufferPool::instance().free(m_buffer, static_cast<std::uint32_t>(m_stride) *
+                                                        static_cast<std::uint32_t>(m_count)); // MA 0x00046680
     }
 }
 
@@ -133,7 +133,8 @@ bool VertexData::create(std::uint32_t flags, std::int32_t count, const void* dat
     m_d3dFvf = fvfFlagsToD3DFvf(flags); // the renderer's (Renderer::Instance first)
     m_stride = strideOf(flags);
     m_count = count;
-    m_buffer = e04pending::vertexPoolAlloc(static_cast<std::uint32_t>(m_stride * count));
+    m_buffer = VertexBufferPool::instance().alloc(static_cast<std::uint32_t>(m_stride) *
+                                                  static_cast<std::uint32_t>(count)); // MA 0x00046780 (IMUL)
     if (data != nullptr)
         setData(data); // slot 1
     m_created = true;
@@ -143,7 +144,7 @@ bool VertexData::create(std::uint32_t flags, std::int32_t count, const void* dat
 // MA 0x00040300
 bool VertexData::setData(const void* data) {
     void* memory = lock(2); // slot 2
-    if (memory != nullptr)  // OpenMA: no memory while the pool is pending
+    if (memory != nullptr)  // OpenMA: no memory (none could be allocated)
         std::memcpy(memory, data, static_cast<std::size_t>(m_stride) * static_cast<std::size_t>(m_count));
     unlock(); // slot 3
     return true;
@@ -153,7 +154,7 @@ bool VertexData::setData(const void* data) {
 void* VertexData::lock(std::uint32_t flags) {
     if (m_locked)
         return nullptr;
-    void* memory = e04pending::vertexPoolLock(m_buffer, flags);
+    void* memory = VertexBufferPool::instance().lock(m_buffer, flags); // MA 0x00045ac0
     m_locked = true;
     return memory;
 }
@@ -162,7 +163,7 @@ void* VertexData::lock(std::uint32_t flags) {
 bool VertexData::unlock() {
     if (!m_locked)
         return false;
-    e04pending::vertexPoolUnlock(m_buffer);
+    VertexBufferPool::instance().unlock(m_buffer); // MA 0x00045a40
     m_locked = false;
     return true;
 }
@@ -176,7 +177,7 @@ bool VertexData::buildBuffer() {
     if (!m_created)
         return false;
     const auto* p = static_cast<const std::byte*>(lock(1)); // slot 2
-    if (p != nullptr) {                                     // OpenMA: no memory while the pool is pending
+    if (p != nullptr) {                                     // OpenMA: no memory (none could be allocated)
         for (std::int32_t i = 0; i < m_count; ++i) {
             float v[3];
             std::memcpy(v, p, sizeof(v));
@@ -208,7 +209,8 @@ bool VertexData::bounds(Vec3* min, Vec3* max) const {
 // MA 0x000404a0
 bool VertexData::setStream(xgfx::Device* device) {
     if (device != nullptr) // OpenMA: the original's D3D device is global
-        device->SetStreamSource(0, m_buffer, static_cast<std::uint32_t>(m_stride));
+        device->SetStreamSource(0, VertexBufferPool::instance().d3dBuffer(m_buffer),
+                                static_cast<std::uint32_t>(m_stride));
     return true;
 }
 
@@ -281,7 +283,7 @@ bool VertexData::loadText(std::span<const std::byte> file, xgfx::Device* device)
         return true;
     create(flags, count, nullptr, device);
     auto* p = static_cast<std::byte*>(lock(2)); // slot 2
-    bool ok = p != nullptr;                     // OpenMA: no memory while the pool is pending
+    bool ok = p != nullptr;                     // OpenMA: no memory (none could be allocated)
     if (ok && (flags & 0x1) != 0) {
         ok = parsePoints(ini, count, p, m_stride);
         p += 12;

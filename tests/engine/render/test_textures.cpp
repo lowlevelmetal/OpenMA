@@ -1,9 +1,11 @@
-// Unit E04: the texture manager (MA 0x0003ad90, 0x0003b420-0x0003b990), the
+// Unit E04: the texture manager (MA 0x0003ad90, 0x0003b0e0-0x0003b990), the
 // texture (MA 0x0003e7d0-0x0003fa54) and its conversion helpers, against the
 // rules read from the listing (docs/parity/E04-textures-meshes.md). Making
 // a D3D texture needs a device: the retail test does that.
 #include "engine/render/BaseTiling.h"
+#include "engine/render/RenderStateCache.h"
 #include "engine/render/TextureManager.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgD3DTexture.h"
 #include "fmt/IniFile.h"
 #include "xgfx/XboxD3D.h"
@@ -131,6 +133,35 @@ TEST(Textures, TheManagerAndItsTextures) {
     texture->addRef();
     EXPECT_EQ(texture->release(), 0); // deleted: out of the list
     EXPECT_TRUE(manager.textures().empty());
+}
+
+// MA 0x0003b0e0 Find, 0x0003b300 CreateTexture, 0x0003b3b0
+// CreateRenderTarget, 0x0003b210 (before the reset) and 0x0003b240 (the
+// memory) without a device or files: an empty name is found and leaves `out`
+// alone; nothing else loads; a texture that cannot be made is deleted; a
+// texture without memory counts 0x20 bytes.
+TEST(Textures, TheManagerWithoutADevice) {
+    TextureManager manager(nullptr);
+    mgTexture* out = nullptr;
+    EXPECT_TRUE(manager.find("", &out));
+    EXPECT_EQ(out, nullptr);
+    EXPECT_FALSE(manager.find("\\Textures\\a.tif", &out));
+    EXPECT_FALSE(manager.find("\\Textures\\a.mgp", &out));
+    EXPECT_FALSE(manager.find("\\Textures\\a.dds", &out));
+    EXPECT_EQ(out, nullptr);
+    EXPECT_FALSE(manager.createTexture(64, 64, 4, 0, 0, &out));
+    EXPECT_FALSE(manager.createRenderTarget(64, 64, true, &out)); // asks the renderer for its settings
+    EXPECT_EQ(out, nullptr);
+    EXPECT_TRUE(manager.textures().empty());
+    EXPECT_EQ(manager.memoryUsed(), 0);
+    EXPECT_TRUE(manager.beforeReset());
+    manager.createResource("a", 0);
+    manager.createResource("b", 0);
+    EXPECT_EQ(manager.memoryUsed(), 0x40);
+    EXPECT_TRUE(manager.beforeReset()); // slot 11 of each: true
+    manager.deleteAll();
+    delete mgD3DRenderer::current();
+    RenderStateCache::destroyInstance();
 }
 
 // MA 0x0003b420 TextureManager::DumpStats on an empty manager: the heading,

@@ -1,14 +1,48 @@
 #include "engine/render/TextureManager.h"
 
+#include "core/StringUtil.h"
 #include "engine/core/Debug.h"
-#include "engine/render/E04Pending.h"
+#include "engine/core/FrameHashTable.h"
 #include "engine/render/materials/VertexDeclaration.h"
+#include "engine/render/mgD3DDevice.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgD3DTexture.h"
+#include "fmt/EnginePath.h"
 #include "xgfx/XboxD3D.h"
 
 #include <string>
+#include <string_view>
 
 namespace ma::engine {
+
+namespace {
+
+// The C runtime's _makepath (replaced), by its documented behaviour: the
+// drive's letter and ':', the directory with a '\' added when it ends in
+// neither separator, the name, the extension with a '.' added when it has
+// none.
+std::string makePath(std::string_view drive, std::string_view dir, std::string_view name,
+                     std::string_view ext) {
+    std::string path;
+    if (!drive.empty()) {
+        path += drive.front();
+        path += ':';
+    }
+    if (!dir.empty()) {
+        path += dir;
+        if (dir.back() != '\\' && dir.back() != '/')
+            path += '\\';
+    }
+    path += name;
+    if (!ext.empty()) {
+        if (ext.front() != '.')
+            path += '.';
+        path += ext;
+    }
+    return path;
+}
+
+} // namespace
 
 // MA 0x0003b8b0 TextureManager::TextureManager
 TextureManager::TextureManager(xgfx::Device* device) : m_device(device) {}
@@ -50,6 +84,110 @@ CachedResource* TextureManager::createResource(const char* name, std::int32_t ty
     (void)name;
     (void)type;
     return new mgD3DTexture(m_device, this); // TextureHeap::Alloc(0x4c)
+}
+
+// MA 0x0003b0e0 TextureManager::Find. The other name is made with
+// _splitpath and _makepath (the C runtime's, replaced) of the name's parts
+// and the swapped extension; the extensions are compared with _stricmp.
+// FrameHashTable::Get brackets the work (the profiler's scope; the empty
+// name returns after the first). The texture is the resource interface's
+// object (the interface's address less 4).
+bool TextureManager::find(const char* name, mgTexture** out) {
+    FrameHashTable::get();                // MA 0x00021f40
+    if (name == nullptr || *name == '\0') // OpenMA: a null name as an empty one
+        return true;
+    bool cached = false;
+    CachedResource* found = findOrLoad(name, &cached, 0); // slot 2
+    if (found == nullptr) {
+        const fmt::SplitPath parts = fmt::cSplitPath(name);
+        const char* swapped = nullptr;
+        if (str::iequals(parts.ext, ".mgp"))
+            swapped = ".tif";
+        else if (str::iequals(parts.ext, ".tif"))
+            swapped = ".mgp";
+        if (swapped != nullptr) {
+            const std::string other = makePath(parts.drive, parts.dir, parts.name, swapped);
+            found = findOrLoad(other.c_str(), &cached, 0); // slot 2
+        }
+        if (found == nullptr) {
+            FrameHashTable::get(); // MA 0x00021f40
+            return false;
+        }
+    }
+    *out = static_cast<mgD3DTexture*>(found);
+    FrameHashTable::get(); // MA 0x00021f40
+    return true;
+}
+
+// MA 0x0003b300 TextureManager::CreateTexture. The power-of-two tests are
+// the 32-bit `x & (x - 1)`. When the manager makes no texture the original
+// also walks its list to the end (a count the retail build dropped).
+bool TextureManager::createTexture(std::int32_t width, std::int32_t height, std::int32_t levels,
+                                   std::int32_t format, std::int32_t usage, mgTexture** out) {
+    const auto w = static_cast<std::uint32_t>(width);
+    const auto h = static_cast<std::uint32_t>(height);
+    if (levels > 1 && ((w & (w - 1u)) != 0 || (h & (h - 1u)) != 0))
+        levels = 1;
+    CachedResource* resource = createResource(nullptr, 0); // slot 4
+    if (resource == nullptr) {
+        memoryUsed(); // MA 0x0003b240 (its result dropped)
+        return false;
+    }
+    auto* texture = static_cast<mgD3DTexture*>(resource);
+    if (!texture->create(width, height, levels, format, usage, 0)) { // MA 0x0003e8a0
+        delete resource;                                             // the interface's slot 0 with 1
+        return false;
+    }
+    texture->addRef(); // slot 9
+    *out = texture;
+    return true;
+}
+
+// MA 0x0003b3b0 TextureManager::CreateRenderTarget. The display settings
+// are the renderer's (Renderer::Instance, slot 3, into a DisplaySettings
+// made by MA 0x000336b0).
+bool TextureManager::createRenderTarget(std::int32_t width, std::int32_t height, bool linear,
+                                        mgTexture** out) {
+    DisplaySettings settings;
+    mgD3DRenderer::instance()->getDisplaySettings(&settings);
+    std::int32_t format = 0;
+    if (settings.depthMode == 1)
+        format = linear ? 9 : 3; // LIN_R5G6B5, R5G6B5
+    else
+        format = linear ? 7 : 1;                            // LIN_X8R8G8B8, X8R8G8B8
+    return createTexture(width, height, 1, format, 1, out); // MA 0x0003b300 (usage 1: RENDERTARGET)
+}
+
+// MA 0x0003b210: every texture is asked, whatever the others answered.
+bool TextureManager::beforeReset() {
+    bool all = true;
+    for (const Entry& entry : m_textures) {
+        const bool ready = entry.texture->beforeReset(); // slot 11
+        all = all && ready;
+    }
+    return all;
+}
+
+// MA 0x0003b240. A level whose description fails adds nothing; level 0's
+// description is asked for once more after each texture's (its result
+// dropped).
+std::int32_t TextureManager::memoryUsed() const {
+    std::int32_t total = 0;
+    std::int32_t size = 0, width = 0, height = 0;
+    std::uint32_t format = 0;
+    for (const Entry& entry : m_textures) {
+        const mgD3DTexture* texture = entry.texture;
+        const std::int32_t levels = texture->levelCount(); // MA 0x0003eeb0
+        std::int32_t bytes = 0;
+        for (std::int32_t level = 0; level < levels; ++level) {
+            if (texture->levelDesc(static_cast<std::uint32_t>(level), &size, &width, &height,
+                                   &format)) // MA 0x0003ef10
+                bytes += size;
+        }
+        total += 0x20 + bytes;
+        texture->levelDesc(0, &size, &width, &height, &format); // MA 0x0003ef10
+    }
+    return total;
 }
 
 // MA 0x0003b420 TextureManager::DumpStats. The format classes by level 0's

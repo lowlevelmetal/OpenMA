@@ -21,7 +21,7 @@ Missing table, original functions or areas nothing ports yet.
 | Granny .gr2 files and animation sampling | [model](model.md) | model | 69 | 56 | 1 | 8 | 0 | 3 | 1 | 12 |
 | Variant values, property bags, class registries, entity and DBNode streams | [moe](moe.md) | moe | 37 | 28 | 0 | 1 | 4 | 0 | 4 | 7 |
 | The RHI's Direct3D 8 features | [render](render.md) | render | 14 | 0 | 0 | 0 | 12 | 0 | 2 | 2 |
-| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 26 | 8 | 0 | 1 | 15 | 0 | 2 | 10 |
+| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 27 | 8 | 0 | 1 | 16 | 0 | 2 | 10 |
 | Pad driver, channel table, rumble, input recorder | [input](input.md) | input | 46 | 40 | 0 | 2 | 1 | 0 | 3 | 11 |
 | Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 4 |
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
@@ -29,9 +29,9 @@ Missing table, original functions or areas nothing ports yet.
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
 | Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 69 | 54 | 0 | 9 | 2 | 0 | 4 | 2 |
 | mgSound: the sound manager, voices and their pools, sound resources, wave banks, the WAV reader, the wave-bank and WMA streams | [E02](E02-sound.md) | engine | 138 | 113 | 1 | 17 | 1 | 0 | 6 | 1 |
-| The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 85 | 1 | 2 | 2 | 0 | 4 | 3 |
-| Textures, vertex and index data, meshes: the texture and mesh managers, the textures and their loaders, the five mesh classes, the fixed-function shader, the 2D layer's meshes, the resource caches' roots | [E04](E04-textures-meshes.md) | engine | 74 | 66 | 1 | 3 | 2 | 0 | 2 | 6 |
-| Materials and lights: the material manager and factory, the eight material classes, the material render state's rules, the renderer's ambient, directional, point and spot lights | [E05](E05-materials.md) | engine | 59 | 54 | 0 | 3 | 0 | 0 | 2 | 3 |
+| The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 84 | 2 | 2 | 2 | 0 | 4 | 2 |
+| Textures, vertex and index data, meshes: the texture and mesh managers, the textures and their loaders, the vertex buffer pool, the five mesh classes, the fixed-function shader, the 2D layer's meshes, the resource caches' roots | [E04](E04-textures-meshes.md) | engine | 93 | 79 | 1 | 6 | 2 | 0 | 5 | 2 |
+| Materials and lights: the material manager and factory, the eight material classes, the material render state's rules, the renderer's ambient, directional, point and spot lights | [E05](E05-materials.md) | engine | 59 | 53 | 1 | 3 | 0 | 0 | 2 | 3 |
 | The 2D layer, text and movies: the text and font managers, string tables, fonts and the text writer, the Sprite2DMgr's shapes and quads, the debug geometry and the render helper, the movie manager, Bink and sprite movies | [E06](E06-text-2d-movies.md) | engine | 115 | 103 | 4 | 8 | 0 | 0 | 0 | 6 |
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 74 | 2 | 6 | 1 | 0 | 2 | 3 |
 | Scene rendering: the scene renderer, its culling and shadows, the render queue and STLport's sort, Object3D, the scene's ray and collision queries | [E08](E08-scene-rendering.md) | engine | 80 | 68 | 0 | 10 | 1 | 0 | 1 | 2 |
@@ -56,7 +56,7 @@ Missing table, original functions or areas nothing ports yet.
 | ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 7 |
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 76 | 0 | 12 | 0 | 1 | 3 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 103 | 86 | 0 | 15 | 0 | 0 | 2 | 1 |
-| All | | | 3351 | 2729 | 45 | 358 | 76 | 8 | 135 | 170 |
+| All | | | 3371 | 2740 | 47 | 361 | 77 | 8 | 138 | 165 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit

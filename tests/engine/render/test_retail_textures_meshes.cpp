@@ -3,16 +3,18 @@
 // and IndexData::LoadBinary and compared with the fmt readers; every .mesh
 // of Mission01 checked for indices inside its vertices; and, on a device
 // (headless, the first backend that can be made), every .tif loaded by
-// mgD3DTexture::LoadMGP and compared with fmt::readPic, and the index data
-// made into index buffers. The vertex buffer pool (unit E05) is pending, so
-// the vertex data keeps its info but not its vertices. Skips without
-// OPENMA_GAME_DATA (and the device part without a backend).
+// mgD3DTexture::LoadMGP and compared with fmt::readPic, the index data
+// made into index buffers, the texture manager's Find (through the .mgp/.tif
+// swap), CreateTexture and CreateRenderTarget, and vertex data bound as
+// stream 0 from the vertex buffer pool. Skips without OPENMA_GAME_DATA (and
+// the device part without a backend).
 #include "TestData.h"
 #include "core/StringUtil.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/MeshManager.h"
 #include "engine/render/RenderStateCache.h"
 #include "engine/render/TextureManager.h"
+#include "engine/render/VertexBufferPool.h"
 #include "engine/render/VertexData.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgD3DTexture.h"
@@ -22,6 +24,8 @@
 #include "fmt/PicImage.h"
 #include "platform/Platform.h"
 #include "render/Renderer.h"
+#include "vfs/FileManager.h"
+#include "vfs/GameSource.h"
 #include "vfs/MgfArchive.h"
 #include "vfs/Path.h"
 #include "xgfx/Device.h"
@@ -30,6 +34,7 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <cstring>
 #include <limits>
 #include <map>
 #include <memory>
@@ -96,13 +101,14 @@ Members missionMembers() {
     return m;
 }
 
-// The vertex data VertexData::LoadBinary makes of a file (its vertices left
-// out: the pool is pending).
+// The vertex data VertexData::LoadBinary makes of a file, with the bytes of
+// its pool block.
 struct LoadedVertices {
     std::int32_t count = 0;
     std::uint32_t flags = 0;
     std::int32_t stride = 0;
     Vec3 min, max;
+    std::vector<std::byte> bytes;
 };
 
 std::optional<LoadedVertices> loadVertices(std::span<const std::byte> bytes) {
@@ -118,7 +124,24 @@ std::optional<LoadedVertices> loadVertices(std::span<const std::byte> bytes) {
     v.flags = data.fvf();
     v.stride = data.stride();
     data.bounds(&v.min, &v.max);
+    if (const auto* memory = static_cast<const std::byte*>(data.lock(1)))
+        v.bytes.assign(memory,
+                       memory + static_cast<std::size_t>(v.count) * static_cast<std::size_t>(v.stride));
+    data.unlock();
     return v;
+}
+
+// The game's files through the file layer, with Mission01.mgf and
+// Common.mgf as packages.
+std::unique_ptr<vfs::FileManager> missionFiles() {
+    const vfs::GameSource* source = test::gameSource();
+    if (!source || !source->files)
+        return nullptr;
+    auto files = std::make_unique<vfs::FileManager>();
+    files->mapDrive('D', source->files);
+    if (!files->addPackage("D:\\Common.mgf") || !files->addPackage("D:\\Mission01.mgf"))
+        return nullptr;
+    return files;
 }
 
 // A .mesh's part, named relative to the .mesh's folder (Path::PushDir).
@@ -152,6 +175,7 @@ TEST(RetailTexturesMeshes, GeometryFilesLoad) {
         EXPECT_EQ(static_cast<std::uint32_t>(loaded->stride), ref->stride) << path;
         EXPECT_EQ(loaded->min, (Vec3{ref->boundsMin[0], ref->boundsMin[1], ref->boundsMin[2]})) << path;
         EXPECT_EQ(loaded->max, (Vec3{ref->boundsMax[0], ref->boundsMax[1], ref->boundsMax[2]})) << path;
+        EXPECT_TRUE(loaded->bytes == ref->bytes) << path << ": the vertices in the pool's block";
         // The box BuildBuffer would make of the positions is the file's.
         Vec3 low{std::numeric_limits<float>::max(), std::numeric_limits<float>::max(),
                  std::numeric_limits<float>::max()};
@@ -297,6 +321,84 @@ TEST(RetailTexturesMeshes, TexturesAndIndexBuffersOnADevice) {
         data->release();
     }
     EXPECT_EQ(renderer->meshManager()->indexData().size(), lists);
+
+    // MA 0x0003b0e0 TextureManager::Find (renderer slot 16): a .mgp that is
+    // not there found as its .tif, the same content shared.
+    const auto files = missionFiles();
+    ASSERT_NE(files, nullptr);
+    renderer->setFileManager(files.get());
+    TextureManager* manager = renderer->textureManager();
+    std::string tif;
+    for (const std::string& path : members.withExtension(".tif", true))
+        if (str::iendsWith(path, ".tif")) {
+            tif = path;
+            break;
+        }
+    ASSERT_FALSE(tif.empty());
+    const std::string mgp = tif.substr(0, tif.size() - 4) + ".MGP";
+    mgTexture* found = nullptr;
+    ASSERT_TRUE(renderer->findTexture(mgp.c_str(), &found)) << mgp;
+    mgTexture* again = nullptr;
+    ASSERT_TRUE(renderer->findTexture(tif.c_str(), &again)) << tif;
+    EXPECT_EQ(found, again);
+    EXPECT_EQ(found->refCount(), 2);
+    EXPECT_EQ(manager->textures().size(), 1u);
+    mgTexture* missing = nullptr;
+    EXPECT_FALSE(renderer->findTexture("\\no\\such.tif", &missing));
+    EXPECT_FALSE(renderer->findTexture("\\no\\such.dds", &missing));
+    EXPECT_EQ(missing, nullptr);
+    EXPECT_TRUE(renderer->findTexture("", &missing)); // `out` left alone
+    EXPECT_EQ(missing, nullptr);
+    found->release();
+    again->release();
+    EXPECT_TRUE(manager->textures().empty());
+
+    // MA 0x0003b300, 0x0003b3b0, 0x0003b240 and 0x0003b210.
+    mgTexture* made = nullptr;
+    ASSERT_TRUE(manager->createTexture(64, 48, 3, 6, 0, &made)); // LIN_A8R8G8B8
+    auto* texture = static_cast<mgD3DTexture*>(made);
+    EXPECT_EQ(texture->levels(), 1); // a side not a power of two: one level
+    EXPECT_TRUE(texture->isLinear());
+    EXPECT_EQ(texture->refCount(), 1);
+    EXPECT_EQ(manager->memoryUsed(), 0x20 + texture->dataSize());
+    mgTexture* target = nullptr;
+    ASSERT_TRUE(manager->createRenderTarget(32, 32, false, &target));
+    EXPECT_EQ(target->format(), 1); // X8R8G8B8: the default display settings' 32-bit colour
+    EXPECT_FALSE(target->isLinear());
+    EXPECT_EQ(static_cast<mgD3DTexture*>(target)->usageIndex(), 1);
+    mgTexture* linear = renderer->createRenderTargetTexture(16, 16, true); // slot 61
+    ASSERT_NE(linear, nullptr);
+    EXPECT_EQ(linear->format(), 7); // LIN_X8R8G8B8
+    EXPECT_TRUE(linear->isLinear());
+    EXPECT_EQ(manager->memoryUsed(), 0x60 + texture->dataSize() + target->dataSize() + linear->dataSize());
+    EXPECT_TRUE(manager->beforeReset());
+    made->release();
+    target->release();
+    linear->release();
+    EXPECT_TRUE(manager->textures().empty());
+
+    // MA 0x00040790 and 0x000404a0 with the vertex buffer pool: xgfx's copy
+    // of the block bound as stream 0; MA 0x00046680: the dummy buffer bound
+    // instead when the vertex data goes.
+    {
+        const float positions[9] = {0.0f, 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f, 7.0f, 8.0f};
+        auto* vertices = new VertexData(renderer->meshManager());
+        vertices->addRef();
+        ASSERT_TRUE(vertices->create(0x1, 3, positions, renderer->device()));
+        ASSERT_TRUE(vertices->setStream(renderer->device()));
+        std::uint32_t stride = 0;
+        const xgfx::VertexBuffer* bound = renderer->device()->GetStreamSource(0, &stride);
+        ASSERT_NE(bound, nullptr);
+        EXPECT_EQ(stride, 12u);
+        ASSERT_EQ(bound->size(), sizeof(positions));
+        EXPECT_EQ(std::memcmp(bound->data(), positions, sizeof(positions)), 0);
+        vertices->release();
+        EXPECT_EQ(renderer->device()->GetStreamSource(0, &stride), VertexBufferPool::instance().dummy());
+        EXPECT_NE(VertexBufferPool::instance().dummy(), nullptr);
+        EXPECT_EQ(stride, VertexBufferPool::kDummyStride);
+    }
+    renderer->setFileManager(nullptr);
     delete renderer;
+    EXPECT_EQ(VertexBufferPool::instance().dummy(), nullptr); // let go of with the device
     RenderStateCache::destroyInstance();
 }
