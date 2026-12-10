@@ -200,7 +200,7 @@ time (BinkWait's clock), as in the original.
 | `drawCircleSegments`, `circlePoints` | `0x00048810` | verified | x87 (assembly): step 2pi/segments (unsigned) stored; cos/sin (Math::Cos/Sin) times the radius plus the centre, rounded once; the angle stored each step; results depending on FSIN/FCOS are ulp-level |
 | `drawCircle`, `circleSegments` | `0x00048e00` | verified | ftol((r - 20) * 0.1f) at least 0, plus 20 |
 | `drawImage` | `0x00048c40 Sprite2DMgr::DrawImage` | fixed | assembly read: far edges (size + x) + 1.0f summed from the FILD values and stored once; the first port summed the sizes after rounding them to float (equal results below 2^24) |
-| `drawTexture` | `0x00048d00` | verified | assembly read; texel coordinates for a linear texture; the third argument unused |
+| `drawTexture` | `0x00048d00` | fixed | assembly read (wave 3 merge): the texture, the source texel rectangle, the destination rectangle, the colour and the blend flag (`ret 0x14`); the UVs come from the source (texel coordinates for a linear texture, else over the texture's size) and drawTexturedRect draws over the destination. The port had taken the source as the destination and ignored the third argument |
 | `0x00048cfe` | | verified | 2 bytes of padding before 0x00048d00 (not code) |
 | (core) `Vec3::operator-`, `Vec3::cross` | `0x00048f40`, `0x00048f60` | verified | the negation and cross product helpers E13 and G05 call are core's Vec3 operations |
 
@@ -290,8 +290,8 @@ time (BinkWait's clock), as in the original.
 
 The resource layer 10 rows: verified 9, deviation 1. Text tables and managers
 18 rows: verified 17, deviation 1. Fonts and the text writer 15 rows:
-verified 14, deviation 1. The 2D layer 20 rows: verified 18, fixed 2. The
+verified 14, deviation 1. The 2D layer 20 rows: verified 17, fixed 3. The
 render helper and the shapes 28 rows: verified 27, deviation 1. Movies 24
-rows: verified 19, fixed 1, deviation 4. In all 115 rows: verified 104,
-fixed 3, deviation 8; 4 not ported (library code), 6 missing (other units'
+rows: verified 19, fixed 1, deviation 4. In all 115 rows: verified 103,
+fixed 4, deviation 8; 4 not ported (library code), 6 missing (other units'
 work).
