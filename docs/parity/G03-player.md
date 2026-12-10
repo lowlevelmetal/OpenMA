@@ -259,7 +259,7 @@ nothing sets them.
 | `MAPlayer::playHeatCritical`, `playDamageCritical` | `0x000d3200 Betty::PlayHeatCritical`, `0x000d32a0 Betty::PlayDamageCritical` | verified | the time stored as a float; ChatterBox pending |
 | `MAPlayer::healthFraction` | `0x000d3340 Betty::GetHealthFraction` | verified | x87 (assembly read): FILD/FIDIV rounded to the float; a mech's armour location 0 (current HP rounded to a float, then FDIVR) |
 | `MAPlayer::heat` | `0x000d33f0 Betty::GetHeat` | verified |  |
-| `MAPlayer::bettyUpdate` | `0x000d3ce0 Betty::Update` | verified | x87/ftol (bytes read): ftol of the threshold below the heat; an unknown kind stays queued |
+| `MAPlayer::bettyUpdate` | `0x000d3ce0 Betty::Update` | fixed | x87/ftol (bytes read): ftol of the threshold below the heat. Review: a request of another kind was kept queued; the original pops the front request whatever its kind (its default case jumps to the same pop_front) |
 | `MAPlayer::pushBettyRequest` | `0x000d3d70 FUN_000d3d70` | verified | push_back |
 | `MAPlayer::checkDamage` | `0x000d3dc0 FUN_000d3dc0` | verified | x87 (assembly read): the unrounded health tested > 0, the float < 0.35; (h - 0.05) clamped, divided by (0.35f - 0.05f) in x87, * 3.15 + 0.35 + the last time |
 | `MAPlayer::checkHeat` | `0x000d3e70 FUN_000d3e70` | verified | x87 (assembly read): (heat - 85) * 1/15 capped at 1, 1.1 + 2.4 * (1 - f) + the last time; request (0, 85.0f) |

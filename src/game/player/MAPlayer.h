@@ -195,9 +195,8 @@ public:
     // --- Betty, the voice warnings --------------------------------------------
     // MA 0x000d3ce0 Betty::Update: with a request queued and Betty silent,
     // the front request is tried: heat critical plays when the heat is above
-    // the request's (truncated) threshold, damage critical (which also ends
-    // the update) when the health fraction is below it; the request is
-    // dropped.
+    // the request's (truncated) threshold, damage critical when the health
+    // fraction is below it; the request is dropped whatever its kind.
     void bettyUpdate();
     // MA 0x000d41e0 (unnamed; OpenMA: ScheduleBettyChecks): the heat check
     // unless a heat request is queued, the damage check unless a damage

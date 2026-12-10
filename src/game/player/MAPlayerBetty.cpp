@@ -117,9 +117,8 @@ void MAPlayer::bettyUpdate() {
     } else if (request.kind == kDamageRequest) {
         if (healthFraction() < static_cast<X87>(request.threshold))
             playDamageCritical();
-    } else {
-        return; // another kind stays queued (none is ever queued)
     }
+    // Any other kind (none is ever queued) is dropped as well.
     m_bettyQueue.pop_front(); // MA 0x000d38d0
 }
 

@@ -220,6 +220,11 @@ TEST_F(Fixture, BettyDamageWarning) {
 
     v->setIndestructible(true);
     EXPECT_EQ(p->healthFraction(), 1.0);
+
+    // MA 0x000d3ce0: the front request is popped whatever its kind.
+    p->pushBettyRequest({7, 0.0f});
+    p->bettyUpdate();
+    EXPECT_TRUE(p->bettyQueue().empty()) << "a request of another kind is dropped too";
 }
 
 // MA 0x0016f570 (the constructor), 0x0016f4d0, 0x0016f7d0 / 0x0016f9e0,
