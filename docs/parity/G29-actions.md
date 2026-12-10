@@ -111,7 +111,7 @@ it.
 | `MAAction::replaceTargetUids` | `0x00169a00` (named maybe_MAEntityShared_RemapEntityUID; slot 12 of RemoveEntity and Attribute) | verified | +0x74 and +0x78 follow the replacement, then MoeEntity's ReplaceSetMember |
 | `MAAction::findInLibrary`, `asSet`, `markAsSubclass` | (FindByUID on +0x68; the set casts; the constructors' flag) | openma | helpers. A UID naming an entity that is no set has no members here (the original asks IsKindOf(MoeEntitySet), ignores the answer and reads +0x74 of whatever it is) |
 | `registerG29` | `0x00235510`, `0x00235fb0`..`0x00236170`, `0x002361b0`..`0x00236210` StaticInit_Register_* | verified | the class registrations are the registry's slots (161, 246-260, 262-265); the factories are attached here |
-| `MAActionNationWin::MAActionNationWin`, `create`, `~` | `0x001046b0`, `0x001047d0 Create`, `0x001046e0`, `0x001044a0` | verified | flag 0x8; the fields are left unset by the original (0 here) |
+| `MAActionNationWin::MAActionNationWin`, `create`, `~` | `0x001046b0`, `0x001047d0 Create`, `0x001046e0`, `0x001044a0` | deviation | flag 0x8; the original leaves the two fields unset (whatever the pool held; assembly read); OpenMA sets 0 and false, which shows only when a record lacks a key |
 | `MAActionNationWin::typeName`, `classInfo` | `0x00104510`, `0x00104490` | verified | "Action - Nation Win" |
 | `MAActionNationWin::copyFrom` | `0x001044d0 MAActionNationWin::CopyFrom` | deviation | nation and flag unless keepIdentity. OpenMA: taken from an MAActionNationWin only (the original asks IsKindOf, ignores the answer and reads src's fields); the same guard in every CopyFrom below, as E15's and G22's |
 | `MAActionNationWin::perform` | `0x00104640 MAActionNationWin::Execute` | verified | assembly read: without the flag or a trigger source: 0x388b18 = own nation; else the triggering entity, when an MAEntity, gives its nation (+0x90); none: unchanged |
@@ -122,17 +122,17 @@ it.
 | `MAActionSwitchModel::copyFrom` | `0x00165cf0` | deviation | three fields unless keepIdentity; guard |
 | `MAActionSwitchModel::perform` | `0x00165f40 MAActionSwitchModel::Execute` | verified | assembly read: the index is the own one, or with m_bUseNation and an MAEntity source Nation::ToTeamIndex(source +0x90); the entity must be a corporal whose node (+0xa8) has type 7: SwitchNode::Select (E10, pending) |
 | `MAActionSwitchModel::saveProperties`, `loadProperties` | `0x001660a0`, `0x001662b0` | verified | m_nEntityID (uint32), m_nSwitchIndex, m_bUseNation (int32, kept as an int) |
-| `MAActionBroadcast::MAActionBroadcast`, `create`, `~` | `0x00166600`, `0x00166720 Create`, `0x00166640`, `0x001664f0` | verified | 3 seconds, flag 0x8; the text id is left unset (0 here) |
+| `MAActionBroadcast::MAActionBroadcast`, `create`, `~` | `0x00166600`, `0x00166720 Create`, `0x00166640`, `0x001664f0` | verified | text id 0, 3 seconds, flag 0x8 (review: the assembly stores +0x74 = 0; it is not left unset) |
 | `MAActionBroadcast::typeName`, `classInfo` | `0x00166550`, `0x001664e0` | verified | "Action - Broadcast msg" |
 | `MAActionBroadcast::copyFrom` | `0x00166510` | deviation | guard |
 | `MAActionBroadcast::perform` | `0x001665e0 MAActionBroadcast::Execute` | deviation | assembly read: World::GetText(id), then the application's message 0 (0xc7e30) with the text and the seconds. OpenMA: GetText answers a copy, which the action keeps (m_text) so that the pointer handed over lives as long as the action (the original's points into the level's string table) |
 | `MAActionBroadcast::saveProperties`, `loadProperties` | `0x00166800`, `0x00166980` | verified | m_nTextID (uint32), m_nSeconds (int32) |
-| `MAActionStatInc::MAActionStatInc`, `create`, `~` | `0x00166d30`, `0x00166f10 Create`, `0x00166d60`, `0x00166b20` | verified | flag 0x8; fields left unset (0 here) |
+| `MAActionStatInc::MAActionStatInc`, `create`, `~` | `0x00166d30`, `0x00166f10 Create`, `0x00166d60`, `0x00166b20` | verified | the three fields 0 (review: the assembly stores them; they are not left unset), flag 0x8 |
 | `MAActionStatInc::typeName`, `classInfo` | `0x00166b90`, `0x00166b10` | verified | "Action - Stat Increment" |
 | `MAActionStatInc::copyFrom` | `0x00166b40` | deviation | guard |
 | `MAActionStatInc::perform` | `0x00166e80 MAActionStatInc::Execute` | verified | assembly read: stat != -1 and a trigger source: from the triggering entity up the parents, the first exactly MAPlayer gets AddStat(stat, amount); global stat != -1: Set(Get + amount) (a wrapping add), then Get again (answer dropped) |
 | `MAActionStatInc::saveProperties`, `loadProperties` | `0x00166ff0`, `0x00167200` | verified | m_nStat, m_nGlobalStat, m_nAmount (int32) |
-| `MAActionDropShip::MAActionDropShip`, `create`, `~` | `0x001675d0`, `0x00167780 Create`, `0x00167610`, `0x00167440` | verified | flag 0x8; fields left unset (0 here) |
+| `MAActionDropShip::MAActionDropShip`, `create`, `~` | `0x001675d0`, `0x00167780 Create`, `0x00167610`, `0x00167440` | verified | the entity UID 0 and the three flags false (review: the assembly stores them; they are not left unset), flag 0x8 |
 | `MAActionDropShip::validate` | `0x00167b00` (named maybe_MAActionDropShip::PostLoad) | verified | MoeEntity's, then "DropShip Entity is not found in current database" |
 | `MAActionDropShip::typeName`, `classInfo` | `0x001674b0`, `0x00167430` | verified | "Action - DropShip TakeOff/Land" |
 | `MAActionDropShip::copyFrom` | `0x00167460` | deviation | guard |
@@ -150,7 +150,7 @@ it.
 | `MAActionPopupMenu::copyFrom` | `0x00168ab0` | deviation | the two ids unless keepIdentity (+0x7c never); guard |
 | `MAActionPopupMenu::perform` | `0x00168d30 MAActionPopupMenu::Execute` | verified | with an application: HandleMessage(2, &{caption, body, +0x7c}, 0); the 12-byte record is `PopupMenuMessage` |
 | `MAActionPopupMenu::saveProperties`, `loadProperties` | `0x00168e50`, `0x00168fd0` | verified | CaptionTextID, BodyTextID (uint32) |
-| `MAActionMissionVariableSet::MAActionMissionVariableSet`, `create`, `~` | `0x001692f0`, `0x00169410 Create`, `0x00169320`, `0x00169170` | verified | flag 0x8; fields left unset (0 here) |
+| `MAActionMissionVariableSet::MAActionMissionVariableSet`, `create`, `~` | `0x001692f0`, `0x00169410 Create`, `0x00169320`, `0x00169170` | deviation | flag 0x8; the original leaves the two fields unset (whatever the pool held; assembly read); OpenMA sets 0 and false, which shows only when a record lacks a key |
 | `MAActionMissionVariableSet::typeName`, `classInfo` | `0x001691d0`, `0x00169160` | verified | "Action - Set Mission Variable" |
 | `MAActionMissionVariableSet::copyFrom` | `0x00169190` | deviation | both fields whatever keepIdentity says; guard |
 | `MAActionMissionVariableSet::perform` | `0x001692d0 MAActionMissionVariableSet::Execute` | verified | 0 <= variable < 30: the byte 0x388670 + variable = state (G27's array, pending) |
@@ -291,8 +291,29 @@ with the fields their records hold, save the same values back, sit under a
 trigger or a group, and the two camera actions collect references that
 name entities of the level.
 
+## Review
+
+An independent review re-read these functions with REA (the assembly for
+each): 0x16e7a0 with its jump table 0x16e9ec and the double 0x364600, 0x16eb00,
+0x16e450, 0x16c650 with its jump table 0x16c6a8, 0x16c7e0, 0x1682d0, 0x168600,
+0x104640, 0x169950, 0x169b80, 0x169820, 0x16a410, 0x16a300, 0x16af80,
+0x16b950, 0x16aa70, 0x16a870, 0x165f40, 0x166e80, 0x1665e0, 0x167580,
+0x168d30, 0x1692d0, 0x16c0f0, 0x16d920, 0x16e080, 0x16d010, 0x16d0d0,
+0x16d140 (and its strings 0x2fa2a8, 0x2fa2ac), 0x16ce10, 0x16ce60, 0x16d570,
+0x169190, 0x16db10, the constructors 0x166600, 0x166d30, 0x1692f0, and outside
+the unit 0x6be30; the pseudocode of every Save/LoadProperties (keys, order,
+Variant types, defaults), every constructor and Create, and the validate
+texts; and the vtables 0x30e4a0 and 0x30e188 slot by slot. Findings:
+MAActionSound::LoadProperties used the members as the three flags' defaults
+where the original uses the constants 1, 1 and 0 (fixed); MAActionBroadcast,
+MAActionStatInc and MAActionDropShip do initialise their fields (the record
+said they were left unset); MAActionNationWin and MAActionMissionVariableSet
+really leave theirs unset, so their constructor rows are deviations. The
+tracked-entity change in G02 is confirmed by MAAIBrain::GatherTargets
+(0x18c0d0), which looks each entry of +0x9e4 up as a UID.
+
 ## Summary
 
-127 rows (covering the 237 ported functions): verified 101, fixed 0,
-deviation 23, inferred 0, open 0, openma 3; not ported 4 (editor), not code
+127 rows (covering the 237 ported functions): verified 98, fixed 1,
+deviation 25, inferred 0, open 0, openma 3; not ported 4 (editor), not code
 1; missing 9.

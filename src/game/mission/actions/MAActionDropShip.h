@@ -11,7 +11,7 @@ namespace ma::game {
 class MAActionDropShip : public MAAction {
 public:
     // MA 0x001675d0 (unnamed; the constructor), inlined in MA 0x00167780:
-    // MAAction's and flag 0x8. The fields are left unset (OpenMA: 0, false).
+    // MAAction's, the entity UID 0, the three flags false and flag 0x8.
     MAActionDropShip();
     // MA 0x00167780 MAActionDropShip::Create (0x7c bytes)
     static std::unique_ptr<engine::MoeEntity> create();

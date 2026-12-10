@@ -17,7 +17,7 @@ namespace ma::game {
 class MAActionStatInc : public MAAction {
 public:
     // MA 0x00166d30 (unnamed; the constructor), inlined in MA 0x00166f10:
-    // MAAction's and flag 0x8. The fields are left unset (OpenMA: 0).
+    // MAAction's, the three fields 0 and flag 0x8.
     MAActionStatInc();
     // MA 0x00166f10 MAActionStatInc::Create (0x80 bytes)
     static std::unique_ptr<engine::MoeEntity> create();

@@ -2,9 +2,9 @@
 
 // MAActionLights (MoeClassInfo 0x0034d584, 0x7c bytes, vtables 0x0030dc90,
 // 0x0030dc88 at +0x20, 0x0030dc80 at +0x24): switches the lights of the
-// corporals of a set. No retail level holds one. (The body the analysis
-// lists at 0x0016c509, FUN_0016c509, is the NOP padding after GetClassInfo,
-// not code.)
+// corporals of a set. No retail level holds one. (The body without a
+// function the analysis lists at 0x0016c509 is the NOP padding after
+// GetClassInfo, not code.)
 
 #include "game/mission/actions/MAAction.h"
 

@@ -15,8 +15,7 @@ namespace ma::game {
 class MAActionBroadcast : public MAAction {
 public:
     // MA 0x00166600 (unnamed; the constructor), inlined in MA 0x00166720:
-    // MAAction's, flag 0x8 and 3 seconds; the text id is left unset (OpenMA:
-    // 0).
+    // MAAction's, flag 0x8, text id 0 and 3 seconds.
     MAActionBroadcast();
     // MA 0x00166720 MAActionBroadcast::Create (0x7c bytes)
     static std::unique_ptr<engine::MoeEntity> create();
