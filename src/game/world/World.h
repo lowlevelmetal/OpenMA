@@ -100,13 +100,16 @@ public:
     virtual std::uint32_t sendSpawnEffect() = 0;
     // slot 9 (+0x24) MA 0x001abe10 (MAMech::PostDamage).
     virtual std::uint32_t slot9(std::uint32_t a, std::int32_t b) = 0;
-    // slot 10 (+0x28) MA 0x001af4f0 MANetGame::OnKillMessage (MechArmor::ApplyDamage).
-    virtual std::uint32_t sendKill(std::int32_t a, std::uint16_t b, std::uint32_t c, std::uint16_t d) = 0;
+    // slot 10 (+0x28) MA 0x001af4f0 MANetGame::OnKillMessage (MechArmor::ApplyDamage
+    // pushes the destroyed mech, 0, the attacking player's vehicle or null, 0).
+    virtual std::uint32_t sendKill(engine::MoeEntity* victim, std::uint16_t b, engine::MoeEntity* vehicle,
+                                   std::uint16_t d) = 0;
     // slot 11 (+0x2c) MA 0x001af680: the "it" player chosen
     // (MAGame::PickRandomPlayer).
     virtual std::uint32_t announceIt(engine::MoeEntity* player, std::uint8_t flag) = 0;
-    // slot 12 (+0x30) MA 0x001abd80 (MAMover::DeactivateDefense).
-    virtual std::uint32_t sendDefense(std::uint32_t a, std::uint8_t b) = 0;
+    // slot 12 (+0x30) MA 0x001abd80 (MAMover::SetDefense, MA 0x00107320: the
+    // mover and whether its defense goes on).
+    virtual std::uint32_t sendDefense(engine::MoeEntity* mover, std::uint8_t on) = 0;
     // slot 14 (+0x38) MA 0x001af400: relays a trigger that fired (MATrigger::Fire).
     virtual std::uint32_t sendTriggerFired(engine::MoeEntity* trigger) = 0;
     // slot 15 (+0x3c) MA 0x001aad00 (MAGlobalStats::Get/Set, MATriggerGameTime).
@@ -345,11 +348,11 @@ public:
     std::uint32_t netSendTriggerFired(engine::MoeEntity* trigger);       // MA 0x000c7270
     std::int32_t netTimeLimitSeconds();                                  // MA 0x000c7290
     std::int32_t netSlot15();                                            // MA 0x000c72a0
-    std::uint32_t netSendKill(std::int32_t a, std::uint16_t b, std::uint32_t c,
-                              std::uint16_t d);                    // MA 0x000c72b0
-    std::uint32_t netSendDefense(std::uint32_t a, std::uint8_t b); // MA 0x000c72d0
-    std::uint32_t netSlot9(std::uint32_t a, std::int32_t b);       // MA 0x000c72f0
-    std::uint32_t netSendSpawnEffect();                            // MA 0x000c7310
+    std::uint32_t netSendKill(engine::MoeEntity* victim, std::uint16_t b, engine::MoeEntity* vehicle,
+                              std::uint16_t d);                              // MA 0x000c72b0
+    std::uint32_t netSendDefense(engine::MoeEntity* mover, std::uint8_t on); // MA 0x000c72d0
+    std::uint32_t netSlot9(std::uint32_t a, std::int32_t b);                 // MA 0x000c72f0
+    std::uint32_t netSendSpawnEffect();                                      // MA 0x000c7310
     std::uint32_t netSendDestroyed(engine::MoeEntity* entity, std::int32_t a, std::int32_t b, std::int32_t c,
                                    std::int32_t d, std::int32_t e); // MA 0x000c7330
     std::uint32_t netSendDamage(engine::MoeEntity* source, engine::MoeEntity* target, std::int32_t hitPoints,

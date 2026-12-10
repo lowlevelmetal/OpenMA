@@ -15,6 +15,7 @@
 #include "engine/sound/SoundVoice.h"
 #include "engine/sprite/RenderHelper.h"
 #include "game/entity/G04Pending.h"
+#include "game/mech/MAPhysicsBody.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -75,7 +76,7 @@ MACorporal::MACorporal() {
 // the strings, the road nodes and MAEntity's members.
 MACorporal::~MACorporal() {
     if (m_body) {
-        pending::MAPhysicsBody_destroy(m_body);
+        delete m_body; // its slot 0, MA 0x000f10d0
         m_body = nullptr;
     }
     m_physicsInfo.reset();
@@ -434,9 +435,9 @@ bool MACorporal::isValidParent(MoeEntity* p) {
 void MACorporal::createPhysicsBody() {
     if (m_body)
         return;
-    m_body = pending::MAPhysicsBody_create(this);
-    if (m_body == nullptr) // OpenMA: until MAPhysicsBody (unit G07) lands; the info stays
-        return;
+    auto* body = new MAPhysicsBody(nullptr); // MA 0x001871a0 (0x2a4 bytes from "Moe\Physics")
+    m_body = body;
+    body->setOwner(this); // MA 0x001870d0
     const CorporalPhysicsInfo& p = *m_physicsInfo;
     m_body->state().position = p.position;
     m_body->setMass(p.mass);
@@ -481,7 +482,7 @@ X87 MACorporal::heading() const {
 }
 
 // OpenMA: the body's position (+0x48) and angles (+0x74), or, without a
-// body (MAPhysicsBody, unit G07, pending), the corporal's own position and
+// body (not activated yet), the corporal's own position and
 // heading with no pitch nor roll.
 Vec3 MACorporal::bodyPosition() const {
     return m_body ? m_body->state().position : position();
@@ -526,7 +527,7 @@ bool MACorporal::activate() {
         m_unknown11c = 0;
         m_nation = static_cast<MAEntity*>(p)->nation();
     }
-    if ((m_corporalFlags & cf::AlignToTerrain) && m_body) { // OpenMA: a body (unit G07)
+    if ((m_corporalFlags & cf::AlignToTerrain) && m_body) { // OpenMA: a body (after activation)
         m_body->setAxisLocked(1, true);                     // +0x26c
         m_body->setAxisLocked(2, true);                     // +0x26d
     }
@@ -641,7 +642,7 @@ bool MACorporal::loadModel() {
         sceneMgr->addToScene(m_node, notMover ? 1u : 0u, true); // the second argument is unused
     m_node->setOwner(static_cast<MoeEntity*>(this));
     applyShadowType();
-    if (m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (m_body) { // OpenMA: no body before activation
         m_body->setGravityDisabled((m_corporalFlags & cf::ForceLandHeight) == 0);
         m_body->setTerrainFollow((m_corporalFlags & cf::ForceLandHeight) != 0);
     }

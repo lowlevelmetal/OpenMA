@@ -7,7 +7,7 @@
 //
 // OpenMA: the original reads them unchecked, knowing the class. Until every
 // subclass is ported an entity can be a stand-in (a plain MoeEntity), and
-// until MAPhysicsBody (unit G07) lands a corporal has no body; such an
+// a corporal has no body before its activation; such an
 // entity, or none, answers a neutral value and takes no write.
 
 #include "core/Vector.h"

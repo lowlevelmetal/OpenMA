@@ -174,7 +174,8 @@ state of its own.
 Since the merge of wave 2 the World and the Game's unloading flag (G02),
 GameRandom::Get (G02), MACorporal's flags (+0x9c), slot 26 and model (+0xa8)
 and MAEntity's health percent (+0x8c) (G04), the sound voices (E02) and
-Object3D::GetMesh and its mesh list (E08) are called directly; a target that
+Object3D::GetMesh and its mesh list (E08) are called directly, and MechArmor's
+GetPercent and LocationFromHitNode (G07) behind the MAMech +0x1e4 stub; a target that
 is no MACorporal (a stand-in) has no flags, no warning level and no model,
 and is at full health. The material and mesh stand-ins are E03's
 `mgMaterialBase` and `VertexShaderRef` and E04's `mgMesh`.
@@ -183,7 +184,6 @@ and is at full health. The material and mesh stand-ins are E03's
 | --- | --- | --- | --- |
 | `0x000fc680 ResourceCache::InstantiateEffect`, `0x000fcc10 PreloadEffect` | G27 | the effect classes | none; true |
 | `0x000ef020`, MAMech +0x59c, +0x1e4 (`0x000f3cd0`) | G05 | ShouldRun, GetNode | false, 0, none |
-| `0x00104e90 MechArmor::GetPercent`, `0x00104f30 LocationFromHitNode` | G07 | ShouldRun, GetNode | 0, -1 |
 | `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | none |
 | g_precipEnabled, g_precipIntensity, g_rainEffect (`0x000d4e60`, `0x000d4e30`, `0x000da690`), `0x000d4ee0 MAEnvironment::Get`, `0x000d4e00 GetDirectionalColor` | G18 | CheckRain, ApplyRainIntensity, BindVertexShaderToMeshes | false, 0, false, none |
 | `0x000d4ef0 ColorF::ToPackedARGB` | G34 | BindVertexShaderToMeshes | 0 |

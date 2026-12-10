@@ -12,6 +12,7 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MechArmor.h"
 #include "game/subobj/G22Pending.h"
 #include "game/subobj/MAModSubObjectEffect.h"
 #include "game/world/World.h"
@@ -164,7 +165,10 @@ bool MAModSubObject::shouldRun() {
     // original's; the data relies on it).
     if (heat < m_minHeating || heat > m_maxDamagePercent)
         return false;
-    const std::int32_t armor = pending::MechArmor_GetPercent(pending::MAMech_armor(*t), 0);
+    // MA 0x00104e90 MechArmor::GetPercent(0) of the 'Mech's armour (+0x1e4).
+    // OpenMA: no armour while MAMech (unit G05) is pending reads as 0.
+    MechArmor* frontArmor = pending::MAMech_armor(*t);
+    const std::int32_t armor = frontArmor != nullptr ? frontArmor->percent(0) : 0;
     // An effect modifier's effect (MAModSubObjectEffect +0xe0).
     const auto effectNode = [this]() -> SceneNode* {
         if (!isExactly(classId("MAModSubObjectEffect")))
@@ -202,7 +206,10 @@ SceneNode* MAModSubObject::node() {
         }
         MoeEntity* t = target();
         if (t->isExactly(classId("MAMech"))) {
-            m_armorLocation = pending::MechArmor_LocationFromHitNode(pending::MAMech_armor(*t), m_node);
+            // MA 0x00104f30 MechArmor::LocationFromHitNode. OpenMA: no armour
+            // while MAMech (unit G05) is pending reads as -1.
+            MechArmor* mechArmor = pending::MAMech_armor(*t);
+            m_armorLocation = mechArmor != nullptr ? mechArmor->locationFromHitNode(m_node) : -1;
             m_targetIsMech = true;
         }
         return m_node;

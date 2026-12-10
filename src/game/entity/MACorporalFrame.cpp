@@ -21,6 +21,8 @@
 #include "engine/terrain/Terrain.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMessages.h"
+#include "game/mech/MAPhysicsBody.h"
 #include "game/player/GameOptions.h"
 #include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
@@ -97,6 +99,40 @@ std::uint32_t gameTimeMs() {
     return engine::gameTimer().gameTimeMs();
 }
 
+// The fields of a damage (0x65) or destroyed (0x66) message as MADamageMsg
+// and MADestroyedMsg (unit G07) hold them. OpenMA: a message of another type
+// reads as a freshly constructed one (the original reads the fields of
+// whatever it was given).
+const MADamageMsg& damageFields(const engine::MoeMsg& msg) {
+    static const MADamageMsg defaults(static_cast<engine::MoeMsgReceiver*>(nullptr), nullptr);
+    const MADamageMsg* damage = MADamageMsg::from(msg);
+    return damage != nullptr ? *damage : defaults;
+}
+
+const MADestroyedMsg& destroyedFields(const engine::MoeMsg& msg) {
+    static const MADestroyedMsg defaults(static_cast<engine::MoeMsgReceiver*>(nullptr), nullptr);
+    const MADestroyedMsg* destroyed = MADestroyedMsg::from(msg);
+    return destroyed != nullptr ? *destroyed : defaults;
+}
+
+// MA 0x00188670 MADamageMsg::MADamageMsg(receiver, sender) with the impact
+// copied in, MA 0x00188760 MADamageMsg::Send, MA 0x001886e0 (the caller's
+// copy destroyed).
+void sendDamage(MoeEntity* receiver, MoeEntity* sender, const engine::MoeImpactInfo& impact) {
+    MADamageMsg msg(receiver, sender);
+    msg.impact = impact;
+    msg.post();
+}
+
+// MA 0x00186ed0 MADestroyedMsg::MADestroyedMsg(receiver, sender), the impact
+// copied in when given, MA 0x00186fc0 MADestroyedMsg::Post, MA 0x00186f40.
+void postDestroyed(MoeEntity* receiver, MoeEntity* sender, const engine::MoeImpactInfo* impact) {
+    MADestroyedMsg msg(receiver, sender);
+    if (impact != nullptr)
+        msg.impact = *impact;
+    msg.post();
+}
+
 // MoeTreeNode::AttachTo(terrain entity 0x00387d34, at the end). OpenMA: not
 // while the terrain entity (unit G17) is pending.
 void attachToTerrain(MoeEntity& e) {
@@ -123,7 +159,7 @@ void MACorporal::update(std::uint32_t dtMs) {
         return;
     }
     if (m_corporalFlags & cf::Dying) {
-        if (m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        if (m_body) { // OpenMA: no body before activation
             setKinematicFlags(m_body);
             m_body->freeState().velocity = Vec3{};
         }
@@ -137,7 +173,7 @@ void MACorporal::update(std::uint32_t dtMs) {
         playAmbientEvent();
         m_corporalFlags |= cf::AmbientPlayed;
     }
-    if (m_body) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (m_body) // OpenMA: no body before activation
         m_body->step(dtMs);
     updateAfterStep(dtMs);
     updateRespondState();
@@ -169,7 +205,7 @@ void MACorporal::execute(std::uint32_t /*dtMs*/) {
 // +0x262).
 bool MACorporal::syncModelToBody(std::uint32_t /*dtMs*/) {
     if (MAGameState::get().shouldSyncVisual(this)) { // MA 0x000cbff0, MA 0x00181f80
-        if (m_body == nullptr)                       // OpenMA: no body until MAPhysicsBody (unit G07) lands
+        if (m_body == nullptr)                       // OpenMA: no body before activation
             return true;
         m_node->setPosition(m_body->state().position);
         if (m_corporalFlags & cf::AlignToTerrain)
@@ -299,7 +335,7 @@ void MACorporal::sendCollisionDamage(const engine::SceneCollisionHit& contact, M
     toThis.contact = contact.topB;
     toThis.normal = normal;
     toThis.other = other;
-    pending::MADamageMsg_send(this, other, toThis);
+    sendDamage(this, other, toThis);
     m_lastCollisionTime = static_cast<float>(engine::gameTimer().gameTime());
     if (!(other->m_corporalFlags & cf::StaticModel) &&
         !MAGameState::get().isCollisionDue(other)) { // MA 0x000cbff0, MA 0x00181e70
@@ -309,7 +345,7 @@ void MACorporal::sendCollisionDamage(const engine::SceneCollisionHit& contact, M
         toOther.normal = -normal;
         toOther.contact = contact.topB;
         toOther.other = other;
-        pending::MADamageMsg_send(other, this, toOther);
+        sendDamage(other, this, toOther);
     }
 }
 
@@ -360,7 +396,7 @@ void MACorporal::updateIgnoredCollision() {
         return;
     m_corporalFlags &= ~(cf::IgnoreCollision | cf::IgnoreUntilApart);
     m_ignoredUid = 0;
-    if (m_body) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (m_body) // OpenMA: no body before activation
         m_body->setSpeedCap(1000.0f);
 }
 
@@ -400,8 +436,8 @@ void MACorporal::onDamageMessage(const engine::MoeMsg& msg) {
         if (pending::MAMech_type(this) == 0x16)
             return;
     }
-    const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
-    pending::MADestroyedMsg_post(this, sender, &fields.impact);
+    const MADamageMsg& fields = damageFields(msg);
+    postDestroyed(this, sender, &fields.impact);
 }
 
 // MA 0x000e6ee0 MACorporal::PreDamage: the amount and the attacker's player
@@ -414,7 +450,7 @@ void MACorporal::preDamage(const engine::MoeMsg& msg) {
     std::uint32_t amount = 0;
     std::int32_t attacker = -1;
     bool skipThreshold = false;
-    const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
+    const MADamageMsg& fields = damageFields(msg);
     if (!sender) {
         // OpenMA: the original asks a null sender for its class (a crash);
         // nothing is applied.
@@ -464,7 +500,7 @@ void MACorporal::preDamage(const engine::MoeMsg& msg) {
 // mover, gives slot 40 the impact.
 void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAlive) {
     MoeEntity* sender = entityOf(msg.sender());
-    const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
+    const MADamageMsg& fields = damageFields(msg);
     // The receiver is this corporal (the message's +0x10).
     MoeEntity* receiver = entityOf(msg.receiver());
     if (fields.direct && sender && sender->isExactly(classId("MAMech")) &&
@@ -516,11 +552,11 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
     std::int32_t spawned = 0;
     for (MoeEntity* c = child(); c; c = c->sibling()) {
         if (c->isKindOf(classId("MACamera")))
-            pending::MADestroyedMsg_post(c, this, nullptr);
+            postDestroyed(c, this, nullptr);
         if (c->isKindOf(classId("MAPowerupDrop")))
             pending::MAPowerupDrop_spawnPowerups(c, powerups, &spawned, at, 0, 0, 0);
     }
-    const g04::DestroyedMsgFields fields = pending::MADestroyedMsg_fields(msg);
+    const MADestroyedMsg& fields = destroyedFields(msg);
     if ((m_corporalFlags & cf::Flag4) && fields.flag18) {
         spawnDestructionEffect();
         MoeEntity* sender = entityOf(msg.sender());
@@ -544,7 +580,7 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
     if (m_spawnerUid != 0) {
         MoeEntity* spawner = m_library->findByUid(m_spawnerUid, true);
         if (spawner && spawner->isExactly(classId("MASpawner")))
-            pending::MADestroyedMsg_post(spawner, this, nullptr);
+            postDestroyed(spawner, this, nullptr);
     }
 }
 
@@ -562,7 +598,7 @@ void MACorporal::spawnEffect(std::uint32_t templateUid, const Vec3& at, float he
     if (!fx)
         return; // (OpenMA: also a stand-in for a class not ported yet)
     attachToTerrain(*fx);
-    if (fx->m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (fx->m_body) { // OpenMA: no body before activation
         fx->m_body->state().position = at;
         fx->m_body->state().setAngles(Vec3{heading, pitch, roll});
     }
@@ -591,7 +627,7 @@ void MACorporal::spawnDestructionEffect() {
 // starts a building fire at the hit (in its node's space) and a combustible
 // one starts burning (an MANoIteration parent hands it to the terrain).
 void MACorporal::spawnHitEffect(MoeEntity* sender, const engine::MoeMsg& msg) {
-    const g04::DamageMsgFields fields = pending::MADamageMsg_fields(msg);
+    const MADamageMsg& fields = damageFields(msg);
     const Vec3 at = fields.splash ? position() : fields.impact.leverArm;
     MACorporal* s = asCorporal(sender);
     const Vec3 a = s ? s->bodyAngles() : Vec3{};
@@ -651,7 +687,7 @@ bool MACorporal::copyModifierPoseCB(MoeEntity& modifier, MACorporal& corporal) {
 
 // MA 0x000e8fb0
 void MACorporal::handOverTo(MACorporal* replacement, bool copyPoses) {
-    if (replacement->m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (replacement->m_body) { // OpenMA: no body before activation
         replacement->m_body->state().position = bodyPosition();
         replacement->m_body->state().setAngles(bodyAngles());
     }
@@ -683,7 +719,7 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
     if (m_corporalFlags & cf::MechTopples) {
         if (!(m_corporalFlags & cf::Toppling)) {
             m_corporalFlags |= cf::Toppling;
-            if (m_body) { // OpenMA: no body until MAPhysicsBody (unit G07) lands
+            if (m_body) { // OpenMA: no body before activation
                 m_body->setMaxRotationSpeed(100.0f);
                 m_body->setMaxRotationAccel(500.0f);
                 m_body->setSteerToAngle(false);
@@ -707,7 +743,7 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
         pending::MACorporalDestroyed_registerWreck(wreck);
     wreck->m_corporalFlags =
         (wreck->m_corporalFlags & ~cf::ForceLandHeight) | (m_forceLandHeight ? cf::ForceLandHeight : 0u);
-    if (wreck->m_body) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (wreck->m_body) // OpenMA: no body before activation
         wreck->m_body->setTerrainFollow(m_forceLandHeight);
     if (m_corporalFlags & cf::StaticModel) {
         Vec3 p = position();
@@ -843,7 +879,7 @@ void MACorporal::requestRespondState(std::int32_t state) {
 // into the body's heading frame, gives target pitch and roll; the body's
 // pitch and roll approach them with the rates at +0x80 and +0x88.
 void MACorporal::alignToTerrain() {
-    if (m_body == nullptr) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (m_body == nullptr) // OpenMA: no body before activation
         return;
     const Vec3 pos = m_body->state().position;
     const Vec3 ang = m_body->state().angles();
@@ -862,7 +898,7 @@ void MACorporal::alignToTerrain() {
         Vec3 probe = pos;
         terrain->getHeightAndNormal(probe, n);
     }
-    if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !m_body->isAirborne(m_body->state()))
+    if (!MAPhysicsBody::isOnGround(pos) && !m_body->isAirborne(m_body->state()))
         n = Vec3{0.0f, 1.0f, 0.0f};
     const X87 ny0 = static_cast<X87>(n.y) * 0.0f;
     const float a = static_cast<float>((static_cast<X87>(n.z) * r00 + static_cast<X87>(r01) * n.x) + ny0);
@@ -890,7 +926,7 @@ void MACorporal::alignToTerrain() {
 // approached with rates 100 and 2. The two Atan2 results are computed and
 // dropped.
 void MACorporal::alignToNormal(const Vec3& normal) {
-    if (m_body == nullptr) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (m_body == nullptr) // OpenMA: no body before activation
         return;
     const Vec3 pos = m_body->state().position;
     const Vec3 ang = m_body->state().angles();
@@ -902,7 +938,7 @@ void MACorporal::alignToNormal(const Vec3& normal) {
     const float r10 = static_cast<float>(static_cast<X87>(c) * 0.0f - s);
     const float r11 = static_cast<float>(static_cast<X87>(s) * 0.0f + c);
     Vec3 n = normal;
-    if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !m_body->isAirborne(m_body->state()))
+    if (!MAPhysicsBody::isOnGround(pos) && !m_body->isAirborne(m_body->state()))
         n = Vec3{0.0f, 1.0f, 0.0f};
     const X87 ny0 = static_cast<X87>(n.y) * 0.0f;
     Vec3 v;
@@ -947,7 +983,7 @@ void MACorporal::snapToTerrain() {
 // up vector's height falls under 20 degrees' worth the model fades out
 // (alpha = up.y * 2.864789, in [0, 1]); below 0 it is removed.
 void MACorporal::updateToppling(std::uint32_t dtMs) {
-    if (m_body == nullptr) // OpenMA: no body until MAPhysicsBody (unit G07) lands
+    if (m_body == nullptr) // OpenMA: no body before activation
         return;
     m_body->step(dtMs);
     m_body->setTurnPercent(0, 100, 0, true);

@@ -28,6 +28,7 @@
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "game/mech/MechArmor.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
@@ -709,13 +710,20 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
     if (vehicle == nullptr)
         return;
     entity_access::refillWeaponGroups(vehicle, 3);
-    if (vehicle->isKindOf(class_ids::MAMech()) && pending::MAMech_HasArmor(vehicle)) {
-        // Every location's HP back to its maximum (MechArmor::SetCurHP of
-        // GetMaxHP, locations 0-5); with both arms alive (3 and 2) the arm
-        // bytes +0x8a5 and +0x8a4 are cleared.
-        pending::MAMech_RestoreArmor(vehicle);
-        pending::MAMech_ClearArmFlagsIfArmsAlive(vehicle);
-    }
+    if (!vehicle->isKindOf(class_ids::MAMech()))
+        return;
+    // The armour (+0x1e4) when it has its mech (+0x1e4's first word): every
+    // location's hit points back to its maximum (MA 0x00104e30
+    // MechArmor::SetCurHP of 0x00104e70 GetMaxHP, locations 0-5); with
+    // locations 3 and 2 alive (0x00104eb0 GetCurHP not 0) the destroyed-arm
+    // bytes +0x8a5 and +0x8a4 are cleared.
+    MechArmor* armor = pending::MAMech_Armor(vehicle);
+    if (armor == nullptr || armor->owner() == nullptr)
+        return;
+    for (std::int32_t location = 0; location < MechArmor::LocationCount; ++location)
+        armor->setHitPoints(location, armor->maxHitPoints(location));
+    if (armor->hitPoints(3) != 0 && armor->hitPoints(2) != 0)
+        pending::MAMech_ClearArmFlags(vehicle);
 }
 
 // MA 0x000c8790. The statistics are the mission objectives' (0x3886c0..:
@@ -771,12 +779,12 @@ std::int32_t World::netTimeLimitSeconds() { // MA 0x000c7290
 std::int32_t World::netSlot15() { // MA 0x000c72a0
     return m_netGame != nullptr ? m_netGame->slot15() : 0;
 }
-std::uint32_t World::netSendKill(std::int32_t a, std::uint16_t b, std::uint32_t c,
+std::uint32_t World::netSendKill(MoeEntity* victim, std::uint16_t b, MoeEntity* vehicle,
                                  std::uint16_t d) { // MA 0x000c72b0
-    return m_netGame != nullptr ? m_netGame->sendKill(a, b, c, d) : 0;
+    return m_netGame != nullptr ? m_netGame->sendKill(victim, b, vehicle, d) : 0;
 }
-std::uint32_t World::netSendDefense(std::uint32_t a, std::uint8_t b) { // MA 0x000c72d0
-    return m_netGame != nullptr ? m_netGame->sendDefense(a, b) : 0;
+std::uint32_t World::netSendDefense(MoeEntity* mover, std::uint8_t on) { // MA 0x000c72d0
+    return m_netGame != nullptr ? m_netGame->sendDefense(mover, on) : 0;
 }
 std::uint32_t World::netSlot9(std::uint32_t a, std::int32_t b) { // MA 0x000c72f0
     return m_netGame != nullptr ? m_netGame->slot9(a, b) : 0;

@@ -108,42 +108,6 @@ bool MATank_field8a5(const MoeEntity* /*tank*/) {
     return false;
 }
 
-// --- G07 -----------------------------------------------------------------------------------------
-
-void MADamageMsg_send(MoeEntity* /*receiver*/, MoeEntity* /*sender*/,
-                      const engine::MoeImpactInfo& /*impact*/) {
-    MA_PENDING(0x00188670, "MADamageMsg::MADamageMsg / Send");
-}
-
-void MADestroyedMsg_post(MoeEntity* /*receiver*/, MoeEntity* /*sender*/,
-                         const engine::MoeImpactInfo* /*impact*/) {
-    MA_PENDING(0x00186ed0, "MADestroyedMsg::MADestroyedMsg / Post");
-}
-
-g04::DamageMsgFields MADamageMsg_fields(const engine::MoeMsg& /*msg*/) {
-    MA_PENDING(0x00188670, "MADamageMsg fields");
-    return {};
-}
-
-g04::DestroyedMsgFields MADestroyedMsg_fields(const engine::MoeMsg& /*msg*/) {
-    MA_PENDING(0x00186ed0, "MADestroyedMsg fields");
-    return {};
-}
-
-MoePhysicsBody* MAPhysicsBody_create(MoeEntity* /*owner*/) {
-    MA_PENDING(0x001871a0, "MAPhysicsBody::MAPhysicsBody / SetOwner");
-    return nullptr;
-}
-
-void MAPhysicsBody_destroy(MoePhysicsBody* /*body*/) {
-    MA_PENDING(0x001871a0, "MAPhysicsBody slot 0 (deleting destructor)");
-}
-
-bool MAPhysicsBody_isOnGround(MoePhysicsBody* /*body*/, const Vec3& /*position*/) {
-    MA_PENDING(0x00187520, "MAPhysicsBody::IsOnGround");
-    return false;
-}
-
 // --- G08 -----------------------------------------------------------------------------------------
 
 float MAWeaponLoadout_groupMaxRange(MoeEntity* /*loadout*/, std::int32_t /*group*/, std::int32_t /*a*/,

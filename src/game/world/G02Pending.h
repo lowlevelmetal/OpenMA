@@ -47,6 +47,8 @@ class StdCtrlModule;
 namespace ma::game {
 
 class ChatterBox;
+class MAAIBrain; // G11
+class MechArmor; // G07
 class MusicController;
 class ResourceCache;
 class MAPlayerHUD;
@@ -83,18 +85,18 @@ std::int32_t Profile_CurrentDifficulty();
 // (+0x1c, MA 0x00186c80): its draw, which RenderPlayerHUDs calls.
 void MAPlayerHUD_Draw(MAPlayerHUD* hud);
 
-// --- G05, G07, G08: MACorporal's subclasses and weapons --------------------------------------
+// --- G05, G08, G11: MACorporal's subclasses, weapons, brains --------------------------------------
 // MA 0x000c6c90 (G08): MACorporal +0x9c bit 19.
 void MACorporal_SetFlag19(MoeEntity* corporal, bool on);
-// MAMover slot 42 (+0xa8) and MAMech slot 58 (+0xe8).
-void* MAMover_Slot42(MoeEntity* mover);
-float MAMover_Slot42Range(void* object); // its +0x188
+// MAAIBrain +0x188 (constructor MA 0x0018a230, unit G11): the radius
+// IsNearActiveCamera widens to (the brain is MAMover's slot 42).
+float MAAIBrain_Radius(const MAAIBrain* brain);
+// MAMech slot 58 (+0xe8).
 bool MAMech_Slot58(MoeEntity* mech);
-// MAMech (MA 0x000f3cd0 MAMech::MAMech): the armour (+0x1e4) and the
-// destroyed-arm bytes (+0x8a4, +0x8a5).
-bool MAMech_HasArmor(MoeEntity* mech);
-void MAMech_RestoreArmor(MoeEntity* mech);
-void MAMech_ClearArmFlagsIfArmsAlive(MoeEntity* mech);
+// MAMech (MA 0x000f3cd0 MAMech::MAMech): the armour (+0x1e4; null while
+// pending) and the destroyed-arm bytes (+0x8a4, +0x8a5) cleared.
+MechArmor* MAMech_Armor(MoeEntity* mech);
+void MAMech_ClearArmFlags(MoeEntity* mech);
 // MALevelStart (G27, MA 0x0017a480): StartOrientation +0xa4, RandomDistance
 // +0xa8, TeamIndex +0xac; the spawn-point UID vector 0x389270.
 float MALevelStart_Orientation(MoeEntity* start);
@@ -107,10 +109,6 @@ void* Terrain_RenderObject();
 // MATerrain +0x98 is its engine::TerrainSceneNode: the light goes to
 // TerrainSceneNode::setShadowLight (+0x168, unit E13).
 void Terrain_SetShadowLight(engine::SceneNode* light); // (+0x98)->+0x168
-
-// --- G07 damage chassis -------------------------------------------------------------------------
-// MA 0x00104eb0 MechArmor::GetCurHP, 0x00104e70 GetMaxHP, 0x00104e30 SetCurHP
-// (through MAMech_RestoreArmor above).
 
 // --- G08 weapons ---------------------------------------------------------------------------------
 // MA 0x00109b30 (G08): stops the player's weapons before a vehicle swap.

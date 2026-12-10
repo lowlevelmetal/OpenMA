@@ -50,22 +50,6 @@ MechArmor* MAMech_armor(const engine::MoeEntity& mech) {
     return nullptr;
 }
 
-// --- G07 ---------------------------------------------------------------------------
-
-std::int32_t MechArmor_GetPercent(MechArmor* armor, std::int32_t location) {
-    (void)armor;
-    (void)location;
-    MA_PENDING(0x00104e90, "MechArmor::GetPercent");
-    return 0;
-}
-
-std::int32_t MechArmor_LocationFromHitNode(MechArmor* armor, engine::SceneNode* node) {
-    (void)armor;
-    (void)node;
-    MA_PENDING(0x00104f30, "MechArmor::LocationFromHitNode");
-    return -1;
-}
-
 // --- G15 ---------------------------------------------------------------------------
 
 CameraManager* CameraManager_Get() {
