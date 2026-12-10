@@ -19,15 +19,15 @@ bytes; the class the maps called GoGuiRenderNode, see "Names"). Maps:
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/engine/terrain/Terrain.h` | 408 | P | the Terrain class |
-| `src/engine/terrain/Terrain.cpp` | 1063 | P | lifetime, settings, palette and row table, cells and their streaming, materials, Render |
-| `src/engine/terrain/TerrainSampling.cpp` | 451 | P | GetHeight, GetHeightAndNormal, the sample lookup, the ray casts |
-| `src/engine/terrain/TerrainMesh.cpp` | 635 | M | the cell vertices, normals and indices, the patches (P); the scratch memory used while unit E04 is pending (O) |
+| `src/engine/terrain/Terrain.cpp` | 1065 | P | lifetime, settings, palette and row table, cells and their streaming, materials, Render |
+| `src/engine/terrain/TerrainSampling.cpp` | 455 | P | GetHeight, GetHeightAndNormal, the sample lookup, the ray casts |
+| `src/engine/terrain/TerrainMesh.cpp` | 636 | M | the cell vertices, normals and indices, the patches (P); the scratch memory used while unit E04 is pending (O) |
 | `src/engine/terrain/TerrainStats.h/.cpp` | 55 / 63 | M | the profiling counters (P), their clock (O) |
-| `src/engine/terrain/TerrainVertexShader.h/.cpp` | 53 / 75 | P | the wireframe overlay's shader |
-| `src/engine/terrain/TerrainSceneNode.h/.cpp` | 91 / 127 | P | TerrainSceneNode |
+| `src/engine/terrain/TerrainVertexShader.h/.cpp` | 54 / 75 | P | the wireframe overlay's shader |
+| `src/engine/terrain/TerrainSceneNode.h/.cpp` | 96 / 130 | P | TerrainSceneNode |
 | `src/engine/terrain/RegisterE13.cpp`, `E13.regunit` | 35 / 1 | P | the static initialisers of slots 35-38 |
-| `src/engine/terrain/E13Pending.h/.cpp` | 80 / 113 | O | the pending stubs (PLAN 4.7) |
-| `tests/engine/terrain/test_{terrain_heights,terrain_cells,retail_terrain}.cpp`, `TerrainTestSupport.h` | 984 | O | unit tests; `test_retail_terrain.cpp` is gated on `OPENMA_GAME_DATA` |
+| `src/engine/terrain/E13Pending.h/.cpp` | 86 / 121 | O | the pending stubs (PLAN 4.7) |
+| `tests/engine/terrain/test_{terrain_heights,terrain_cells,retail_terrain}.cpp`, `TerrainTestSupport.h` | 1010 | O | unit tests; `test_retail_terrain.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Edits outside the unit: `fmt::allocatePic` (`src/fmt/PicImage.h/.cpp`, the
 foundation's `mgBitmap::Allocate` made callable for the flat default
@@ -255,6 +255,29 @@ TerrainSceneNode::IsTransparent, `0x002134d0` TerrainSceneNode::Intersect
 SegmentTest; slot 25); and the `maybe_` prefixes of `0x00060360`,
 `0x000609f0`, `0x00060a30`, `0x00060a70`, `0x00060f80`, `0x00063150`,
 `0x00063de0`, `0x00061180`, `0x00062200` confirmed.
+
+## Review
+
+Read again in the listing by the unit's reviewer (operation order, float
+stores, constants, compare polarity, slots): `0x000628a0` GetHeight,
+`0x00062ad0` GetHeightAndNormal, `0x0005ff80` SampleIndexAt, `0x0005ff20`
+PaletteIndexOf, `0x000625d0` RayHitsCell, `0x000642b0` RayMarchStep,
+`0x00064d50` RayIntersect, `0x00062f20` GetCellOrigin, `0x00063e70`
+ComputeCellBounds, `0x00062220` LoadHeightCurve, `0x00060ee0`
+RebuildHeightPalette, `0x00060b40` EnsureHeightRows, `0x000636d0`
+FillCellVerticesLit, `0x00063420` FillCellVerticesUnlit, `0x000631d0`
+FillCellVerticesDebug, `0x000614a0` ComputeRowFaceNormals, `0x00061e00`
+ComputeSmoothNormals, `0x00061b70` FillPatchPositions, `0x000648d0`
+CreateCellMesh, `0x00066590` ReleaseCellMesh, `0x00066b60`
+UpdateCellVisibility, `0x000673c0` Render, `0x000630c0` and `0x00063150`
+(opacity, flat material), `0x00066dc0` SetSampleSpacing, `0x00067320`
+SetDetailParams, `0x00068000`, `0x000680a0` and `0x000681d0` (the
+wireframe shader), `0x002136b0`, `0x002134d0`, `0x00213530` and
+`0x002135d0` (the scene node), and the constants they load. Fixed: the NaN
+polarity of RayMarchStep's three compares, RayIntersect's under-the-ground
+test, the scene query's distance test and the material opacity's range
+tests; TerrainSceneNode +0x168 (the blob shadows' light, not a renderer);
+the unlit fill read in the listing (its start UV is stored once).
 
 ## Summary
 
