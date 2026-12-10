@@ -2,7 +2,7 @@
 // 0x001ff6f0, 0x00026880-0x00026930) and the CRC registry (MA 0x000275a0-
 // 0x000276c0), against the rules read from the listing
 // (docs/parity/E04-textures-meshes.md).
-#include "engine/render/ResourceCache.h"
+#include "engine/core/ResourceCache.h"
 
 #include <gtest/gtest.h>
 

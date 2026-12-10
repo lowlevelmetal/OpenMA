@@ -31,7 +31,7 @@ Placeholder classes named (vtables map 9): 0x2ea198 `MeshManager`, 0x2ea868
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/engine/render/ResourceCache.h/.cpp` | 113 / 71 | P | the cache root, the cached resource, the CRC registry |
+| `src/engine/core/ResourceCache.h/.cpp` | 126 / 129 | P | the cache root, the cached resource, the CRC registry, File::GetCrc (merged with unit E05's copy at the wave 3 merge: E04's names, E05's FindOrLoadByCrc and File::GetCrc) |
 | `src/engine/render/TextureManager.h/.cpp` | 69 / 125 | P | the texture manager, DumpStats |
 | `src/engine/render/mgD3DTexture.h/.cpp` | 204 / 586 | M | the texture, TextureHeap, LoadMGP, TIFFLoad, the conversion helpers (P); the D3DX loader's replacement (O) |
 | `src/engine/render/VertexData.h/.cpp` | 176 / 324 | P | the vertex group and vertex data, their loaders |
@@ -78,11 +78,11 @@ TextTable) and E10 (AnimationMgr) derive from them too.
 | --- | --- | --- | --- |
 | `ResourceCache` constructor, destructor | `0x001ff5d0`, `0x001ff5e0`, `0x001ff650` (deleting) | verified | the vtable only |
 | `ResourceCache::load` | `0x001ff5f0` (slot 1) | verified | slot 4 makes the resource, its slot 4 loads the name; a failure is deleted (the resource's slot 0 with 1) and null returned (test `LoadMakesThenLoadsAndDeletesAFailure`) |
-| `ResourceCache::findOrLoad` | `0x001ff670 ResourceCache::FindOrLoadByCrc` (slot 2) | open | listed under unit G27: called through its pending stub, so nothing is found or loaded by name (meshes, vertex and index data by name, and every texture the game finds, wait for it); the rule as read: File::GetCrc of the name (0 fails), the registry's resource for the CRC (a unique one, slot 7, cloned through slot 6; `cached` set; a new reference), else slot 1's resource filed under the CRC, its +8 set, a new reference |
+| `ResourceCache::findOrLoad` | `0x001ff670 ResourceCache::FindOrLoadByCrc` (slot 2) | verified | ported by unit E05 (see docs/parity/E05-materials.md) and kept at the wave 3 merge: File::GetCrc of the name (0 fails), the registry's resource for the CRC (a unique one, slot 7, cloned through slot 6; `cached` set; a new reference), else slot 1's resource filed under the CRC, its +8 set, a new reference. OpenMA: a failed clone returns null |
 | `ResourceCache::forget` | `0x001ff630` (slot 3) | verified | the resource's CRC erased from the registry; true |
 | `CachedResource` constructor, destructor | `0x00026880`, `0x000268b0`, `0x00026bc0` (deleting) | verified | CRC 0, the cache, not unique; the destructor calls the cache's slot 3 with itself (OpenMA: not without a cache) |
 | `CachedResource::isUnique`, `setUnique` | `0x00026910` (slot 7), `0x00026920` | verified | the byte at +0x10 |
-| `resource_registry::find`, `set`, `erase` | `0x00027680`, `0x000276a0`, `0x000275a0` (the hash map's operator[] `0x00027600`) | verified | std::unordered_map (nothing iterates it); find inserts a null entry as operator[] does; set returns whether the resource is null; erase whether nothing was erased (test `TheRegistryByCrc`) |
+| `resource_registry::find`, `set`, `erase`, `clear` | `0x00027680`, `0x000276a0`, `0x000275a0`, `0x00027510` (the map's operator[] `0x00027600`) | verified | std::map (nothing iterates it); find inserts a null entry as operator[] does; set returns whether the resource is null; erase whether nothing was erased (test `TheRegistryByCrc`) |
 
 ### The texture manager and textures
 
@@ -206,7 +206,6 @@ Calls the unit makes through `E04Pending.cpp` (the owners replace them):
 
 | MA | What | Owner |
 | --- | --- | --- |
-| `0x001ff670` | ResourceCache::FindOrLoadByCrc (slot 2 of the engine's cache root): every find by name | G27 (better here: it is the root's own slot) |
 | `0x00046780`, `0x00045ac0`, `0x00045a40`, `0x00046680` | the vertex buffer pool's Alloc, Lock, Unlock, Free: until they land vertex data has no memory | E05 |
 | `0x0003abc0`, `0x0003b240`, `0x0003ae00` | the texture manager's delete-all (ICF with MaterialManager), memory total, D3DFormatToString | E05 |
 | `0x0003cdb0` (mgMaterial) | a material's resource interface (slot 7, the unique flag): E05's material is not a CachedResource yet | E05 |
@@ -241,7 +240,7 @@ and slot 66 the printer function.
 
 ## Summary
 
-verified 65, fixed 1, deviation 3, inferred 2, open 1, openma 2 (74 rows;
+verified 66, fixed 1, deviation 3, inferred 2, open 0, openma 2 (74 rows;
 most rows cover several functions). Of the unit's 179 functions, 170 are
 ported and cited in the code (3 of them STLport's deque internals, which
 std::deque replaces), 5 are no code of their own, 2 run only while unwinding

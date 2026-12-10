@@ -101,47 +101,6 @@ void vertexShaderRelease(VertexShaderRef* shader) {
     MA_PENDING(0x000592b0, "vertex shader slot 3 (Release)");
 }
 
-// --- E05: materials ------------------------------------------------------------------------
-
-void materialSetRenderState(mgMaterialBase* material, const MaterialRenderState& state) {
-    (void)material;
-    (void)state;
-    MA_PENDING(0x0003c720, "mgMaterial slot 4 (SetRenderState)");
-}
-
-const MaterialRenderState* materialRenderState(mgMaterialBase* material) {
-    (void)material;
-    MA_PENDING(0x0003c550, "mgMaterial slot 5 (GetRenderState)");
-    return nullptr;
-}
-
-void materialSetColor(mgMaterialBase* material, const std::uint8_t* bgra) {
-    (void)material;
-    (void)bgra;
-    MA_PENDING(0x0003c5c0, "mgMaterial slot 6 (SetColor)");
-}
-
-std::int32_t materialRefCount(mgMaterialBase* material) {
-    (void)material;
-    MA_PENDING(0x0003c4e0, "mgMaterial slot 12 (the reference count)");
-    return 0;
-}
-
-void materialAddRef(mgMaterialBase* material) {
-    (void)material;
-    MA_PENDING(0x0003c4f0, "mgMaterial slot 13 (AddRef)");
-}
-
-void materialRelease(mgMaterialBase* material) {
-    (void)material;
-    MA_PENDING(0x0003c500, "mgMaterial slot 14 (Release)");
-}
-
-void materialRenderStateReset(MaterialRenderState& state) {
-    (void)state;
-    MA_PENDING(0x0003d550, "MaterialRenderState reset");
-}
-
 // --- E06 and G01 ------------------------------------------------------------------------------
 
 void sprite2DMgrDrawRect(void* batch, const std::int32_t (&rect)[4], const std::uint8_t* bgra,

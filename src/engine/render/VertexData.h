@@ -12,7 +12,7 @@
 // whose list at +0x0c they join when made and leave when deleted.
 
 #include "core/Vector.h"
-#include "engine/render/ResourceCache.h"
+#include "engine/core/ResourceCache.h"
 
 #include <cstddef>
 #include <cstdint>

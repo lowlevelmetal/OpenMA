@@ -9,18 +9,23 @@
 //
 // A cache makes a resource of a type (slot 4) and has it load a file (the
 // resource's slot 4); FindOrLoadByCrc (slot 2) keeps one resource per file
-// content CRC in a process-wide registry, which a resource leaves when it is
-// destroyed (it tells its cache, slot 3).
+// content CRC (File::GetCrc; the archives store it) in a process-wide
+// registry, which a resource leaves when it is destroyed (it tells its cache,
+// slot 3). Two paths holding the same bytes share one resource; a resource
+// flagged unique is cloned instead of shared.
 //
-// These roots are foundation code (the fmt and vfs ranges, MA 0x001ff5d0-
-// 0x001ff6f0 and 0x00026880-0x00026930, 0x000275a0-0x000276c0) the foundation
-// modules do not have; unit E04, whose classes all derive from them, ports
-// them here (docs/parity/E04-textures-meshes.md). FindOrLoadByCrc is listed
-// under unit G27 and is reached through E04's pending stub.
+// The plan lists these bodies as foundation code (F:vfs 0x26880-0x26920,
+// 0x26640 and 0x275a0-0x276a0, F:fmt 0x1ff5d0-0x1ff650) and FindOrLoadByCrc
+// under unit G27, but none of them is in a foundation module and G27 is game
+// code, which the engine cannot call. Units E04 and E05 ported them in
+// parallel; the wave 3 merge keeps E04's names with E05's FindOrLoadByCrc and
+// File::GetCrc (docs/parity/E04-textures-meshes.md, E05-materials.md).
 
 #include "engine/core/RefCountedResource.h"
 
+#include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace ma::vfs {
 class FileManager;
@@ -44,9 +49,9 @@ public:
     // `name` (the resource's slot 4); a resource that fails to load is
     // deleted and null returned.
     virtual CachedResource* load(const char* name, std::int32_t type);
-    // slot 2 MA 0x001ff670 ResourceCache::FindOrLoadByCrc (unit G27, pending):
-    // the resource of the file's content CRC with a new reference, loaded
-    // when there is none; `cached` tells which.
+    // slot 2 MA 0x001ff670 ResourceCache::FindOrLoadByCrc: the resource of
+    // the file's content CRC with a new reference, loaded when there is none
+    // (null when the file does not exist); `cached` tells which.
     virtual CachedResource* findOrLoad(const char* name, bool* cached, std::int32_t type);
     // slot 3 MA 0x001ff630: the resource's CRC removed from the registry.
     // True. Resources call it from their destructor.
@@ -96,8 +101,8 @@ private:
     bool m_unique = false;   // +0x10
 };
 
-// The registry of loaded resources by content CRC (the hash map whose
-// operator[] is MA 0x00027600; nothing iterates it).
+// The registry of loaded resources by content CRC (the map at 0x366d34,
+// whose operator[] is MA 0x00027600; nothing iterates it).
 namespace resource_registry {
 // MA 0x00027680: the resource filed under the CRC (null when none).
 CachedResource* find(std::uint32_t crc);
@@ -106,8 +111,15 @@ CachedResource* find(std::uint32_t crc);
 bool set(std::uint32_t crc, CachedResource* resource);
 // MA 0x000275a0: removes the CRC's entry; true when there was none.
 bool erase(std::uint32_t crc);
+// MA 0x00027510: removes every entry.
+void clear();
 // OpenMA, for tests: the number of entries.
 std::size_t size();
 } // namespace resource_registry
+
+// MA 0x00026640 File::GetCrc: the CRC of the file's content (the archive
+// record's stored CRC when the packages are enabled), 0 when the file does
+// not exist.
+std::uint32_t fileContentCrc(vfs::FileManager* files, std::string_view path);
 
 } // namespace ma::engine

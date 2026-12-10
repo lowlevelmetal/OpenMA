@@ -25,7 +25,7 @@
 // names its vertex data, index data, material and optional shader.
 
 #include "core/Vector.h"
-#include "engine/render/ResourceCache.h"
+#include "engine/core/ResourceCache.h"
 
 #include <cstddef>
 #include <cstdint>

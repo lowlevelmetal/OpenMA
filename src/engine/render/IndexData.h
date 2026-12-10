@@ -10,7 +10,7 @@
 // Index lists belong to the mesh manager, whose list at +0x10 they join
 // when made and leave when deleted.
 
-#include "engine/render/ResourceCache.h"
+#include "engine/core/ResourceCache.h"
 
 #include <cstddef>
 #include <cstdint>

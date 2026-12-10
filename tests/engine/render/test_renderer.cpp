@@ -150,16 +150,28 @@ TEST(LightManager, IndicesAreHandedOutLastFirst) {
     ASSERT_TRUE(lights.allocIndex(&index));
     EXPECT_EQ(index, 62);
     D3DLight* light = nullptr;
-    for (int i = 0; i < 62; ++i)
+    D3DLight* first = nullptr;
+    for (int i = 0; i < 62; ++i) {
         ASSERT_TRUE(lights.createDirectionalLight(&light));
+        if (first == nullptr)
+            first = light;
+    }
     EXPECT_FALSE(lights.createPointLight(&light));
     EXPECT_TRUE(lights.createAmbientLight(&light)) << "the ambient light takes no index";
     EXPECT_EQ(lights.lights().size(), 63u);
-    EXPECT_TRUE(lights.freeLight(nullptr));
-    EXPECT_EQ(lights.lights().size(), 62u);
+    EXPECT_EQ(lights.freeIndices(), 0u);
+    // The ambient light gives no index back; a directional light its own
+    // (unit E05's lights).
+    EXPECT_TRUE(lights.freeLight(light));
+    EXPECT_EQ(lights.freeIndices(), 0u);
+    EXPECT_TRUE(lights.freeLight(first));
+    EXPECT_EQ(lights.freeIndices(), 1u);
+    ASSERT_TRUE(lights.allocIndex(&index));
+    EXPECT_EQ(index, 61);
+    EXPECT_EQ(lights.lights().size(), 61u);
+    EXPECT_FALSE(lights.freeLight(nullptr));
     EXPECT_TRUE(lights.deleteAll());
     EXPECT_TRUE(lights.lights().empty());
-    EXPECT_FALSE(lights.freeLight(nullptr));
 }
 
 // MA 0x00033b80 ParseFVFFlagsString, 0x00033b20 FVFFlagsToD3DFVF.

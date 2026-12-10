@@ -9,7 +9,7 @@
 // Its cache types (slot 4): 0 a mesh (the indexed triangle list), 1 vertex
 // data, 2 index data.
 
-#include "engine/render/ResourceCache.h"
+#include "engine/core/ResourceCache.h"
 
 #include <cstddef>
 #include <cstdint>

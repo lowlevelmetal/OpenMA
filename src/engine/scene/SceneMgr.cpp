@@ -1,5 +1,6 @@
 #include "engine/scene/SceneMgr.h"
 
+#include "engine/render/materials/D3DLight.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/RootNode.h"
@@ -74,7 +75,7 @@ bool SceneMgr::init(SDS* sds) {
         // Renderer slot 38 (MA 0x000339a0): the ambient light (type 1; the
         // OpenMA null check is for a scene without a renderer).
         if (m_renderer != nullptr && m_renderer->createAmbientLight(&m_globalLight)) {
-            pending::lightEnable(m_globalLight, true);
+            m_globalLight->enable(true);                           // light slot 2 (+0x08)
             m_sceneRenderer = new SceneRenderer(this, m_renderer); // MA 0x0004f8e0 in a 0x50-byte block
             if (m_sceneRenderer != nullptr) {
                 m_root = new RootNode(m_observer.get());
@@ -302,12 +303,17 @@ void SceneMgr::setSceneRendererHelper(void* helper) {
 
 // MA 0x0004b750 SceneMgr::SetGlobalLightColor
 void SceneMgr::setGlobalLightColor(const std::uint32_t* color) {
-    pending::lightSetColor(m_globalLight, color);
+    // Light slot 4 (+0x10). OpenMA: no light before Init (the original
+    // calls through it unchecked).
+    if (m_globalLight != nullptr)
+        m_globalLight->setColor(reinterpret_cast<const std::uint8_t*>(color));
 }
 
 // MA 0x0004b780 SceneMgr::GetGlobalLightColor
 std::uint32_t* SceneMgr::getGlobalLightColor(std::uint32_t* color) {
-    pending::lightGetColor(m_globalLight, color);
+    // Light slot 5 (+0x14), null-checked as above.
+    if (m_globalLight != nullptr)
+        m_globalLight->getColor(reinterpret_cast<std::uint8_t*>(color));
     return color;
 }
 

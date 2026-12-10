@@ -8,7 +8,7 @@
 // 0x0003b0e0, 0x0003b300, 0x0003b3b0, 0x0003b210) sit in unit E05's range
 // and are E05's; the renderer reaches them through its pending stubs.
 
-#include "engine/render/ResourceCache.h"
+#include "engine/core/ResourceCache.h"
 
 #include <cstdint>
 #include <list>

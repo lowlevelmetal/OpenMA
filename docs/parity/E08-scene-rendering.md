@@ -185,7 +185,7 @@ the renderer computes feeds back into a game frame.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E08Pending.cpp`) | the camera nodes' camera (E10; the camera's own slots are E03's, called directly); materials and the render-state reset (E05); DrawRect and the debug drawing (E06/G01); camera and light nodes, the two shadow shaders, LightmapPassShader::SetWorldSize (E10) | the owning units; each replaces its stubs |
+| the pending stubs (`E08Pending.cpp`) | the camera nodes' camera (E10; the camera's own slots are E03's, called directly); DrawRect and the debug drawing (E06/G01); camera and light nodes, the two shadow shaders, LightmapPassShader::SetWorldSize (E10) | the owning units; each replaces its stubs |
 | `AnimationControl`'s slot types | the animation interface's parameters | E10 (AnimNode) |
 | the retail draw-order check against the original | the queue's order is checked between runs and against the original's formulas, not against the running game | a reference dump from the original |
 

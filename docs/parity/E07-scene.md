@@ -57,7 +57,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `SceneNode::SceneNode` | `0x0004e440 SceneNode::SceneNode` | verified | type 2, flags 0x653f, `Transform::SetIdentityEuler`, scale and world scale 1, world identity; the two render states (E05's constructor, pending); the embedded world sphere is E18's `SphereVolume` (`0x001fa8d0` SphereVolumeDefault) |
+| `SceneNode::SceneNode` | `0x0004e440 SceneNode::SceneNode` | verified | type 2, flags 0x653f, `Transform::SetIdentityEuler`, scale and world scale 1, world identity; the two render states (E05's constructor); the embedded world sphere is E18's `SphereVolume` (`0x001fa8d0` SphereVolumeDefault) |
 | `SceneNodeBase::~SceneNodeBase` | `0x0004e110`, `0x0004e160` (deleting) | verified | the children are not freed |
 | `SceneNode::~SceneNode` | `0x0004e180`, `0x0004e2d0` (deleting), `0x0004e260` (the Subject's thunk) | verified | Destroyed (2) to the observers, then the volume freed; no detach, no children freed |
 | `SceneNode::operator new` | `0x0004b5c0 SceneNode::operator new` | deviation | the "SceneMgr\SceneNode" heap is created on first use with flag 0x1000 (E01's `mem::createHeap`); the memory is the C++ allocator's |
@@ -96,7 +96,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `SceneNode::setShadowType`, `shadowType`, `findShadowType` | `0x0004c400`, `0x00105c20` (ICF), `0x0004c460` | verified | to all children; 0; the first non-zero of the active descendants |
 | `SceneNode::updateTransforms` | `0x0004c910 SceneNode::UpdateTransforms` | verified | the stats counters 0x3683a4/0x3683a0/0x36839c; bits 5, 6, 15 cleared; recompute = bit 5 or force; Moved (3) for a dynamic root child |
 | `SceneNode::updateChildren` | `0x0004c2b0` | verified | force or any child's result |
-| `SceneNode::computeWorldMatrix` | `0x0004c9d0 SceneNode::ComputeWorldMatrix` | verified | x87: the world scale products are stored as floats (`fstps`); the fast path (Transform bit 1 and unit scale) through `Matrix4::TransformPoint`, the general one `Matrix4::ScaleRows` and `operator*=`; a root parent is skipped; the render state merge is E05's (pending) |
+| `SceneNode::computeWorldMatrix` | `0x0004c9d0 SceneNode::ComputeWorldMatrix` | verified | x87: the world scale products are stored as floats (`fstps`); the fast path (Transform bit 1 and unit scale) through `Matrix4::TransformPoint`, the general one `Matrix4::ScaleRows` and `operator*=`; a root parent is skipped; the render state merge is E05's |
 | `SceneNode::updateBounds` | `0x0004d1f0 SceneNode::UpdateBounds` | verified | the volume's Transform and sphere, or Sphere::Set(world position, 0.0002f); merged with the active children with bit 4 (E18's `0x001fa7a0`) |
 | `SceneNode::worldTransform`, `inverseWorldMatrix`, the accessors | `0x0004c220`, `0x0004c250`, `0x0004c200`, `0x0004c210`, `0x0004c240`, `0x0004c290`, `0x0004c2a0`, `0x0004c900`, `0x0004c160`, `0x0004c170` | verified | |
 | `SceneNode::setName` | `0x0004e740` | verified | name and CRC-32 without case |
@@ -174,8 +174,8 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E07Pending.cpp`) | the node types, AnimationMgr (E10); the renderer's light (E05; the renderer's own calls are direct since E03 landed); MaterialRenderState (E05); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`). E08's (SceneRenderer, the queries, Object3D, the SceneRenderer's +0x20 setter `0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach) are replaced | the owning units; each replaces its stubs |
-| `MaterialRenderState` | the stand-in once in `SceneTypes.h` is now unit E03's struct (`engine/render/MaterialRenderState.h`); its constructor (`0x0003d530`) and Merge (`0x0003d570`) are E05's and pending | E05 extends that struct |
+| the pending stubs (`E07Pending.cpp`) | the node types, AnimationMgr (E10); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`). E08's (SceneRenderer, the queries, Object3D, the SceneRenderer's +0x20 setter `0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach) are replaced | the owning units; each replaces its stubs |
+| `MaterialRenderState` | the stand-in once in `SceneTypes.h` is now unit E03's struct (`engine/render/MaterialRenderState.h`); its constructor (`0x0003d530`) and Merge (`0x0003d570`) are E05's, called directly since E05 landed (as are the global light's slots) | done |
 | `dumpState` | the field dump of PLAN 4.5 | core's StateWriter (not there yet) |
 
 ## Summary

@@ -7,37 +7,6 @@
 
 namespace ma::engine::pending {
 
-// --- E05 -----------------------------------------------------------------------------
-
-void lightEnable(D3DLight* light, bool enable) {
-    (void)light;
-    (void)enable;
-    MA_PENDING(0x0003db20, "mgD3DDirectionalLight slot +0x08 (Enable)");
-}
-
-void lightSetColor(D3DLight* light, const std::uint32_t* color) {
-    (void)light;
-    (void)color;
-    MA_PENDING(0x0003db30, "mgD3DDirectionalLight slot +0x10 (SetColor)");
-}
-
-void lightGetColor(D3DLight* light, std::uint32_t* color) {
-    (void)light;
-    (void)color;
-    MA_PENDING(0x0003d910, "mgD3DDirectionalLight slot +0x14 (GetColor)");
-}
-
-void materialRenderStateConstruct(MaterialRenderState& state) {
-    (void)state;
-    MA_PENDING(0x0003d530, "MaterialRenderState::MaterialRenderState");
-}
-
-void materialRenderStateMerge(MaterialRenderState& state, const MaterialRenderState& own) {
-    (void)state;
-    (void)own;
-    MA_PENDING(0x0003d570, "MaterialRenderState::Merge");
-}
-
 // --- E06/G01 -----------------------------------------------------------------------
 
 void* spriteBatchGet() {

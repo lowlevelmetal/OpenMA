@@ -7,6 +7,7 @@
 #include "engine/render/VertexData.h"
 #include "engine/render/VertexShaderRef.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgMesh.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
@@ -58,8 +59,8 @@ bool blendsTransparent(const MaterialRenderState& state) {
 void releaseShared(mgMaterialBase*& material) {
     if (material == nullptr) // OpenMA: while E05 is pending none is made
         return;
-    const std::int32_t references = pending::materialRefCount(material);
-    pending::materialRelease(material);
+    const std::int32_t references = material->refCount(); // slot 12
+    material->release();                                  // slot 14
     if (references == 1)
         material = nullptr;
 }
@@ -81,11 +82,11 @@ Object3D::Object3D(mgD3DRenderer* renderer) : m_renderer(renderer) {
     if (g_projectedShadowMaterial == nullptr)
         g_projectedShadowMaterial = createProjectedShadowMaterial();
     else
-        pending::materialAddRef(g_projectedShadowMaterial); // slot 13
+        g_projectedShadowMaterial->addRef(); // slot 13
     if (g_shadowVolumeMaterial == nullptr)
         g_shadowVolumeMaterial = createShadowVolumeMaterial();
     else
-        pending::materialAddRef(g_shadowVolumeMaterial);
+        g_shadowVolumeMaterial->addRef();
     if (g_shadowVolumeShader == nullptr) {
         vertexShaderHeap(); // MA 0x00367638 "GraphRend\\VertexShaders", made on first use
         g_shadowVolumeShader = pending::shadowVolumeShaderCreate(3);
@@ -139,11 +140,12 @@ mgMaterialBase* Object3D::createProjectedShadowMaterial() const {
     if (m_renderer != nullptr) // OpenMA: a scene without a renderer (SceneMgr's null check)
         m_renderer->createMaterial(0, &material); // renderer slot +0x34
     MaterialRenderState state;
-    pending::materialRenderStateConstruct(state); // MA 0x0003d530
-    pending::materialRenderStateReset(state);     // MA 0x0003d550
+    state.construct();   // MA 0x0003d530
+    state.setDefaults(); // MA 0x0003d550
     state.mask |= 0x1u | 0x20u;
     state.bits = (state.bits & ~0x2u) | 0x1u | 0x200u;
-    pending::materialSetRenderState(material, state); // material slot 4
+    if (material != nullptr)             // OpenMA: none before the renderer's Init
+        material->setRenderState(state); // material slot 4
     return material;
 }
 
@@ -155,14 +157,16 @@ mgMaterialBase* Object3D::createShadowVolumeMaterial() const {
     if (m_renderer != nullptr) // OpenMA: a scene without a renderer
         m_renderer->createMaterial(0, &material);
     MaterialRenderState state;
-    if (const MaterialRenderState* current = pending::materialRenderState(material)) // slot 5
-        state = *current;
+    if (material != nullptr)              // OpenMA: none before the renderer's Init
+        state = *material->renderState(); // slot 5
     state.bits = (state.bits & ~0x18u) | 0x4u | 0x400u;
     state.mask |= 0x2u | 0x100u | 0x1u | 0x10u;
     state.bits = (state.bits & ~0x2u) | 0x1u | 0x100u;
-    pending::materialSetRenderState(material, state);
     const std::uint8_t color[4] = {0x01, 0x01, 0x01, 0x80};
-    pending::materialSetColor(material, color); // slot 6
+    if (material != nullptr) {
+        material->setRenderState(state); // slot 4
+        material->setDiffuse(color);     // slot 6
+    }
     return material;
 }
 
@@ -367,7 +371,7 @@ bool Object3D::renderProjectedShadow(const Mat44& projection) {
         m_renderer->drawMesh(m);
         m->setMaterial(saved); // slot 6
         if (saved != nullptr)
-            pending::materialRelease(saved); // slot 14
+            saved->release(); // slot 14
     }
     return true;
 }
@@ -397,11 +401,11 @@ bool Object3D::renderLightmapPass() {
         m->setVertexShader(savedShader); // slot 7
         // The original releases the saved material without a check.
         if (savedMaterial != nullptr)
-            pending::materialRelease(savedMaterial);
+            savedMaterial->release();
         if (savedShader != nullptr)
             pending::vertexShaderRelease(savedShader); // slot 3
         if (helper != nullptr)
-            pending::materialRelease(helper);
+            helper->release();
     }
     return true;
 }
@@ -416,10 +420,11 @@ bool Object3D::isTransparent() {
     mgMaterialBase* material = nullptr;
     if (m_meshes.front() != nullptr)           // OpenMA: a failed copy leaves a null mesh
         m_meshes.front()->material(&material); // slot 10
-    const MaterialRenderState* state = pending::materialRenderState(material);
+    // Slot 5. OpenMA: the mesh may have no material.
+    const MaterialRenderState* state = material != nullptr ? material->renderState() : nullptr;
     const bool transparent = state != nullptr && blendsTransparent(*state);
     if (material != nullptr)
-        pending::materialRelease(material);
+        material->release();
     return transparent;
 }
 

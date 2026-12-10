@@ -138,12 +138,5 @@ FxEmitter* FxSequencer_GetEmitter(FxSequencer* sequencer, std::int32_t index);
 // mgFX::Emitter slot 8 (+0x20): MA 0x002105b0 mgFX::Emitter::SetAlphaOverride.
 void FxEmitter_SetAlphaOverride(FxEmitter* emitter, float alpha);
 
-// --- E05: the materials of an Object3D's meshes ---------------------------------------
-// mgMaterial slot 9 (+0x24, MA 0x0003c840): the diffuse colour as B, G, R,
-// 0xff bytes.
-std::array<std::uint8_t, 4> Material_diffuse(engine::mgMaterialBase* material);
-// mgMaterial slot 14 (+0x38): MA 0x0003c500, the release.
-void Material_Release(engine::mgMaterialBase* material);
-
 } // namespace pendingG22
 } // namespace ma::game

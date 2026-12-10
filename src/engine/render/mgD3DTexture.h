@@ -16,7 +16,7 @@
 // when made and leave when deleted. The memory they use is charged to the
 // "GraphRend\Textures\{Texture,Data,Slack}" heaps.
 
-#include "engine/render/ResourceCache.h"
+#include "engine/core/ResourceCache.h"
 #include "engine/render/mgTexture.h"
 
 #include <cstddef>

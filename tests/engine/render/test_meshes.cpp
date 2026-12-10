@@ -98,7 +98,7 @@ public:
     int refCount() const override { return m_refs; }
     void addRef() override { ++m_refs; }
     int release() override { return --m_refs; }
-    bool setTexture(const MaterialTextureBinding&) override { return true; }
+    bool setParams(const void*) override { return true; }
 
 private:
     MaterialRenderState m_state;

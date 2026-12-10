@@ -65,20 +65,6 @@ std::int32_t vertexShaderRefCount(VertexShaderRef* shader);
 void vertexShaderAddRef(VertexShaderRef* shader);
 void vertexShaderRelease(VertexShaderRef* shader);
 
-// --- E05: materials (mgMaterial, vtable 0x2ea908) and their render state ----------------------
-// slots 4, 5, 6 (MA 0x0003c720, 0x0003c550, 0x0003c5c0): set and get the
-// render state, set the colour (B, G, R, A bytes).
-void materialSetRenderState(mgMaterialBase* material, const MaterialRenderState& state);
-const MaterialRenderState* materialRenderState(mgMaterialBase* material);
-void materialSetColor(mgMaterialBase* material, const std::uint8_t* bgra);
-// slots 12, 13, 14 (MA 0x0003c4e0, 0x0003c4f0, 0x0003c500): the reference
-// count, AddRef, Release.
-std::int32_t materialRefCount(mgMaterialBase* material);
-void materialAddRef(mgMaterialBase* material);
-void materialRelease(mgMaterialBase* material);
-// MA 0x0003d550 (unnamed): MaterialRenderState's reset after its constructor.
-void materialRenderStateReset(MaterialRenderState& state);
-
 // --- E06 and G01: the 2D layer and the debug drawing -------------------------------------------
 // MA 0x00047a20 Sprite2DMgr::DrawRect(rect, colour, material) on the sprite
 // batch (E07's spriteBatchGet).

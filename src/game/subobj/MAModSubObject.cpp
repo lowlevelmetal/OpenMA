@@ -398,7 +398,11 @@ void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, engine::VertexSha
             part->release();           // slot 9
         engine::mgMaterialBase* material = nullptr;
         mesh->material(&material); // slot 10
-        const std::array<std::uint8_t, 4> diffuse = pending::Material_diffuse(material);
+        // Material slot 9 (+0x24, MA 0x0003c840). OpenMA: the mesh may have no
+        // material.
+        std::array<std::uint8_t, 4> diffuse{0, 0, 0, 0xff};
+        if (material != nullptr)
+            material->diffuse(diffuse.data());
         if (materialColour) {
             colour = diffuse;
         } else {
@@ -411,8 +415,9 @@ void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, engine::VertexSha
             colour[1] = channel(1);
             colour[0] = channel(0);
         }
-        pending::Material_Release(material);
-        mesh->release(); // slot 29
+        if (material != nullptr) // OpenMA: the mesh may have no material
+            material->release(); // slot 14 (+0x38)
+        mesh->release();         // slot 29
     }
 }
 
