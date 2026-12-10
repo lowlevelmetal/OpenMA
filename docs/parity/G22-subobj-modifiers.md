@@ -13,7 +13,7 @@ the shader binding of the Shield and UVAnimate modifiers).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/subobj/MAModSubObject.h/.cpp` | 203 / 412 | M | MAModSubObject (0xe0 bytes, 30 slots, the node listener at +0xc4), StepClamp, PrecacheEffect, BindVertexShaderToMeshes; OpenMA: the shared bodies of the respond labels and the effect-file check, the listener's detach in the destructor |
+| `src/game/subobj/MAModSubObject.h/.cpp` | 203 / 413 | M | MAModSubObject (0xe0 bytes, 30 slots, the node listener at +0xc4), StepClamp, PrecacheEffect, BindVertexShaderToMeshes; OpenMA: the shared bodies of the respond labels and the effect-file check, the listener's detach in the destructor |
 | `src/game/subobj/MAModSubObjectEffect.h/.cpp` | 155 / 274 | P | MAModSubObjectEffect (0x130 bytes) |
 | `src/game/subobj/MASubObjRespondEffect.h/.cpp` | 84 / 149 | P | MASubObjRespondEffect (0xf4 bytes) |
 | `src/game/subobj/MASubObjRespondSound.h/.cpp` | 99 / 137 | P | MASubObjRespondSound (0x100 bytes) |
@@ -21,7 +21,7 @@ the shader binding of the Shield and UVAnimate modifiers).
 | `src/game/subobj/MASubObjRespondTranslate.h/.cpp` | 92 / 160 | P | MASubObjRespondTranslate (0x108 bytes) |
 | `src/game/subobj/MAModModelReplace.h/.cpp` | 59 / 77 | P | MAModModelReplace (0xa0 bytes, 25 slots) |
 | `src/game/subobj/RegisterG22.cpp`, `G22.regunit` | 32 / 1 | P | the seven classes' factories |
-| `src/game/subobj/G22Pending.h/.cpp` | 160 / 260 | O | the stubs of G22's calls into code not ported yet |
+| `src/game/subobj/G22Pending.h/.cpp` | 156 / 252 | O | the stubs of G22's calls into code not ported yet |
 | `tests/game/subobj/*` | 1137 | O | unit tests; `test_retail_subobj.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x120700-0x120795, 0x120940-0x120be0,
@@ -186,13 +186,12 @@ and is at full health. The material and mesh stand-ins are E03's
 | `0x00104e90 MechArmor::GetPercent`, `0x00104f30 LocationFromHitNode` | G07 | ShouldRun, GetNode | 0, -1 |
 | `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | none |
 | g_precipEnabled, g_precipIntensity, g_rainEffect (`0x000d4e60`, `0x000d4e30`, `0x000da690`), `0x000d4ee0 MAEnvironment::Get`, `0x000d4e00 GetDirectionalColor` | G18 | CheckRain, ApplyRainIntensity, BindVertexShaderToMeshes | false, 0, false, none |
-| `0x000d4ef0 ColorF::ToPackedARGB` | G34 | BindVertexShaderToMeshes | 0 |
 | `0x0011d640`, `0x0011eff0` (the Variant / Transform conversions) | G13 | Rotate's Save/LoadProperties | None; identity Euler |
 | `0x0020e330`..`0x0020e510` mgFX::SceneNode, its +0x16c and +0x190 (`0x0020ea10`), `0x0005cf90 Sequencer::GetEmitter`, `0x002105b0 Emitter::SetAlphaOverride` | E11/E12 | the effect classes, ShouldRun | nothing, 0, false |
 | mgMesh slots 7, 8, 10, 29 (`0x000415a0`, `0x00041360`, `0x000413c0`, `0x0003c500`), mgMaterial slots 9, 14 (`0x0003c840`, `0x0003c500`) | E04/E05 | BindVertexShaderToMeshes | no data, no material |
 | `0x00026790 FileManager::Get` | vfs foundation (no singleton) | the effect-file checks | none |
 
-Called directly: E15's modifier bases and respond helpers, E07's SceneNode
+Called directly: E15's modifier bases and respond helpers, G34's ColorF::ToPackedARGB (`0x000d4ef0`), E07's SceneNode
 (FindByHash, the Subject's observers, SetPosition, SetRotation, AddChild,
 DestroyTree, SetName, GetPosition, GetTransform, GetWorldPosition, the
 global light colour), E01's free-memory sample, the timer, core's

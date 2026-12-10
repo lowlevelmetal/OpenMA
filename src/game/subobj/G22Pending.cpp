@@ -125,14 +125,6 @@ std::array<float, 4> MAEnvironment_GetDirectionalColor(MAEnvironment* environmen
     return {};
 }
 
-// --- G34 ---------------------------------------------------------------------------
-
-std::uint32_t ColorF_ToPackedARGB(const std::array<float, 4>& colour) {
-    (void)colour;
-    MA_PENDING(0x000d4ef0, "ColorF::ToPackedARGB");
-    return 0;
-}
-
 // --- G13 ---------------------------------------------------------------------------
 
 moe::Variant Variant_fromTransform(const Transform& transform) {
