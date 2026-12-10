@@ -43,22 +43,22 @@ static initialiser 0x236670.
 | `src/game/player/ControlMap.h/.cpp` | 202 / 336 | P | InputAction, ControlMap, the action names |
 | `src/game/player/MAInputMsg.h/.cpp` | 46 / 22 | P | MAInputMsg |
 | `src/game/player/MAInput.h/.cpp` | 104 / 168 | P | MAInput |
-| `src/game/player/PlayerController.h/.cpp` | 256 / 279 | P | the abstract base, PlayerController, NullController |
+| `src/game/player/PlayerController.h/.cpp` | 257 / 279 | P | the abstract base, PlayerController, NullController |
 | `src/game/player/CorporalController.h/.cpp` | 165 / 269 | P | CorporalController, FlyerController, MoverController, the stick curve |
 | `src/game/player/MechController.h/.cpp` | 92 / 223 | P | MechControllerBase, MechController |
-| `src/game/player/MAPlayer.h/.cpp` | 369 / 687 | P | MAPlayer, the player list |
-| `src/game/player/MAPlayerBetty.cpp` | 174 | P | the voice warnings |
+| `src/game/player/MAPlayer.h/.cpp` | 368 / 687 | P | MAPlayer, the player list |
+| `src/game/player/MAPlayerBetty.cpp` | 173 | P | the voice warnings |
 | `src/game/player/PlayerStats.h/.cpp` | 40 / 66 | P | the statistics |
 | `src/game/player/GameOptions.h/.cpp` | 184 / 173 | P | GameOptions |
 | `src/game/player/MechAssaultSettings.h/.cpp` | 73 / 74 | P | MechAssaultSettings |
 | `src/game/player/DebugDrive.h/.cpp` | 23 / 73 | P | the debug drive |
 | `src/game/player/PlayerAccess.h` | 90 | P | MAPlayer's members for code that holds a player as a MoeEntity |
-| `src/game/player/RegisterG03.cpp`, `G03.regunit` | 23 / 1 | P | the factories, the static initialiser |
+| `src/game/player/RegisterG03.cpp`, `G03.regunit` | 24 / 1 | P | the factories, the static initialiser |
 | `src/game/player/G03Pending.h/.cpp` | 173 / 276 | O | the unit's `MA_PENDING` stubs |
 | `tests/game/player/PlayerTestSupport.h` | 68 | O | the tests' fixture |
 | `tests/game/player/test_player_input.cpp` | 358 | O | events, actions, bindings, MAInput (no data) |
 | `tests/game/player/test_player_controllers.cpp` | 294 | O | the controllers and the input pipeline (no data) |
-| `tests/game/player/test_player.cpp` | 298 | O | MAPlayer, the list, Betty, statistics, GameOptions, settings (no data) |
+| `tests/game/player/test_player.cpp` | 303 | O | MAPlayer, the list, Betty, statistics, GameOptions, settings (no data) |
 | `tests/game/player/test_retail_player.cpp` | 142 | O | Mission01's players and pads, the global settings |
 
 Class layout: members in the original's offset order with the offsets in
@@ -415,8 +415,9 @@ with blocked input, a missing camera and a player not executing.
 validation, the player list (add, remove, the index, the local players),
 the children (vehicle, input, SetFrozen), the powerup timer, PlayerStats'
 derived counters and AddStat, Betty's damage warning (check, queue, play,
-delay), MechAssaultSettings, GameOptions (defaults, the player choices, the
-settings fallback, T:\gameopt.ini), ResetLives.
+delay, a request of another kind dropped), MechAssaultSettings,
+GameOptions (defaults, the player choices, the settings fallback,
+T:\gameopt.ini), ResetLives.
 
 `tests/game/player/test_retail_player.cpp` (retail): loads
 GlobalEntities.wdf and Mission01.wdf through MoeSystem::LoadRoot with every
@@ -426,6 +427,19 @@ records' values, each pad under a player and valid; the global library's
 MechAssaultSettings has its record's values and is the root's child the
 settings lookup finds.
 
+## Review
+
+A second reading against REA's assembly (constants, operation order, float
+stores, ftol, branch polarity, slots) of 0x00184970, 0x00184b60,
+0x00184420, 0x00137a70, 0x000d3ce0, 0x000d3dc0, 0x000d3e70, 0x000d3340,
+0x00183d70, 0x000d2350, 0x001977b0 (with its jump table), 0x001979c0,
+0x00193510 (with its jump table), 0x00192ac0, 0x00192b30, 0x00192d00,
+0x00192da0, 0x00142740, 0x001423b0, 0x000d2600, 0x000d2940, 0x000d3720,
+0x000d2f90, 0x000d2fe0 and 0x000e5850, and the controllers', MAInput's,
+MAPlayer's, MechAssaultSettings', MAInputMsg's and PlayerStats' vtables
+slot by slot, found one difference: Betty's update kept a request of an
+unknown kind queued where the original pops it (fixed above).
+
 ## Summary
 
-176 rows: verified 156, fixed 1, deviation 18, inferred 0, open 0, openma 1 (many rows cover several functions; the 235 functions of the unit's list are all cited); replaced 1 row group (four STLport deque helpers); not ported 2 (ShieldShader's destructor and setter, unit G23's, in this unit's list by address); missing 1 row (the editor's nine attribute functions).
+176 rows: verified 155, fixed 2, deviation 18, inferred 0, open 0, openma 1 (many rows cover several functions; the 235 functions of the unit's list are all cited); replaced 1 row group (four STLport deque helpers); not ported 2 (ShieldShader's destructor and setter, unit G23's, in this unit's list by address); missing 1 row (the editor's nine attribute functions).
