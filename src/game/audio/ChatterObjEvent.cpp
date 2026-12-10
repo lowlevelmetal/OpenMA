@@ -148,12 +148,18 @@ bool ChatterObject2DEvent::saveProperties(moe::DBPropertyBag& bag) {
 
 // MA 0x0017f570 ChatterObject2DEvent::GetMixLevels
 ChatterObject2DEvent::MixLevels ChatterObject2DEvent::mixLevels() const {
+    return mixLevelsOf(m_leftLevel, m_rightLevel, m_centerLevel, m_rearLeftLevel, m_rearRightLevel);
+}
+
+// MA 0x0017f570 (its body on five floats)
+ChatterObject2DEvent::MixLevels ChatterObject2DEvent::mixLevelsOf(float left, float right, float center,
+                                                                  float rearLeft, float rearRight) {
     MixLevels out;
-    out.left = percentToVolume(m_leftLevel);
-    out.right = percentToVolume(m_rightLevel);
-    out.center = percentToVolume(m_centerLevel);
-    out.rearLeft = percentToVolume(m_rearLeftLevel);
-    out.rearRight = percentToVolume(m_rearRightLevel);
+    out.left = percentToVolume(left);
+    out.right = percentToVolume(right);
+    out.center = percentToVolume(center);
+    out.rearLeft = percentToVolume(rearLeft);
+    out.rearRight = percentToVolume(rearRight);
     return out;
 }
 

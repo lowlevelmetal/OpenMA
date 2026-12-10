@@ -249,6 +249,45 @@ TEST_F(ChatterTest, PlayA2DEvent) {
     EXPECT_FALSE(chatter->isEventPlaying(handle));
 }
 
+// MA 0x001832a0 PlayWav: the voice kind comes from the event the instance
+// plays, the speaker levels (MA 0x0017f570 GetMixLevels) from the wave's own
+// event whatever its kind: a 3D event nested in a 2D event gives its cones,
+// outside volume and factors (the floats at +0x64..+0x74) as the levels; a
+// generic event gets the 2D defaults (OpenMA: the original reads past it).
+TEST_F(ChatterTest, LevelsOfANested3DEvent) {
+    DBNode* root = makeRoot();
+    auto* outer = node<ChatterObject2DEvent>("Outer", root);
+    auto* inner = node<ChatterObject3DEvent>("Inner", outer);
+    Chatter3DParameters& p = inner->parameters();
+    p.insideCone = 50.0f;
+    p.outsideCone = 25.0f;
+    p.outsideVolume = 100.0f;
+    p.distanceFactor = 10.0f;
+    p.dopplerFactor = 20.0f;
+    wav("\\Sound\\Effects\\a.wav", inner);
+    auto* generic = node<ChatterObjEvent>("Generic", outer);
+    wav("\\Sound\\Effects\\b.wav", generic);
+    chatter->buildEventMap();
+
+    ASSERT_NE(chatter->playEvent("Outer", nullptr, false), 0u);
+    ASSERT_EQ(chatter->instances().size(), 1u);
+    const EventInstance* instance = chatter->instances()[0];
+    ASSERT_EQ(instance->samples().size(), 2u);
+    const SoundVoice* v = instance->samples()[0]->voice();
+    ASSERT_NE(v, nullptr);
+    EXPECT_EQ(v->type(), SoundMgr::kVoice2D); // the instance's event is a 2D event
+    EXPECT_EQ(v->mixBinLevel(0), 32767);      // inside cone 50
+    EXPECT_EQ(v->mixBinLevel(1), 16383);      // outside cone 25
+    EXPECT_EQ(v->mixBinLevel(2), 65534);      // outside volume 100
+    EXPECT_EQ(v->mixBinLevel(3), 0);
+    EXPECT_EQ(v->mixBinLevel(4), 6553);  // distance factor 10
+    EXPECT_EQ(v->mixBinLevel(5), 13106); // doppler factor 20
+    const SoundVoice* g = instance->samples()[1]->voice();
+    ASSERT_NE(g, nullptr);
+    for (int bin : {0, 1, 2, 4, 5})
+        EXPECT_EQ(g->mixBinLevel(bin), 65534) << bin;
+}
+
 // MA 0x000d1da0: handles count up from 1 (one per PlayEvent, also for an
 // event without waves).
 TEST_F(ChatterTest, HandlesCountUp) {

@@ -226,15 +226,26 @@ bool EventInstance::playWav(ChatterObjWav* wav) {
             }
             voice->enableManualAttenuation(); // MA 0x0002fff0
         } else {
-            // MA 0x0017f570 on the wave's event as a 2D event. OpenMA: the
-            // original reads the levels of whatever event it is (past the end
-            // of a smaller object); another kind gets the 2D defaults here.
-            // In the retail data every such wave's event is a 2D event.
-            const ChatterObject2DEvent defaults;
-            const ChatterObject2DEvent& levels = event->isKindOf(ChatterObject2DEvent::staticClassId())
-                                                     ? *static_cast<ChatterObject2DEvent*>(event)
-                                                     : defaults;
-            const ChatterObject2DEvent::MixLevels m = levels.mixLevels();
+            // MA 0x0017f570 GetMixLevels on the wave's event, whatever its
+            // kind: the five floats at +0x64..+0x74. A 3D or 3D Mix event has
+            // its cones, outside volume and factors there, read as the levels
+            // as the original does. OpenMA: a generic or music event is
+            // smaller (the original reads past its end) and gets the 2D
+            // defaults; the retail test finds no such wave.
+            ChatterObject2DEvent::MixLevels m;
+            if (event->isKindOf(ChatterObject2DEvent::staticClassId())) {
+                m = static_cast<ChatterObject2DEvent*>(event)->mixLevels();
+            } else if (event->isKindOf(ChatterObject3DEvent::staticClassId()) ||
+                       event->isKindOf(ChatterObject3DMixEvent::staticClassId())) {
+                const Chatter3DParameters& p =
+                    event->isKindOf(ChatterObject3DEvent::staticClassId())
+                        ? static_cast<const ChatterObject3DEvent*>(event)->parameters()
+                        : static_cast<const ChatterObject3DMixEvent*>(event)->parameters();
+                m = ChatterObject2DEvent::mixLevelsOf(p.insideCone, p.outsideCone, p.outsideVolume,
+                                                      p.distanceFactor, p.dopplerFactor);
+            } else {
+                m = ChatterObject2DEvent::mixLevelsOf(100.0f, 100.0f, 100.0f, 100.0f, 100.0f);
+            }
             fl = m.left;
             fr = m.right;
             c = m.center;

@@ -145,6 +145,10 @@ public:
     // MA 0x0017f570 ChatterObject2DEvent::GetMixLevels: each level (0..100)
     // as ftol(level * 65535.0f * 0.01f).
     MixLevels mixLevels() const;
+    // The same conversion of five floats. EventInstance::PlayWav calls
+    // GetMixLevels on whatever event a wave belongs to, so the floats at
+    // +0x64..+0x74 of the other kinds are read as the levels too.
+    static MixLevels mixLevelsOf(float left, float right, float center, float rearLeft, float rearRight);
 
     float leftLevel() const { return m_leftLevel; }
     float rightLevel() const { return m_rightLevel; }

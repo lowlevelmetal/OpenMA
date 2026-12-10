@@ -151,7 +151,6 @@ TEST_F(RetailChatter, LoadLocalizeAndResolveEveryWave) {
     int unresolved = 0;
     int localized = 0;
     int delayed = 0;
-    int otherLevels = 0;
     for (ChatterObjWav* w : waves) {
         // SoundMgr::PlaySample / CreateStream: the CRC of the lower-cased path.
         const std::uint32_t hash = crc32::hashName(w->path(), true);
@@ -168,19 +167,48 @@ TEST_F(RetailChatter, LoadLocalizeAndResolveEveryWave) {
         }
         if (w->startTime() > 0.0f)
             ++delayed;
-        // A memory wave of a 2D-voice event whose own event is no 2D event
-        // would make EventInstance::PlayWav read past the object in the
-        // original (the port's defaults stand in).
-        const DBNode* parent = w->parent();
-        if (w->source() == ChatterObjWav::kResidentInMemory && !w->lfe() && parent != nullptr &&
-            parent->isKindOf(ChatterObjEvent::staticClassId()) &&
-            ChatterBox::voiceTypeForEvent(parent) == 1 &&
-            !parent->isKindOf(ChatterObject2DEvent::staticClassId()))
-            ++otherLevels;
     }
     std::cout << "  waves: " << waves.size() << ", localized " << localized << ", with a start time "
               << delayed << ", unresolved " << unresolved << "\n";
     EXPECT_EQ(unresolved, 0);
     EXPECT_GT(localized, 0);
-    EXPECT_EQ(otherLevels, 0);
+
+    // EventInstance::PlayWav takes the voice kind from the event the instance
+    // plays and the speaker levels (GetMixLevels) from the wave's own event
+    // (its parent, else the instance's). For every event played on 2D voices,
+    // follow what it can start (nested events and the waves' own children)
+    // and count the memory waves that would read the levels of an event that
+    // is not a 2D event: the original reads the fields at +0x64..+0x74 of
+    // that object (a 3D event's cones and factors; past the end of a smaller
+    // one), the port reads a 3D event's fields the same way and gives any
+    // other kind the 2D defaults.
+    std::map<std::string, int> levelSources;
+    for (DBNode* n = db.firstNode(); n != nullptr; n = n->nextNode()) {
+        if (!n->isKindOf(ChatterObjEvent::staticClassId()) || ChatterBox::voiceTypeForEvent(n) != 1)
+            continue;
+        const DBNode* played = n;
+        std::function<void(const DBNode*)> reach = [&](const DBNode* node) {
+            for (const DBNode* c = node->child(); c != nullptr; c = c->sibling()) {
+                if (c->isKindOf(ChatterObjWav::staticClassId())) {
+                    const auto* w = static_cast<const ChatterObjWav*>(c);
+                    if (w->source() == ChatterObjWav::kResidentInMemory && !w->lfe()) {
+                        const DBNode* p = w->parent();
+                        const DBNode* levels =
+                            p != nullptr && p->isKindOf(ChatterObjEvent::staticClassId()) ? p : played;
+                        if (!levels->isKindOf(ChatterObject2DEvent::staticClassId()))
+                            ++levelSources[std::string(played->className()) + " > " + std::string(levels->className())];
+                    }
+                    reach(c);
+                } else if (c->isKindOf(ChatterObjEvent::staticClassId())) {
+                    reach(c);
+                }
+            }
+        };
+        reach(played);
+    }
+    for (const auto& [pair, count] : levelSources)
+        std::cout << "  2D voice, levels of another kind: " << pair << ": " << count << "\n";
+    // Only a 3D event's fields are defined memory; no other kind may occur.
+    for (const auto& [pair, count] : levelSources)
+        EXPECT_NE(pair.find("> ChatterObject3DEvent"), std::string::npos) << pair << ": " << count;
 }
