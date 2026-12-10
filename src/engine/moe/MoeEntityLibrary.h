@@ -210,8 +210,10 @@ public:
 
     // MA 0x0006be30 (unnamed; OpenMA: PreActivateTree): pre-order from the
     // root, PreActivate (slot 11) on each entity; the walk stops at the
-    // first false (MA 0x0006bdb0, the callback).
-    void preActivateTree(MoeEntity& root);
+    // first false (MA 0x0006bdb0, the callback). Answers the walk's answer
+    // (the original tail-calls the traversal; MAActionMoeEFX::PreActivate
+    // reads it).
+    bool preActivateTree(MoeEntity& root);
 
     // --- destruction ---------------------------------------------------------------
     // MA 0x0006c600 MoeEntityLibrary::QueueDelete: appends the entity's UID.

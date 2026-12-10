@@ -129,13 +129,11 @@ TEST_F(GameStateTest, ShouldUpdateAIStaggersBySlot) {
 // ForgetEntity clears the first matching entry only.
 TEST_F(GameStateTest, ForgetEntityClearsTheFirstEntry) {
     MAGameState& s = MAGameState::get();
-    int a = 0;
-    int b = 0;
-    s.tracked() = {&a, &b, &a};
-    s.forgetEntity(&a);
-    EXPECT_EQ(s.tracked()[0], nullptr);
-    EXPECT_EQ(s.tracked()[1], &b);
-    EXPECT_EQ(s.tracked()[2], &a);
+    s.tracked() = {0x101u, 0x102u, 0x101u};
+    s.forgetEntity(0x101u);
+    EXPECT_EQ(s.tracked()[0], 0u);
+    EXPECT_EQ(s.tracked()[1], 0x102u);
+    EXPECT_EQ(s.tracked()[2], 0x101u);
 }
 
 // GlobalSettings: the file's layout (signature, 0x24, payload), a bad size

@@ -92,15 +92,17 @@ public:
     // is near a camera (counted).
     bool shouldSyncVisual(engine::MoeEntity* corporal);
     // MA 0x00181fe0 (named maybe_MAGameState::ForgetEntity): the first entry
-    // of the tracked-entity vector (+0x9e4) naming the entity is cleared.
-    void forgetEntity(const void* entity);
+    // of the tracked-entity vector (+0x9e4) naming the entity's UID is
+    // cleared. (The vector holds UIDs: MA 0x00107430, which MAMover::Activate
+    // calls, appends a mover's +0x28, and MA 0x001682d0 forgets one by it.)
+    void forgetEntity(std::uint32_t uid);
 
     // --- fields ---------------------------------------------------------------------
     float cameraRadius() const { return m_cameraRadius; }              // +0x04
     MTRandom& random() { return m_random; }                            // +0x08
     std::int32_t aiUpdates() const { return m_aiUpdates; }             // +0x9dc
     std::int32_t aiSlot() const { return m_aiSlot; }                   // +0x9e0
-    std::vector<const void*>& tracked() { return m_tracked; }          // +0x9e4
+    std::vector<std::uint32_t>& tracked() { return m_tracked; }        // +0x9e4
     std::int32_t collisionChecks() const { return m_collisionChecks; } // +0x9fc
     std::int32_t collisionSlot() const { return m_collisionSlot; }     // +0xa00
     std::int32_t visualSyncs() const { return m_visualSyncs; }         // +0xa04
@@ -119,7 +121,7 @@ private:
     MTRandom m_random;                  // +0x08
     std::int32_t m_aiUpdates = 0;       // +0x9dc
     std::int32_t m_aiSlot = 0;          // +0x9e0
-    std::vector<const void*> m_tracked; // +0x9e4
+    std::vector<std::uint32_t> m_tracked; // +0x9e4 (UIDs)
     float m_unknown9f0 = 10000.0f;      // +0x9f0 (0x461c4000; no reader found)
     std::uint32_t m_unknown9f4 = 0;     // +0x9f4
     std::uint32_t m_unknown9f8 = 0;     // +0x9f8

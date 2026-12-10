@@ -478,8 +478,8 @@ MoeEntity* MoeEntityLibrary::instantiate(const moe::EntityStream& stream) {
 }
 
 // MA 0x0006be30 (unnamed), with the callback MA 0x0006bdb0 (unnamed).
-void MoeEntityLibrary::preActivateTree(MoeEntity& root) {
-    traversePreOrder(root, [](MoeEntity& e) { return e.preActivate(); });
+bool MoeEntityLibrary::preActivateTree(MoeEntity& root) {
+    return traversePreOrder(root, [](MoeEntity& e) { return e.preActivate(); });
 }
 
 // MA 0x0006c600 MoeEntityLibrary::QueueDelete
