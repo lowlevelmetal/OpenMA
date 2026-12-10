@@ -44,7 +44,7 @@ public:
     // MA 0x000fc7e0 ResourceCache::InstantiateNode(path): a clone of the
     // cached tree; without one, the scene manager loads the file (flags 1)
     // and the result is returned uncached. Null when the CRC is 0. OpenMA:
-    // null without a scene manager.
+    // null without a scene manager that has its node factory.
     engine::SceneNode* instantiateNode(std::string_view path);
     // MA 0x000fced0 ResourceCache::PreloadNodeByPath: PreloadNode with the
     // path's CRC (a CRC of 0 is not checked).

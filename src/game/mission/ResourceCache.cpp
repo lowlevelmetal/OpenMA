@@ -70,6 +70,15 @@ bool flattenCallback(MoeEntity& entity, MoeEntity* reference) {
     return true;
 }
 
+// The World's scene manager for a node load (World +0x14). OpenMA: none
+// without a scene manager, or one whose Init has not made its node factory
+// (it cannot while the animation manager, unit E10, is pending); the
+// original's always has one by the time entities load.
+engine::SceneMgr* sceneForLoads() {
+    engine::SceneMgr* scene = World::get().sceneMgr();
+    return scene != nullptr && scene->factory() != nullptr ? scene : nullptr;
+}
+
 // FrameHashTable::Get around the loads while the activation pass runs (a
 // profiler's table; nothing is recorded).
 void frameHashIfActivating() {
@@ -113,9 +122,9 @@ SceneNode* ResourceCache::instantiateNode(std::string_view path) {
     SceneNode* node = findAndClone(crc);
     if (node != nullptr)
         return node;
-    engine::SceneMgr* scene = World::get().sceneMgr();
+    engine::SceneMgr* scene = sceneForLoads();
     if (scene == nullptr)
-        return nullptr; // OpenMA
+        return nullptr;
     scene->loadNodeFile(path, &node, 1);
     return node;
 }
@@ -129,9 +138,9 @@ bool ResourceCache::preloadNodeByPath(std::string_view path) {
 bool ResourceCache::preloadNode(std::string_view path, std::uint32_t crc, ResourceCache& cache) {
     if (findCached(cache.m_nodes, crc) != nullptr)
         return true;
-    engine::SceneMgr* scene = World::get().sceneMgr();
+    engine::SceneMgr* scene = sceneForLoads();
     SceneNode* node = nullptr;
-    if (scene == nullptr || !scene->loadNodeFile(path, &node, 0)) // OpenMA: no scene manager fails
+    if (scene == nullptr || !scene->loadNodeFile(path, &node, 0))
         return false;
     cache.m_nodes[crc] = node; // MA 0x000fca50
     return true;
