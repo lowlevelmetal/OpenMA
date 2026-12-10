@@ -16,8 +16,8 @@
 // not ported yet has no model, so GetNode binds nothing and IsNearAnyCamera
 // answers true (a target without a model counts as near), and the damage
 // gate sees it at full health (100 %). The World, the game RNG, MACorporal,
-// the sound voices and Object3D (units G02, G04, E02, E08) are called
-// directly.
+// the sound voices, Object3D and the mgFX effect node and emitters (units
+// G02, G04, E02, E08, E12) are called directly.
 
 #include "core/Math.h"
 #include "core/Random.h"
@@ -33,6 +33,11 @@ namespace ma::vfs {
 class FileManager;
 }
 
+namespace ma::engine::mgfx {
+class Emitter;
+class Sequencer;
+} // namespace ma::engine::mgfx
+
 namespace ma::engine {
 class MoeEntity;
 class SceneMgr;
@@ -45,13 +50,13 @@ class VertexShaderRef; // unit E03: the vertex shader the Shield and UVAnimate m
 namespace ma::game {
 
 // Classes of other units, used through pointers only until they land.
-class CameraManager; // G15
-class MAEnvironment; // G18
-class MechArmor;     // G07
-class ResourceCache; // G27
-struct MeshPart;     // E04: the resource a mesh keeps at +0x2c
-struct FxSequencer;  // E11: mgFX::Sequencer
-struct FxEmitter;    // E12: mgFX::Emitter
+class CameraManager;                         // G15
+class MAEnvironment;                         // G18
+class MechArmor;                             // G07
+class ResourceCache;                         // G27
+struct MeshPart;                             // E04: the resource a mesh keeps at +0x2c
+using FxSequencer = engine::mgfx::Sequencer; // E11
+using FxEmitter = engine::mgfx::Emitter;     // E12
 
 namespace pendingG22 {
 
@@ -120,24 +125,9 @@ moe::Variant Variant_fromTransform(const Transform& transform);
 // types first). Neutral: the identity Euler form.
 Transform Variant_asTransform(const moe::Variant& value);
 
-// --- E11/E12: mgFX --------------------------------------------------------------------
-// The effect node is an mgFX::SceneNode (a SceneNode); its own calls:
-void FxNode_SetEmissionRate(engine::SceneNode* effect, float rate); // MA 0x0020e440
-// MA 0x0020e4a0: the rate of the last emitter (0 without a sequencer).
-X87 FxNode_GetEmissionRate(engine::SceneNode* effect);
-void FxNode_SetDriftVelocity(engine::SceneNode* effect, const Vec3& velocity); // MA 0x0020e3f0
-void FxNode_MarkStopped(engine::SceneNode* effect);                            // MA 0x0020e500
-bool FxNode_IsFinished(engine::SceneNode* effect);                             // MA 0x0020e510
-void FxNode_Start(engine::SceneNode* effect);                                  // MA 0x0020e340
-void FxNode_TriggerEvent(engine::SceneNode* effect, std::int32_t event);       // MA 0x0020e330
-// mgFX::SceneNode +0x16c: its sequencer.
-FxSequencer* FxNode_sequencer(engine::SceneNode* effect);
-// mgFX::SceneNode +0x190: the precipitation intensity it follows.
-void FxNode_setRainIntensity(engine::SceneNode* effect, float intensity);
+// --- E11: mgFX ---------------------------------------------------------------------------
 // MA 0x0005cf90 mgFX::Sequencer::GetEmitter(index).
 FxEmitter* FxSequencer_GetEmitter(FxSequencer* sequencer, std::int32_t index);
-// mgFX::Emitter slot 8 (+0x20): MA 0x002105b0 mgFX::Emitter::SetAlphaOverride.
-void FxEmitter_SetAlphaOverride(FxEmitter* emitter, float alpha);
 
 // --- E04/E05: the meshes of an Object3D and their materials -------------------------
 // mgMesh slot 8 (+0x20, MA 0x00041360): its +0x2c resource, add-referenced.

@@ -37,8 +37,6 @@ class TextWriter;
 class mgMesh;
 namespace mgfx {
 class Manager;
-class ParticleModule;
-class StdCtrlModule;
 } // namespace mgfx
 } // namespace ma::engine
 
@@ -111,27 +109,15 @@ void MovieManager_Get(engine::SoundMgr* sound);
 void FileManager_SetContentCacheEnabled(bool on);
 void ContentCache_Clear();
 
-// --- E11/E12 mgFX ------------------------------------------------------------------------
+// --- E11 mgFX ----------------------------------------------------------------------------
 // MA 0x0005cab0 mgFX::Manager::Manager (0x410 bytes, heap 0x2f9b10)
 engine::mgfx::Manager* FxManager_Create();
 // The manager's slot 0 (its deleting destructor).
 void FxManager_Destroy(engine::mgfx::Manager* fx);
-// MA 0x0020de40 mgFX::ParticleModule::ParticleModule(renderer, sceneMgr)
-// (0xea620 bytes, heap "mgFX\ParticleModule")
-engine::mgfx::ParticleModule* ParticleModule_Create(engine::mgD3DRenderer* renderer, void* sceneMgr);
-// MA 0x0020e1c0 mgFX::StdCtrlModule::StdCtrlModule (8 bytes)
-engine::mgfx::StdCtrlModule* StdCtrlModule_Create();
-// The modules' slot +0x2c (their deleting destructor).
-void FxModule_Destroy(void* module);
 // MA 0x0005ca30 mgFX::Manager::RegisterModule(module, kind)
 void FxManager_RegisterModule(engine::mgfx::Manager* fx, void* module, int kind);
 // MA 0x0005cbe0 mgFX::Manager::Update
 void FxManager_Update(engine::mgfx::Manager* fx);
-// The byte 0x5253e0 that MA 0x00211940
-// mgFX::NodeParticleEmitter::~NodeParticleEmitter tests before releasing its
-// particles: Game::UnloadLevel sets it around the level scene's end when the
-// World has a particle module.
-void ParticleEmitters_SetTeardown(bool on);
 
 // --- E10 scene node types ---------------------------------------------------------------
 // The light node's slot 47 (+0xbc, its kind: 2 is the one the blob shadows

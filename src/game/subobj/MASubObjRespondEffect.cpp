@@ -1,6 +1,7 @@
 #include "game/subobj/MASubObjRespondEffect.h"
 
 #include "engine/bootstrap/Registry.h"
+#include "engine/fx/FxSceneNode.h"
 #include "engine/scene/SceneNode.h"
 #include "game/subobj/G22Pending.h"
 #include "game/world/World.h"
@@ -103,7 +104,7 @@ const char* MASubObjRespondEffect::helpText() const {
 
 // MA 0x00142b70 (unnamed)
 bool MASubObjRespondEffect::isActiveNow() {
-    if (m_effect && pending::FxNode_IsFinished(m_effect)) {
+    if (m_effect && engine::mgfx::SceneNode::from(m_effect)->isFinished()) {
         m_effect->destroyTree(); // slot 4 (+0x10)
         m_effect = nullptr;
     }
@@ -121,11 +122,11 @@ void MASubObjRespondEffect::activateRespond() {
             m_effect->setName(m_effectFile); // MA 0x0004e740
     }
     if (m_effect) {
-        m_effect->setPosition(Vec3{0.0f, 0.0f, 0.0f}); // slot 12 (+0x30)
-        pending::FxNode_SetDriftVelocity(m_effect, Vec3{2.0f, 0.0f, 0.0f});
+        m_effect->setPosition(Vec3{0.0f, 0.0f, 0.0f});                                     // slot 12 (+0x30)
+        engine::mgfx::SceneNode::from(m_effect)->setDriftVelocity(Vec3{2.0f, 0.0f, 0.0f}); // MA 0x0020e3f0
         if (SceneNode* bound = node())
-            bound->addChild(m_effect); // slot 1 (+0x04)
-        pending::FxNode_Start(m_effect);
+            bound->addChild(m_effect);                    // slot 1 (+0x04)
+        engine::mgfx::SceneNode::from(m_effect)->start(); // MA 0x0020e340
     }
 }
 

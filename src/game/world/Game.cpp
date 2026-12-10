@@ -6,6 +6,7 @@
 #include "core/Log.h"
 #include "engine/core/FrameHashTable.h"
 #include "engine/core/Memory.h"
+#include "engine/fx/NodeParticleEmitter.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeMsg.h"
 #include "engine/render/mgD3DRenderer.h"
@@ -369,10 +370,10 @@ bool Game::reset() {
     pending::ResourceCache_Clear(world.resourceCache());
     engine::mgfx::ParticleModule* particles = World::get().particles();
     if (particles != nullptr)
-        pending::ParticleEmitters_SetTeardown(true);
+        engine::mgfx::NodeParticleEmitter::setTeardown(true); // the byte 0x5253e0
     world.endLevelScene();
     if (particles != nullptr)
-        pending::ParticleEmitters_SetTeardown(false);
+        engine::mgfx::NodeParticleEmitter::setTeardown(false);
     const int leaked = engine::mem::countBlocks(g_allocSerial, nullptr, 0);
     if (leaked > 1) {
         const auto blocks = engine::mem::dumpBlocks(g_allocSerial, nullptr, 0);

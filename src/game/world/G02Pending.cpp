@@ -129,30 +129,12 @@ void FxManager_Destroy(engine::mgfx::Manager* /*fx*/) {
     MA_PENDING(0x0005cab0, "mgFX::Manager (its deleting destructor)");
 }
 
-engine::mgfx::ParticleModule* ParticleModule_Create(engine::mgD3DRenderer* /*renderer*/, void* /*sceneMgr*/) {
-    MA_PENDING(0x0020de40, "mgFX::ParticleModule::ParticleModule");
-    return {};
-}
-
-engine::mgfx::StdCtrlModule* StdCtrlModule_Create() {
-    MA_PENDING(0x0020e1c0, "mgFX::StdCtrlModule::StdCtrlModule");
-    return {};
-}
-
-void FxModule_Destroy(void* /*module*/) {
-    MA_PENDING(0x0020de40, "mgFX module (slot +0x2c)");
-}
-
 void FxManager_RegisterModule(engine::mgfx::Manager* /*fx*/, void* /*module*/, int /*kind*/) {
     MA_PENDING(0x0005ca30, "mgFX::Manager::RegisterModule");
 }
 
 void FxManager_Update(engine::mgfx::Manager* /*fx*/) {
     MA_PENDING(0x0005cbe0, "mgFX::Manager::Update");
-}
-
-void ParticleEmitters_SetTeardown(bool /*on*/) {
-    MA_PENDING(0x00211940, "mgFX::NodeParticleEmitter teardown flag 0x5253e0");
 }
 
 std::int32_t LightNode_Kind(engine::SceneNode* /*light*/) {

@@ -9,6 +9,8 @@
 #include "engine/ai/MoeAStar.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/RuntimeObj.h"
+#include "engine/fx/ParticleModule.h"
+#include "engine/fx/StdCtrlModule.h"
 #include "engine/moe/AppBase.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/render/mgD3DRenderer.h"
@@ -346,11 +348,11 @@ World::~World() {
     }
     if ((m_owned & kOwnsFx) != 0 && m_fx != nullptr) {
         if (m_stdCtrl != nullptr) {
-            pending::FxModule_Destroy(m_stdCtrl);
+            delete m_stdCtrl; // slot 11 (+0x2c), MA 0x0020e190
             m_stdCtrl = nullptr;
         }
         if (m_particles != nullptr) {
-            pending::FxModule_Destroy(m_particles);
+            delete m_particles; // slot 11 (+0x2c), MA 0x0020deb0
             m_particles = nullptr;
         }
         pending::FxManager_Destroy(m_fx);
@@ -480,8 +482,8 @@ bool World::initFX(engine::mgfx::Manager* fx) {
         return true;
     }
     m_fx = pending::FxManager_Create();
-    m_particles = pending::ParticleModule_Create(m_renderer, m_scene);
-    m_stdCtrl = pending::StdCtrlModule_Create();
+    m_particles = new engine::mgfx::ParticleModule(m_renderer, m_scene); // MA 0x0020de40 (0xea620 bytes)
+    m_stdCtrl = new engine::mgfx::StdCtrlModule();                       // MA 0x0020e1c0 (8 bytes)
     pending::FxManager_RegisterModule(m_fx, m_particles, 1);
     pending::FxManager_RegisterModule(m_fx, m_stdCtrl, 0);
     m_owned |= kOwnsFx;
