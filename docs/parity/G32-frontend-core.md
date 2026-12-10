@@ -31,7 +31,7 @@ briefing (`MAMenuMissionBriefing`), the end of a mission
 
 Original address ranges (units.json): 0x812c0-0x83180, 0x831d0-0x84829,
 0x84a40-0x87cc5, 0x8ffd0-0x9022e, 0x2346a0-0x2346b3, 0x2346e0-0x234773,
-0x234820-0x234833; 162 functions (7 of them one- or two-byte NOP padding
+0x234820-0x234833; 162 functions (8 of them one- or two-byte NOP padding
 the analysis counted as functions, see below) and 6 bodies without a
 function (all inside NOP padding).
 
