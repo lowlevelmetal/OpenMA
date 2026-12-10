@@ -29,7 +29,8 @@ Missing table, original functions or areas nothing ports yet.
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
 | Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 69 | 54 | 0 | 9 | 2 | 0 | 4 | 2 |
 | mgSound: the sound manager, voices and their pools, sound resources, wave banks, the WAV reader, the wave-bank and WMA streams | [E02](E02-sound.md) | engine | 138 | 113 | 1 | 17 | 1 | 0 | 6 | 1 |
-| The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 85 | 1 | 2 | 2 | 0 | 4 | 10 |
+| The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 85 | 1 | 2 | 2 | 0 | 4 | 7 |
+| Textures, vertex and index data, meshes: the texture and mesh managers, the textures and their loaders, the five mesh classes, the fixed-function shader, the 2D layer's meshes, the resource caches' roots | [E04](E04-textures-meshes.md) | engine | 74 | 66 | 0 | 3 | 2 | 1 | 2 | 7 |
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 73 | 2 | 7 | 1 | 0 | 2 | 3 |
 | Scene rendering: the scene renderer, its culling and shadows, the render queue and STLport's sort, Object3D, the scene's ray and collision queries | [E08](E08-scene-rendering.md) | engine | 80 | 67 | 0 | 10 | 2 | 0 | 1 | 3 |
 | The GoGui framework: the menu stack, screens, forms, dispatch and components | [E14](E14-gogui.md) | engine | 66 | 57 | 0 | 7 | 0 | 0 | 2 | 0 |
@@ -40,7 +41,7 @@ Missing table, original functions or areas nothing ports yet.
 | The World, the Game and MAGame: frame passes, level load, reshaping, respawns, restarts; MAEntityLibrary, MAGameState, GlobalSettings, the game RNG, blob shadows | [G02](G02-world.md) | game | 134 | 112 | 7 | 13 | 0 | 0 | 2 | 2 |
 | The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 82 | 4 | 6 | 0 | 0 | 0 | 1 |
 | Sub-object modifiers: MAModSubObject with its damage gate and node binding, the effect modifier, the four respond modifiers, the model replacement | [G22](G22-subobj-modifiers.md) | game | 87 | 67 | 0 | 17 | 0 | 1 | 2 | 4 |
-| All | | | 1750 | 1382 | 27 | 165 | 74 | 6 | 96 | 129 |
+| All | | | 1824 | 1448 | 27 | 168 | 76 | 7 | 98 | 133 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
@@ -50,7 +51,8 @@ base, the Moe runtime, pathfinding and the AI's state machine, and the
 spatial code. Wave 2 (E02, E03, E08, E14, E16, G02, G04, G22) ported the
 sound manager, the renderer core, the scene renderer, the GoGui framework,
 the physics body, the World and the Game, the gameplay entity base and the
-sub-object modifiers. The other records cover the engine services, file formats and
+sub-object modifiers. Wave 3's E04 ported the textures, the vertex
+and index data, the meshes and their managers. The other records cover the engine services, file formats and
 library replacements the units build on.
 
 ## What a record cites

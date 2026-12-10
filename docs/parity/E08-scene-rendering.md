@@ -41,8 +41,9 @@ and its lights (E03), the meshes and their vertex and index data (E04), the
 materials and the render-state merge (E05), the 2D layer and the debug
 drawing (E06/G01), the camera and light nodes and the two vertex shaders
 (E10). The renderer and its camera's slots are called directly since E03
-landed (the renderer's own managers are still E03's pending stubs, so it
-draws nothing); the others go through `E08Pending.cpp` (and E07's stubs for
+landed, and the meshes and their vertex and index data since E04 landed
+(without unit E05's vertex buffer pool a mesh has no vertices to draw); the
+others go through `E08Pending.cpp` (and E07's stubs for
 MaterialRenderState's constructor and the sprite batch) and return neutral
 values. A camera node has no camera until E10 lands: the view then culls
 against a frustum of zero planes (every bounding sphere intersects it), has
@@ -184,7 +185,7 @@ the renderer computes feeds back into a game frame.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E08Pending.cpp`) | the camera nodes' camera (E10; the camera's own slots are E03's, called directly); meshes, vertex and index data (E04); materials and the render-state reset (E05); DrawRect and the debug drawing (E06/G01); camera and light nodes, the two shadow shaders, LightmapPassShader::SetWorldSize (E10) | the owning units; each replaces its stubs |
+| the pending stubs (`E08Pending.cpp`) | the camera nodes' camera (E10; the camera's own slots are E03's, called directly); materials and the render-state reset (E05); DrawRect and the debug drawing (E06/G01); camera and light nodes, the two shadow shaders, LightmapPassShader::SetWorldSize (E10) | the owning units; each replaces its stubs |
 | `AnimationControl`'s slot types | the animation interface's parameters | E10 (AnimNode) |
 | the retail draw-order check against the original | the queue's order is checked between runs and against the original's formulas, not against the running game | a reference dump from the original |
 

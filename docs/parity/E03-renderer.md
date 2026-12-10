@@ -52,9 +52,12 @@ counts what it would have written. The game's embedded vertex programs
 (`EmbeddedPrograms.h`); `embeddedVertexProgram(0x00345bf0)` stands where
 the original passes the address 0x00345bf0.
 
-Other units' classes the renderer uses (the texture, material and mesh
-managers and objects of units E04 and E05, and E05's lights) are reached
-through `E03Pending.cpp` and are null while pending: the renderer then
+Other units' classes the renderer uses (the material manager and objects
+of unit E05, the texture manager's E05 functions and E05's lights) are
+reached through `E03Pending.cpp` and are null while pending (unit E04's
+texture and mesh managers, textures, meshes and fixed-function shader are
+called directly since it landed; it gave the renderer's slot 8 the mesh
+type, slot 11 the data pointer and slot 66 the printer the original passes): the renderer then
 initialises, draws nothing through them and shuts down cleanly. Where the
 original dereferences such an object unconditionally the port checks for
 null first; each such check is marked "OpenMA" at the call. The abstract
@@ -80,7 +83,7 @@ fence; the pacing is the application's GameClock's.
 | `mgD3DRenderer::shutdown` | `0x00034f20 mgD3DRenderer::Shutdown` (slot 1) | verified | the quad's shader cleared and the quad released; the default material released (OpenMA: null-checked); the environment map, the overlay material, the cameras (0x34ec0), the mip-level view off, the light manager (0x35c80), the mesh, material and texture managers (slot 0, pending), the shader cache (0x36520), the render-target stack (0x36cc0), the device (0x37350), the state cache (0x3beb0), in that order |
 | `mgD3DRenderer::resetDevice` | `0x00034af0 mgD3DRenderer::ResetDevice` (slot 2) | verified | the texture manager's pre-reset pass (0x3b210, pending) first; after a successful reset the state cache reset, the default states, the active camera's viewport {0, 0, width - 1, height - 1} (one pixel smaller than CreateCamera's, as in the original), ApplyFog |
 | `getDisplaySettings`, `setStatsEnabled`, `statsText`, `getWindow`, `setWindow` | `0x000337d0` (slot 3), `0x000337c0` (4), `0x000357c0` (5), `0x000340c0` (6), `0x000340e0` (7) | verified | slot 5 copies the statistics' text (0x22860 is the ICF `return this`); slot 6's first word is uninitialised stack in the original, 0 in the port; the window word is the RHI device |
-| `createMesh`, `findMesh`, `cloneMesh`, `createVertexGroup`, `createIndexList` | `0x00033980` (8), `0x00033970` (9), `0x00033990` (10, no Ghidra function), `0x00033950` (11), `0x00033960` (12) | verified | forward to the mesh manager (+0x1c): 0x39d10, 0x39ce0, 0x39ca0, 0x398f0, 0x39a20 (pending) |
+| `createMesh`, `findMesh`, `cloneMesh`, `createVertexGroup`, `createIndexList` | `0x00033980` (8), `0x00033970` (9), `0x00033990` (10, no Ghidra function), `0x00033950` (11), `0x00033960` (12) | verified | forward to the mesh manager (+0x1c): 0x39d10, 0x39ce0, 0x39ca0, 0x398f0, 0x39a20 (E04); slot 8 takes the mesh type, slot 11 the vertices to copy |
 | `createMaterial`, `findMaterial`, `createTexture`, `findTexture` | `0x00033ad0` (13), `0x00033ac0` (14), `0x00033af0` (15), `0x00033ae0` (16) | verified | the material manager (+0x24: 0x3a5f0, 0x3a5b0) and the texture manager (+0x28: 0x3b300 with usage 0, 0x3b0e0), pending |
 | `loadEnvironmentMap`, `releaseEnvironmentMap` | `0x000344c0` (17), `0x00034570` (18) | verified | the cube map replaces the current one only when it loads; the "OS" and "OS\Slack" heaps' growth moves to the renderer's heap. OpenMA unbinds the texture before freeing it (xgfx counts no references) |
 | `loadCubeTextureFromFile` | `0x000343d0 LoadCubeTextureFromFile` | inferred | the file opened with flags 9 and read whole, as the original; D3DXCreateCubeTextureFromFileInMemoryEx is replaced: `fmt::readDds`, the file's width as the edge, its levels; square DXT faces copied as blocks, others decoded to swizzled A8R8G8B8, a non-square face (mission04_env.dds is 128x126) scaled to the width by nearest texels; from the D3DX documentation, not observed |
@@ -101,12 +104,12 @@ fence; the pacing is the application's GameClock's.
 | `createAmbientLight` ... `destroyLight` | `0x000339a0` (38), `0x000339b0` (39), `0x000339c0` (40), `0x000339d0` (41), `0x000339f0` (42), `0x000339e0` (43) | verified | forward to the light manager (+0x20); slot 38 makes the ambient light (type 1, the 0x10-byte light E07 asks for as the scene's global light) |
 | `setOverlayTexture`, `releaseOverlayMaterial`, `overlayMaterial` | `0x00033a00` (44, no Ghidra function), `0x00033a80` (45), `0x00033aa0` (46) | verified | carved and read: the internal material (type 7) with the named texture (0x3a4e0); when the texture is not found the material is released and none kept (false). `0x00033a60` is a mis-decode inside 0x33a00's body, not a function |
 | `drawScreenOverlays` | `0x00034860` (47) | verified | assembly read: the overlay material draws its texture into its render target (0x3a240, E05), returning at once without items; with items, target pushed, the quad's material gets `source` and its pass, and each enabled item (0x1c bytes: x +0, y +8, D3DCOLOR +0xc, scale +0x10/+0x14, enabled +0x18) sets the quad shader's colour, offset (2 (x - 0.5), 2 ((1 - y) - 0.5), 0) and scale, then draws (the mesh's own Draw when the device has pixel shaders, else DrawMesh); the target popped |
-| `createVertexShaderRef`, `createVertexShaderRefFromDecl`, `fixedFunctionShader`, `loadVertexShader` | `0x00033e20` (56), `0x00033ef0` (71), `0x00033c70` (57), `0x00033d20` (72) | verified | a reference from the shader heap holding the shader of slot 59/58 (one reference each); "SIMPLE" (case-insensitive) is the fixed-function shader (0x3b9f0, E04, pending) |
+| `createVertexShaderRef`, `createVertexShaderRefFromDecl`, `fixedFunctionShader`, `loadVertexShader` | `0x00033e20` (56), `0x00033ef0` (71), `0x00033c70` (57), `0x00033d20` (72) | verified | a reference from the shader heap holding the shader of slot 59/58 (one reference each); "SIMPLE" (case-insensitive) is the fixed-function shader (0x3b9f0, E04) |
 | `createVertexShaderFromDecl`, `createVertexShaderFromFvf`, `parseShaderFile` | `0x00033fd0` (58), `0x00033fe0` (59), `0x00033fc0` (73) | verified | the shader cache's; OpenMA returns null without the cache or the program |
 | `setVertexShaderConstant` | `0x00033ff0` (60) | verified | assembly read: one and four registers through the fast setters (register + 96), others through the generic one; xgfx takes the D3D register |
 | `createRenderTargetTexture`, `pushRenderTarget`, `popRenderTarget`, `resetRenderTargets` | `0x00034030` (61), `0x00034070` (62), `0x00034090` (63), `0x00034080` (64) | verified | 0x3b3b0 (pending) gives the texture only when it succeeded |
 | `saveTextureToBmp` | `0x00034590` (65) | verified | assembly read: the four 32-bit formats saved as they are, others through a CopyRects into an X8R8G8B8 copy; the BMP writer (mgBitmap and WinBMP::SaveBMP, F:fmt) is missing from fmt and pending |
-| `dumpTextureStats` | `0x000340a0` (66) | verified | false without a texture manager |
+| `dumpTextureStats` | `0x000340a0` (66) | verified | the texture manager's DumpStats with the printer given (E04); false without a texture manager |
 | `createFullscreenQuad` | `0x00035370 mgD3DRenderer::CreateFullscreenQuad` | verified | assembly read: FVF 0x1001, 4 vertices (x, y, z, u, v) (-1, 1, 0, 0, 0), (1, 1, 0, 1, 0), (-1, -1, 0, 0, 1), (1, -1, 0, 1, 1); a BASE material with the mask | 0x103 and the bits ((bits | 3) & ~0x10 | 0xc) & ~0x400; indices 0 1 2 3 2 1; the mesh unnamed; the parts released |
 
 ### The device wrapper
@@ -218,10 +221,7 @@ owners replace them):
 
 | MA | What | Owner |
 | --- | --- | --- |
-| `0x0003b8b0`, `0x0003b0e0`, `0x0003b300`, `0x0003b3b0`, `0x0003b420`, `0x0003b210`, `0x0003ef10`, mgD3DTexture's +0x20 | the texture manager and textures | E04 (some of them listed under E05) |
-| `0x00039e30`, `0x00039d10`, `0x00039ce0`, `0x000398f0`, `0x00039a20`, the mesh, vertex group and index list slots | the mesh manager and meshes | E04 |
-| `0x00039ca0` | MeshManager::Clone (renderer slot 10's target): a body with no Ghidra function and in no unit | E04 (to be assigned) |
-| `0x0003b9f0` | the fixed-function shader reference (program 0x345b38, declaration 0x345bdc) | E04 |
+| `0x0003b0e0`, `0x0003b300`, `0x0003b3b0`, `0x0003b210` | the texture manager's Find, CreateTexture, CreateRenderTarget and before-reset pass (in E05's range; the manager itself, the textures, the meshes and the fixed-function shader are unit E04's and called directly) | E05 |
 | `0x0003ac30`, `0x0003a5b0`, `0x0003a5f0`, `0x0003a240`, `0x0003a4e0`, `0x0003c6c0`, mgMaterial slots 16-20 | the material manager and materials | E05 |
 | `0x0003d530`, `0x0003d570` | MaterialRenderState's constructor and Merge | E05 |
 | `0x0003e370`, `0x0003e420` | FVFToVertexDeclaration and HashVertexShader: they sit in the vertex shader's translation unit and belong with this unit's vertex shader code; until E05 lands the cache misses every time and FVF shaders get an empty declaration | E05 (better E03) |

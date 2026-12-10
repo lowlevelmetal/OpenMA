@@ -212,7 +212,7 @@ the target's address): G27 (the resource cache, the resource zones), G03
 (the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
 damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
 G17/G18/E13 (the terrain, the environment), G30 (ChatterBox), G11/G13 (the
-path database, the road parser), E04/E06 (the marker meshes and shapes). Two foundation pieces are stubbed for want of an
+path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). Two foundation pieces are stubbed for want of an
 owner: File::Exists (0x00024920, vfs's `FileManager::exists`, needs the
 game's file-manager singleton, unit G01's App) and the OBB corner points
 (0x001f71e0, core's, not ported yet; E07 stubs it too).
