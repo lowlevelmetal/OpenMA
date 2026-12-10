@@ -15,15 +15,15 @@ the Chatter classes'.
 | --- | --- | --- | --- |
 | `src/game/audio/ChatterObj.h/.cpp` | 64 / 37 | P | ChatterObj (0x48 bytes), the "ChatterBox\ChatterObj" heap |
 | `src/game/audio/ChatterObjWav.h/.cpp` | 84 / 68 | P | ChatterObjWav (0x64 bytes) |
-| `src/game/audio/ChatterObjEvent.h/.cpp` | 284 / 284 | P | ChatterObjEvent (0x64), ChatterObject2DEvent (0x7c), ChatterObject3DEvent (0x78), ChatterObject3DMixEvent (0x78), ChatterObjectMusicEvent (0x6c) |
+| `src/game/audio/ChatterObjEvent.h/.cpp` | 288 / 290 | P | ChatterObjEvent (0x64), ChatterObject2DEvent (0x7c), ChatterObject3DEvent (0x78), ChatterObject3DMixEvent (0x78), ChatterObjectMusicEvent (0x6c) |
 | `src/game/audio/ChatterBox.h/.cpp` | 186 / 429 | P | ChatterBox (0x68 bytes), ChatterBoxDB, Path::StripLastDirectory; OpenMA: the editor's choice sink, `_splitpath` |
-| `src/game/audio/EventInstance.h/.cpp` | 96 / 422 | P | EventInstance (0x34 bytes) |
+| `src/game/audio/EventInstance.h/.cpp` | 96 / 434 | P | EventInstance (0x34 bytes) |
 | `src/game/audio/ChatterSample.h/.cpp` | 90 / 94 | P | ChatterSample (0x24 bytes) |
 | `src/game/audio/MusicController.h/.cpp` | 92 / 167 | P | MusicController (0x40 bytes, embedded in the Game at +0x88) |
 | `src/game/audio/BlobShadowHandler.h/.cpp` | 67 / 103 | P | the scene renderer's shadow handler (vtable 0x3025ac, 0xc bytes) |
 | `src/game/audio/RegisterG30.cpp`, `G30.regunit` | 26 / 1 | P | the seven classes' factories |
 | `src/game/audio/G30Pending.h/.cpp` | 85 / 92 | O | the stubs of G30's calls into code not ported yet |
-| `tests/game/audio/*` | 1011 | O | unit tests; `test_retail_chatter.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/game/audio/*` | 1078 | O | unit tests; `test_retail_chatter.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0xd11a0-0xd234a, 0x1167b0-0x116c2f,
 0x17d650-0x17d666, 0x17d7d0-0x17d9de, 0x17dd90-0x17e5a5,
@@ -235,18 +235,22 @@ ducking, the maximum duration (exactly 1 s is not over), SetVolumeScale
 (compounding and clamping), a 3D event at a position, an owner followed and
 lost, a sound routed into its owner's 3D mix voice (made once with the mix
 event's distances and volume, positioned with the owner), the music's
-SwitchTo (names, minimum times, disable), the threat level
-without a player, the shadow origin. `test_retail_chatter.cpp` (gated): the
-four .cbx databases loaded as LoadGlobalLibraries does, localized to
-English, the event map; the counts per class (no 3D Mix event), every event
-the executable names found, the music events streamed with volume type 2,
-every wave's path resolved in SFX, SFX_English, Music, MusicB or MusicC, and,
-following what every event played on 2D voices can start, no memory wave
-whose speaker levels would come from an event other than a 2D or 3D event. On the maintainer's
-disc: 4 ChatterObj, 720 waves (281 localized, 69 with a Start Time, all
-resolved), 326 2D, 211 3D and 16 music events, no generic or 3D Mix event.
+SwitchTo (names, minimum times, disable), the threat level without a player,
+the shadow origin, the speaker levels of a 3D event nested in a 2D event
+(its cones and factors) and of a generic one (the defaults).
+`test_retail_chatter.cpp` (gated): the four .cbx databases loaded as
+LoadGlobalLibraries does, localized to English, the event map; the counts
+per class (no 3D Mix event), every event the executable names found, the
+music events streamed with volume type 2, every wave's path resolved in SFX,
+SFX_English, Music, MusicB or MusicC, and, following what every event played
+on 2D voices can start, no memory wave whose speaker levels would come from
+an event other than a 2D or 3D event. On the maintainer's disc: 4
+ChatterObj, 720 waves (281 localized, 69 with a Start Time, all resolved),
+326 2D, 211 3D and 16 music events, no generic or 3D Mix event.
 
 ## Summary
 
-89 rows (covering the 149 functions): verified 83, fixed 0, deviation 4,
-inferred 0, open 0, openma 2; missing 7.
+90 rows (covering the 149 functions): verified 82, fixed 2, deviation 4,
+inferred 0, open 0, openma 2; missing 7. The two fixed rows came from the
+review: EventInstance::Stop's NaN polarity and the speaker levels of a wave
+whose own event is a 3D event.
