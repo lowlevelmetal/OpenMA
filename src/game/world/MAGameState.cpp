@@ -259,10 +259,10 @@ bool MAGameState::shouldSyncVisual(MoeEntity* corporal) {
 }
 
 // MA 0x00181fe0 (named maybe_MAGameState::ForgetEntity)
-void MAGameState::forgetEntity(const void* entity) {
-    for (const void*& slot : m_tracked) {
-        if (slot == entity) {
-            slot = nullptr;
+void MAGameState::forgetEntity(std::uint32_t uid) {
+    for (std::uint32_t& slot : m_tracked) {
+        if (slot == uid) {
+            slot = 0;
             return;
         }
     }

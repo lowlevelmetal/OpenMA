@@ -34,7 +34,7 @@ Missing table, original functions or areas nothing ports yet.
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 73 | 2 | 7 | 1 | 0 | 2 | 3 |
 | Scene rendering: the scene renderer, its culling and shadows, the render queue and STLport's sort, Object3D, the scene's ray and collision queries | [E08](E08-scene-rendering.md) | engine | 80 | 67 | 0 | 10 | 2 | 0 | 1 | 3 |
 | The GoGui framework: the menu stack, screens, forms, dispatch and components | [E14](E14-gogui.md) | engine | 66 | 57 | 0 | 7 | 0 | 0 | 2 | 0 |
-| The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 104 | 0 | 8 | 0 | 0 | 4 | 3 |
+| The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 103 | 1 | 8 | 0 | 0 | 4 | 3 |
 | The Moe physics: kinematic bodies, motion states, impacts; MoeSubObject, MoeDamageRange | [E16](E16-physics.md) | engine | 73 | 65 | 0 | 6 | 0 | 0 | 2 | 0 |
 | Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 1 |
 | Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 97 | 93 | 2 | 0 | 0 | 0 | 2 | 1 |

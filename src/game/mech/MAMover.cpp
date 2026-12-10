@@ -84,9 +84,8 @@ MAMover* asMover(MoeEntity* entity) {
 
 // MA 0x00107430
 void trackEntityUid(MAGameState& state, std::uint32_t uid) {
-    // The tracked list holds UIDs (MA 0x00181fe0 compares them); unit G02
-    // keeps it as pointers, so the UID is stored in one.
-    state.tracked().push_back(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(uid)));
+    // The tracked list holds UIDs (MA 0x00181fe0 compares them).
+    state.tracked().push_back(uid);
 }
 
 // --- lifetime ----------------------------------------------------------------------------
