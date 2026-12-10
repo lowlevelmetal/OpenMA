@@ -29,6 +29,7 @@ class MoePathGraph;
 class SDS;
 class SceneMgr;
 class SceneNode;
+class Terrain;
 } // namespace ma::engine
 
 namespace ma::game::g04_pending {
@@ -180,15 +181,15 @@ void MAPowerupDrop_spawnPowerups(engine::MoeEntity* drop, std::int32_t count, st
                                  const Vec3& position, std::int32_t a, std::int32_t b, std::int32_t c);
 std::int32_t MAPowerupDrop_count(const engine::MoeEntity* drop);
 
-// --- G17/G18/E13: terrain and environment --------------------------------------------------
+// --- G17/G18: terrain and environment ------------------------------------------------------
 // MA 0x00387d34: the terrain entity (MATerrain, unit G17) the spawned
 // effects and burning wrecks are attached to; null while pending.
 engine::MoeEntity* MATerrain_instance();
 // MA 0x000de590 MATerrain::GetHeight(position)
 X87 MATerrain_getHeight(const Vec3& position);
-// MA 0x00062ad0 Terrain::GetHeightAndNormal(position, normal) on the terrain
-// MA 0x00387d38: leaves the normal as it was while pending.
-void Terrain_getHeightAndNormal(const Vec3& position, Vec3& normal);
+// MA 0x00387d38: the terrain (engine::Terrain) MATerrain::Activate (MA
+// 0x000dea40, unit G17) makes and stores; null while pending.
+engine::Terrain* Terrain_instance();
 // MA 0x000d4ee0 MAEnvironment::Get: null while pending.
 void* MAEnvironment_get();
 // MA 0x000d6ac0 MAEnvironment::SpawnBuildingFire(path, localPosition, node)

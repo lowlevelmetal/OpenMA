@@ -34,7 +34,15 @@ foundation's `mgBitmap::Allocate` made callable for the flat default
 heightfield) and the renderer's slot 8 (`mgD3DRenderer::createMesh`, unit
 E03's, with E03's stub): its first parameter is the mesh type MeshManager
 switches on (MA `0x00039b30`: 0 a triangle list, 1 a strip, 2 the
-wireframe's), not a name.
+wireframe's), not a name. The other units' stubs into this unit are gone:
+unit G02's `BlobShadow::buildRecords` (MA `0x000cdf20`) calls the world
+sizes and GetHeight on the terrain it is given (a copy of the caster's
+position receives the height; no terrain reads as zero sizes and height, as
+the stubs did), and unit G04's `MACorporal::alignToTerrain` (MA
+`0x000e7e70`) calls GetHeightAndNormal on a copy of the body's position, on
+the terrain global MA 0x387d38, which stays a stub of G04's
+(`Terrain_instance`, MATerrain::Activate `0x000dea40`, unit G17) until G17
+lands.
 
 Original address ranges: 0x5ff00-0x6101d, 0x61180-0x611b7, 0x611f0-0x681ca,
 0x213490-0x2134b6, 0x2134d0-0x213865, 0x234560-0x2345b9 (138 functions), and

@@ -8,6 +8,7 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
+#include "engine/terrain/Terrain.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/Game.h"
@@ -194,14 +195,19 @@ bool BlobShadow::gatherCasters(engine::SceneMgr* scene, SceneNode* camera, std::
 
 // MA 0x000cdf20 (assembly checked)
 void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters, std::vector<Record>& records,
-                              void* /*terrain*/, float alpha) {
-    const float invX = static_cast<float>(kOne / pending::Terrain_GetWorldSizeX());
-    const float invZ = static_cast<float>(kOne / pending::Terrain_GetWorldSizeZ());
+                              void* terrain, float alpha) {
+    // MA 0x00061280 Terrain::GetWorldSizeX, 0x000612a0 GetWorldSizeZ and
+    // 0x000628a0 Terrain::GetHeight on the terrain given. OpenMA: without one
+    // (MATerrain, unit G17, makes it) the sizes and the height read as 0.
+    auto* ground = static_cast<engine::Terrain*>(terrain);
+    const float invX = static_cast<float>(kOne / (ground != nullptr ? ground->worldSizeX() : 0.0));
+    const float invZ = static_cast<float>(kOne / (ground != nullptr ? ground->worldSizeZ() : 0.0));
     records.clear();
     for (SceneNode* node : casters) {
         // OpenMA (frame rate): between game frames, the blended position.
         const Vec3 world = alpha >= 1.0f ? node->worldPosition() : node->drawWorld(alpha).row(3);
-        const X87 h = world.y - pending::Terrain_GetHeight(world);
+        Vec3 probe = world; // GetHeight writes the height into the copy's y
+        const X87 h = world.y - (ground != nullptr ? ground->getHeight(probe) : 0.0f);
         const float hf = static_cast<float>(h);
         if (!(h > 0.0))
             continue;

@@ -153,13 +153,6 @@ struct BlobCasterLook {
 };
 BlobCasterLook BlobCaster_Look(engine::SceneNode* node);
 
-// --- E13 terrain ------------------------------------------------------------------------
-// MA 0x00061280 Terrain::GetWorldSizeX, 0x000612a0 GetWorldSizeZ, 0x000628a0
-// Terrain::GetHeight
-X87 Terrain_GetWorldSizeX();
-X87 Terrain_GetWorldSizeZ();
-X87 Terrain_GetHeight(const Vec3& position);
-
 // --- G01 App ---------------------------------------------------------------------------------
 // MA 0x00015ea0 LoadingScreen::LoadingScreen(path, flag) (0x78 bytes)
 LoadingScreen* LoadingScreen_Create(std::string_view path, bool flag);

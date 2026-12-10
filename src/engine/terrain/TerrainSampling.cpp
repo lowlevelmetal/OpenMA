@@ -45,7 +45,7 @@ float g_marchStep = 0.0f;
 // (MA 0x00011690, nothing in retail).
 Vec3 g_lastHitPoint;
 
-// The palette index under p, clamped the way 0x5ff80 and RayHitsCell do:
+// A coordinate clamped to the terrain the way 0x5ff80 and RayHitsCell do:
 // min(v, size) (the size as the unrounded product, rounded to float only
 // when it is the result), then max(0, ...). The original's macro evaluates
 // the inner min twice; both give the same value.

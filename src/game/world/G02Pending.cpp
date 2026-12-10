@@ -184,21 +184,6 @@ BlobCasterLook BlobCaster_Look(engine::SceneNode* /*node*/) {
     return {};
 }
 
-X87 Terrain_GetWorldSizeX() {
-    MA_PENDING(0x00061280, "Terrain::GetWorldSizeX");
-    return {};
-}
-
-X87 Terrain_GetWorldSizeZ() {
-    MA_PENDING(0x000612a0, "Terrain::GetWorldSizeZ");
-    return {};
-}
-
-X87 Terrain_GetHeight(const Vec3& /*position*/) {
-    MA_PENDING(0x000628a0, "Terrain::GetHeight");
-    return {};
-}
-
 LoadingScreen* LoadingScreen_Create(std::string_view /*path*/, bool /*flag*/) {
     MA_PENDING(0x00015ea0, "LoadingScreen::LoadingScreen");
     return {};
