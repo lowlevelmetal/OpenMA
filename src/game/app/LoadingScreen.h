@@ -29,6 +29,7 @@ class DBNode;
 class GoGuiComponent;
 class GoGuiForm;
 class MoeEntity;
+class MoeEntityLibrary;
 } // namespace ma::engine
 
 namespace ma::game {
@@ -111,9 +112,9 @@ public:
     // (MA 0x0006bbe0), which takes it as an entity: what it counts is the
     // library's newest entity (+0x10, read as a first child) with its
     // subtree, that entity's later siblings with theirs, plus one. Also App's
-    // WaitForMissionArchive (on the level library). Kept as the executable
-    // computes it.
-    static std::int32_t countLibraryTree(const void* library);
+    // WaitForMissionArchive (on the level library) and Game's
+    // InitProgressPreHook (MA 0x000cc840). Kept as the executable computes it.
+    static std::int32_t countLibraryTree(const engine::MoeEntityLibrary* library);
 
     std::int32_t total() const { return m_total; }
     std::int32_t done() const { return m_done; }

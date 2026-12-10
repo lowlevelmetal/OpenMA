@@ -13,6 +13,7 @@
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/sound/SoundMgr.h"
+#include "game/app/LoadingScreen.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -451,12 +452,14 @@ bool Game::unloadContinueFilter(MoeEntity& /*entity*/) {
     return g_unloadContinue;
 }
 
-// MA 0x000cc840 Game::InitProgressPreHook: the tree's size counted on the
-// first call, then a frame with the progress bar.
+// MA 0x000cc840 Game::InitProgressPreHook: the total counted on the first
+// call, then a frame with the progress bar. The original passes the entity's
+// library (+0x68) to MoeEntity::CountTree (MA 0x0006bbe0), which reads it as
+// an entity (see LoadingScreen::countLibraryTree).
 bool Game::initProgressPreHook(MoeEntity& entity, int /*phase*/) {
     Game* game = g_game;
     if (game->m_initTotal == 0)
-        game->m_initTotal = entity.countTree();
+        game->m_initTotal = LoadingScreen::countLibraryTree(entity.library());
     engine::mgD3DRenderer* renderer = nullptr;
     engine::mgD3DRenderer::getChecked(&renderer); // MA 0x00033670
     renderer->clear(0x17, 0, 1.0f, 0);            // slot 21

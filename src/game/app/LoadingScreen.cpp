@@ -288,11 +288,10 @@ void LoadingScreen::loadBackgrounds(engine::DBNode* node) {
     }
 }
 
-std::int32_t LoadingScreen::countLibraryTree(const void* library) {
+std::int32_t LoadingScreen::countLibraryTree(const engine::MoeEntityLibrary* library) {
     std::int32_t count = 0;
     if (library != nullptr) {
-        const auto* lib = static_cast<const engine::MoeEntityLibrary*>(library);
-        for (engine::MoeEntity* c = lib->tail(); c != nullptr;) {
+        for (engine::MoeEntity* c = library->tail(); c != nullptr;) {
             engine::MoeEntity* next = c->sibling();
             count += c->countTree();
             c = next;

@@ -96,7 +96,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `Game::reset` (UnloadLevel) | `0x000ccec0 Game::UnloadLevel` | fixed | slot 6: unloading flag, camera reset, the unload walk, MoeSystem::Reset, path DB, decals deleted and the DecalMgr destroyed, MAGameState deleted, the resource cache cleared, the level scene ended (with E12's emitter teardown byte 0x5253e0 set around it when the World has particles, through a pending stub: the port left it out until the review), the leak report when more than one block survives since InitLevel. Retail test. |
 | `Game::beginLevelTransition` (InstallInitHooks) | `0x000ccda0 Game::InstallInitHooks` | verified | slot 11. |
 | `Game::endLevelTransition` (RemoveInitHooks) | `0x000cc580 Game::RemoveInitHooks` | verified | slot 12. |
-| `Game::initProgressPreHook` | `0x000cc840 Game::InitProgressPreHook` | verified | the tree counted once; Clear(0x17, 0, 1.0, 0), BeginScene, the bar, EndScene, 2D flush, Present (the renderer is E03's; the 2D flush E06, pending). |
+| `Game::initProgressPreHook` | `0x000cc840 Game::InitProgressPreHook` | fixed | the total counted once, by CountTree (MA 0x0006bbe0) on the entity's library (+0x68) read as an entity, as the assembly shows (LoadingScreen::countLibraryTree; the port first counted the entity's own tree; found in G01's review, test); Clear(0x17, 0, 1.0, 0), BeginScene, the bar, EndScene, 2D flush, Present (the renderer is E03's; the 2D flush E06, pending). |
 | `Game::initProgressPostHook` | `0x000cbc20 Game::InitProgressPostHook` | verified | done + 1 clamped to [0, total]; percentage, -1 without a total. Test. |
 | `Game::drawInitProgressBar` | `0x000cc750 Game::DrawInitProgressBar` | verified | red 640x480, green (220, 240, 2 * percent, 16), white frame 200x16. |
 | `Game::loadLevelFile` | `0x000ce460 Game::LoadLevelFile` | verified | template library = the global one, Clear(false), LoadRoot; MARoot's mission fields to GameOptions (G03/G27 pending) and the path. Retail test. |
@@ -181,4 +181,4 @@ readMissionEntryTable; input's InputLayer and Rumble.
 | Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
 | `0x00024590 FileManager::SetContentCacheEnabled`, `0x00025d30 ContentCache::Clear` | vfs (files.md Missing: the content cache) | stubs in G02Pending.cpp until vfs has a content cache. |
 
-Summary: 134 rows: 112 verified, 7 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.
+Summary: 134 rows: 111 verified, 8 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.

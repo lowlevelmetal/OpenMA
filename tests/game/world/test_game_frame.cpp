@@ -137,6 +137,32 @@ TEST_F(GameFrame, PostUpdateExecutesAndFlushesUnlessPaused) {
     root->setChild(nullptr);
 }
 
+// The activation pass's pre-hook (MA 0x000cc840): the total is taken once,
+// from CountTree on the entity's library (+0x68) read as an entity (its
+// newest entity's tree and that entity's later siblings, plus one), not
+// from the entity's own tree.
+TEST_F(GameFrame, InitProgressPreHookCountsTheLibraryAsTheOriginalDoes) {
+    Game game;
+    game.beginLevelTransition();
+    engine::MoeEntityLibrary lib;
+    MoeEntity* a = lib.createEntity(engine::classId("MoeEntity"));
+    MoeEntity* b = lib.createEntity(engine::classId("MoeEntity"));
+    MoeEntity* c = lib.createEntity(engine::classId("MoeEntity"));
+    b->attachTo(a, true);
+    c->attachTo(a, true);
+    // a's own tree is 3; the newest entity (c) has no children or later
+    // sibling: 1 + 1.
+    ASSERT_EQ(a->countTree(), 3);
+    Game::initProgressPreHook(*a, 0);
+    EXPECT_EQ(game.initTotal(), 2);
+    // Taken once.
+    MoeEntity* d = lib.createEntity(engine::classId("MoeEntity"));
+    d->attachTo(c, true);
+    Game::initProgressPreHook(*a, 0);
+    EXPECT_EQ(game.initTotal(), 2);
+    game.endLevelTransition();
+}
+
 // The activation pass's progress hooks (slots 11 and 12 of Game): the
 // percentage of the entities done, clamped, -1 without a total.
 TEST_F(GameFrame, InitProgressPostHookCountsAndClamps) {
