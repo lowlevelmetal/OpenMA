@@ -16,7 +16,6 @@
 #include "game/entity/G04Types.h"
 
 #include <cstdint>
-#include <span>
 #include <string_view>
 #include <vector>
 
@@ -32,30 +31,6 @@ class SceneNode;
 } // namespace ma::engine
 
 namespace ma::game::g04_pending {
-
-// --- G27: the resource cache (World +0x58) and the resource zones ----------------------
-// MA 0x000fc7e0 ResourceCache::InstantiateNode(path)
-engine::SceneNode* ResourceCache_instantiateNode(std::string_view path);
-// MA 0x000fced0 ResourceCache::PreloadNodeByPath(path)
-bool ResourceCache_preloadNodeByPath(std::string_view path);
-// MA 0x000fcc10 ResourceCache::PreloadEffect(path)
-bool ResourceCache_preloadEffect(std::string_view path);
-// MA 0x000fd190 ResourceCache::LoadMTB(path)
-void ResourceCache_loadMtb(std::string_view path);
-// MA 0x000fd290 ResourceCache::InstantiateMTB(path, library)
-engine::MoeEntity* ResourceCache_instantiateMtb(std::string_view path, engine::MoeEntityLibrary* library);
-// MA 0x0038924c..0x00389250: the resource zones' list (MAResourceUpdate,
-// unit G27); empty while pending.
-std::span<engine::MoeEntity* const> MAResourceUpdate_zones();
-// MAResourceUpdate +0xb0: the zone's radius.
-float MAResourceUpdate_radius(const engine::MoeEntity* zone);
-// MA 0x00178c00: the zone's position.
-Vec3 MAResourceUpdate_position(const engine::MoeEntity* zone);
-// MA 0x001789d0, 0x00178a50, 0x001782e0: an entity entered, is inside,
-// left the zone.
-void MAResourceUpdate_enter(engine::MoeEntity* zone, engine::MoeEntity* entity);
-void MAResourceUpdate_inside(engine::MoeEntity* zone, engine::MoeEntity* entity);
-void MAResourceUpdate_leave(engine::MoeEntity* zone, engine::MoeEntity* entity);
 
 // --- G03: game options, the player -------------------------------------------------------
 // MA 0x000e5620 GameOptions::Get, +0x84: a network game is running.

@@ -20,6 +20,7 @@
 #include "engine/spatial/SDS.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
+#include "game/mission/MAResourceUpdate.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
@@ -760,35 +761,33 @@ void MACorporal::updatePathBlockers() {
 
 // MA 0x000e7930
 std::int32_t MACorporal::updateResourceZone() {
-    const auto zones = pending::MAResourceUpdate_zones();
-    const MoeEntity* zoneEntity = nullptr;
-    for (MoeEntity* z : zones) {
-        const std::int32_t n = static_cast<MAEntity*>(z)->nation();
+    MAResourceUpdate* zone = nullptr;
+    for (MAResourceUpdate* z : MAResourceUpdate::activeList()) {
+        const std::int32_t n = z->nation();
         if (n == 0 || n == m_nation) {
-            zoneEntity = z;
+            zone = z;
             break;
         }
     }
-    if (!zoneEntity)
+    if (!zone)
         return 0;
-    auto* zone = const_cast<MoeEntity*>(zoneEntity);
-    const Vec3 zp = pending::MAResourceUpdate_position(zone);
+    const Vec3 zp = zone->position(); // MA 0x00178c00
     const Vec3 me = position();
     const Vec3 d{static_cast<float>(static_cast<X87>(zp.x) - me.x),
                  static_cast<float>(static_cast<X87>(zp.y) - me.y),
                  static_cast<float>(static_cast<X87>(zp.z) - me.z)};
-    const float radius = pending::MAResourceUpdate_radius(zone);
+    const float radius = zone->radius(); // +0xb0
     if (math::fastLength3(d.x, d.y, d.z) < radius) {
         if (m_resourceZoneUid == 0) {
             m_resourceZoneUid = zone->uid();
-            pending::MAResourceUpdate_enter(zone, this);
+            zone->enter(this); // MA 0x001789d0
         }
         if (m_resourceZoneUid == zone->uid())
-            pending::MAResourceUpdate_inside(zone, this);
+            zone->inside(this); // MA 0x00178a50
         return 0;
     }
     if (m_resourceZoneUid == zone->uid()) {
-        pending::MAResourceUpdate_leave(zone, this);
+        zone->leave(this); // MA 0x001782e0
         m_resourceZoneUid = 0;
     }
     return 0;

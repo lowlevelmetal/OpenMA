@@ -723,14 +723,16 @@ TEST(SubObjModifiers, RespondSoundWithoutAVoiceNeverFinishes) {
     EXPECT_TRUE(s.isActiveNow());
 }
 
-// MA 0x00149520 MAModSubObject::PrecacheEffect: true without a file, and
-// with the cache pending.
-TEST(SubObjModifiers, PrecacheEffectAnswersTrue) {
+// MA 0x00149520 MAModSubObject::PrecacheEffect: true without a file; false
+// for a file the ResourceCache cannot find (File::GetCrc gives 0, so
+// MA 0x000fcc10 PreloadEffect fails), and the effect modifier's PreActivate
+// with it.
+TEST(SubObjModifiers, PrecacheEffectAnswersTrueWithoutAFile) {
     EXPECT_TRUE(MAModSubObject::precacheEffect(""));
-    EXPECT_TRUE(MAModSubObject::precacheEffect("fx.cfx"));
+    EXPECT_FALSE(MAModSubObject::precacheEffect("fx.cfx"));
     MAModSubObjectEffect m;
     m.setEffectFile("fx.cfx");
-    EXPECT_TRUE(m.preActivate());
+    EXPECT_FALSE(m.preActivate());
 }
 
 // MA 0x00145f00 (BindVertexShaderToMeshes): a node that is not an Object3D

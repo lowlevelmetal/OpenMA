@@ -2,6 +2,7 @@
 
 #include "engine/bootstrap/Registry.h"
 #include "engine/scene/SceneNode.h"
+#include "game/mission/ResourceCache.h"
 #include "game/subobj/G22Pending.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -47,7 +48,7 @@ bool MASubObjRespondEffect::activate() {
     if (!MAModSubObject::activate()) // MA 0x00122440
         return false;
     if (!m_effect && !m_effectFile.empty()) {
-        m_effect = pending::ResourceCache_InstantiateEffect(World::get().resourceCache(), m_effectFile);
+        m_effect = World::get().resourceCache()->instantiateEffect(m_effectFile);
         if (!m_effect)
             return false;
         m_effect->setName(m_effectFile); // MA 0x0004e740
@@ -116,7 +117,7 @@ bool MASubObjRespondEffect::isActiveNow() {
 void MASubObjRespondEffect::activateRespond() {
     MoeEntitySubModifier::activateRespond(); // MA 0x00214430
     if (!m_effectFile.empty()) {
-        m_effect = pending::ResourceCache_InstantiateEffect(World::get().resourceCache(), m_effectFile);
+        m_effect = World::get().resourceCache()->instantiateEffect(m_effectFile);
         if (m_effect)
             m_effect->setName(m_effectFile); // MA 0x0004e740
     }

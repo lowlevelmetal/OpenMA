@@ -7,59 +7,6 @@ namespace ma::game::g04_pending {
 using engine::MoeEntity;
 using engine::MoePhysicsBody;
 
-// --- G27 -----------------------------------------------------------------------------------------
-
-engine::SceneNode* ResourceCache_instantiateNode(std::string_view /*path*/) {
-    MA_PENDING(0x000fc7e0, "ResourceCache::InstantiateNode");
-    return nullptr;
-}
-
-bool ResourceCache_preloadNodeByPath(std::string_view /*path*/) {
-    MA_PENDING(0x000fced0, "ResourceCache::PreloadNodeByPath");
-    return false;
-}
-
-bool ResourceCache_preloadEffect(std::string_view /*path*/) {
-    MA_PENDING(0x000fcc10, "ResourceCache::PreloadEffect");
-    return false;
-}
-
-void ResourceCache_loadMtb(std::string_view /*path*/) {
-    MA_PENDING(0x000fd190, "ResourceCache::LoadMTB");
-}
-
-MoeEntity* ResourceCache_instantiateMtb(std::string_view /*path*/, engine::MoeEntityLibrary* /*library*/) {
-    MA_PENDING(0x000fd290, "ResourceCache::InstantiateMTB");
-    return nullptr;
-}
-
-std::span<MoeEntity* const> MAResourceUpdate_zones() {
-    MA_PENDING(0x00178c00, "MAResourceUpdate zone list (0x38924c)");
-    return {};
-}
-
-float MAResourceUpdate_radius(const MoeEntity* /*zone*/) {
-    MA_PENDING(0x00178c00, "MAResourceUpdate +0xb0 (radius)");
-    return 0.0f;
-}
-
-Vec3 MAResourceUpdate_position(const MoeEntity* /*zone*/) {
-    MA_PENDING(0x00178c00, "MAResourceUpdate position");
-    return {};
-}
-
-void MAResourceUpdate_enter(MoeEntity* /*zone*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x001789d0, "MAResourceUpdate enter");
-}
-
-void MAResourceUpdate_inside(MoeEntity* /*zone*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x00178a50, "MAResourceUpdate inside");
-}
-
-void MAResourceUpdate_leave(MoeEntity* /*zone*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x001782e0, "MAResourceUpdate leave");
-}
-
 // --- G03 -----------------------------------------------------------------------------------------
 
 bool GameOptions_isNetworkGame() {

@@ -11,13 +11,13 @@
 // stubbed the same way and cited with the constructor of the class that owns
 // the field; calls through another unit's vtables are cited with the slot.
 //
-// What the neutral values leave working: without the ResourceCache (G27) the
-// effect modifiers never get an effect; a target that stands in for a class
-// not ported yet has no model, so GetNode binds nothing and IsNearAnyCamera
-// answers true (a target without a model counts as near), and the damage
-// gate sees it at full health (100 %). The World, the game RNG, MACorporal,
-// the sound voices and Object3D (units G02, G04, E02, E08) are called
-// directly.
+// What the neutral values leave working: without mgFX (E12, behind G27's
+// ResourceCache) the effect modifiers never get an effect; a target that
+// stands in for a class not ported yet has no model, so GetNode binds nothing
+// and IsNearAnyCamera answers true (a target without a model counts as near),
+// and the damage gate sees it at full health (100 %). The World, the game
+// RNG, MACorporal, the sound voices, Object3D and the ResourceCache (units
+// G02, G04, E02, E08, G27) are called directly.
 
 #include "core/Math.h"
 #include "core/Random.h"
@@ -48,7 +48,6 @@ namespace ma::game {
 class CameraManager; // G15
 class MAEnvironment; // G18
 class MechArmor;     // G07
-class ResourceCache; // G27
 struct MeshPart;     // E04: the resource a mesh keeps at +0x2c
 struct FxSequencer;  // E11: mgFX::Sequencer
 struct FxEmitter;    // E12: mgFX::Emitter
@@ -59,14 +58,6 @@ namespace pendingG22 {
 // MA 0x00026790 FileManager::Get: the vfs foundation has no singleton (the
 // port passes file managers explicitly). Neutral: none.
 vfs::FileManager* FileManager_Get();
-
-// --- G27: the ResourceCache -----------------------------------------------------------
-// MA 0x000fc680 ResourceCache::InstantiateEffect(file): a new mgFX::SceneNode
-// playing the .cfx file. Neutral: none.
-engine::SceneNode* ResourceCache_InstantiateEffect(ResourceCache* cache, const std::string& file);
-// MA 0x000fcc10 ResourceCache::PreloadEffect(file). Neutral: true (nothing to
-// preload), so that the activation's preload walk goes on.
-bool ResourceCache_PreloadEffect(ResourceCache* cache, const std::string& file);
 
 // --- G05: MAMech --------------------------------------------------------------------
 // MA 0x000ef020 (unnamed): whether the resource (1..7) is in use this frame

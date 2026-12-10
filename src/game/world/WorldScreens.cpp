@@ -3,6 +3,7 @@
 #include "core/Timer.h"
 #include "engine/core/GameTimer.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "game/mission/MARoot.h"
 #include "game/world/G02Pending.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
@@ -54,7 +55,7 @@ bool pressed(const input::InputLayer& input, int channel) {
 
 // The allowed mechs of the mission header, filtered as the profile wants.
 std::vector<std::uint32_t> allowedMechs(int profile, bool& unfiltered) {
-    const pending::MissionHeader header = pending::MARoot_Header(pending::GameOptions_HeaderRoot());
+    const MissionHeader header = MARoot::headerOf(pending::GameOptions_HeaderRoot());
     unfiltered = profile >= 0 && pending::Profile_ExtraMechsUnlocked(profile);
     if (unfiltered)
         return header.allowedMechs;

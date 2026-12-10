@@ -9,6 +9,7 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
+#include "game/mission/ResourceCache.h"
 #include "game/subobj/G22Pending.h"
 #include "game/subobj/MAModSubObjectEffect.h"
 #include "game/world/World.h"
@@ -320,7 +321,7 @@ bool MAModSubObject::stepClamp(float& value, float rate, float sign, float min, 
 bool MAModSubObject::precacheEffect(const std::string& effectFile) {
     bool ok = true;
     if (!effectFile.empty()) {
-        if (!pending::ResourceCache_PreloadEffect(World::get().resourceCache(), effectFile))
+        if (!World::get().resourceCache()->preloadEffect(effectFile))
             ok = false;
     }
     const bool parent = true; // MA 0x00011690, the parent's PreActivate

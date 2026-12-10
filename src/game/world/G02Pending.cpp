@@ -413,26 +413,6 @@ void MAMech_ClearArmFlagsIfArmsAlive(MoeEntity* /*mech*/) {
     MA_PENDING(0x00104eb0, "MechArmor::GetCurHP");
 }
 
-float MALevelStart_Orientation(MoeEntity* /*start*/) {
-    MA_PENDING(0x0017a480, "MALevelStart +0xa4");
-    return {};
-}
-
-float MALevelStart_RandomDistance(MoeEntity* /*start*/) {
-    MA_PENDING(0x0017a480, "MALevelStart +0xa8");
-    return {};
-}
-
-std::int32_t MALevelStart_TeamIndex(MoeEntity* /*start*/) {
-    MA_PENDING(0x0017a480, "MALevelStart +0xac");
-    return {};
-}
-
-std::vector<std::uint32_t> MALevelStart_SpawnPoints() {
-    MA_PENDING(0x0017a480, "MALevelStart (the spawn points 0x389270)");
-    return {};
-}
-
 MoeEntity* Terrain_Instance() {
     MA_PENDING(0x000debc0, "MATerrain (the instance 0x387d34)");
     return {};
@@ -587,28 +567,6 @@ void MAPowerUp_EnforceActiveLimit() {
 
 void MACorporalDestroyed_EnforceWreckLimit() {
     MA_PENDING(0x0017b1c0, "MACorporalDestroyed::EnforceWreckLimit");
-}
-
-MissionHeader MARoot_Header(MoeEntity* /*root*/) {
-    MA_PENDING(0x000fe5c0, "MARoot mission fields");
-    return {};
-}
-
-void MissionStats_ResetIt(std::uint32_t /*vehicleUid*/) {
-    MA_PENDING(0x000fc210, "MissionObjectives::Update (the it statistics)");
-}
-
-ResourceCache* ResourceCache_Create() {
-    MA_PENDING(0x000fcef0, "ResourceCache (World+0x58)");
-    return {};
-}
-
-void ResourceCache_Destroy(ResourceCache* /*cache*/) {
-    MA_PENDING(0x000fce50, "ResourceCache destructor");
-}
-
-void ResourceCache_Clear(ResourceCache* /*cache*/) {
-    MA_PENDING(0x000fcb10, "ResourceCache::Clear");
 }
 
 ChatterBox* ChatterBox_Get() {

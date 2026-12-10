@@ -47,7 +47,6 @@ namespace ma::game {
 class ChatterBox;
 class MusicController;
 class LoadingScreen;
-class ResourceCache;
 class PlayerController;
 
 namespace g02_pending {
@@ -233,12 +232,6 @@ bool MAMech_Slot58(MoeEntity* mech);
 bool MAMech_HasArmor(MoeEntity* mech);
 void MAMech_RestoreArmor(MoeEntity* mech);
 void MAMech_ClearArmFlagsIfArmsAlive(MoeEntity* mech);
-// MALevelStart (G27, MA 0x0017a480): StartOrientation +0xa4, RandomDistance
-// +0xa8, TeamIndex +0xac; the spawn-point UID vector 0x389270.
-float MALevelStart_Orientation(MoeEntity* start);
-float MALevelStart_RandomDistance(MoeEntity* start);
-std::int32_t MALevelStart_TeamIndex(MoeEntity* start);
-std::vector<std::uint32_t> MALevelStart_SpawnPoints();
 // The MATerrain instance 0x387d34 (G17, MA 0x000debc0) and 0x387d38.
 MoeEntity* Terrain_Instance();
 void* Terrain_RenderObject();
@@ -311,30 +304,6 @@ bool MAEnvironment_EffectsFlag();
 // --- G21 effects --------------------------------------------------------------------------------------
 void MAPowerUp_EnforceActiveLimit();          // MA 0x000cf780
 void MACorporalDestroyed_EnforceWreckLimit(); // MA 0x0017b1c0
-
-// --- G27 mission root ---------------------------------------------------------------------------------
-// MARoot (MA 0x000fe5c0 MARoot::MARoot): the mission header fields.
-struct MissionHeader {
-    std::uint32_t missionNumber = 0;         // +0x10c
-    std::uint32_t feObjectiveCount = 0;      // +0x110
-    std::uint32_t briefingText = 0;          // +0x104
-    std::uint32_t titleText = 0;             // +0x108
-    std::string missionImage;                // +0xa4
-    std::string mapImage;                    // +0xb0
-    std::string briefingMovie;               // +0xbc
-    std::string briefingSounds[5];           // +0xc8 + 12 * i
-    std::vector<std::uint32_t> allowedMechs; // +0x98
-};
-MissionHeader MARoot_Header(MoeEntity* root);
-// The mission statistics' "it" record (0x3886c0.., read by MA 0x000fc210
-// MissionObjectives::Update): ten counters 30, the record cleared, the
-// vehicle's UID appended (World::TrackItPlayerStats, MA 0x000c8790).
-void MissionStats_ResetIt(std::uint32_t vehicleUid);
-// The World's ResourceCache (World+0x58, 0x28 bytes): MA 0x000fcef0 its
-// constructor, 0x000fce50 its destructor, 0x000fcb10 ResourceCache::Clear.
-ResourceCache* ResourceCache_Create();
-void ResourceCache_Destroy(ResourceCache* cache);
-void ResourceCache_Clear(ResourceCache* cache);
 
 // --- G30 sound events ----------------------------------------------------------------------------------
 // ChatterBox (MA 0x000d2220 ChatterBox::Get; the singleton 0x387c78).

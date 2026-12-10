@@ -13,6 +13,7 @@
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/sound/SoundMgr.h"
+#include "game/mission/ResourceCache.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -366,7 +367,7 @@ bool Game::reset() {
     pending::DecalMgr_Destroy();
     delete MAGameState::instance();
     World& world = World::get();
-    pending::ResourceCache_Clear(world.resourceCache());
+    world.resourceCache()->clear(); // MA 0x000fcb10
     engine::mgfx::ParticleModule* particles = World::get().particles();
     if (particles != nullptr)
         pending::ParticleEmitters_SetTeardown(true);

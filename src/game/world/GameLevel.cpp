@@ -11,6 +11,9 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
 #include "game/entity/Nation.h"
+#include "game/mission/MALevelStart.h"
+#include "game/mission/MARoot.h"
+#include "game/mission/ResourceCache.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -59,8 +62,8 @@ void ensureFiles(engine::MoeSystem& system) {
 
 // The MARoot's mission fields into GameOptions, as LoadLevelFile and
 // LoadMissionHeader copy them.
-void copyHeaderStart(MoeEntity* root, pending::MissionHeader& header) {
-    header = pending::MARoot_Header(root);
+void copyHeaderStart(MoeEntity* root, MissionHeader& header) {
+    header = MARoot::headerOf(root);
     pending::GameOptions_SetMissionNumber(header.missionNumber);
     pending::GameOptions_SetFeObjectiveCount(header.feObjectiveCount);
     pending::GameOptions_SetBriefingText(header.briefingText);
@@ -82,7 +85,7 @@ bool Game::loadLevelFile(std::string_view path) {
     if (!loadRoot(path))
         return false;
     MoeEntity* root = library()->root();
-    pending::MissionHeader header;
+    MissionHeader header;
     copyHeaderStart(root, header);
     for (int i = 0; i < 5; ++i)
         pending::GameOptions_SetBriefingSound(header.briefingSounds[i], i);
@@ -102,7 +105,7 @@ bool Game::loadMissionHeader(std::string_view path) {
         m_headerLibrary.setRoot(root);
         m_headerRoot = root;
         MoeEntityLibrary::setLoadFirstEntityOnly(false);
-        pending::MissionHeader header;
+        MissionHeader header;
         copyHeaderStart(m_headerRoot, header);
         pending::GameOptions_RefreshHeader();
         pending::GameOptions_SetAllowedMechs(header.allowedMechs);
@@ -188,7 +191,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
     if (player >= 0)
         spawnPlayerVehicle(player, false, loadout, true);
     beginLevelTransition();
-    pending::ResourceCache_Clear(World::get().resourceCache());
+    World::get().resourceCache()->clear(); // MA 0x000fcb10
     const bool activated = initLevel();
     if (!(loaded && activated)) {
         endLevelTransition();
@@ -356,7 +359,7 @@ void Game::requestRespawn(std::int32_t player, const Vec3* offset) {
 void Game::computeRespawnPoint(RespawnRecord& record, MoeEntity* player, const Vec3* offset) {
     MoeEntity* spawn = nullptr;
     if (pending::GameOptions_IsMultiplayer()) {
-        const auto spawns = pending::MALevelStart_SpawnPoints();
+        const auto spawns = MALevelStart::spawnPoints();
         const auto index = static_cast<std::size_t>(pending::MAPlayer_TeamSpawnIndex(player));
         if (MoeEntityLibrary* lib = World::get().levelLibrary(); lib != nullptr && index < spawns.size())
             spawn = lib->findByUid(spawns[index], true);
@@ -376,8 +379,7 @@ void Game::computeRespawnPoint(RespawnRecord& record, MoeEntity* player, const V
         return;
     }
     const Vec3 p = entity_access::dummyPosition(spawn);
-    const float radius =
-        static_cast<float>(static_cast<X87>(pending::MALevelStart_RandomDistance(spawn)) * kHalf);
+    const float radius = static_cast<float>(static_cast<X87>(MALevelStart::randomDistanceOf(spawn)) * kHalf);
     const auto count = static_cast<std::int32_t>(pending::PlayerList_Players().size());
     const float angle = static_cast<float>(static_cast<X87>(pending::MAPlayer_Index(player)) /
                                            static_cast<X87>(count) * math::kTwoPiF);
@@ -396,7 +398,7 @@ void Game::computeRespawnPoint(RespawnRecord& record, MoeEntity* player, const V
         record.z = static_cast<float>(static_cast<X87>(offset->z) + record.z);
     }
     record.headingDeg =
-        static_cast<float>(static_cast<X87>(pending::MALevelStart_Orientation(spawn)) * kDegreesPerRadian);
+        static_cast<float>(static_cast<X87>(MALevelStart::orientationOf(spawn)) * kDegreesPerRadian);
 }
 
 // MA 0x000ce930 Game::ProcessRespawnRequests
@@ -458,7 +460,7 @@ void Game::processRespawnRequests() {
 
 // MA 0x000cc8c0 Game::GetSpawnPoint
 MoeEntity* Game::getSpawnPoint(int index) {
-    const auto spawns = pending::MALevelStart_SpawnPoints();
+    const auto spawns = MALevelStart::spawnPoints();
     MoeEntityLibrary* lib = World::get().levelLibrary();
     if (lib == nullptr || index < 0 || static_cast<std::size_t>(index) >= spawns.size())
         return nullptr;
@@ -492,18 +494,18 @@ std::uint32_t Game::pickTeamSpawnPoint(MoeEntity* mech) {
     bool ignoreOccupancy = false;
     for (;;) {
         std::vector<std::uint32_t> candidates;
-        const auto spawns = pending::MALevelStart_SpawnPoints();
+        const auto spawns = MALevelStart::spawnPoints();
         MoeEntityLibrary* lib = World::get().levelLibrary();
         for (std::uint32_t i = 0; i < spawns.size(); ++i) {
             MoeEntity* spawn = lib != nullptr ? lib->findByUid(spawns[i], true) : nullptr;
             if (spawn == nullptr)
                 continue; // OpenMA: the original reads the null entity's team and faults
-            const std::int32_t teamIndex = pending::MALevelStart_TeamIndex(spawn);
+            const std::int32_t teamIndex = MALevelStart::teamIndexOf(spawn);
             if (teamIndex != 0 && team != teamIndex - 1)
                 continue;
             if (!ignoreOccupancy) {
                 const float radius =
-                    static_cast<float>(static_cast<X87>(pending::MALevelStart_RandomDistance(spawn)) * kHalf);
+                    static_cast<float>(static_cast<X87>(MALevelStart::randomDistanceOf(spawn)) * kHalf);
                 if (isSpawnPointOccupied(entity_access::dummyPosition(spawn), radius))
                     continue;
             }
