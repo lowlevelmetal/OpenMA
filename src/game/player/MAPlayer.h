@@ -14,9 +14,9 @@
 //
 // Slots kept: 0, 5, 6, 12, 13, 15, 19 MoeEntity's, 11 MA 0x001433e0 (true),
 // 21-23 MAEntity's, 24 and 25 MADummyObj's (MA 0x000d3cb0, 0x000d3cc0, given
-// to this unit and written inline in MADummyObj.h). The property slots MA
-// 0x000d23a0 and 0x000d23b0 are copies of MADummyObj's SaveProperties and
-// LoadProperties and are inherited. Slots 16-18 (MA 0x000d2420, 0x000d2440,
+// to this unit and written inline in MADummyObj.h). The property slots
+// MA 0x000d23a0 (SaveProperties) and MA 0x000d23b0 (LoadProperties) are
+// copies of MADummyObj's and are inherited. Slots 16-18 (MA 0x000d2420, 0x000d2440,
 // 0x000d2450) are the editor's.
 
 #include "core/Math.h"

@@ -105,9 +105,10 @@ public:
 
     // slot 1 (+0x04) MA 0x00183e50: +0x04.
     void setOwner(MAPlayer* owner) override { m_owner = owner; }
-    // slot 2 (+0x08) MA 0x00197540 PlayerController::Bind (its copy MA
-    // 0x00184140 fills CorporalController's slot): the camera, the vehicle,
-    // its weapon loadout (+0xbc) and the HUD; every dirty mark cleared.
+    // slot 2 (+0x08) MA 0x00197540 PlayerController::Bind (its copy
+    // MA 0x00184140 fills CorporalController's slot): the camera, the
+    // vehicle, its weapon loadout (+0xbc) and the HUD; every dirty mark
+    // cleared.
     void bind(engine::MoeEntity* camera, engine::MoeEntity* vehicle, MAPlayerHUD* hud) override;
     // slot 3 (+0x0c) MA 0x001979c0 PlayerController::OnAction: ids 0-30 are
     // stored and marked dirty; a higher id dispatches 0-31 and unbinds.

@@ -1,10 +1,11 @@
 // Unit G03's registration (named in G03.regunit): the factories of MAPlayer,
 // MAInput and MechAssaultSettings, and the input action names' static
-// initialiser. The class registrations themselves (MA 0x00235300
-// StaticInit_Register_MAPlayer, 0x00235b50 StaticInit_Register_MAInput,
-// 0x00236230 StaticInit_Register_MechAssaultSettings: EntityType::
+// initialiser. The class registrations themselves (EntityType::
 // RegisterThunk(info), then the class id global) are the registry's, in
-// their slots (145, 211, 266).
+// their slots (145, 211, 266):
+//   MA 0x00235300 StaticInit_Register_MAPlayer
+//   MA 0x00235b50 StaticInit_Register_MAInput
+//   MA 0x00236230 StaticInit_Register_MechAssaultSettings
 #include "engine/bootstrap/Registry.h"
 #include "game/player/ControlMap.h"
 #include "game/player/MAInput.h"

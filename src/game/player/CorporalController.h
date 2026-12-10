@@ -56,15 +56,15 @@ public:
     bool invertY() const override { return m_invertY; }
     // slot 9 (+0x24) MA 0x00011690 (true).
     bool drivesCorporal() const override { return true; }
-    // slots 10-17 MA 0x00184380-0x001843f0: +0x3a0, +0x3a4, +0x3a8, +0x3b0.
-    void setParam0(float v) override { m_param0 = v; }
-    X87 param0() const override { return m_param0; }
-    void setParam1(float v) override { m_param1 = v; }
-    X87 param1() const override { return m_param1; }
-    void setParam2(float v) override { m_param2 = v; }
-    X87 param2() const override { return m_param2; }
-    void setParam3(float v) override { m_param3 = v; }
-    X87 param3() const override { return m_param3; }
+    // slots 10-17: +0x3a0, +0x3a4, +0x3a8, +0x3b0, set and read.
+    void setParam0(float v) override { m_param0 = v; } // slot 10 MA 0x00184380
+    X87 param0() const override { return m_param0; }   // slot 11 MA 0x00184390
+    void setParam1(float v) override { m_param1 = v; } // slot 12 MA 0x001843a0
+    X87 param1() const override { return m_param1; }   // slot 13 MA 0x001843b0
+    void setParam2(float v) override { m_param2 = v; } // slot 14 MA 0x001843c0
+    X87 param2() const override { return m_param2; }   // slot 15 MA 0x001843d0
+    void setParam3(float v) override { m_param3 = v; } // slot 16 MA 0x001843e0
+    X87 param3() const override { return m_param3; }   // slot 17 MA 0x001843f0
 
     // slot 26 (+0x68) MA 0x00184150 (named VehicleController::Deactivate): a
     // living vehicle releases its weapon triggers (MA 0x000e61c0).

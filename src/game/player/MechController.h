@@ -50,15 +50,15 @@ public:
     MechController();
     // slot 0 MA 0x00184900 (deleting), MA 0x00184850 (the destructor).
     ~MechController() override;
-    // slots 18-25 MA 0x00184880-0x001848f0: +0x3c4, +0x3c8, +0x3cc, +0x3d4.
-    void setMechParam0(float v) override { m_mechParam0 = v; }
-    X87 mechParam0() const override { return m_mechParam0; }
-    void setMechParam1(float v) override { m_mechParam1 = v; }
-    X87 mechParam1() const override { return m_mechParam1; }
-    void setMechParam2(float v) override { m_mechParam2 = v; }
-    X87 mechParam2() const override { return m_mechParam2; }
-    void setMechParam3(float v) override { m_mechParam3 = v; }
-    X87 mechParam3() const override { return m_mechParam3; }
+    // slots 18-25: +0x3c4, +0x3c8, +0x3cc, +0x3d4, set and read.
+    void setMechParam0(float v) override { m_mechParam0 = v; } // slot 18 MA 0x00184880
+    X87 mechParam0() const override { return m_mechParam0; }   // slot 19 MA 0x00184890
+    void setMechParam1(float v) override { m_mechParam1 = v; } // slot 20 MA 0x001848a0
+    X87 mechParam1() const override { return m_mechParam1; }   // slot 21 MA 0x001848b0
+    void setMechParam2(float v) override { m_mechParam2 = v; } // slot 22 MA 0x001848c0
+    X87 mechParam2() const override { return m_mechParam2; }   // slot 23 MA 0x001848d0
+    void setMechParam3(float v) override { m_mechParam3 = v; } // slot 24 MA 0x001848e0
+    X87 mechParam3() const override { return m_mechParam3; }   // slot 25 MA 0x001848f0
     // slot 26 (+0x68) MA 0x00184920: a living mech with a body and legs
     // stops turning its body (SetBodyTurn(0, 1)); then MechControllerBase's.
     void deactivate() override;
