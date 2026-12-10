@@ -208,15 +208,12 @@ engine::MoePathGraph* MAPathDB_getGraph(void* db, std::int32_t i);
 // (the tools build only; nothing in retail reaches them).
 void RoadDef_parseRoadsSection(std::vector<RoadNode*>& nodes, std::uint32_t ownerUid);
 
-// --- E04/E06: the marker shapes and meshes ----------------------------------------------------
+// --- E06: the marker shapes ------------------------------------------------------------------
 // MA 0x00011900 RenderHelper::Get (G01); MA 0x0004ae30 and 0x0004abb0 (E06):
 // the procedural cone (radius, height, sides, colour, 0) and sphere (radius,
 // colour) the disabled marker is built from; false while pending.
 bool Procedural_cone(float radius, float height, std::int32_t sides, std::uint32_t colour, mgMesh** out);
 bool Procedural_sphere(float radius, std::uint32_t colour, mgMesh** out);
-// The mesh's slots 15 (+0x3c) and 29 (+0x74, release).
-void mgMesh_slot15(mgMesh* mesh);
-void mgMesh_release(mgMesh* mesh);
 // MA 0x001f71e0 (core's OBB corner points, not ported yet): the eight
 // corners of an OBB volume's world box.
 void OBBVolume_corners(const engine::BoundingVolume& volume, Vec3 (&corners)[8]);

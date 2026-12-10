@@ -3,8 +3,11 @@
 #include "core/StringUtil.h"
 #include "engine/core/FrameHashTable.h"
 #include "engine/core/Memory.h"
+#include "engine/render/IndexData.h"
+#include "engine/render/VertexData.h"
 #include "engine/render/VertexShaderRef.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
 #include "engine/scene/SceneQuery.h"
@@ -102,10 +105,11 @@ Object3D::Object3D(mgD3DRenderer* renderer) : m_renderer(renderer) {
 // MA 0x000550b0 Object3D::~Object3D
 Object3D::~Object3D() {
     for (mgMesh* m : m_meshes)
-        pending::meshRelease(m); // slot 29
+        if (m != nullptr) // OpenMA: a failed copy leaves a null mesh
+            m->release(); // slot 29
     m_meshes.clear();
     if (m_shadowMesh != nullptr)
-        pending::meshRelease(m_shadowMesh);
+        m_shadowMesh->release(); // slot 29
     releaseShared(g_projectedShadowMaterial);
     releaseShared(g_shadowVolumeMaterial);
     releaseShared(g_shadowVolumeShader);
@@ -180,18 +184,19 @@ bool Object3D::copyFrom(const SceneNode& other) {
     m_renderer = source.m_renderer;
     m_files = source.m_files; // OpenMA
     for (mgMesh* m : source.m_meshes) {
-        if (!pending::meshCopiesOnClone(m)) { // slot 30
+        if (m == nullptr || !m->isUnique()) { // slot 30 (OpenMA: a null mesh is shared as it is)
             m_meshes.push_back(m);
-            pending::meshAddRef(m); // slot 28
+            if (m != nullptr)
+                m->addRef(); // slot 28
         } else {
             mgMesh* copy = nullptr;
-            pending::meshClone(m, &copy); // slot 1
+            m->clone(&copy); // slot 1
             m_meshes.push_back(copy);
         }
     }
     m_shadowMesh = source.m_shadowMesh;
     if (m_shadowMesh != nullptr)
-        pending::meshAddRef(m_shadowMesh);
+        m_shadowMesh->addRef();                                // slot 28
     setShadowType(const_cast<Object3D&>(source).shadowType()); // slots 27 and 28
     return true;
 }
@@ -276,16 +281,16 @@ bool Object3D::loadMeshes(fmt::IniFile& ini) {
                 FrameHashTable::get();
                 if (found) {
                     m_shadowMesh = shadow;
-                    pending::meshSetMaterial(shadow, g_shadowVolumeMaterial);   // slot 6
-                    pending::meshSetVertexShader(shadow, g_shadowVolumeShader); // slot 7
+                    shadow->setMaterial(g_shadowVolumeMaterial);   // slot 6
+                    shadow->setVertexShader(g_shadowVolumeShader); // slot 7
                     m_shadowType = kShadowVolume;
                 }
             }
-            pending::meshRelease(m); // the renderer's reference
+            m->release(); // slot 29: the renderer's reference
             FrameHashTable::get();
         }
     }
-    if (m_meshes.size() == 1 && pending::meshVertexCount(m_meshes.front()) == 4) // slot 17
+    if (m_meshes.size() == 1 && m_meshes.front()->vertexCount() == 4) // slot 17
         m_isQuad = true;
     return loaded;
 }
@@ -356,10 +361,11 @@ bool Object3D::renderProjectedShadow(const Mat44& projection) {
     // MA 0x001f6830 Matrix4::operator* (world first)
     m_renderer->setWorldMatrix(RenderItem::drawnWorld(*this) * projection);
     for (mgMesh* m : m_meshes) {
-        mgMaterialBase* saved = pending::meshMaterial(m);       // slot 10
-        pending::meshSetMaterial(m, g_projectedShadowMaterial); // slot 6
+        mgMaterialBase* saved = nullptr;
+        m->material(&saved);                       // slot 10
+        m->setMaterial(g_projectedShadowMaterial); // slot 6
         m_renderer->drawMesh(m);
-        pending::meshSetMaterial(m, saved);
+        m->setMaterial(saved); // slot 6
         if (saved != nullptr)
             pending::materialRelease(saved); // slot 14
     }
@@ -373,17 +379,22 @@ bool Object3D::renderProjectedShadow(const Mat44& projection) {
 bool Object3D::renderLightmapPass() {
     m_renderer->setWorldMatrix(RenderItem::drawnWorld(*this));
     for (mgMesh* m : m_meshes) {
-        mgMaterialBase* savedMaterial = pending::meshMaterial(m);    // slot 10
-        VertexShaderRef* savedShader = pending::meshVertexShader(m); // slot 11
-        mgMaterialBase* helper = m_renderer->overlayMaterial();      // renderer slot +0xb8
-        pending::meshSetMaterial(m, helper);
-        VertexData* data = pending::meshVertexData(m); // slot 8
-        pending::lightmapPassShaderSetFvf(g_lightmapPassShader, pending::vertexDataFvf(data));
-        pending::vertexDataRelease(data);
-        pending::meshSetVertexShader(m, g_lightmapPassShader);
+        mgMaterialBase* savedMaterial = nullptr;
+        m->material(&savedMaterial); // slot 10
+        VertexShaderRef* savedShader = nullptr;
+        m->vertexShader(&savedShader);                          // slot 11
+        mgMaterialBase* helper = m_renderer->overlayMaterial(); // renderer slot +0xb8
+        m->setMaterial(helper);                                 // slot 6
+        VertexGroup* data = nullptr;
+        m->vertexData(&data); // slot 8
+        // OpenMA: the original reads a missing group's FVF unchecked.
+        pending::lightmapPassShaderSetFvf(g_lightmapPassShader, data != nullptr ? data->fvf() : 0); // slot 4
+        if (data != nullptr)
+            data->release();                      // slot 9
+        m->setVertexShader(g_lightmapPassShader); // slot 7
         m_renderer->drawMeshWithParams(m, m_accumRenderState);
-        pending::meshSetMaterial(m, savedMaterial);
-        pending::meshSetVertexShader(m, savedShader);
+        m->setMaterial(savedMaterial);   // slot 6
+        m->setVertexShader(savedShader); // slot 7
         // The original releases the saved material without a check.
         if (savedMaterial != nullptr)
             pending::materialRelease(savedMaterial);
@@ -402,7 +413,9 @@ bool Object3D::isTransparent() {
         return true;
     if (m_meshes.empty())
         return false;
-    mgMaterialBase* material = pending::meshMaterial(m_meshes.front());
+    mgMaterialBase* material = nullptr;
+    if (m_meshes.front() != nullptr)           // OpenMA: a failed copy leaves a null mesh
+        m_meshes.front()->material(&material); // slot 10
     const MaterialRenderState* state = pending::materialRenderState(material);
     const bool transparent = state != nullptr && blendsTransparent(*state);
     if (material != nullptr)
@@ -417,7 +430,8 @@ mgMesh* Object3D::mesh(std::uint32_t index) const {
     if (index >= m_meshes.size())
         return nullptr;
     mgMesh* m = m_meshes[index];
-    pending::meshAddRef(m);
+    if (m != nullptr) // OpenMA: a failed copy leaves a null mesh
+        m->addRef();  // slot 28
     return m;
 }
 
@@ -429,7 +443,7 @@ void Object3D::setVolumeFromMeshes() {
 // MA 0x00055450 Object3D::AddMesh
 bool Object3D::addMesh(mgMesh* m, bool updateBounds) {
     m_meshes.push_back(m);
-    pending::meshAddRef(m);
+    m->addRef(); // slot 28
     if (updateBounds && (m_flags & kVolumeSet) == 0)
         setVolumeFromMeshes();
     return true;
@@ -441,7 +455,8 @@ bool Object3D::removeMesh(mgMesh* m, bool updateBounds) {
     if (it == m_meshes.end())
         return false;
     m_meshes.erase(it);
-    pending::meshRelease(m);
+    if (m != nullptr)
+        m->release(); // slot 29
     if (updateBounds && (m_flags & kVolumeSet) == 0)
         setVolumeFromMeshes();
     return true;
@@ -458,7 +473,8 @@ std::unique_ptr<BoundingVolume> Object3D::computeBoundsFromMeshes() const {
     for (std::size_t i = 0; i < m_meshes.size(); ++i) {
         Vec3 meshMin;
         Vec3 meshMax;
-        pending::meshBounds(m_meshes[i], meshMin, meshMax); // slot 16
+        if (m_meshes[i] != nullptr)
+            m_meshes[i]->bounds(&meshMin, &meshMax); // slot 16
         if (i == 0) {
             min = meshMin;
             max = meshMax;
@@ -494,30 +510,34 @@ std::unique_ptr<BoundingVolume> Object3D::computeBoundsFromMeshes() const {
 bool Object3D::intersectMesh(const SceneQuery& query, mgMesh* m, SceneQueryResult& result) {
     Vec3 low;
     Vec3 high;
-    pending::meshBounds(m, low, high);
+    m->bounds(&low, &high); // slot 16
     const X87 dx = static_cast<X87>(high.x) - low.x;
     const X87 dy = static_cast<X87>(high.y) - low.y;
     const X87 dz = static_cast<X87>(high.z) - low.z;
     if ((dz * dz + dy * dy) + dx * dx < kEmptyBoxSq)
         return false;
     bool hit = false;
-    VertexData* vertexData = pending::meshVertexData(m); // slot 8
-    const std::byte* vertices = pending::vertexDataLock(vertexData, 1);
-    IndexData* indexData = pending::meshIndexData(m); // slot 9
-    const std::uint16_t* indices = pending::indexDataLock(indexData);
+    VertexGroup* vertexData = nullptr;
+    m->vertexData(&vertexData); // slot 8
+    // OpenMA: a mesh without a part locks nothing (the original calls it unchecked).
+    const auto* vertices =
+        vertexData != nullptr ? static_cast<const std::byte*>(vertexData->lock(1)) : nullptr;
+    IndexList* indexData = nullptr;
+    m->indexData(&indexData);                                                          // slot 9
+    const std::uint16_t* indices = indexData != nullptr ? indexData->lock() : nullptr; // slot 3
     const bool firstHit = query.findNearest == 0;
-    const std::int32_t primitives = pending::meshPrimitiveCount(m); // slot 25
-    const std::int32_t indexCount = pending::meshIndexCount(m);     // slot 21
+    const std::int32_t primitives = m->primitiveCount(); // slot 25
+    const std::int32_t indexCount = m->indexCount();     // slot 21
     // Three indices per triangle (a list) or one (a strip). OpenMA: no
     // division by a zero primitive count.
     const int indexStride = primitives != 0 && indexCount / primitives == 3 ? 3 : 1;
     IndexedMesh mesh;
-    mesh.vertexStride = pending::vertexDataStride(vertexData); // VertexData slot 6
+    mesh.vertexStride = vertexData != nullptr ? vertexData->stride() : 0; // VertexData slot 6
     mesh.vertices = vertices;
-    mesh.vertexCount = pending::meshVertexCount(m); // slot 17
+    mesh.vertexCount = m->vertexCount(); // slot 17
     mesh.indexStride = indexStride;
     mesh.indices = indices;
-    mesh.triangleCount = pending::meshPrimitiveCount(m);
+    mesh.triangleCount = m->primitiveCount(); // slot 25
     Ray ray;
     ray.origin = query.origin;
     ray.dir = query.dir;
@@ -533,10 +553,16 @@ bool Object3D::intersectMesh(const SceneQuery& query, mgMesh* m, SceneQueryResul
             result.point = meshHit.normal;
         hit = true;
     }
-    pending::indexDataUnlock(indexData);
-    pending::vertexDataUnlock(vertexData);
-    pending::indexDataRelease(indexData);
-    pending::vertexDataRelease(vertexData);
+    if (indexData != nullptr) {
+        indexData->unlock(); // slot 4
+    }
+    if (vertexData != nullptr) {
+        vertexData->unlock(); // slot 3
+    }
+    if (indexData != nullptr)
+        indexData->release(); // slot 7
+    if (vertexData != nullptr)
+        vertexData->release(); // slot 9
     return hit;
 }
 
@@ -568,7 +594,7 @@ bool Object3D::intersectMeshes(const SceneQuery& query, SceneQueryResult& result
             // mesh's box first.
             Vec3 low;
             Vec3 high;
-            pending::meshBounds(m, low, high);
+            m->bounds(&low, &high); // slot 16
             const X87 dx = static_cast<X87>(high.x) - low.x;
             const X87 dy = static_cast<X87>(high.y) - low.y;
             const X87 dz = static_cast<X87>(high.z) - low.z;

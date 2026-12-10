@@ -49,7 +49,6 @@ class CameraManager; // G15
 class MAEnvironment; // G18
 class MechArmor;     // G07
 class ResourceCache; // G27
-struct MeshPart;     // E04: the resource a mesh keeps at +0x2c
 struct FxSequencer;  // E11: mgFX::Sequencer
 struct FxEmitter;    // E12: mgFX::Emitter
 
@@ -139,22 +138,12 @@ FxEmitter* FxSequencer_GetEmitter(FxSequencer* sequencer, std::int32_t index);
 // mgFX::Emitter slot 8 (+0x20): MA 0x002105b0 mgFX::Emitter::SetAlphaOverride.
 void FxEmitter_SetAlphaOverride(FxEmitter* emitter, float alpha);
 
-// --- E04/E05: the meshes of an Object3D and their materials -------------------------
-// mgMesh slot 8 (+0x20, MA 0x00041360): its +0x2c resource, add-referenced.
-MeshPart* Mesh_part(engine::mgMesh* mesh);
-// mgMesh slot 7 (+0x1c, MA 0x000415a0): binds the vertex shader.
-void Mesh_SetVertexShader(engine::mgMesh* mesh, engine::VertexShaderRef* shader);
-// The +0x2c resource's slot 9 (+0x24): releases it.
-void MeshPart_Release(MeshPart* part);
-// mgMesh slot 10 (+0x28, MA 0x000413c0): its material, add-referenced.
-engine::mgMaterialBase* Mesh_material(engine::mgMesh* mesh);
+// --- E05: the materials of an Object3D's meshes ---------------------------------------
 // mgMaterial slot 9 (+0x24, MA 0x0003c840): the diffuse colour as B, G, R,
 // 0xff bytes.
 std::array<std::uint8_t, 4> Material_diffuse(engine::mgMaterialBase* material);
-// mgMaterial slot 14 (+0x38) and mgMesh slot 29 (+0x74): MA 0x0003c500, the
-// release.
+// mgMaterial slot 14 (+0x38): MA 0x0003c500, the release.
 void Material_Release(engine::mgMaterialBase* material);
-void Mesh_Release(engine::mgMesh* mesh);
 
 } // namespace pendingG22
 } // namespace ma::game

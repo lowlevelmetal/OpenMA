@@ -54,11 +54,6 @@ namespace g02_pending {
 
 using engine::MoeEntity;
 
-// --- E04 meshes ---------------------------------------------------------------------
-// The mesh's slot 29 (+0x74, MA 0x0003c500), its Release (the mesh is the one
-// the renderer's FindMesh gave, MA 0x00039ce0's).
-void Mesh_Release(engine::mgMesh* mesh);
-
 // --- E06 text, fonts, 2D --------------------------------------------------------------
 // MA 0x0021c7d0 (E06, 0xc bytes): the text manager World+0x50.
 engine::TextManager* TextManager_Create();

@@ -46,7 +46,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `World::beginLevelScene` | `0x000c76a0 maybe_World::BeginLevelScene` | verified | SceneMgr::Init on the SDS, the byte +0x40, fog 0xff3c3c50 from 30 to 200, fog and shadows on. |
 | `World::endLevelScene` | `0x000c6cf0` (unnamed; OpenMA: EndLevelScene) | verified | SceneMgr::Shutdown, +0x40 cleared. |
 | `World::loadGlobalLibraries` | `0x000c8100 World::LoadGlobalLibraries` | verified | `\Templates\GlobalEntities.wdf` (+0x04) and `\Templates\WindowTable.sdf` (+0x08) with UID-map lookups on; the ChatterBox database (G30 pending): `\Sound\SFX.cbx` as root with Music, MusicB, MusicC appended, wav paths localised, event map built; with a sound manager the wave banks SFX, SFX_<language>, Music, MusicB, MusicC. |
-| `World::preloadShardMesh` | `0x000c7870 World::PreloadShardMesh` | verified | the renderer's mesh loader (slot +0x24) on Shard01.mesh into +0x2c (E03's FindMesh, slot 9; the mesh manager E04, pending; OpenMA: a World without a renderer loads none). |
+| `World::preloadShardMesh` | `0x000c7870 World::PreloadShardMesh` | verified | the renderer's mesh loader (slot +0x24) on Shard01.mesh into +0x2c (E03's FindMesh, slot 9; the mesh manager E04, whose find by name waits for G27's FindOrLoadByCrc; OpenMA: a World without a renderer loads none). |
 | `World::installSceneRendererHelper` | `0x000c6d10` (unnamed; OpenMA: InstallSceneRendererHelper) | verified | a 0xc-byte helper (MA 0x00116990, G30 pending) given to SceneMgr::SetSceneRendererHelper. |
 | `World::loadMpMissionTable` | `0x000cb830 MPMissionTable::Load` (ECX is the World: renamed World::LoadMpMissionTable), `0x000cb6c0 maybe_MAMultiplayMissionTable::MakeEntry` | verified | the table (+0x34) emptied and refilled from `Multiplay\MissionEntryTable.ini` (rows by fmt::readMissionEntryTable, the same sscanf rule): path `\Multiplay\` + file, title and description texts (" " without a description), game type 1-12 or 0. Retail test. |
 | `std::vector<MpMissionEntry>` | `0x000c80b0`, `0x000c8720`, `0x000c88e0`, `0x000c8910`, `0x000c8990`, `0x000cb200`, `0x000cb338` (its unwind funclet), `0x000cb370`, `0x000cb7e0` | verified | STLport's vector of the 0x28-byte entries (copy, fill, insert, erase, free); std::vector. |
@@ -178,7 +178,7 @@ readMissionEntryTable; input's InputLayer and Rumble.
 
 | Original | Owner | What porting it needs |
 | --- | --- | --- |
-| Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
+| Everything behind the pending stubs (`G02Pending.h`) | E06, E10, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
 | `0x00024590 FileManager::SetContentCacheEnabled`, `0x00025d30 ContentCache::Clear` | vfs (files.md Missing: the content cache) | stubs in G02Pending.cpp until vfs has a content cache. |
 
 Summary: 134 rows: 112 verified, 7 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.

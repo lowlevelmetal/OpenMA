@@ -4,7 +4,9 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "engine/render/VertexData.h"
 #include "engine/render/mgMaterialBase.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
@@ -387,10 +389,15 @@ void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, engine::VertexSha
     auto* object = static_cast<engine::Object3D*>(node);
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(object->meshes().size()); ++i) { // +0x168
         engine::mgMesh* mesh = object->mesh(static_cast<std::uint32_t>(i));                 // MA 0x00054310
-        MeshPart* part = pending::Mesh_part(mesh);
-        pending::Mesh_SetVertexShader(mesh, shader);
-        pending::MeshPart_Release(part);
-        engine::mgMaterialBase* material = pending::Mesh_material(mesh);
+        if (mesh == nullptr) // OpenMA: a failed copy leaves a null mesh
+            continue;
+        engine::VertexGroup* part = nullptr;
+        mesh->vertexData(&part);       // slot 8
+        mesh->setVertexShader(shader); // slot 7
+        if (part != nullptr)           // OpenMA: the original releases it unchecked
+            part->release();           // slot 9
+        engine::mgMaterialBase* material = nullptr;
+        mesh->material(&material); // slot 10
         const std::array<std::uint8_t, 4> diffuse = pending::Material_diffuse(material);
         if (materialColour) {
             colour = diffuse;
@@ -405,7 +412,7 @@ void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, engine::VertexSha
             colour[0] = channel(0);
         }
         pending::Material_Release(material);
-        pending::Mesh_Release(mesh);
+        mesh->release(); // slot 29
     }
 }
 

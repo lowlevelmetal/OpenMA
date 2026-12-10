@@ -1,8 +1,7 @@
 #include "engine/render/RenderTargetStack.h"
 
 #include "engine/render/D3D.h"
-#include "engine/render/E03Pending.h"
-#include "engine/render/mgTexture.h"
+#include "engine/render/mgD3DTexture.h"
 #include "xgfx/Device.h"
 #include "xgfx/Resources.h"
 #include "xgfx/XboxD3D.h"
@@ -48,7 +47,7 @@ bool RenderTargetStack::push(mgTexture* texture, bool useDepth, bool scaleViewpo
         return false;
     bool pushed = false;
     xgfx::Device* d3d = d3dDevice();
-    xgfx::Texture* d3dTexture = e03pending::textureD3D(texture);
+    xgfx::Texture* d3dTexture = static_cast<mgD3DTexture*>(texture)->d3dTexture(); // +0x20
     xgfx::Surface* surface = d3dTexture != nullptr ? d3dTexture->GetSurfaceLevel(0) : nullptr;
     // OpenMA: without a device or a texture surface the original's calls would fault; the
     // port binds nothing.

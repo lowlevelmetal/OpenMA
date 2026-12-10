@@ -8,6 +8,7 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeEntityModifier.h"
 #include "engine/physics/MoePhysicsBody.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
@@ -835,11 +836,11 @@ bool MACorporal::buildDisabledMarker() {
     else if (cone)
         return true;
     if (s_markerCone) {
-        pending::mgMesh_release(s_markerCone);
+        s_markerCone->release(); // slot 29
         s_markerCone = nullptr;
     }
     if (s_markerSphere) {
-        pending::mgMesh_release(s_markerSphere);
+        s_markerSphere->release(); // slot 29
         s_markerSphere = nullptr;
     }
     return false;
@@ -856,15 +857,15 @@ void MACorporal::setExecuteEnabled(bool enabled) {
     SceneNode* marker = nullptr;
     if (!sceneMgr || !sceneMgr->createObject3D(&marker, nullptr))
         marker = nullptr;
-    pending::mgMesh_slot15(s_markerCone);
-    if (marker) // OpenMA: the original adds to a null node
+    s_markerCone->updateBounds(); // slot 15
+    if (marker)                   // OpenMA: the original adds to a null node
         static_cast<engine::Object3D*>(marker)->addMesh(s_markerCone, true); // MA 0x00055450
-    pending::mgMesh_release(s_markerCone);
+    s_markerCone->release();                                                 // slot 29
     s_markerCone = nullptr;
-    pending::mgMesh_slot15(s_markerSphere);
+    s_markerSphere->updateBounds(); // slot 15
     if (marker)
         static_cast<engine::Object3D*>(marker)->addMesh(s_markerSphere, true);
-    pending::mgMesh_release(s_markerSphere);
+    s_markerSphere->release(); // slot 29
     s_markerSphere = nullptr;
     if (!marker)
         return; // OpenMA: the original goes on with a null node

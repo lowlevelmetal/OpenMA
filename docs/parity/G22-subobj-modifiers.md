@@ -189,7 +189,7 @@ and is at full health. The material and mesh stand-ins are E03's
 | `0x000d4ef0 ColorF::ToPackedARGB` | G34 | BindVertexShaderToMeshes | 0 |
 | `0x0011d640`, `0x0011eff0` (the Variant / Transform conversions) | G13 | Rotate's Save/LoadProperties | None; identity Euler |
 | `0x0020e330`..`0x0020e510` mgFX::SceneNode, its +0x16c and +0x190 (`0x0020ea10`), `0x0005cf90 Sequencer::GetEmitter`, `0x002105b0 Emitter::SetAlphaOverride` | E11/E12 | the effect classes, ShouldRun | nothing, 0, false |
-| mgMesh slots 7, 8, 10, 29 (`0x000415a0`, `0x00041360`, `0x000413c0`, `0x0003c500`), mgMaterial slots 9, 14 (`0x0003c840`, `0x0003c500`) | E04/E05 | BindVertexShaderToMeshes | no data, no material |
+| mgMaterial slots 9, 14 (`0x0003c840`, `0x0003c500`) | E05 | BindVertexShaderToMeshes (the mesh's slots 7, 8, 10, 29 are called directly since E04 landed) | no material |
 | `0x00026790 FileManager::Get` | vfs foundation (no singleton) | the effect-file checks | none |
 
 Called directly: E15's modifier bases and respond helpers, E07's SceneNode

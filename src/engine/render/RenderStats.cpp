@@ -1,7 +1,7 @@
 #include "engine/render/RenderStats.h"
 
 #include "engine/core/GameTimer.h"
-#include "engine/render/E03Pending.h"
+#include "engine/render/mgMesh.h"
 
 #include <format>
 
@@ -12,9 +12,9 @@ void RenderStats::countMesh(mgMesh* mesh) {
     if (!m_enabled || mesh == nullptr)
         return;
     ++m_meshes;
-    const std::int32_t vertices = e03pending::meshVertexCount(mesh);
+    const std::int32_t vertices = mesh->vertexCount(); // slot 17
     m_vertices += vertices;
-    m_polygons += e03pending::meshPolygonCount(mesh);
+    m_polygons += mesh->primitiveCount(); // slot 25
     if (vertices <= 4)
         ++m_quadMeshes;
 }

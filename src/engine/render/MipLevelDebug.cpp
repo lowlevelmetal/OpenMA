@@ -2,7 +2,9 @@
 
 #include "engine/render/E03Pending.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgD3DTexture.h"
 #include "engine/render/mgMaterialBase.h"
+#include "engine/render/mgMesh.h"
 #include "engine/render/mgTexture.h"
 
 #include <cstring>
@@ -55,7 +57,11 @@ mgTexture* MipLevelDebug::createTexture(std::int32_t size, std::int32_t levels) 
     if (texture == nullptr) // OpenMA: the original fills it unchecked
         return nullptr;
     for (std::int32_t level = 0; level < levels; ++level) {
-        const std::uint32_t bytes = e03pending::textureLevelBytes(texture, static_cast<std::uint32_t>(level));
+        std::int32_t levelBytes = 0, width = 0, height = 0;
+        std::uint32_t format = 0;
+        static_cast<mgD3DTexture*>(texture)->levelDesc(static_cast<std::uint32_t>(level), &levelBytes, &width,
+                                                       &height, &format); // MA 0x0003ef10
+        const auto bytes = static_cast<std::uint32_t>(levelBytes);
         void* bits = nullptr;
         std::int32_t pitch = 0;
         texture->lockRect(&bits, &pitch, static_cast<std::uint32_t>(level));
@@ -73,7 +79,7 @@ mgMaterialBase* MipLevelDebug::materialFor(mgMesh* mesh) {
     if (m_material != nullptr) // OpenMA: null while unit E05 is pending
         m_material->addRef();
     mgMaterialBase* meshMaterial = nullptr;
-    e03pending::meshGetMaterial(mesh, &meshMaterial);
+    mesh->material(&meshMaterial); // slot 10
     const MaterialRenderState state = overridden(e03pending::materialInstanceState(meshMaterial));
     const MaterialRenderState copy = state; // MA 0x0003d100 (E05's copy)
     e03pending::materialSetInstanceState(m_material, copy);
