@@ -338,7 +338,7 @@ Cougar posing its bones as the model samples them (2610 bone comparisons).
 
 ### Review (wave 3c)
 
-An adversarial review read 25 functions again with REA (assembly for every
+An adversarial review read 26 functions again with REA (assembly for every
 one, the constants with `read_bytes`): SwitchLODNode's constructor,
 BuildThresholds and SelectLOD; LightGlow::Render (FastLength3, the roll and
 scale, the store points of +8); AnimControl's Play, Stop, GetProgress, the
@@ -350,10 +350,15 @@ GrannyComputeBasisConversion); CameraController::Apply (the four `_ftol2`
 of the rectangle, the colour clamp); LoadLightmapParams (the key strings,
 the field offsets, the `_ftol2` of the halved and three-quarter colours);
 CameraNode's ComputeWorldMatrix, InsertController and LookAt;
-ShadowVolumeShader::Apply (its six constants); LightGlowShader::SetColor.
-Fixed: GetProgress and the running test compare by C0 alone (a NaN clock is
-before the end); CameraController::Apply returns DrawRect's answer;
-LightGlow::Render checked its quad after using it. Recorded:
-ProcessTransitions' endless loop on a second primary start. Moved (frame
-rate): the render items' prepare from the drawn frames to the game frames
-(above).
+ShadowVolumeShader::Apply (its six constants); LightGlowShader::SetColor;
+LightNode::UpdateGlowBounds (0.0002f). Fixed: GetProgress and the running
+test compare by C0 alone (a NaN clock is before the end);
+CameraController::Apply returns DrawRect's answer; LightGlow::Render checked
+its quad after using it; G07's pending stub for `0x00053d30`
+(AnimNode::BindBones, called by MechArmor::DestroyArmLocation on the mech's
+node) was left after E10 landed and is now the direct call (PLAN 4.7).
+Recorded: ProcessTransitions' endless loop on a second primary start. Moved
+(frame rate): the render items' prepare from the drawn frames to the game
+frames (above). Left: G03's stub `0x0005bf00` is MAPlayerHUD's slot 23,
+an /OPT:ICF body it shares with LightGlow's `enabled` getter, so it waits
+for the HUD's unit, not for E10.

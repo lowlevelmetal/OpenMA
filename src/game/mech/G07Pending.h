@@ -141,11 +141,6 @@ X87 Terrain_getHeight(const Vec3& position);
 // terrain 0x00387d38: leaves the normal as it is while pending.
 X87 Terrain_getHeightAndNormal(const Vec3& position, Vec3& normal);
 
-// --- E10: the animated node -------------------------------------------------------------------
-// MA 0x00053d30 (unnamed; OpenMA: AnimNode::RebindBones): the mech's node
-// binds its bones again after an arm was removed.
-void AnimNode_rebindBones(engine::SceneNode* node);
-
 // --- G25: MAModSubObjectState -----------------------------------------------------------------
 // MAModSubObjectState +0xe0 (class of unit G25): its flags (0x800..0x8000
 // name the armour location it shows).
