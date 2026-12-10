@@ -172,6 +172,15 @@ must also end the game frames in which the scene update does not run (the
 game paused), or draw them at alpha 1, so that the last moves are not
 blended again.
 
+The original's cull pass is not only drawing: a LOD switch picks its child
+there and an animation node wakes up there (its next scene update samples
+Granny only when it is dirty), and the game reads both (the scene's queries,
+the sub-objects, the bones). So the cull pass's preparing stays in the game
+frame, at `App::RenderScene`'s place: a game frame that is not drawn runs
+`App::prepareScene` (each view culled and its render items prepared, with
+the game frame's camera), and a drawn frame between game frames culls and
+draws without preparing (`SceneRenderer::setPrepareItems`).
+
 Drawing never feeds back into a game frame, so the game's behaviour is the
 same at every display rate. That is what the parity records check. The
 cost is the same as in OpenMM2: what is drawn lags real time by up to one

@@ -4,6 +4,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "engine/scene/AnimNode.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/G07Pending.h"
@@ -305,7 +306,10 @@ bool MechArmor::destroyArmLocation(std::int32_t location, SceneNode* /*node*/, M
     detachArm(location == LeftArm, armNode ? armNode->parent() : nullptr);
     if (armNode != nullptr)
         armNode->destroyTree(); // slot 4
-    pending::AnimNode_rebindBones(mechNode);
+    // MA 0x00053d30 AnimNode::BindBones on the mech's node. OpenMA: only an
+    // animation node (the original calls it unchecked).
+    if (mechNode->type() == engine::SceneNodeType::AnimNode)
+        static_cast<engine::AnimNode*>(mechNode)->bindBones();
     if (MoeEntity* loadout = m_owner->weaponLoadout())
         pending::MAWeaponLoadout_c6110(loadout);
     return true;

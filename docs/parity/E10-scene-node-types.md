@@ -106,9 +106,9 @@ retail test plays all 30 animations of the Cougar through the node.
 | `setWeight` | `0x00058820 AnimControl::SetWeight` | verified | kept, GrannySetControlWeight while playing; true |
 | `setSpeed` | `0x00058850 AnimControl::SetSpeed` | verified | kept, GrannySetControlSpeed of -speed when reversed while playing; true |
 | `updatePlaying` | `0x00058890` | verified | a complete control (`0x00071a90`) is freed and the flag cleared; the flag returned |
-| `progress` | `0x000588d0 AnimControl::GetProgress` | verified | x87: the raw local clock stored to a float, the duration on the stack; reversed: float(duration - clock); clock / duration (unrounded) when clock < duration (ordered), else 0.0 |
+| `progress` | `0x000588d0 AnimControl::GetProgress` | fixed | x87: the raw local clock stored to a float, the duration on the stack; reversed: float(duration - clock); clock / duration (unrounded) unless the clock is at or past the duration, else 0.0. The comparison tests C0 alone (`test ah,1`), so an unordered (NaN) clock divides; the port had made it ordered (0.0 for a NaN) and was fixed in the review |
 | `reset` | `0x00058930` | verified | calls `0x00071b10` (the duration) and keeps nothing: no effect |
-| `running` | `0x00058940` | verified | playing; a loop count other than 1 runs; else the raw clock (float) or duration - clock (unrounded) below the duration |
+| `running` | `0x00058940` | fixed | playing; a loop count other than 1 runs; else the raw clock (float) or duration - clock (unrounded) below the duration or unordered (`test ah,1`, as in GetProgress: a NaN runs; fixed in the review, the port had made it ordered) |
 | `play` | `0x00058990 AnimControl::Play` | verified | x87: the game clock (double 0x364610) stored as the float start; a playing non-primary refuses, a primary one is freed first; weight; ease-in when blend-in > 0 (ordered) from 0; speed kept and set (negated when reversed); loop count -1: GrannySetControlLoopCount 0 and complete at 0x7e967699; else the argument's loop count, and non-primary completes at float(clock + duration left, negated when reversed). OpenMA: no instance or animation makes no control (the original reads through them) |
 | `stop` | `0x00058ab0 AnimControl::Stop` | verified | false when not playing; complete at the ease-out's end (when asked and blend-out > 0, ordered) or at the game clock, stored as a float; freed when complete |
 | `setSynchPoint` | `0x00058b30` | verified | -1 (ordered equal), or not below 0 and below or equal to 1; NaN refused |
@@ -142,7 +142,7 @@ retail test plays all 30 animations of the Cougar through the node.
 | `setAnimationSpeed`, `setSynchPoint`, `resetAnimation` | slots 10, 12, 14: `0x00052650`, `0x00052680`, `0x000524b0` | verified | SetSpeed, `0x00058b30`, `0x00058930` |
 | the handle checks | every interface slot | deviation | the original calls slot 6 when the handle is not 0 (an assertion whose answer is unused; kept) and then reads the control by handle unchecked; OpenMA answers neutrally for a handle outside the animations |
 | `render`, `renderProjectedShadow`, `isTransparent` | render item slots 1, 4, 6: `0x00011690`, `0x00071750`, `0x001a9fa0` | verified | true, true, false |
-| `prepare` | render item slot 2 `0x00052170 AnimNode::Prepare` | verified | MarkDirty when +0x16e |
+| `prepare` | render item slot 2 `0x00052170 AnimNode::Prepare` | verified | MarkDirty when +0x16e: the cull pass wakes a recently animated node, which gates its Granny sampling in the next scene update. OpenMA (frame rate): called in every game frame at RenderScene's place (see Frame rate below), never by a drawn frame between game frames |
 | `primaryAnimation` | `0x00052160` | verified | +0x18c |
 | `loadSkeleton` | `0x00052230 AnimNode::LoadSkeleton` | verified | `skeleton " \"%[^\"]"` (reported when missing), GetSkeleton into +0x198 |
 | `loadAnimations` | `0x00053610 AnimNode::LoadAnimations` | verified | `num_animations " %i"`; for 1..n: "[animation%i]" found, `0x00058c00`, `0x00058f00`, push_back (`0x00058e90`, `0x00052d70` when it grows); any failure reported and false |
@@ -154,7 +154,7 @@ retail test plays all 30 animations of the Cougar through the node.
 | `pruneFinishedControls` | `0x00052c00` | verified | each active handle whose control stopped (`0x00058890`) erased; the primary cleared with its handle; +0x16d cleared when no primary and no active one is left |
 | `queueTransition` | `0x00053460 AnimNode::QueueTransition` | verified | an animation queued already: nothing; a primary start erases the queued ones whose animation is primary; last progress -1.0f; appended; SetSpeed at once |
 | `startQueued` | `0x00053540 AnimNode::StartQueued` | verified | primary: the playing primary stopped (Stop(true)), the handle replaced; Play(instance, weight, the control's own speed, loop count); appended to the active list when it played; +0x16d set |
-| `processTransitions` | `0x00053a50 AnimNode::ProcessTransitions` | verified | read in assembly: a primary start after one started this pass is skipped; no primary playing or a synch point below 0 (ordered) starts at once; else the primary's progress (stored as a float) against the last one: forward past the synch point (last < p, last < s, s <= p), through the wrap (p < last and s > last or s <= p), or both at 0; a last progress below 0 (or NaN) never starts; a start that did not happen stores the progress; after the pass the queued primary starts are dropped when one started |
+| `processTransitions` | `0x00053a50 AnimNode::ProcessTransitions` | deviation | read in assembly: a primary start after one started this pass is skipped (the original jumps back to the loop's test without taking the next entry, so it would spin on that entry forever; two primary starts can be queued only when PlayAnimation's primary flag differs from the animation's own, as QueueTransition clears the queued starts by the animation's flag. OpenMA goes on to the next entry); no primary playing or a synch point below 0 (ordered) starts at once; else the primary's progress (stored as a float) against the last one: forward past the synch point (last < p, last < s, s <= p), through the wrap (p < last and s > last or s <= p), or both at 0; a last progress below 0 (or NaN) never starts; a start that did not happen stores the progress; after the pass the queued primary starts are dropped when one started |
 | `setSkeleton`, `animations` | (OpenMA) | openma | the skeleton and the animations a test or a tool gives the node while the resource cache is pending |
 | STL helpers | `0x00052190`, `0x00052730`, `0x00052770`, `0x000527a0`, `0x00052820`, `0x00052920`, `0x00052a00`, `0x00052a60`, `0x00052a8e`, `0x00052ad0`, `0x00052b5c`, `0x00052ca0`, `0x00052d60`, `0x00052d70`, `0x00052e9a`, `0x00052fe0`, `0x00053110`, `0x00053790`, `0x000537e0`, `0x00053860` | verified | STLport's vector<AnimControl>, vector<SceneNode*>, list<int> and list<Transition> code (copy loops, deallocation, node creation, insertion, assignment, resizing, the unwinding funclets `0x00052b5c` and `0x00052e9a`): std::vector and std::list with the same element operations |
 
@@ -178,7 +178,7 @@ retail test plays all 30 animations of the Cougar through the node.
 | `CameraController::CameraController` | `0x0005b150` | verified | the count; +8 true; colour (1, 0, 0, 0); no texture; both rectangles (0, 0, 1, 1) |
 | `CameraController::~CameraController` | `0x0005b040` (reassigned from E08), slot 0 `0x0005b1a0` | verified | the texture's slot 10 |
 | `update` | slot 4 `0x00011690` | verified | true |
-| `apply` | slot 5 `0x0005b1c0` | verified | read in assembly: SpriteBatch::Get (E07's stub); the camera's viewport; the rectangle ftol(w x0 + x), ftol(h y0 + y), ftol(w x1), ftol(h y1) with the integers loaded by FILD; each colour component * 255.0f (0x2e8518) clamped (a NaN at 255) and truncated, bytes B, G, R, A from +0x18, +0x14, +0x10, +0xc; with a texture and the alpha not 0 (ordered: a NaN draws): the texture's size and `0x00048d00` with the texel rectangle, the view's rectangle, the colour and 1; without: `0x00047a20` DrawRect; the alpha 0 returns false. OpenMA: no draw while SpriteBatch::Get (E07's stub) gives no batch |
+| `apply` | slot 5 `0x0005b1c0` | fixed | read in assembly: SpriteBatch::Get (E07's stub); the camera's viewport; the rectangle ftol(w x0 + x), ftol(h y0 + y), ftol(w x1), ftol(h y1) with the integers loaded by FILD; each colour component * 255.0f (0x2e8518) clamped (a NaN at 255) and truncated, bytes B, G, R, A from +0x18, +0x14, +0x10, +0xc; with a texture and the alpha not 0 (ordered: a NaN draws): the texture's size and `0x00048d00` with the texel rectangle, the view's rectangle, the colour and 1; without: `0x00047a20` DrawRect; the alpha 0 returns false, else DrawRect's answer (fixed in the review: the port returned true). OpenMA: no draw while SpriteBatch::Get (E07's stub) gives no batch |
 | `setColor`, `setTexture`, `setRect`, `setEnabled`, `enabled` | `0x0005b0a0`, `0x0005b0d0`, `0x0005b100`, `0x0005b130`, `0x0005b140` (named ScreenOverlay::*) | verified | the four floats at +0xc; the texture (the old one's slot 10, the new one's slot 9; OpenMA checks the new one for null); +0x30; +8 swapped, the old value returned; +8 |
 | `setTextureRect` | (OpenMA) | openma | +0x20, which the original's code writes in place |
 
@@ -215,7 +215,7 @@ retail test plays all 30 animations of the Cougar through the node.
 | `enabled`, `setEnabled`, `maxRadius`, `color` | `0x0005bf00`, `0x0001f690`, `0x0005bf10`, `0x0005c160` | verified | +4; +4; the radius, times the max scale when dynamic (unrounded); B, G, R, A |
 | `makeQuad`, `glowQuadMesh` | `0x0005c180`, `0x0005bf30` | verified | read in assembly: the shared mesh AddRef'd (slot 28), or made: renderer slot 11 (FVF 0x1001, 4), Lock(2), (w, h, 0, 0, 1), (-w, h, 0, 1, 1), (w, -h, 0, 0, 0), (-w, -h, 0, 1, 0), Unlock, slot 12 with 0, 1, 2, 3, 2, 1, slot 8 (no name, no material), the group's and the list's Release, kept in 0x3683e4, AddRef'd, the glow shader set (slot 7). OpenMA guards a missing renderer and a vertex group that does not lock (E04 pending) |
 | `load` | `0x0005c4f0 LightGlow::Load` | deviation | read in assembly: the renderer kept; GetBool `light_glow_facing`, `light_glow_dynamic`; `light_glow_maxscale`; `light_glow_radius` and `light_glow_map` required; `light_glow_color` to R, G, B with alpha 0x80; FindTexture (slot 16), CreateMaterial(1) (slot 13), the texture binding (slot 15), the render state reset (`0x0003d550`) with bits ((b & ~0x10 \| 0xc) & ~0x400 & ~2) \| 1 \| 0x200 and mask \| 0x123 (slot 4), the quad, the texture's Release, enabled. On failure the original releases the material and keeps the pointer (released again by the destructor); OpenMA forgets it |
-| `render` | `0x0005c220 LightGlow::Render` | verified | read in assembly: the quad's material set (mesh slot 6); not facing: the world matrix scaled by (radius, radius, scale); facing: SetPosDir of (camera - position) as floats with up (0, 1, 0); dynamic: d = float(FastLength3), within radius * 50.0f (ordered) the roll float((d * 0.025f + yaw) + pitch) (GetEuler, SetEuler), s = d * 0.013333334f clamped up to 1 and down to the max scale (a NaN at the max), +8 stored twice, the scale (float(s r), float(s r), float(s)); else (radius, radius, scale); the row 3 the position, w 1; the shader's matrix and colour (B, G, R, A); drawn with DrawMeshNoMaterial when the material is 0x3683ec's null, else DrawMesh; the material cleared |
+| `render` | `0x0005c220 LightGlow::Render` | verified | read in assembly: the quad's material set (mesh slot 6); not facing: the world matrix scaled by (radius, radius, scale); facing: SetPosDir of (camera - position) as floats with up (0, 1, 0); dynamic: d = float(FastLength3), within radius * 50.0f (ordered) the roll float((d * 0.025f + yaw) + pitch) (GetEuler, SetEuler), s = d * 0.013333334f clamped up to 1 and down to the max scale (a NaN at the max), +8 stored twice, the scale (float(s r), float(s r), float(s)); else (radius, radius, scale); the row 3 the position, w 1; the shader's matrix and colour (B, G, R, A); drawn with DrawMeshNoMaterial when the material is 0x3683ec's null, else DrawMesh; the material cleared. OpenMA: a glow without a quad (a copy made without a renderer) draws nothing |
 | `LightGlowShader::LightGlowShader` | `0x0005c810` | verified | identity, colour (1, 1, 1, 1), FVF 0x1001, the program 0x346350 (renderer slot 59), held, its reference dropped |
 | `LightGlowShader` slots | `0x0005c700` (destructor), `0x0005c780` (slot 0), `0x0005c8b0` (slot 4), `0x0005c710` (slot 5), `0x00011690` (slot 6), `0x0005c970` (slot 7) | verified | the clone and copy as the base's plus the matrix and colour; Apply read in assembly: matrix x the active camera's view-projection (slot 17), transposed, c0-c3; the colour c16 |
 | `LightGlowShader::setMatrix`, `setColor` | `0x0005c760`, `0x0005c7a0` | verified | the 16 floats; each byte (FILD) * 0.003921569f stored, r from bits 16-23, g 8-15, b 0-7, a 24-31 |
@@ -234,7 +234,7 @@ retail test plays all 30 animations of the Cougar through the node.
 | `addChild`, `detach` | slots 1, 2 `0x00057d40`, `0x00057d60` | verified | then BuildThresholds; Detach rebuilds this node's own thresholds (SceneNode::Detach first) |
 | `clone`, `copyFrom`, `getInterface`, `loadExtra` | slots 8, 9, 10, 39: `0x00057eb0`, `0x00057ad0`, `0x000579c0`, `0x00057d80` | verified | a 0x190-byte block; the three distances and the thresholds (`0x000e99c0`); 1 the render item at +0x170; `first_switch`, `last_switch`, `hysteresis` (" %f") optional, then BuildThresholds |
 | `buildThresholds` | `0x00057bd0 SwitchLODNode::BuildThresholds` | verified | read in assembly: cleared; n = children - 1; n > 0: float(first * first); n > 1: 1/first and (1/first - 1/last) stored as floats, the step count FILD'd and stored as a float, each float((1 / (inv - (i / steps) range))²) with the quotient unrounded; -1 becomes 0 with children; no children: -1 |
-| `prepare` | render item slot 2 `0x000579f0 SwitchLODNode::SelectLOD` | deviation | read in assembly: enabled only; d² = float((dz dz + dx dx) + dy dy) from the eye; with no thresholds Select(0); h1 = float(h + 1.0f); the first i with d² - h1 t[i] < 0 (ordered): i when it is below -(2 h t[i]) or the current one is neither i nor i + 1, else the current one; none: the last child. Select's OpenMA guard above |
+| `prepare` | render item slot 2 `0x000579f0 SwitchLODNode::SelectLOD` | deviation | read in assembly: enabled only; d² = float((dz dz + dx dx) + dy dy) from the eye; with no thresholds Select(0); h1 = float(h + 1.0f); the first i with d² - h1 t[i] < 0 (ordered): i when it is below -(2 h t[i]) or the current one is neither i nor i + 1, else the current one; none: the last child. Select's OpenMA guard above. OpenMA (frame rate): called in every game frame at RenderScene's place (see Frame rate below), never by a drawn frame between game frames |
 | render item slots 1, 3-6 | `0x00011690`, `0x00203230`, `0x00071750`, `0x00011690`, `0x001a9fa0` | verified | true, true, true, true, false |
 | `FacingNode::FacingNode` | `0x000582e0` | verified | Object3D's; bits 2 and 8 cleared; type 4; +0x180 0 |
 | `FacingNode::~FacingNode` | `0x00058330`, slot 0 `0x000584a0`, thunks `0x00058480`, `0x00058490` | verified | Object3D's |
@@ -252,6 +252,45 @@ retail test plays all 30 animations of the Cougar through the node.
 | `LightmapPassShader::LightmapPassShader` | `0x00058f40` | verified | read in assembly: the base, +0x10 0, its own AddRef (`0x0002d770`: it starts with one reference), the world size 2048.0f by 2048.0f |
 | destructor, slots 4-7 | `0x00058fa0`, `0x00059010`; `0x00035870` (the base's clone), `0x0021cca0` (false), `0x001a9fa0`, `0x00059030` | verified | Apply read in assembly: the world matrix (slot 30) times the camera's view-projection, transposed, c0-c3; the world transposed, c4-c7; c8 (float(1 / size x), 0, float(1 / size z), 1); c16 (1, 1, 1, 1) |
 | `setFvf`, `setWorldSize` | `0x00058fb0 LightmapPassShader::SetFVF`, `0x00058ff0 SetWorldSize` | verified | a new program 0x346140 only for another FVF; the statics 0x3683e0, 0x3683dc |
+
+## Frame rate (PLAN 4.11)
+
+Granny is sampled at the game clock (the double 0x364610 as a float,
+GrannySetModelClock) by `AnimNode::computeWorldMatrix`, which runs in the
+scene update of a game frame; the pose goes into the bone nodes' local
+transforms. Drawing does not sample again at a blended time (the plan's
+first wording): the bone nodes' world matrices are blended between the last
+two game frames like every scene node's (`SceneNode::drawWorld`, unit E07,
+as `docs/architecture.md` "Frame rate" describes), which gives the drawn
+frames the same in-between poses for the rigid parts the models are made
+of and leaves every game-side bone query (the weapons' hardpoints, the
+sub-objects' nodes) at the game frame's time. The controls' clocks (Play,
+Stop, the completion times, UpdateTransforms' activity clock) are the game
+clock too.
+
+The original's cull pass changes what the game reads: `AnimNode::prepare`
+wakes a recently animated node (its next scene update samples Granny only
+when the node is dirty) and `SwitchLODNode::prepare` selects a child (the
+scene's ray and collision queries walk the selected child; MAModSubObject's
+damage gate reads bit 14), and SwitchNode::Select runs UpdateTransforms on
+the switch at once. RenderScene ran that pass once per frame between
+Game::Update and Game::PostUpdate. Since the review the frame driver keeps
+it there: a game frame that is drawn (the Original mode) runs RenderScene as
+the original did; a game frame that is not drawn runs
+`App::prepareScene` at the same place (`SceneMgr::prepareViews`,
+`SceneRenderer::prepareView`: each active view's BeginView at alpha 1, the
+visible trees collected and walked as CullAndSubmit walks them, preparing
+without queueing or drawing, then the App's camera active again); a drawn
+frame between game frames culls and draws without preparing
+(`SceneRenderer::setPrepareItems(false)` around `App::drawFrame`). Before
+the review the prepare ran in the drawn frames only, so the sampling of a
+still, animated node and the LOD choice depended on how many frames were
+drawn between two game frames and on the blended camera's frustum.
+
+What E10 draws and writes during drawing stays drawing state: the glow's
+scale (+8, written by LightGlow::Render and read only by it), the overlay's
+sprites, the facing node's and the glow's matrices at the drawn world
+position and camera.
 
 ## Owned elsewhere, replaced or reassigned
 
@@ -271,12 +310,14 @@ retail test plays all 30 animations of the Cougar through the node.
 
 ## Summary
 
-verified 123, fixed 0, deviation 17, inferred 1, open 0, openma 4 (145
+verified 119, fixed 3, deviation 18, inferred 1, open 0, openma 4 (145
 rows; most rows cover several functions); 5 rows owned elsewhere, replaced
 or reassigned; missing 1.
 
 Every function of `local/re/port/units/E10.tsv` is cited in `src/` or in
-this record. The functions whose floats are stored or compared were read in
+this record (282 functions: 267 cited in `src/`, 278 in this record, none
+in neither; the 15 cited only here are the STL helpers and the padding byte
+`0x000512df`). The functions whose floats are stored or compared were read in
 assembly (the x87 review list of the unit is empty): SelectLOD,
 BuildThresholds, FacingNode::Render, LightGlow::Render and Load, the glows'
 quad, LoadLightmapParams, UpdateGlowBounds, LightNode::LoadExtra,
@@ -285,11 +326,39 @@ CameraController::Apply, the three shaders' Apply, the shaders'
 constructors, AnimControl's GetProgress, the running test, Play, Stop and
 SetSynchPoint, and AnimNode's UpdateTransforms, ProcessTransitions,
 SetAnimationWeight, BindBonesByName, BindBones and CloneTree. The tests
-check the LOD thresholds and selection with hysteresis, the switches'
+check the LOD thresholds and selection with hysteresis, the LOD chosen by
+the game frame and not by a drawn frame, the switches'
 iteration and bit 14, the lights' loading and lightmap defaults, the glows'
 defaults and shader colour, the camera node's setters, copy, controllers and
 blended view, the overlay colour, the shaders' state and sharing, the
-animation manager's resources on a synthetic file, the controls' settings,
-and playback, stopping, queueing and bone posing against the model module's
-own sample; on the retail data, all 30 animations of the Cougar posing its
-bones as the model samples them (2610 bone comparisons).
+animation manager's resources on a synthetic file, the controls' settings
+and a NaN clock, and playback, stopping, queueing and bone posing against
+the model module's own sample; on the retail data, all 30 animations of the
+Cougar posing its bones as the model samples them (2610 bone comparisons).
+
+### Review (wave 3c)
+
+An adversarial review read 26 functions again with REA (assembly for every
+one, the constants with `read_bytes`): SwitchLODNode's constructor,
+BuildThresholds and SelectLOD; LightGlow::Render (FastLength3, the roll and
+scale, the store points of +8); AnimControl's Play, Stop, GetProgress, the
+running test, SetSynchPoint and LoadSettings; AnimNode's UpdateTransforms,
+ComputeWorldMatrix, HasActiveAnimation, ProcessTransitions, StartQueued and
+ApplyPoseToBones, with GetBoneTransformMatrix (the model module's);
+AnimationMgr::ComputeBasis (the basis vectors pushed to
+GrannyComputeBasisConversion); CameraController::Apply (the four `_ftol2`
+of the rectangle, the colour clamp); LoadLightmapParams (the key strings,
+the field offsets, the `_ftol2` of the halved and three-quarter colours);
+CameraNode's ComputeWorldMatrix, InsertController and LookAt;
+ShadowVolumeShader::Apply (its six constants); LightGlowShader::SetColor;
+LightNode::UpdateGlowBounds (0.0002f). Fixed: GetProgress and the running
+test compare by C0 alone (a NaN clock is before the end);
+CameraController::Apply returns DrawRect's answer; LightGlow::Render checked
+its quad after using it; G07's pending stub for `0x00053d30`
+(AnimNode::BindBones, called by MechArmor::DestroyArmLocation on the mech's
+node) was left after E10 landed and is now the direct call (PLAN 4.7).
+Recorded: ProcessTransitions' endless loop on a second primary start. Moved
+(frame rate): the render items' prepare from the drawn frames to the game
+frames (above). Left: G03's stub `0x0005bf00` is MAPlayerHUD's slot 23,
+an /OPT:ICF body it shares with LightGlow's `enabled` getter, so it waits
+for the HUD's unit, not for E10.

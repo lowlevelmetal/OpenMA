@@ -99,6 +99,10 @@ public:
     bool update(std::uint32_t dtMs);
     // MA 0x0004b840 SceneMgr::Render
     void render();
+    // OpenMA (frame rate): Render's game half for a game frame that is not
+    // drawn: each active camera's view culled and its render items prepared
+    // (SceneRenderer::prepareView), in RenderViews' order.
+    void prepareViews();
 
     // MA 0x0004b6f0 SetShadowsEnabled, 0x0004b700 AreShadowsActive,
     // 0x0004b710 SetShadowMode, 0x0004b720 SetShadowDistances, 0x0004b730

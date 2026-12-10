@@ -615,6 +615,17 @@ bool App::renderScene(bool skipBegin) {
     return true;
 }
 
+// OpenMA (frame rate): see the header. The terrain's size, the blob shadows
+// and the drawing are left to the drawn frame.
+void App::prepareScene() {
+    app_trace::note("PrepareScene");
+    engine::SceneMgr* scene = World::get().sceneMgr();
+    if (scene != nullptr)
+        scene->prepareViews();
+    if (engine::mgD3DRenderer* renderer = checkedRenderer()) // no renderer: tests
+        renderer->setActiveCamera(m_camera);                 // slot 36 (+0x90), as RenderScene leaves it
+}
+
 // MA 0x00012ed0 (named App::ErrorDialogCallback): while the network error box
 // is up (phase 1), the scene is drawn behind it (RenderScene without its
 // Clear, BeginScene and EndScene, which the box's loop does). 0.

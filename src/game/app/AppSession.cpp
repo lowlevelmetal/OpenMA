@@ -452,6 +452,8 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
     m_drawDebugCamera = m_debugCamera;
     if (draw && !m_debugCamera)
         renderScene(false); // MA 0x00012540 (always true)
+    else if (!m_debugCamera)
+        prepareScene(); // OpenMA (frame rate): RenderScene's game half
     engine::FrameHashTable::get();
     engine::FrameHashTable::get();
     if (m_game != nullptr) {
@@ -595,6 +597,8 @@ App::Pass App::endOfGamePass(bool draw) {
     m_drawKind = DrawKind::EndOfGame;
     if (draw)
         renderScene(false); // the same steps inline
+    else
+        prepareScene(); // OpenMA (frame rate): RenderScene's game half
     const std::uint32_t result = drawOverlayAndUpdatePause(nullptr, draw);
     if (isClass(screen, "MAMenuEndMission") && result != 0 &&
         (!screen->isKindOf(engine::classId("MAGoGuiDispatch")) ||

@@ -6,6 +6,7 @@
 #include "engine/gogui/GoGuiManager.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/RenderItem.h"
+#include "engine/scene/SceneRenderer.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/App.h"
 #include "game/app/G01Pending.h"
@@ -125,6 +126,9 @@ void App::drawFrame(float alpha) {
         return;
     }
     engine::RenderItem::setDrawAlpha(alpha);
+    // OpenMA (frame rate): the game frame prepared the render items (in its
+    // RenderScene or prepareScene); a drawn frame only draws.
+    engine::SceneRenderer::setPrepareItems(false);
     switch (m_drawKind) {
     case DrawKind::None:
         break;
@@ -138,6 +142,7 @@ void App::drawFrame(float alpha) {
         drawEndOfGame(m_drawScreen);
         break;
     }
+    engine::SceneRenderer::setPrepareItems(true);
     engine::RenderItem::setDrawAlpha(1.0f);
 }
 

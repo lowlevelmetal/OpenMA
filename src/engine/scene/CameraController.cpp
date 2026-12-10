@@ -114,9 +114,8 @@ bool CameraController::apply(mgCamera* camera) {
     }
     if (!visible)
         return false;
-    if (batch != nullptr)                     // OpenMA: see above
-        batch->drawRect(rect, bgra, nullptr); // MA 0x00047a20
-    return true;
+    // MA 0x00047a20 DrawRect's answer. OpenMA: see above.
+    return batch != nullptr && batch->drawRect(rect, bgra, nullptr);
 }
 
 } // namespace ma::engine

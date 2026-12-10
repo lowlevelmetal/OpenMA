@@ -33,9 +33,9 @@ Missing table, original functions or areas nothing ports yet.
 | Textures, vertex and index data, meshes: the texture and mesh managers, the textures and their loaders, the vertex buffer pool, the five mesh classes, the fixed-function shader, the 2D layer's meshes, the resource caches' roots | [E04](E04-textures-meshes.md) | engine | 93 | 79 | 1 | 6 | 2 | 0 | 5 | 2 |
 | Materials and lights: the material manager and factory, the eight material classes, the material render state's rules, the renderer's ambient, directional, point and spot lights | [E05](E05-materials.md) | engine | 59 | 53 | 1 | 3 | 0 | 0 | 2 | 3 |
 | The 2D layer, text and movies: the text and font managers, string tables, fonts and the text writer, the Sprite2DMgr's shapes and quads, the debug geometry and the render helper, the movie manager, Bink and sprite movies | [E06](E06-text-2d-movies.md) | engine | 115 | 103 | 4 | 8 | 0 | 0 | 0 | 6 |
-| Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 85 | 74 | 2 | 6 | 1 | 0 | 2 | 3 |
-| Scene rendering: the scene renderer, its culling and shadows, the render queue and STLport's sort, Object3D, the scene's ray and collision queries | [E08](E08-scene-rendering.md) | engine | 80 | 68 | 0 | 10 | 1 | 0 | 1 | 2 |
-| Scene node types: switch, LOD, facing, light and camera nodes, light glows, the shadow-volume and lightmap shaders, the animation manager, controls and node | [E10](E10-scene-node-types.md) | engine | 145 | 123 | 0 | 17 | 1 | 0 | 4 | 1 |
+| Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 86 | 74 | 2 | 6 | 1 | 0 | 3 | 3 |
+| Scene rendering: the scene renderer, its culling and shadows, the render queue and STLport's sort, Object3D, the scene's ray and collision queries | [E08](E08-scene-rendering.md) | engine | 81 | 68 | 0 | 10 | 1 | 0 | 2 | 2 |
+| Scene node types: switch, LOD, facing, light and camera nodes, light glows, the shadow-volume and lightmap shaders, the animation manager, controls and node | [E10](E10-scene-node-types.md) | engine | 145 | 119 | 3 | 18 | 1 | 0 | 4 | 1 |
 | mgFX: the effects manager, the effect sequencer that runs .cfx scripts, its clock | [E11](E11-fx-sequencer.md) | engine | 48 | 38 | 0 | 9 | 0 | 0 | 1 | 0 |
 | mgFX library: the controllers, the particle pool, the particle, node and oriented-mesh emitters, the particle shaders, the effect scene node | [E12](E12-mgfx-library.md) | engine | 111 | 96 | 0 | 12 | 0 | 0 | 3 | 2 |
 | The terrain engine: the heightfield and its samplers, the ray casts, the cells and their mesh streaming, the patches, the terrain scene node | [E13](E13-terrain.md) | engine | 80 | 68 | 5 | 5 | 0 | 0 | 2 | 3 |
@@ -44,7 +44,7 @@ Missing table, original functions or areas nothing ports yet.
 | The Moe physics: kinematic bodies, motion states, impacts; MoeSubObject, MoeDamageRange | [E16](E16-physics.md) | engine | 73 | 65 | 0 | 6 | 0 | 0 | 2 | 0 |
 | Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 1 |
 | Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 97 | 93 | 2 | 0 | 0 | 0 | 2 | 1 |
-| The App: main and the soft relaunch, Init and Shutdown, the front end, the game session, the level load, GameSession::Frame, the end-of-game loop, the loading screen, the debug overlays | [G01](G01-app.md) | game | 67 | 52 | 0 | 10 | 0 | 0 | 5 | 2 |
+| The App: main and the soft relaunch, Init and Shutdown, the front end, the game session, the level load, GameSession::Frame, the end-of-game loop, the loading screen, the debug overlays | [G01](G01-app.md) | game | 68 | 52 | 0 | 10 | 0 | 0 | 6 | 2 |
 | The World, the Game and MAGame: frame passes, level load, reshaping, respawns, restarts; MAEntityLibrary, MAGameState, GlobalSettings, the game RNG, blob shadows | [G02](G02-world.md) | game | 134 | 110 | 9 | 13 | 0 | 0 | 2 | 2 |
 | The player and its controls: MAPlayer, the player list, the voice warnings, MAInput and its control map, the input messages, the player controllers, the statistics, GameOptions, MechAssaultSettings | [G03](G03-player.md) | game | 176 | 155 | 2 | 18 | 0 | 0 | 1 | 1 |
 | The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 82 | 4 | 6 | 0 | 0 | 0 | 1 |
@@ -56,7 +56,7 @@ Missing table, original functions or areas nothing ports yet.
 | ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 7 |
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 76 | 0 | 12 | 0 | 1 | 3 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 103 | 86 | 0 | 15 | 0 | 0 | 2 | 1 |
-| All | | | 3371 | 2740 | 47 | 361 | 77 | 8 | 138 | 165 |
+| All | | | 3374 | 2736 | 50 | 362 | 77 | 8 | 141 | 165 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit

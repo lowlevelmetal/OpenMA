@@ -208,6 +208,45 @@ TEST(SceneRenderer, RenderViewCollectsAndFlushesTheVisibleTrees) {
         n->destroyTree();
 }
 
+// OpenMA (frame rate, PLAN 4.11): a game frame that is not drawn prepares
+// the render items as RenderView's cull pass would, in the same order and
+// with the camera's local position, but queues and draws nothing; a drawn
+// frame between game frames culls and queues without preparing.
+TEST(SceneRenderer, GameFramesPrepareAndDrawnFramesOnlyDraw) {
+    DrawLog log;
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
+    DummySDS sds;
+    SceneNode root;
+    CameraNode camera(&d3d);
+    auto* a = new ItemNode("a", &log);
+    auto* b = new ItemNode("b", &log);
+    a->addChild(b);
+    a->setPosition({0, 0, 5});
+    b->setPosition({0, 0, 1});
+    a->updateTransforms(true);
+    sds.insert(a, a->worldSphere().center, a->worldSphere().radius, kSdsStatic);
+
+    EXPECT_TRUE(renderer.prepareView(&sds, &camera));
+    EXPECT_EQ(a->prepared, 1);
+    EXPECT_EQ(b->prepared, 1);
+    EXPECT_EQ(a->lastEye, camera.position());
+    EXPECT_TRUE(renderer.queue()->opaqueItems().empty()) << "nothing queued";
+    EXPECT_TRUE(log.entries.empty()) << "nothing drawn";
+
+    ASSERT_TRUE(SceneRenderer::prepareItems());
+    SceneRenderer::setPrepareItems(false);
+    EXPECT_TRUE(renderer.renderView(&root, &sds, &camera));
+    SceneRenderer::setPrepareItems(true);
+    EXPECT_EQ(a->prepared, 1) << "a drawn frame does not prepare";
+    EXPECT_EQ(b->prepared, 1);
+    EXPECT_EQ(log.entries.size(), 2u) << "both drawn";
+
+    EXPECT_TRUE(renderer.renderView(&root, &sds, &camera));
+    EXPECT_EQ(a->prepared, 2) << "the original's RenderView prepares";
+    a->destroyTree();
+}
+
 // MA 0x0004ef70 GetClampedLightDir: a pitch below the limit is raised to it,
 // one past straight down is held at the limit plus pi/2, the others kept.
 TEST(SceneRenderer, ClampedLightDirKeepsThePitch) {

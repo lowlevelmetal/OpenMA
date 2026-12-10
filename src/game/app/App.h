@@ -314,6 +314,12 @@ public:
     // BeginScene and EndScene (unless skipBegin), the App's camera made the
     // active one again. True. OpenMA: drawing only (drawn frames).
     bool renderScene(bool skipBegin);
+    // OpenMA (frame rate, PLAN 4.11): what RenderScene does that the game
+    // reads, for a game frame that is not drawn: each view culled and its
+    // render items prepared (SceneMgr::prepareViews: the LOD selection, the
+    // animation nodes' wake-up), then the App's camera made the active one
+    // again, at RenderScene's place in the frame.
+    void prepareScene();
     // MA 0x00012600 App::DrawOverlayAndUpdatePause(form): the current
     // screen's command, the network HUD flag; drawn (with `draw`):
     // Clear(stencil), BeginScene, the controller picture, the debug text, the

@@ -271,6 +271,10 @@ bool LightGlow::load(fmt::IniFile& ini, float version, mgD3DRenderer* renderer) 
 bool LightGlow::render(const Vec3& position, const Mat44& world, mgD3DRenderer* renderer) {
     if (!m_enabled)
         return true;
+    // OpenMA: a glow copied without a quad (no renderer, or no vertex group
+    // made) draws nothing; the original's copy always had one.
+    if (m_quad == nullptr)
+        return true;
     m_quad->setMaterial(m_material); // mesh slot 6
     Mat44 m;
     if (!m_facing) {
@@ -321,13 +325,11 @@ bool LightGlow::render(const Vec3& position, const Mat44& world, mgD3DRenderer* 
         static_cast<std::uint32_t>(m_color[0]) | (static_cast<std::uint32_t>(m_color[1]) << 8) |
         (static_cast<std::uint32_t>(m_color[2]) << 16) | (static_cast<std::uint32_t>(m_color[3]) << 24);
     g_glowShader->setColor(argb); // MA 0x0005c7a0
-    if (m_quad != nullptr) {      // OpenMA: no quad (unit E04 pending) draws nothing
-        if (m_material == g_noMaterial)
-            renderer->drawMeshNoMaterial(m_quad); // slot 33
-        else
-            renderer->drawMesh(m_quad); // slot 32
-    }
-    m_quad->setMaterial(nullptr); // mesh slot 6
+    if (m_material == g_noMaterial)
+        renderer->drawMeshNoMaterial(m_quad); // slot 33
+    else
+        renderer->drawMesh(m_quad); // slot 32
+    m_quad->setMaterial(nullptr);   // mesh slot 6
     return true;
 }
 

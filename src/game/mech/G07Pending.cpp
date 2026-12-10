@@ -222,12 +222,6 @@ X87 Terrain_getHeightAndNormal(const Vec3& /*position*/, Vec3& /*normal*/) {
     return 0.0;
 }
 
-// --- E10 -----------------------------------------------------------------------------------------
-
-void AnimNode_rebindBones(engine::SceneNode* /*node*/) {
-    MA_PENDING(0x00053d30, "AnimNode::RebindBones");
-}
-
 // --- G25 -----------------------------------------------------------------------------------------
 
 std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {

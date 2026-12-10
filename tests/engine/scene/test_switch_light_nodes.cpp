@@ -4,11 +4,15 @@
 // listing's operations by hand.
 #include "TestData.h"
 #include "core/X87.h"
+#include "engine/render/mgD3DRenderer.h"
+#include "engine/scene/CameraNode.h"
 #include "engine/scene/FacingNode.h"
 #include "engine/scene/LightGlow.h"
 #include "engine/scene/LightNode.h"
+#include "engine/scene/SceneRenderer.h"
 #include "engine/scene/SwitchNode.h"
 #include "engine/spatial/BoundingVolume.h"
+#include "engine/spatial/DummySDS.h"
 #include "engine/spatial/Frustum.h"
 #include "fmt/IniFile.h"
 
@@ -200,6 +204,34 @@ TEST(SwitchNodes, LodSelectionUsesSquaredDistanceWithHysteresis) {
     // Disabled, nothing changes.
     lod->setEnabled(false);
     EXPECT_EQ(at(400.0f), 0);
+    lod->destroyTree();
+}
+
+// OpenMA (frame rate, PLAN 4.11): the LOD is chosen by the game frame's
+// prepare pass (SceneRenderer::prepareView, at RenderScene's place) from the
+// camera node's position; a drawn frame between game frames culls and draws
+// without choosing, so what the game reads (the selected child, bit 14) does
+// not depend on the display rate.
+TEST(SwitchNodes, LodIsChosenByTheGameFrameNotADrawnFrame) {
+    mgD3DRenderer d3d; // unit E03, not initialised
+    SceneRenderer renderer(nullptr, &d3d);
+    DummySDS sds;
+    SceneNode root;
+    CameraNode camera(nullptr); // no renderer camera: a frustum of no planes
+    SwitchLODNode* lod = lodSwitch(3, 100.0f, 250.0f, 0.1f);
+    lod->updateTransforms(true);
+    sds.insert(lod, lod->worldSphere().center, lod->worldSphere().radius, kSdsStatic);
+    camera.setPosition({300, 0, 0});
+    EXPECT_TRUE(renderer.prepareView(&sds, &camera));
+    EXPECT_EQ(lod->selected(), 2);
+    camera.setPosition({10, 0, 0});
+    SceneRenderer::setPrepareItems(false);
+    EXPECT_TRUE(renderer.renderView(&root, &sds, &camera));
+    SceneRenderer::setPrepareItems(true);
+    EXPECT_EQ(lod->selected(), 2) << "a drawn frame chooses nothing";
+    EXPECT_TRUE(renderer.prepareView(&sds, &camera));
+    EXPECT_EQ(lod->selected(), 0);
+    EXPECT_NE(lod->children()[0]->flags() & kActiveInSwitch, 0u);
     lod->destroyTree();
 }
 

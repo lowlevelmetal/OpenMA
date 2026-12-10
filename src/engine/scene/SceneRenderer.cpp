@@ -45,6 +45,9 @@ enum : std::int32_t { kAlways = 0, kLess = 2, kLessEqual = 3, kGreater = 4 };
 enum : std::int32_t { kKeep = 0, kIncr = 2, kDecr = 3 };
 enum : std::int32_t { kCullNone = 0, kCullClockwise = 1, kCullCounterClockwise = 2 };
 
+// OpenMA (frame rate): see SceneRenderer::setPrepareItems.
+bool g_prepareItems = true;
+
 RenderItem* renderItemOf(SceneNode* node) {
     void* item = nullptr;
     if (!node->getInterface(1, &item))
@@ -192,6 +195,31 @@ bool SceneRenderer::renderView(SceneNode* root, SDS* sds, SceneNode* camera) {
     return true;
 }
 
+// OpenMA (frame rate): RenderView's culling and preparing alone, for a game
+// frame that is not drawn (see the header).
+bool SceneRenderer::prepareView(SDS* sds, SceneNode* camera) {
+    // The game frame's view: BeginView at alpha 1 (no blended matrix, so no
+    // EndView is owed).
+    const float alpha = RenderItem::drawAlpha();
+    RenderItem::setDrawAlpha(1.0f);
+    static_cast<CameraNode*>(camera)->beginView(); // slot 47
+    RenderItem::setDrawAlpha(alpha);
+    m_visible.clear();
+    collectVisible(sds, cameraFrustum(camera), m_visible);
+    m_prepareOnly = true;
+    submitVisible(m_visible, camera);
+    m_prepareOnly = false;
+    return true;
+}
+
+bool SceneRenderer::prepareItems() {
+    return g_prepareItems;
+}
+
+void SceneRenderer::setPrepareItems(bool prepare) {
+    g_prepareItems = prepare;
+}
+
 // MA 0x0004fa30 SceneRenderer::CollectVisible
 std::int32_t SceneRenderer::collectVisible(SDS* sds, const Frustum& frustum, std::vector<SceneNode*>& out) {
     m_sdsResults.clear();
@@ -227,11 +255,13 @@ bool SceneRenderer::cullAndSubmit(SceneNode* node, SceneNode* camera, bool insid
     }
     if ((node->flags() & kVisible) != 0) {
         if (RenderItem* item = renderItemOf(node)) {
-            item->prepare(frustum, camera->position()); // slot 2, the camera's local position
-            m_queue->submit(node, camera);
+            if (g_prepareItems || m_prepareOnly)
+                item->prepare(frustum, camera->position()); // slot 2, the camera's local position
+            if (!m_prepareOnly)
+                m_queue->submit(node, camera);
         }
         // The render state's bits 11-12: the debug drawing of the bounds.
-        if (((node->accumRenderState().bits >> 11) & 3u) != 0)
+        if (!m_prepareOnly && ((node->accumRenderState().bits >> 11) & 3u) != 0)
             m_debugPass = true;
     }
     const bool childrenInside = containment == 2;
