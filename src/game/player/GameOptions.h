@@ -136,6 +136,11 @@ public:
     std::uint32_t briefingText() const { return m_briefingText; }
     std::uint32_t titleText() const { return m_titleText; }
     std::uint32_t fieldA4() const { return m_fieldA4; }
+    // The player choices' +0x10 and +0x20 words (zero; no reader found).
+    std::uint32_t fieldB8(int player) const { return m_fieldB8[static_cast<std::size_t>(player & 3)]; }
+    const std::array<std::uint32_t, 4>& fieldC8(int player) const {
+        return m_fieldC8[static_cast<std::size_t>(player & 3)];
+    }
     std::int32_t missionEndRequest() const { return m_missionEndRequest; }
     void setMissionEndRequest(std::int32_t value) { m_missionEndRequest = value; }
     Game* game() const { return m_game; }

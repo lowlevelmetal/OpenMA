@@ -74,6 +74,8 @@ public:
     X87 heading() const { return m_heading; }
     X87 turnFactor() const { return m_turnFactor; }
     X87 smoothedTwist() const { return m_smoothedTwist; }
+    std::uint8_t byte3c0() const { return m_byte3c0; }
+    std::uint32_t field3d0() const { return m_field3d0; }
 
 private:
     float m_heading = 0.0f;       // +0x3b8 the legs' wanted heading, degrees

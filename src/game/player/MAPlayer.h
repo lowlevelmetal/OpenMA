@@ -263,6 +263,10 @@ public:
     std::uint32_t loadoutTemplate() const { return m_loadoutTemplate; }
     void setLoadoutTemplate(std::uint32_t uid) { m_loadoutTemplate = uid; }
     bool frozen() const { return m_frozen; }
+    // +0xb4, +0xbc, +0xd8: zero; no reader found in this unit.
+    std::uint16_t fieldB4() const { return m_fieldB4; }
+    std::uint32_t fieldBc() const { return m_fieldBc; }
+    std::uint32_t fieldD8() const { return m_fieldD8; }
 
 private:
     struct PowerupTimer {

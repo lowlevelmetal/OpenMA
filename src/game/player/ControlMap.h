@@ -167,6 +167,7 @@ public:
     int device() const { return m_device; }
     int stickScheme() const { return m_stickScheme; }
     int buttonScheme() const { return m_buttonScheme; }
+    std::uint8_t byteC() const { return m_byteC; }
     // The layouts Setup copies from the profile (+0x04, +0x08), set
     // directly (OpenMA: for tools and tests; the bindings follow on the next
     // Bind* calls).
