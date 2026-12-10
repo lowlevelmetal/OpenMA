@@ -20,7 +20,6 @@ namespace ma::engine {
 
 class SceneMgr;
 class Terrain;
-class mgRenderer;
 class mgD3DRenderer;
 
 class TerrainSceneNode : public SceneNode, public RenderItem {
@@ -58,9 +57,9 @@ public:
     bool intersect(const SceneQuery& query, SceneQueryResult& result) override;
 
     // --- render item slots (vtable 0x31febc) ------------------------------------------------
-    // slot 1 MA 0x002135d0 TerrainSceneNode::Render: Terrain::Render(null),
-    // wrapped, for the DETAIL_BLENDED material (mode 3), in calls on +0x168
-    // (which nothing sets) and the global light colour set to black.
+    // slot 1 MA 0x002135d0 TerrainSceneNode::Render: Terrain::Render(null);
+    // with a shadow light and the DETAIL_BLENDED material (mode 3), the light
+    // switched off and the scene's global light colour black around the draw.
     bool render() override;
     // slot 2 MA 0x002134c0 (an /OPT:ICF "return true")
     bool prepare(const Frustum& frustum, const Vec3& eye) override {
@@ -80,10 +79,16 @@ public:
     Terrain* terrain() const { return m_terrain; }
     SceneMgr* sceneMgr() const { return m_scene; }
     mgD3DRenderer* renderer() const { return m_renderer; }
+    // +0x168: the light node BlobShadow::Init (MA 0x000ccc00, unit G02)
+    // stores through MATerrain +0x98 (BlobShadow::FindShadowLight MA
+    // 0x000ccba0: the first visible light child of the scene root of kind 2),
+    // or null.
+    SceneNode* shadowLight() const { return m_shadowLight; }
+    void setShadowLight(SceneNode* light) { m_shadowLight = light; }
 
 private:
     SceneMgr* m_scene = nullptr;         // +0x164 (the render item's +0x04)
-    mgRenderer* m_unknown168 = nullptr;  // +0x168 set to null by the constructor, written nowhere else
+    SceneNode* m_shadowLight = nullptr;  // +0x168 (the constructor's null; see setShadowLight)
     mgD3DRenderer* m_renderer = nullptr; // +0x16c
     Terrain* m_terrain = nullptr;        // +0x170 (the render item's +0x10)
 };

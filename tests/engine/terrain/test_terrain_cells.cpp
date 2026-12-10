@@ -355,6 +355,8 @@ TEST(TerrainSceneNode, ConstructorAndQueries) {
     EXPECT_EQ(node->type(), SceneNodeType::Terrain);
     EXPECT_EQ(node->name(), "Terrain");
     EXPECT_EQ(node->flags() & node_flags::kCastsShadow, 0u);
+    // +0x168: no shadow light until BlobShadow::Init (unit G02) gives one.
+    EXPECT_EQ(node->shadowLight(), nullptr);
     auto* volume = dynamic_cast<SphereVolume*>(node->volume());
     ASSERT_NE(volume, nullptr);
     const Sphere& sphere = volume->bounds();

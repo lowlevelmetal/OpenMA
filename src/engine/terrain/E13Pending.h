@@ -19,6 +19,7 @@
 namespace ma::engine {
 
 class IndexList;
+class SceneNode;
 class VertexGroup;
 class VertexShaderRef;
 class mgMaterialBase;
@@ -75,6 +76,11 @@ struct DetailBlendedMaterialParams {
 };
 void detailMaterialSetParams(mgMaterialBase* material, const DetailMaterialParams& params);
 void detailBlendedMaterialSetParams(mgMaterialBase* material, const DetailBlendedMaterialParams& params);
+
+// --- E10: light nodes -------------------------------------------------------------------
+// LightNode slot 48 (+0xc0, MA 0x0005bea0 LightNode::SetOn): the shadow
+// light TerrainSceneNode::Render switches off around the DETAIL_BLENDED draw.
+void lightNodeSetOn(SceneNode* light, bool on);
 
 } // namespace e13pending
 } // namespace ma::engine

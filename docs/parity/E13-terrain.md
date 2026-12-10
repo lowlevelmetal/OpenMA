@@ -191,7 +191,7 @@ game state.
 | `TerrainSceneNode::testFrustum` | slot 19 `0x00213580` (an /OPT:ICF body shared with SkyNode) | verified | 2 |
 | `TerrainSceneNode::rayIntersect` | slot 25 `0x00213530` (named TerrainSceneNode::SegmentTest) | verified | the terrain's ray cast; a hit beyond the length given restores it and is no hit; else *hit = this. The original returns the flag in AL; E07's slot is void and nothing in the port reads it |
 | `TerrainSceneNode::intersect` | slot 26 `0x002134d0` (named TerrainSceneNode::RayQuery) | verified | the query's ray (+0x04) with its length; a hit with `length <= query.length` fills type, node, leaf (both this) and distance |
-| `TerrainSceneNode::render` | render item slot 1 `0x002135d0 TerrainSceneNode::Render` | verified | read in the listing: with +0x168 non-null and mode 3 the wrapper (slot 48 with 0, slot 29 with 1, the global light colour saved and set to (0, 0, 0, 0xff), and after the draw slot 48 with 1, slot 29 with 1, the colour restored); +0x168 is null (set by the constructor only), so it never runs. Terrain::Render(null). The slot-29 calls with the integer 1 have no port (no renderer method takes that); unreachable |
+| `TerrainSceneNode::render`, `shadowLight`, `setShadowLight` | render item slot 1 `0x002135d0 TerrainSceneNode::Render`; +0x168 written by `0x000ccc00 BlobShadow::Init` (unit G02) through MATerrain +0x98 | fixed | read in the listing: with a shadow light at +0x168 (BlobShadow::FindShadowLight `0x000ccba0`: the first visible light child of the scene root of kind 2) and material mode 3, the light's slot 48 (LightNode::SetOn `0x0005bea0`, unit E10, an E13 stub) with false and its slot 29 (SceneNode::UpdateTransforms) with true, the scene's global light colour saved and set to the bytes (0, 0, 0, 0xff); Terrain::Render(null); then slot 48 with true, slot 29 with true and the colour restored; both tests read the mode anew. Review fix: the port had taken +0x168 for a renderer (slots 48 SetFogEnable and 29 SetWorldMatrix) that nothing sets; it is the shadow light, set whenever a level has shadow casters. G02/G17 call `setShadowLight` where BlobShadow::Init stores it (G02's `Terrain_SetShadowLight` stub) |
 | `prepare`, `renderShadowVolume`, `renderProjectedShadow`, `renderLightmapPass` | render item slots 2 `0x002134c0`, 3 `0x00203230`, 4 `0x0021cca0`, 5 `0x00011690` (/OPT:ICF bodies) | verified | true, true (RenderItem's default), false, true (RenderItem's default) |
 | `TerrainSceneNode::isTransparent` | render item slot 6 `0x00213690` (unnamed) | verified | `(accum.bits << 27) >> 29 & 7` (bits 4:2, without the mask) is 2 or 3 |
 
@@ -228,7 +228,7 @@ game state.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E13Pending.cpp`) | the vertex groups, index lists and meshes' slots (E04); the material state defaults `0x0003d550` and the DETAIL and DETAIL_BLENDED materials' slot 15 (E05) | the owning units; each replaces its stubs |
+| the pending stubs (`E13Pending.cpp`) | the vertex groups, index lists and meshes' slots (E04); the material state defaults `0x0003d550` and the DETAIL and DETAIL_BLENDED materials' slot 15 (E05); LightNode::SetOn `0x0005bea0` (E10) | the owning units; each replaces its stubs |
 | `0x001fe1e0` (fmt-owned) | WinBMP::LoadBMP, for a named height map | a BMP reader in fmt; never used by the retail data |
 | `0x00063420`'s x87 spills | the unlit fill's roundings | a reading of the listing (no level uses it) |
 | a hardware reference | GetHeight's results are checked against an independent reference of the x87 sequence (world.md 2.4), not against the console | a dump from the original |
@@ -259,7 +259,7 @@ SegmentTest; slot 25); and the `maybe_` prefixes of `0x00060360`,
 
 ## Summary
 
-verified 70, fixed 2, deviation 5, inferred 0, open 1, openma 3 (81 rows;
+verified 69, fixed 3, deviation 5, inferred 0, open 1, openma 3 (81 rows;
 most rows cover more than one function); 17 rows owned elsewhere, replaced
 or reassigned; missing 4.
 

@@ -110,4 +110,12 @@ void detailBlendedMaterialSetParams(mgMaterialBase* material, const DetailBlende
     MA_PENDING(0x000449c0, "DetailBlendedMaterial slot 15 (its parameters)");
 }
 
+// --- E10: light nodes -------------------------------------------------------------------
+
+void lightNodeSetOn(SceneNode* light, bool on) {
+    (void)light;
+    (void)on;
+    MA_PENDING(0x0005bea0, "LightNode::SetOn (slot 48)");
+}
+
 } // namespace ma::engine::e13pending

@@ -8,8 +8,11 @@
 #include "engine/scene/SceneQuery.h"
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/Sphere.h"
+#include "engine/terrain/E13Pending.h"
 #include "engine/terrain/Terrain.h"
 
+#include <array>
+#include <bit>
 #include <memory>
 
 namespace ma::engine {
@@ -92,27 +95,26 @@ bool TerrainSceneNode::intersect(const SceneQuery& query, SceneQueryResult& resu
 
 // MA 0x002135d0 TerrainSceneNode::Render
 bool TerrainSceneNode::render() {
-    // +0x168 is null (the constructor's; nothing writes it), so neither
-    // wrapper below runs. With an object there and the DETAIL_BLENDED
-    // material, the original would call its slot 48 (+0xc0) with 0 and slot
-    // 29 (+0x74) with 1 before the draw and the same with 1 and 1 after
-    // (renderer slots: SetFogEnable, and a world matrix given as the integer
-    // 1), and draw with the scene's global light colour black, restored
-    // afterwards (MA 0x0004b780 SceneMgr::GetGlobalLightColor, MA 0x0004b750
-    // SetGlobalLightColor).
+    // With a shadow light (+0x168, BlobShadow::Init's) and the DETAIL_BLENDED
+    // material, the light is switched off (LightNode slot 48) and its
+    // transforms updated (slot 29 with true) for the draw, the scene's global
+    // light colour (MA 0x0004b780 SceneMgr::GetGlobalLightColor) saved and
+    // set to the bytes (0, 0, 0, 0xff) (MA 0x0004b750
+    // SetGlobalLightColor); afterwards the light is switched on, updated
+    // again and the colour restored. Both tests read the material mode anew.
     std::uint32_t saved = 0;
-    const bool wrap = m_unknown168 != nullptr && m_terrain->materialMode() == kDetailBlendedMode;
-    if (wrap) {
-        m_unknown168->setFogEnable(false); // slot 48
-        // (slot 29 with the integer 1: not callable through the port's types)
+    if (m_shadowLight != nullptr && m_terrain->materialMode() == kDetailBlendedMode) {
+        e13pending::lightNodeSetOn(m_shadowLight, false); // slot 48
+        m_shadowLight->updateTransforms(true);            // slot 29
         std::uint32_t current = 0;
         saved = *m_scene->getGlobalLightColor(&current);
-        const std::uint32_t black = 0xff000000u; // bytes (0, 0, 0, 0xff)
+        const std::uint32_t black = std::bit_cast<std::uint32_t>(std::array<std::uint8_t, 4>{0, 0, 0, 0xff});
         m_scene->setGlobalLightColor(&black);
     }
     const bool drawn = m_terrain->render(nullptr); // MA 0x000673c0 Terrain::Render(0)
-    if (m_unknown168 != nullptr && m_terrain->materialMode() == kDetailBlendedMode) {
-        m_unknown168->setFogEnable(true);
+    if (m_shadowLight != nullptr && m_terrain->materialMode() == kDetailBlendedMode) {
+        e13pending::lightNodeSetOn(m_shadowLight, true);
+        m_shadowLight->updateTransforms(true);
         m_scene->setGlobalLightColor(&saved);
     }
     return drawn;
