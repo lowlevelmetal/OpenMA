@@ -230,7 +230,7 @@ public:
     // slot 2 MA 0x00207e20: off the list, the frames freed. True.
     bool unload() override;
     // slot 3 MA 0x00207e40: unpaused, playing, `loop` kept, the next frame
-    // due one period after the game time (as a float).
+    // due one period after the game time (a double sum).
     bool play(bool loop) override;
     bool pause() override;  // slot 4 MA 0x00207a70
     bool resume() override; // slot 5 MA 0x00207a90

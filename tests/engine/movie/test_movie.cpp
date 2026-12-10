@@ -43,6 +43,20 @@ TEST(SpriteMovieTest, StepsOnTheGameTime) {
     SpriteMovie::setGameTimeForTest(-1.0);
 }
 
+// MA 0x00207e40: FLD the period, FADD the game time's double; the sum is
+// stored as a double, the game time never rounded to float.
+TEST(SpriteMovieTest, PlayKeepsTheGameTimeDouble) {
+    const double now = 1000.1; // not a float
+    SpriteMovie::setGameTimeForTest(now);
+    SpriteMovie movie(nullptr);
+    movie.setFramesForTest(std::vector<SpriteMovie::Frame>(2));
+    movie.setPeriodForTest(0.25f);
+    ASSERT_TRUE(movie.play(false));
+    EXPECT_EQ(movie.nextTime(), static_cast<double>(0.25f) + now);
+    EXPECT_NE(movie.nextTime(), static_cast<double>(0.25f) + static_cast<double>(static_cast<float>(now)));
+    SpriteMovie::setGameTimeForTest(-1.0);
+}
+
 // MA 0x00207fb0: a looping movie wraps; noskipframes steps one at a time.
 TEST(SpriteMovieTest, LoopsAndPauses) {
     SpriteMovie::setGameTimeForTest(0.0);

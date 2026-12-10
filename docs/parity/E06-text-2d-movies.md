@@ -246,7 +246,7 @@ Names corrected (for `local/re/names/_merged.tsv`):
 | `SpriteMovie::SpriteMovie`, `~SpriteMovie` | `0x00207d30`, `0x002081f0`, `0x00208330` | verified | |
 | `SpriteMovie::load`, `loadFrames` | `0x00208250 SpriteMovie::Load`, `0x00208080 SpriteMovie::LoadFrames`, `0x00207ce0` | verified | the frames by FindTexture (slot 16); the first frame's size unless `size` (both values, assembly) |
 | `SpriteMovie::freeFrames`, `unload` | `0x00207bd0`, `0x00207e20` | verified | |
-| `SpriteMovie::play` | `0x00207e40` | verified | the next frame one period after the game time (as a float) |
+| `SpriteMovie::play` | `0x00207e40` | fixed | assembly read: the next frame one period after the game time, the float period added to the game time's double without rounding (the first port rounded the game time to float) |
 | `pause`, `resume`, `stop`, `gotoFrame`, getters, `setRect`, `setSourceRect`, `setColor`, `setBlend`, `duration`, `setVolume` | `0x00207a70`-`0x00207bb0`, `0x00207df0`, `0x00207e00`, `0x00207e70`, `0x00071750` | verified | `gotoFrame` is always false |
 | `SpriteMovie::update` | `0x00207fb0 SpriteMovie::Update` | verified | assembly read: on the game time 0x00364610; next = (period + now) - FMod((float)elapsed, period); frames skipped by ftol(elapsed / period) unless noskipframes |
 | `SpriteMovie::draw` | `0x00207e90 SpriteMovie::Draw` | verified | assembly read: the width and height limits replace the rect's size; non-linear texture coordinates are the movie's size over the texture's |

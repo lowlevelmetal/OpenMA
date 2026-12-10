@@ -653,7 +653,9 @@ bool SpriteMovie::play(bool loop) {
     m_paused = false;
     m_playing = true;
     m_looping = loop;
-    m_next = static_cast<X87>(m_period) + static_cast<float>(gameTime());
+    // FLD the period, FADD the game time's double: the sum is not rounded
+    // to float.
+    m_next = static_cast<X87>(m_period) + gameTime();
     return true;
 }
 
