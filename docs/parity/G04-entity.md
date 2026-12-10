@@ -206,7 +206,7 @@ the code that reads or moves the body skips it (or reads the corporal's own
 position and heading, `bodyPosition`/`bodyAngles`), and a modifier that
 stands in for a class not ported yet has no node. Every call into a unit not
 landed goes through `G04Pending.h` (one stub per target, `MA_PENDING` with
-the target's address): G27 (the resource cache, the resource zones), G03
+the target's address): G03
 (GameOptions, MAPlayer), G14 (the HUD's sticky lock and target list), G05
 (MAMech fields), G07 (the damage and destroyed messages, MAPhysicsBody), G08
 (the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the

@@ -181,7 +181,6 @@ and is at full health. The material and mesh stand-ins are E03's
 
 | MA | Owner | Called by | Neutral value |
 | --- | --- | --- | --- |
-| `0x000fc680 ResourceCache::InstantiateEffect`, `0x000fcc10 PreloadEffect` | G27 | the effect classes | none; true |
 | `0x000ef020`, MAMech +0x59c, +0x1e4 (`0x000f3cd0`) | G05 | ShouldRun, GetNode | false, 0, none |
 | `0x00104e90 MechArmor::GetPercent`, `0x00104f30 LocationFromHitNode` | G07 | ShouldRun, GetNode | 0, -1 |
 | `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | none |
@@ -203,7 +202,7 @@ Transform and MTRandom, moe's Variant and PropertyBag.
 | MA | What | Needs |
 | --- | --- | --- |
 | `0x0011d640`, `0x0011eff0` | MASubObjRespondRotate's TranslateRotation (24 instances in the shipped trees, 4 in Mission01) | unit G13 |
-| the effect node | every effect modifier plays nothing until mgFX and the ResourceCache land | units E11, E12, G27 |
+| the effect node | every effect modifier plays nothing until mgFX lands (the ResourceCache, G27, has landed; its mgFX scene node is pending) | units E11, E12 |
 | the target's model | a target that stands in for a class not ported yet (MAMech, MABuilding, ...) has no model: no modifier binds a node on it (GetNode then disables the modifier) | units G05, G10, G20, ... |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 

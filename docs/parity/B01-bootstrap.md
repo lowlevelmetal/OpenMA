@@ -109,7 +109,7 @@ atexit, 0x00237df0-0x00238450) never run in retail.
 | `0x002352e0 StaticInit_Object_387c4c` | empty deque (0x000cfc10) | G21 (MAPowerUp::EnforceActiveLimit) | |
 | `0x00235320 StaticInit_Object_387cf4` | empty vector, the players | G03 (MAPlayer 0x000d2700-0x000d3f60) | read by G01, G02, G08, G15, G20, G23, G27, G28, G32, G33, G40 |
 | `0x002353e0 StaticInit_Object_387e0c` | empty vector | G02 (Game::RefreshTrackedNodeFlags) | |
-| `0x00235470 StaticInit_Object_388ab0` | empty vector | G27 (0x000fda40; 0x000fd800 is a container helper) | |
+| `0x00235470 StaticInit_Object_388ab0` | empty vector | G27 (0x000fda40; 0x000fd800 is ArtTestEntity's Activate, filed under STL by the index) | |
 | `0x00236190 StaticInit_Object_389168` | empty vector | G29 (MAActionSound::StopInterruptibleSounds) | |
 | `0x002363b0 StaticInit_Object_389238` | empty vector | G27 (MAObjectiveType, 0x00177d00) | |
 | `0x002363d0 StaticInit_Object_38924c` | empty vector | G27 (MAResourceUpdate::Deactivate; also read by G04 0x000e7930) | |

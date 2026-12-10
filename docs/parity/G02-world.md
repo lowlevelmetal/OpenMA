@@ -29,7 +29,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `MAGame::~MAGame` | `0x00011600 MAGame::~MAGame`, `0x000116a0 MAGame::scalar deleting destructor` | verified | Game's destructor; the screen is not deleted here (it never outlives EndLevelTransition). |
 | `MAGame::beginLevelTransition` | `0x00011610 MAGame::BeginLevelTransition` | verified | slot 11: a LoadingScreen of `menus\transition\transition.ggf` with flag 1 (G01, pending). |
 | `MAGame::endLevelTransition` | `0x00011670 MAGame::EndLevelTransition` | verified | slot 12: the screen's deleting destructor, +0xc8 cleared. |
-| `World::World` | `0x000c8b90 World::World` | verified | every handle null, the "it" player -1, the ResourceCache at +0x58 (G27, pending); then one object of each of the 149 classes of the original's list constructed and destroyed at once, through the registry's factories (classes without a port are skipped). The ChatterBox heap the inlined operator new creates is the ChatterObj classes' (G30). |
+| `World::World` | `0x000c8b90 World::World` | verified | every handle null, the "it" player -1, the ResourceCache at +0x58 (G27's, owned through a pointer); then one object of each of the 149 classes of the original's list constructed and destroyed at once, through the registry's factories (classes without a port are skipped). The ChatterBox heap the inlined operator new creates is the ChatterObj classes' (G30). |
 | `World::~World` | `0x000cadc0 World::~World` | deviation | releases in the original's order; the file manager is the app's and is only let go (FileManager::Destroy, MA 0x00026840, has no singleton in vfs); the path solver 0x384984 is deleted through E17's MoeAStar::destroyInstance (the port left it alive until the review); the slip that clears bit 1 instead of bit 6 after the file cache is kept (no effect). |
 | `World::get`, `World::instance` | `0x000cb000 World::Get` | verified | lazy singleton 0x384978. |
 | `World::destroy` | `0x000cb420 World::Destroy` | verified |  |
@@ -73,7 +73,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `World::postAppMessage` | `0x000c7e30` (unnamed) | verified | AppBase::instance()->handleMessage(0, a, b) when there is an application. |
 | `World::playYouAreIt` | `0x000c73c0 MPGame::PlayYouAreIt` (ECX is the World: renamed World::PlayYouAreIt) | verified | +0x44 = player; a local player hears "MPVO-youareit" unless the last one plays (0x38497c); with refill, state 3 and an MAMech's six armour locations to maximum, the arm bytes cleared when arms 3 and 2 live. |
 | `World::clearItPlayer` | `0x000c73b0` (unnamed) | verified | +0x44 = -1. |
-| `World::trackItPlayerStats` | `0x000c8790` (unnamed) | verified | the "it" record of the mission statistics (G27, pending). |
+| `World::trackItPlayerStats` | `0x000c8790` (unnamed) | verified | the "it" player's vehicle becomes objective 0 of the mission state (G27's `MissionState::trackItVehicle`). |
 | `World::pickRandomPlayer` | `0x000c7db0 maybe_MAGame::PickRandomPlayer` (ECX is the World: renamed World::PickRandomPlayer) | verified | network host only; `crtRand() % players` until a player that can be "it" (+0xc3), then the net hook's slot 11. The shared CRT stream (PLAN 4.3). OpenMA returns on an empty player table (the original divides by zero). |
 | `World::net*` wrappers | `0x000c7210`, `0x000c7240`, `0x000c7260`, `0x000c7270`, `0x000c7290`, `0x000c72a0`, `0x000c72b0`, `0x000c72d0`, `0x000c72f0`, `0x000c7310`, `0x000c7330`, `0x000c7350`, `0x000c7370`, `0x000c73a0` (unnamed) | verified | without the net hook (+0x48) false/0/nothing (and without an entity for slots 2, 3); otherwise the CD1Net interface's slots 2, 3, 1, 14, 16, 15, 10, 12, 9, 8, 6, 5, 4, 18. The hook's argument lists follow the implementations' (G40 confirms them). |
 | `World::setHudVisible` | `0x000c7390 Game::SetHUDVisible` (ECX is the World: renamed World::SetHudVisible) | verified | the +0x4c hook's slot 1. |
@@ -99,7 +99,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `Game::initProgressPreHook` | `0x000cc840 Game::InitProgressPreHook` | verified | the tree counted once; Clear(0x17, 0, 1.0, 0), BeginScene, the bar, EndScene, 2D flush, Present (the renderer is E03's; the 2D flush E06, pending). |
 | `Game::initProgressPostHook` | `0x000cbc20 Game::InitProgressPostHook` | verified | done + 1 clamped to [0, total]; percentage, -1 without a total. Test. |
 | `Game::drawInitProgressBar` | `0x000cc750 Game::DrawInitProgressBar` | verified | red 640x480, green (220, 240, 2 * percent, 16), white frame 200x16. |
-| `Game::loadLevelFile` | `0x000ce460 Game::LoadLevelFile` | verified | template library = the global one, Clear(false), LoadRoot; MARoot's mission fields to GameOptions (G03/G27 pending) and the path. Retail test. |
+| `Game::loadLevelFile` | `0x000ce460 Game::LoadLevelFile` | verified | template library = the global one, Clear(false), LoadRoot; MARoot's mission fields (G27's `MARoot::headerOf`) to GameOptions (G03 pending) and the path. Retail test. |
 | `Game::loadMissionHeader` | `0x000ce2c0 Game::LoadMissionHeader` | verified | the header library with the first-entity-only flag; the root kept (+0x78); the same copies plus 0xe5290 and the allowed mechs (twice, as the original). Retail test. |
 | `Game::initLevel` | `0x000cccd0 Game::InitLevel` | verified | content cache on (vfs has none: pending), BeginLevelScene, MTBs, loadouts, the activation pass (InitEntityCB phase 1 with ExecuteEnabledFilter, 0x387aed around it), sub-objects, roads (G13 pending), the three requests cleared, BlobShadow::Init, the allocation serial, content cache off and cleared. Retail test. |
 | `Game::restartLevel` | `0x000ce5d0 Game::RestartLevel` | verified | gameobj.md 10 as the code has it: a failed reload ends without the camera re-init. OpenMA skips the carried entity's reinsertion when the new level's player has no vehicle (the original faults). Retail test (level change). |
@@ -178,7 +178,7 @@ readMissionEntryTable; input's InputLayer and Rumble.
 
 | Original | Owner | What porting it needs |
 | --- | --- | --- |
-| Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
+| Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
 | `0x00024590 FileManager::SetContentCacheEnabled`, `0x00025d30 ContentCache::Clear` | vfs (files.md Missing: the content cache) | stubs in G02Pending.cpp until vfs has a content cache. |
 
 Summary: 134 rows: 112 verified, 7 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.
