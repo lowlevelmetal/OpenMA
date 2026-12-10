@@ -770,9 +770,9 @@ std::uint32_t World::netSendWeaponTrigger(MoeEntity* shooter, const void* target
                                           std::uint32_t mode, float value) { // MA 0x000c7370
     return m_netGame != nullptr ? m_netGame->sendWeaponTrigger(shooter, targets, group, mode, value) : 0;
 }
-void World::netSlot18() { // MA 0x000c73a0
+void World::netSlot18(engine::MoeEntity* player, bool on) { // MA 0x000c73a0
     if (m_netGame != nullptr)
-        m_netGame->slot18();
+        m_netGame->slot18(player, on);
 }
 void World::setHudVisible() { // MA 0x000c7390
     if (m_hudHook != nullptr)
