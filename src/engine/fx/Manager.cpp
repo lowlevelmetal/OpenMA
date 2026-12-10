@@ -1,6 +1,6 @@
 #include "engine/fx/Manager.h"
 
-#include "engine/fx/E11Pending.h"
+#include "engine/fx/Module.h"
 #include "engine/fx/Sequencer.h"
 #include "engine/scene/SceneNode.h"
 #include "vfs/FileManager.h"
@@ -31,14 +31,14 @@ std::int32_t Manager::registerModule(Module* module, std::uint8_t slot) {
 std::int32_t Manager::createController(Sequencer* owner, std::uint8_t slot, std::uint16_t type,
                                        Controller** out) {
     if (Module* module = m_modules[slot])                              // OpenMA: the original has no test
-        e11pending::Module_CreateController(module, owner, type, out); // slot 8
+        module->createController(owner, static_cast<std::int16_t>(type), out); // slot 8
     return 0;
 }
 
 // MA 0x0005ca80 Manager::CreateEmitter
 std::int32_t Manager::createEmitter(Sequencer* owner, std::uint8_t slot, std::uint16_t type, Emitter** out) {
     if (Module* module = m_modules[slot])                           // OpenMA: the original has no test
-        e11pending::Module_CreateEmitter(module, owner, type, out); // slot 9
+        module->createEmitter(owner, static_cast<std::int16_t>(type), out); // slot 9
     return 0;
 }
 
@@ -112,7 +112,7 @@ void Manager::update() {
         if (std::ranges::find(m_running, sequencer) == m_running.end())
             continue;
         // MA 0x0005cf80 Sequencer::GetHolderNode; the holder's slot 4.
-        if (SceneNode* holder = sequencer->holderNode())
+        if (engine::SceneNode* holder = sequencer->holderNode())
             holder->destroyTree();
     }
 }

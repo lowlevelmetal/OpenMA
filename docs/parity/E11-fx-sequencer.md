@@ -9,8 +9,8 @@ effect's script (the controllers and emitters it names, its parameter
 lists, its tracks, its timed events, its string table and the models and
 materials loaded from it); and the sequencer's millisecond clock
 (`mgFX::Clock`). The controllers, emitters, modules, particles and the
-effect scene node are unit E12's (wave 3 too) and are called through
-pending stubs.
+effect scene node are unit E12's (wave 3 too) and are called directly
+since the wave 3 merge.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
@@ -18,7 +18,6 @@ pending stubs.
 | `src/engine/fx/Manager.h/.cpp` | 102 / 120 | P | `mgFX::Manager` (vtable 0x2ecd10, 0x410 bytes) |
 | `src/engine/fx/Sequencer.h/.cpp` | 325 / 469 | P | `mgFX::Sequencer` (vtable 0x2ecd14, 0x270 bytes), its controller slots, timed events and type records |
 | `src/engine/fx/SequencerInterfaces.h` | 60 | P | the parameter interface (vtable 0x31fa90) and the sequencer listener (vtable 0x31fba8), the two pure interfaces the sequencer calls |
-| `src/engine/fx/E11Pending.h/.cpp` | 74 / 84 | O | the unit's `MA_PENDING` stubs (all unit E12's) |
 | `tests/engine/fx/*` | 690 | O | unit tests on synthetic files; `test_retail_fx.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address range: 0x5ca30-0x5feff (the plan's 73 functions) and
@@ -153,9 +152,9 @@ Not code: `0x0005e3cc` (named FUN_0005e3cc) is the four NOPs padding
 
 | MA | Owner | Through | Neutral value |
 | --- | --- | --- | --- |
-| module slots 8 and 9 (`0x0020df60` StdCtrlModule::CreateController, `0x0020d850` ParticleModule::CreateEmitter); emitter slots 0, 2, 3, 4, 7, 9, 10 (`0x0020eca0`, `0x0020ed00`, `0x0020ed10`, `0x00210010`, `0x0020ecf0`, `0x002114a0`, `0x0020ed40`); controller slots 0, 4, 5 (`0x002123c0`, `0x00212400`, `0x00212420`) | E12 | `E11Pending.h` | no object made; no interface; radius 0; empty (true); nothing |
+| module slots 8 and 9 (`0x0020df60` StdCtrlModule::CreateController, `0x0020d850` ParticleModule::CreateEmitter); emitter slots 0, 2, 3, 4, 7, 9, 10 (`0x0020eca0`, `0x0020ed00`, `0x0020ed10`, `0x00210010`, `0x0020ecf0`, `0x002114a0`, `0x0020ed40`); controller slots 0, 4, 5 (`0x002123c0`, `0x00212400`, `0x00212420`) | E12 | direct virtual calls since the wave 3 merge (the stubs are gone) | a null entry (an empty module slot) is skipped; a binding to an empty controller slot gets 0 |
 
-When unit E12 replaces these stubs with virtual calls: the port's
+Since unit E12's calls replaced these stubs: the port's
 controller and emitter lists hold a null entry for every record whose
 module slot is empty (no manager, or a module not registered; the original
 would have called through a null module). The destructor, Update, Render,

@@ -11,6 +11,8 @@
 #include "engine/core/Memory.h"
 #include "engine/core/RuntimeObj.h"
 #include "engine/fx/Manager.h"
+#include "engine/fx/ParticleModule.h"
+#include "engine/fx/StdCtrlModule.h"
 #include "engine/moe/AppBase.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/render/mgD3DRenderer.h"
@@ -362,11 +364,11 @@ World::~World() {
     }
     if ((m_owned & kOwnsFx) != 0 && m_fx != nullptr) {
         if (m_stdCtrl != nullptr) {
-            pending::FxModule_Destroy(m_stdCtrl);
+            delete m_stdCtrl; // slot 11 (+0x2c), MA 0x0020e190
             m_stdCtrl = nullptr;
         }
         if (m_particles != nullptr) {
-            pending::FxModule_Destroy(m_particles);
+            delete m_particles; // slot 11 (+0x2c), MA 0x0020deb0
             m_particles = nullptr;
         }
         delete m_fx; // slot 0 (deleting), MA 0x0005cbc0
@@ -501,10 +503,10 @@ bool World::initFX(engine::mgfx::Manager* fx) {
     engine::mem::createHeapOnce(g_fxHeap, 0x7fffffff, "mgFX");
     m_fx = new engine::mgfx::Manager(); // MA 0x0005cab0
     m_fx->setFileManager(m_files);      // OpenMA: the effect files' file manager
-    m_particles = pending::ParticleModule_Create(m_renderer, m_scene);
-    m_stdCtrl = pending::StdCtrlModule_Create();
-    m_fx->registerModule(pending::ParticleModule_module(m_particles), 1); // MA 0x0005ca30
-    m_fx->registerModule(pending::StdCtrlModule_module(m_stdCtrl), 0);
+    m_particles = new engine::mgfx::ParticleModule(m_renderer, m_scene); // MA 0x0020de40 (0xea620 bytes)
+    m_stdCtrl = new engine::mgfx::StdCtrlModule();                       // MA 0x0020e1c0 (8 bytes)
+    m_fx->registerModule(m_particles, 1);                                // MA 0x0005ca30
+    m_fx->registerModule(m_stdCtrl, 0);
     m_owned |= kOwnsFx;
     return true;
 }

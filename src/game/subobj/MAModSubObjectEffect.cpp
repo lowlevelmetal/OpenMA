@@ -3,6 +3,8 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/core/Memory.h"
+#include "engine/fx/Emitter.h"
+#include "engine/fx/FxSceneNode.h"
 #include "engine/fx/Sequencer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
@@ -74,8 +76,8 @@ bool MAModSubObjectEffect::activate() {
 void MAModSubObjectEffect::onRemove() {
     if (m_enabled && m_effect) {
         if (MoeEntityLibrary::editorMode() || m_kill || (m_state & kStarted) == 0 || game_state::unloading())
-            pending::FxNode_MarkStopped(m_effect);
-        m_effect->destroyTree(); // slot 4 (+0x10)
+            engine::mgfx::SceneNode::from(m_effect)->markStopped(); // MA 0x0020e500
+        m_effect->destroyTree();                                    // slot 4 (+0x10)
         m_effect = nullptr;
     }
     MAModSubObject::onRemove(); // MA 0x001226b0
@@ -143,7 +145,7 @@ bool MAModSubObjectEffect::isActiveNow() {
     }
     if ((m_state & kLooping) != 0)
         updateLoop();
-    if (!MoeEntityLibrary::editorMode() && pending::FxNode_IsFinished(m_effect))
+    if (!MoeEntityLibrary::editorMode() && engine::mgfx::SceneNode::from(m_effect)->isFinished())
         setPendingDelete(true);
     return true;
 }
@@ -190,7 +192,7 @@ bool MAModSubObjectEffect::checkRain() {
         return true;
     if (pending::MAEnvironment_precipEnabled() && pending::MAEnvironment_precipIntensity() > kRainThreshold &&
         pending::MAEnvironment_rainEffect()) {
-        pending::FxNode_SetEmissionRate(m_effect, m_emissionRate);
+        engine::mgfx::SceneNode::from(m_effect)->setEmissionRate(m_emissionRate); // MA 0x0020e440
         m_state |= kRainStarted;
         return true;
     }
@@ -212,15 +214,16 @@ bool MAModSubObjectEffect::ensureEffect() {
 void MAModSubObjectEffect::attachEffect() {
     if (!m_effect)
         return;
-    m_effect->setPosition(m_offset); // slot 12 (+0x30)
-    pending::FxNode_SetDriftVelocity(m_effect, Vec3{2.0f, 0.0f, 0.0f});
-    m_emissionRate = static_cast<float>(pending::FxNode_GetEmissionRate(m_effect));
+    m_effect->setPosition(m_offset);                                                   // slot 12 (+0x30)
+    engine::mgfx::SceneNode::from(m_effect)->setDriftVelocity(Vec3{2.0f, 0.0f, 0.0f}); // MA 0x0020e3f0
+    m_emissionRate =
+        static_cast<float>(engine::mgfx::SceneNode::from(m_effect)->emissionRate()); // MA 0x0020e4a0
     if (SceneNode* bound = node()) {
         bound->addChild(m_effect); // slot 1 (+0x04)
         return;
     }
-    pending::FxNode_MarkStopped(m_effect);
-    m_effect->destroyTree(); // slot 4 (+0x10)
+    engine::mgfx::SceneNode::from(m_effect)->markStopped(); // MA 0x0020e500
+    m_effect->destroyTree();                                // slot 4 (+0x10)
     m_effect = nullptr;
 }
 
@@ -235,8 +238,8 @@ void MAModSubObjectEffect::startEffect() {
                                                               static_cast<std::int32_t>(m_aliveTimeMax));
         m_nextToggle = static_cast<std::uint32_t>(wait) + now;
     }
-    pending::FxNode_Start(m_effect);
-    m_effect->setPosition(m_offset); // slot 12 (+0x30)
+    engine::mgfx::SceneNode::from(m_effect)->start(); // MA 0x0020e340
+    m_effect->setPosition(m_offset);                  // slot 12 (+0x30)
 }
 
 // MA 0x00120d40 MAModSubObjectEffect::UpdateLoop
@@ -253,23 +256,23 @@ void MAModSubObjectEffect::updateLoop() {
             m_nextToggle = static_cast<std::uint32_t>(wait) + now;
         }
         m_state = (m_state & ~kAlive) | kDead;
-        pending::FxNode_SetEmissionRate(m_effect, 0.0f);
+        engine::mgfx::SceneNode::from(m_effect)->setEmissionRate(0.0f); // MA 0x0020e440
         return;
     }
     if ((m_state & kDead) != 0) {
         m_state = (m_state & ~kDead) | kStartPending;
-        pending::FxNode_SetEmissionRate(m_effect, m_emissionRate);
+        engine::mgfx::SceneNode::from(m_effect)->setEmissionRate(m_emissionRate); // MA 0x0020e440
     }
 }
 
 // MA 0x00120e10 MAModSubObjectEffect::ApplyRainIntensity
 void MAModSubObjectEffect::applyRainIntensity() {
-    const float intensity = pending::MAEnvironment_precipIntensity(); // 0x387d10
-    if (engine::mgfx::Sequencer* sequencer = pending::FxNode_sequencer(m_effect)) {
+    const float intensity = pending::MAEnvironment_precipIntensity();                                // 0x387d10
+    if (engine::mgfx::Sequencer* sequencer = engine::mgfx::SceneNode::from(m_effect)->sequencer()) { // +0x16c
         if (engine::mgfx::Emitter* emitter = sequencer->getEmitter(0)) // MA 0x0005cf90
-            pending::FxEmitter_SetAlphaOverride(emitter, intensity);
+            emitter->setAlphaOverride(intensity);                      // slot 8, MA 0x002105b0
     }
-    pending::FxNode_setRainIntensity(m_effect, intensity);
+    engine::mgfx::SceneNode::from(m_effect)->setRainIntensity(intensity); // +0x190
 }
 
 } // namespace ma::game

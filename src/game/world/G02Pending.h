@@ -67,23 +67,7 @@ engine::Sprite2DMgr* SpriteBatch_Get();
 void FileManager_SetContentCacheEnabled(bool on);
 void ContentCache_Clear();
 
-// --- E12 mgFX ---------------------------------------------------------------------------
-// MA 0x0020de40 mgFX::ParticleModule::ParticleModule(renderer, sceneMgr)
-// (0xea620 bytes, heap "mgFX\ParticleModule")
-engine::mgfx::ParticleModule* ParticleModule_Create(engine::mgD3DRenderer* renderer, void* sceneMgr);
-// MA 0x0020e1c0 mgFX::StdCtrlModule::StdCtrlModule (8 bytes)
-engine::mgfx::StdCtrlModule* StdCtrlModule_Create();
-// The modules' slot +0x2c (their deleting destructor).
-void FxModule_Destroy(void* module);
-// The modules as what mgFX::Manager::RegisterModule (MA 0x0005ca30) takes:
-// their module interface (the classes are unit E12's). Neutral: none.
-engine::mgfx::Module* ParticleModule_module(engine::mgfx::ParticleModule* module);
-engine::mgfx::Module* StdCtrlModule_module(engine::mgfx::StdCtrlModule* module);
-// The byte 0x5253e0 that MA 0x00211940
-// mgFX::NodeParticleEmitter::~NodeParticleEmitter tests before releasing its
-// particles: Game::UnloadLevel sets it around the level scene's end when the
-// World has a particle module.
-void ParticleEmitters_SetTeardown(bool on);
+
 
 // --- E10 scene node types ---------------------------------------------------------------
 

@@ -2,7 +2,8 @@
 
 #include "core/Log.h"
 #include "engine/core/Memory.h"
-#include "engine/fx/E11Pending.h"
+#include "engine/fx/Controller.h"
+#include "engine/fx/Emitter.h"
 #include "engine/fx/Manager.h"
 #include "engine/fx/SequencerInterfaces.h"
 #include "engine/render/mgD3DRenderer.h"
@@ -30,6 +31,19 @@ constexpr float kBoundsGrowth = std::bit_cast<float>(0x3fa66666u);
 // OpenMA: how deep events fired by tracks may nest.
 constexpr std::int32_t kMaxEventDepth = 256;
 
+// QueryInterface(0x300) (slot 0; the id passed by address, as RunTrack
+// does): the object's parameter interface. OpenMA: null for a null object
+// (see ~Sequencer).
+template <typename T>
+ParameterInterface* parameterInterfaceOf(T* object) {
+    if (object == nullptr)
+        return nullptr;
+    const std::uint32_t id = iid::kParameters;
+    void* out = nullptr;
+    object->queryInterface(&id, &out);
+    return static_cast<ParameterInterface*>(out);
+}
+
 } // namespace
 
 // MA 0x0005e6b0 Sequencer::Sequencer
@@ -40,11 +54,14 @@ Sequencer::Sequencer(Manager* manager) : m_manager(manager) {
 // MA 0x0005e820 Sequencer::~Sequencer (with the scalar deleting destructor,
 // MA 0x0005f120)
 Sequencer::~Sequencer() {
+    // OpenMA: the lists hold null for a type whose module slot is empty.
     for (Emitter* emitter : m_emitters)
-        e11pending::Emitter_Destroy(emitter); // slot 2
+        if (emitter != nullptr)
+            emitter->destroy(); // slot 2
     for (ControllerSlot& slot : m_controllers)
-        e11pending::Controller_Destroy(slot.controller); // slot 4
-    for (SceneNode* model : m_models) {
+        if (slot.controller != nullptr)
+            slot.controller->destroy(); // slot 4
+    for (engine::SceneNode* model : m_models) {
         if (model != nullptr)
             model->destroyTree(); // slot 4
     }
@@ -190,7 +207,7 @@ void Sequencer::cloneFrom(const Sequencer& proto) {
     m_tracks = proto.m_tracks;
     m_strings = proto.m_strings; // the table copied and its names rebased
     m_models.reserve(proto.m_models.size());
-    for (SceneNode* model : proto.m_models)
+    for (engine::SceneNode* model : proto.m_models)
         m_models.push_back(model != nullptr ? model->cloneTree() : nullptr); // slot 7
     m_materials.reserve(proto.m_materials.size());
     for (mgMaterialBase* material : proto.m_materials) {
@@ -239,7 +256,8 @@ void Sequencer::triggerEvent(std::uint32_t event) {
     }
     if (event == kEventStop) {
         for (Emitter* emitter : m_emitters)
-            e11pending::Emitter_Stop(emitter); // slot 7
+            if (emitter != nullptr) // OpenMA: see ~Sequencer
+                emitter->stop();    // slot 7
         m_stopping = true;
     }
     --m_eventDepth;
@@ -255,8 +273,10 @@ bool Sequencer::update() {
     updateControllers(); // MA 0x0005d040
     const std::uint32_t elapsed = m_clock.elapsedMs();
     for (Emitter* emitter : m_emitters) {
-        e11pending::Emitter_Update(emitter, elapsed);            // slot 10
-        if (m_stopping && !e11pending::Emitter_IsEmpty(emitter)) // slot 4
+        if (emitter == nullptr) // OpenMA: see ~Sequencer
+            continue;
+        emitter->update(elapsed);                // slot 10
+        if (m_stopping && !emitter->isEmpty()) // slot 4
             finished = false;
     }
     m_finished = finished;
@@ -301,7 +321,8 @@ void Sequencer::updateControllers() {
         // The u32 converted with the +2^32 fix for "negative" values (exact
         // in X87), then rounded to the float argument.
         const auto t = static_cast<float>(static_cast<X87>(m_clock.elapsedMs()));
-        value = static_cast<float>(e11pending::Controller_Evaluate(slot.controller, t)); // slot 5
+        // OpenMA: a slot without a controller (see ~Sequencer) gives 0.
+        value = slot.controller != nullptr ? static_cast<float>(slot.controller->evaluate(t)) : 0.0f; // slot 5
         for (const ControllerSlot::Binding& binding : slot.bindings)
             binding.target->setParameter(binding.parameter, &value); // slot 2
     }
@@ -312,7 +333,8 @@ void Sequencer::render() {
     if (m_clock.state() != Clock::kRunning)
         return;
     for (Emitter* emitter : m_emitters)
-        e11pending::Emitter_Render(emitter); // slot 9
+        if (emitter != nullptr) // OpenMA: see ~Sequencer
+            emitter->render();  // slot 9
 }
 
 // --- Events, tracks and parameters -----------------------------------------------------
@@ -326,11 +348,9 @@ void Sequencer::runTrack(const fmt::CfxTrack& track) {
                 // OpenMA: an index out of range does nothing (the original
                 // reads past the vector).
                 if (action.index < m_emitters.size())
-                    target = e11pending::Emitter_QueryInterface(m_emitters[action.index],
-                                                                kParameterInterfaceId); // slot 0
+                    target = parameterInterfaceOf(m_emitters[action.index]); // slot 0
             } else if (action.index < m_controllers.size()) {
-                target = e11pending::Controller_QueryInterface(m_controllers[action.index].controller,
-                                                               kParameterInterfaceId); // slot 0
+                target = parameterInterfaceOf(m_controllers[action.index].controller); // slot 0
             }
             if (target != nullptr)
                 applyParamList(action.paramList, target);
@@ -404,14 +424,14 @@ void Sequencer::popDirectory() {
 }
 
 // MA 0x0005d0d0 Sequencer::GetModel
-SceneNode* Sequencer::getModel(std::int32_t index, SceneMgr* scene) {
+engine::SceneNode* Sequencer::getModel(std::int32_t index, SceneMgr* scene) {
     if (index < 0 || static_cast<std::size_t>(index) >= m_models.size()) // OpenMA
         return nullptr;
-    if (SceneNode* cached = m_models[static_cast<std::size_t>(index)])
+    if (engine::SceneNode* cached = m_models[static_cast<std::size_t>(index)])
         return cached;
     const std::string& name = m_strings[static_cast<std::size_t>(index)];
     const bool pushed = pushDirectory();
-    SceneNode* model = nullptr;
+    engine::SceneNode* model = nullptr;
     if (scene != nullptr)                     // OpenMA: the original has no test
         scene->loadNodeFile(name, &model, 1); // MA 0x0004b620
     if (pushed)
@@ -459,7 +479,9 @@ float Sequencer::maxEmitterRadius() const {
     for (Emitter* emitter : m_emitters) {
         // The original reads the radius (slot 3, a plain getter) once and
         // drops it, once to compare and once more to store: one read here.
-        const X87 radius = e11pending::Emitter_GetBoundingRadius(emitter);
+        if (emitter == nullptr) // OpenMA: see ~Sequencer
+            continue;
+        const X87 radius = emitter->boundingRadius();
         if (!(radius <= static_cast<X87>(largest)))
             largest = static_cast<float>(radius);
     }

@@ -20,33 +20,7 @@ void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear");
 }
 
-engine::mgfx::ParticleModule* ParticleModule_Create(engine::mgD3DRenderer* /*renderer*/, void* /*sceneMgr*/) {
-    MA_PENDING(0x0020de40, "mgFX::ParticleModule::ParticleModule");
-    return {};
-}
 
-engine::mgfx::StdCtrlModule* StdCtrlModule_Create() {
-    MA_PENDING(0x0020e1c0, "mgFX::StdCtrlModule::StdCtrlModule");
-    return {};
-}
-
-void FxModule_Destroy(void* /*module*/) {
-    MA_PENDING(0x0020de40, "mgFX module (slot +0x2c)");
-}
-
-engine::mgfx::Module* ParticleModule_module(engine::mgfx::ParticleModule* /*module*/) {
-    MA_PENDING(0x0020de40, "mgFX::ParticleModule (its module interface)");
-    return nullptr;
-}
-
-engine::mgfx::Module* StdCtrlModule_module(engine::mgfx::StdCtrlModule* /*module*/) {
-    MA_PENDING(0x0020e1c0, "mgFX::StdCtrlModule (its module interface)");
-    return nullptr;
-}
-
-void ParticleEmitters_SetTeardown(bool /*on*/) {
-    MA_PENDING(0x00211940, "mgFX::NodeParticleEmitter teardown flag 0x5253e0");
-}
 
 X87 Terrain_GetWorldSizeX() {
     MA_PENDING(0x00061280, "Terrain::GetWorldSizeX");

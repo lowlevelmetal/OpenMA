@@ -19,9 +19,8 @@
 // sequencer, copies its world position and transform into it and draws it.
 //
 // The .cfx framing is fmt's (fmt/EffectFile.h, the reading half of MA
-// 0x0005fd70 and 0x0005f820); what the records do is here. Calls into the
-// emitters, controllers and modules of unit E12 go through E11Pending.h
-// until that unit lands. The parity record is
+// 0x0005fd70 and 0x0005f820); what the records do is here. The emitters,
+// controllers and modules are unit E12's. The parity record is
 // docs/parity/E11-fx-sequencer.md.
 
 #include "core/Math.h"
@@ -212,7 +211,7 @@ public:
     // loaded the first time (the directory pushed, SceneMgr::LoadNodeFile
     // with flag 1, popped) and cached (also when it failed: nullptr is
     // cached and loaded again next time).
-    SceneNode* getModel(std::int32_t index, SceneMgr* scene);
+    engine::SceneNode* getModel(std::int32_t index, SceneMgr* scene);
     // MA 0x0005d130 Sequencer::GetMaterial: string `index`'s material, found
     // the first time through the renderer (slot 14, the directory pushed)
     // and cached; every call add-refs what it returns (slot 13).
@@ -234,18 +233,22 @@ public:
     bool isFinished() const { return m_finished; }
     bool isStopping() const { return m_stopping; }
     // MA 0x0005cf60 Sequencer::SetOwnerNode: the effect node (+0x240).
-    void setOwnerNode(SceneNode* node) { m_owner = node; }
-    SceneNode* ownerNode() const { return m_owner; }
+    void setOwnerNode(engine::SceneNode* node) { m_owner = node; }
+    engine::SceneNode* ownerNode() const { return m_owner; }
     // MA 0x0005cf70 Sequencer::SetHolderNode: the node destroyed once the
     // sequencer finishes (+0x244).
-    void setHolderNode(SceneNode* node) { m_holder = node; }
+    void setHolderNode(engine::SceneNode* node) { m_holder = node; }
     // MA 0x0005cf80 Sequencer::GetHolderNode
-    SceneNode* holderNode() const { return m_holder; }
+    engine::SceneNode* holderNode() const { return m_holder; }
 
     Manager* manager() const { return m_manager; }
     const Clock& clock() const { return m_clock; }
     const std::string& directory() const { return m_directory; }
 
+    // The render statistics at +0x10..+0x1c (stats()), by index: the
+    // point sprites (type 0) and mesh instances (type 0) drawn, the oriented
+    // mesh instances drawn (type 2), the live particle nodes (type 1).
+    enum class Stat : int { SpritesDrawn = 0, MeshesDrawn = 1, OrientedDrawn = 2, ParticleNodes = 3 };
     // The render statistics the emitters keep (+0x10 sprites, +0x14 mesh
     // instances, +0x18 oriented instances, +0x1c particle nodes).
     std::int32_t* stats() { return m_stats; }
@@ -271,7 +274,7 @@ public:
     const std::vector<ObjectType>& emitterTypes() const { return m_emitterTypes; }
     const std::vector<TimedEventRecord>& timedEventRecords() const { return m_timedEventRecords; }
     const std::vector<std::string>& strings() const { return m_strings; }
-    const std::vector<SceneNode*>& models() const { return m_models; }
+    const std::vector<engine::SceneNode*>& models() const { return m_models; }
     const std::vector<mgMaterialBase*>& materials() const { return m_materials; }
 
 private:
@@ -306,15 +309,15 @@ private:
     std::vector<TimedEventRecord> m_timedEventRecords;    // +0x84
     std::string m_directory;                              // +0x90 char[256]
     std::vector<std::string> m_strings;                   // +0x190 (the table at +0x19c, its size +0x1a0)
-    std::vector<SceneNode*> m_models;                     // +0x1a4
+    std::vector<engine::SceneNode*> m_models;                     // +0x1a4
     std::vector<mgMaterialBase*> m_materials;             // +0x1b0
     bool m_stopping = false;                              // +0x1bc
     bool m_finished = false;                              // +0x1bd
     std::vector<float> m_slots;                           // +0x1c0, count +0x1c4
     Vec3 m_position;                                      // +0x1c8
     Transform m_transform;                                // +0x1e0 (its matrix at +0x200)
-    SceneNode* m_owner = nullptr;                         // +0x240
-    SceneNode* m_holder = nullptr;                        // +0x244
+    engine::SceneNode* m_owner = nullptr;                         // +0x240
+    engine::SceneNode* m_holder = nullptr;                        // +0x244
     Clock m_clock;                                        // +0x248
     Manager* m_manager = nullptr;                         // +0x264
 

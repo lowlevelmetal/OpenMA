@@ -3,6 +3,7 @@
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
+#include "engine/fx/FxSceneNode.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/render/VertexData.h"
 #include "engine/render/mgMaterialBase.h"
@@ -174,7 +175,7 @@ bool MAModSubObject::shouldRun() {
         // Entering the range starts the effect (event 200).
         if (!m_wasInRange) {
             if (SceneNode* fx = effectNode())
-                pending::FxNode_TriggerEvent(fx, 200);
+                engine::mgfx::SceneNode::from(fx)->triggerEvent(200); // MA 0x0020e330
         }
         m_wasInRange = true;
         return true;
@@ -184,7 +185,7 @@ bool MAModSubObject::shouldRun() {
         m_wasInRange = false;
         activate();
         if (SceneNode* fx = effectNode())
-            pending::FxNode_TriggerEvent(fx, 201);
+            engine::mgfx::SceneNode::from(fx)->triggerEvent(201); // MA 0x0020e330
     }
     return false;
 }

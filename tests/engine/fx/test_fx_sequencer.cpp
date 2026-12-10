@@ -128,7 +128,7 @@ struct Target : ParameterInterface {
     };
     std::vector<Set> sets;
     std::vector<std::pair<std::uint32_t, std::uint32_t>> binds;
-    std::int32_t queryInterface(const std::int32_t*, void** out) override {
+    std::int32_t queryInterface(const std::uint32_t*, void** out) override {
         *out = this;
         return 0;
     }
@@ -141,7 +141,7 @@ struct Target : ParameterInterface {
         return 0;
     }
     // As the emitters: only parameters below 0x10 are driven by the sequencer.
-    bool bindController(std::uint32_t id, std::uint32_t index) override {
+    bool bindController(std::uint32_t id, std::int32_t index) override {
         binds.emplace_back(id, index);
         return id < 0x10;
     }
@@ -348,7 +348,7 @@ TEST_F(FxSequencer, ParameterListsSetBindAndReadSlots) {
     EXPECT_TRUE(target.sets.empty());
 
     // A parameter below 0x10 binds; the running sequencer pushes the
-    // controller's value (0 while the controllers are pending) every frame.
+    // controller's value (0 for a slot without a controller) every frame.
     seq.bindController(&target, 0x05, 2);
     ASSERT_EQ(seq.controllers()[2].bindings.size(), 1u);
     EXPECT_EQ(seq.controllers()[2].bindings[0].target, &target);
