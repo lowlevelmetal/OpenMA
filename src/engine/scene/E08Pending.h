@@ -21,6 +21,7 @@
 
 namespace ma::engine {
 
+class RenderHelper;
 class SceneNode;
 
 namespace pending {
@@ -119,18 +120,10 @@ void materialRelease(mgMaterialBase* material);
 // MA 0x0003d550 (unnamed): MaterialRenderState's reset after its constructor.
 void materialRenderStateReset(MaterialRenderState& state);
 
-// --- E06 and G01: the 2D layer and the debug drawing -------------------------------------------
-// MA 0x00047a20 Sprite2DMgr::DrawRect(rect, colour, material) on the sprite
-// batch (E07's spriteBatchGet).
-void sprite2DMgrDrawRect(void* batch, const std::int32_t (&rect)[4], const std::uint8_t* bgra,
-                         mgMaterialBase* material);
-// MA 0x00011900 RenderHelper::Get: the debug drawing helper.
-void* renderHelperGet();
-// MA 0x0004a490 and MA 0x0004aea0: the helper draws a box, a sphere (with
-// `segments` segments).
-void renderHelperDrawObb(void* helper, const Obb& box, const std::uint8_t* bgra);
-void renderHelperDrawSphere(void* helper, const Vec3& center, float radius, std::int32_t segments,
-                            const std::uint8_t* bgra);
+// --- G01: the debug drawing ---------------------------------------------------------------------
+// MA 0x00011900 RenderHelper::Get: the debug drawing helper, made on first
+// use; null while pending.
+RenderHelper* renderHelperGet();
 
 } // namespace pending
 } // namespace ma::engine

@@ -17,6 +17,8 @@
 
 namespace ma::engine {
 
+class Sprite2DMgr;
+
 class OBBVolume;
 class SceneNode;
 
@@ -33,12 +35,10 @@ void materialRenderStateConstruct(MaterialRenderState& state);
 // overrides.
 void materialRenderStateMerge(MaterialRenderState& state, const MaterialRenderState& own);
 
-// --- E06/G01: the sprite batch ---------------------------------------------------------
-// MA 0x000111d0 SpriteBatch::Get
-void* spriteBatchGet();
-// MA 0x00048bf0 (the batch takes the renderer) and MA 0x00048e50 (lets it go)
-void spriteBatchAttach(void* batch, mgD3DRenderer* renderer);
-void spriteBatchDetach(void* batch);
+// --- G01: the sprite batch ---------------------------------------------------------------
+// MA 0x000111d0 SpriteBatch::Get: the Sprite2DMgr singleton, made on first
+// use; null while pending.
+Sprite2DMgr* spriteBatchGet();
 
 // --- E10: the node types and the animation manager ------------------------------------
 // MA 0x00050f50 AnimationMgr::AnimationMgr (0x68 bytes); nullptr while pending.

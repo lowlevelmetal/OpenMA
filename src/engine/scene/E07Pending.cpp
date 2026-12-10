@@ -40,20 +40,9 @@ void materialRenderStateMerge(MaterialRenderState& state, const MaterialRenderSt
 
 // --- E06/G01 -----------------------------------------------------------------------
 
-void* spriteBatchGet() {
+Sprite2DMgr* spriteBatchGet() {
     MA_PENDING(0x000111d0, "SpriteBatch::Get");
     return nullptr;
-}
-
-void spriteBatchAttach(void* batch, mgD3DRenderer* renderer) {
-    (void)batch;
-    (void)renderer;
-    MA_PENDING(0x00048bf0, "SpriteBatch (attach renderer)");
-}
-
-void spriteBatchDetach(void* batch) {
-    (void)batch;
-    MA_PENDING(0x00048e50, "SpriteBatch (detach renderer)");
 }
 
 // --- E10 -----------------------------------------------------------------------------

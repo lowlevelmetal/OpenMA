@@ -34,6 +34,7 @@ class TextTable;
 class FontManager;
 class mgFont;
 class TextWriter;
+class Sprite2DMgr;
 class mgMesh;
 namespace mgfx {
 class Manager;
@@ -59,51 +60,10 @@ using engine::MoeEntity;
 // the renderer's FindMesh gave, MA 0x00039ce0's).
 void Mesh_Release(engine::mgMesh* mesh);
 
-// --- E06 text, fonts, 2D --------------------------------------------------------------
-// MA 0x0021c7d0 (E06, 0xc bytes): the text manager World+0x50.
-engine::TextManager* TextManager_Create();
-// MA 0x0021ca60 (E06, 0xc bytes): the font manager World+0x30.
-engine::FontManager* FontManager_Create();
-void FontManager_Destroy(engine::FontManager* fonts);
-void TextManager_Destroy(engine::TextManager* text);
-// MA 0x0021ca10 (E06) TextManager::SetLanguage, also called on the font
-// manager: the language (+0x08) set when it is 1..4; answers whether it was.
-bool TextManager_SetLanguage(void* manager, int language);
-// MA 0x0021c900 TextManager::LoadTable(path, &table)
-bool TextManager_LoadTable(engine::TextManager* text, std::string_view path, engine::TextTable** out);
-// The table's slot +0x0c (its release).
-void TextTable_Release(engine::TextTable* table);
-// MA 0x0021c700 TextManager::GetString(id)
-std::u16string TextManager_GetString(engine::TextManager* text, std::uint32_t id);
-// MA 0x0021cb90 FontManager::LoadFont(path, &font, flags)
-bool FontManager_LoadFont(std::string_view path, engine::mgFont** out, int flags);
-// The font's slot +0x0c (its release).
-void Font_Release(engine::mgFont* font);
-// MA 0x0007b4d0 (E06, 0x40 bytes): a text writer; 0x0007b380 its destructor.
-engine::TextWriter* TextWriter_Create();
-void TextWriter_Destroy(engine::TextWriter* writer);
-// MA 0x0007b540 SetFont, 0x0007b3f0 SetColor (four floats), 0x0007b490,
-// 0x0007b420 (four floats), 0x0007b450(a, b).
-void TextWriter_SetFont(engine::TextWriter* writer, engine::mgFont* font);
-void TextWriter_SetColor(engine::TextWriter* writer, const float (&rgba)[4]);
-void TextWriter_Set7b490(engine::TextWriter* writer, int value);
-void TextWriter_Set7b420(engine::TextWriter* writer, const float (&values)[4]);
-void TextWriter_Set7b450(engine::TextWriter* writer, int a, int b);
-// MA 0x0007b5f0: the line height in pixels.
-int TextWriter_LineHeight(engine::TextWriter* writer);
-// MA 0x0007b2f0 (draw a line) and 0x0007b280 (draw formatted): the text is
-// formatted by the caller here.
-void TextWriter_Draw(engine::TextWriter* writer, int x, int y, const float (&scale)[4],
-                     std::u16string_view text);
-// MA 0x000111d0 SpriteBatch::Get (G01) + MA 0x00047a20 Sprite2DMgr::DrawRect
-// (E06): a filled rectangle in the 640x480 space.
-void Sprite2D_DrawRect(int x, int y, int w, int h, const std::uint8_t (&rgba)[4]);
-// MA 0x00048780 (E06): a rectangle outline.
-void Sprite2D_DrawFrame(int x, int y, int w, int h, const std::uint8_t (&rgba)[4]);
-// MA 0x00048960 Sprite2DMgr::FlushAll
-void Sprite2D_FlushAll();
-// MA 0x00206640 MovieManager::Get(soundMgr)
-void MovieManager_Get(engine::SoundMgr* sound);
+// --- G01: the sprite batch ------------------------------------------------------------------
+// MA 0x000111d0 SpriteBatch::Get: the Sprite2DMgr singleton, made on first
+// use. While pending: the one that exists (not made).
+engine::Sprite2DMgr* SpriteBatch_Get();
 
 // --- vfs: the content cache (files.md: not in the vfs foundation yet) ------------------
 // MA 0x00024590 FileManager::SetContentCacheEnabled, MA 0x00025d30
@@ -292,14 +252,6 @@ void MACamera_Retarget(MoeEntity* camera);
 void MACameraThird_ResetUserPitch(MoeEntity* camera);
 // MA 0x000dd9f0 (G15): the load log's close.
 void LoadLog_Close();
-// MA 0x0007b280 (E06): a formatted line; the text is formatted here.
-void TextWriter_DrawFormatted(engine::TextWriter* writer, int x, int y, const float (&scale)[4],
-                              std::u16string_view text);
-// The text colours of the error screen (0x34ffe0, 0x34fff0, 0x350050: four
-// floats each; E06's data).
-void TextWriter_SetColorTable(engine::TextWriter* writer, std::uint32_t table);
-// MA 0x0007b5f0 on a font: its line height.
-int Font_LineHeight(engine::mgFont* font);
 
 // --- G18 weather ------------------------------------------------------------------------------------
 // MA 0x000d4ee0 MAEnvironment::Get: whether there is one with blob shadows

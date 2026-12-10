@@ -15,6 +15,10 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/sound/SoundMgr.h"
 #include "engine/spatial/LQTSDS.h"
+#include "engine/text/TextManager.h"
+#include "engine/text/TextTable.h"
+#include "engine/text/TextWriter.h"
+#include "engine/text/mgFont.h"
 #include "fmt/MissionTables.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -28,6 +32,14 @@
 #include <cstdio>
 
 namespace ma::game {
+
+namespace {
+// TextManager::GetString as a string; OpenMA: empty without a text manager
+// (the original has one from its start).
+std::u16string textOf(const engine::TextManager* text, std::uint32_t id) {
+    return text != nullptr ? std::u16string(text->getString(id)) : std::u16string();
+}
+} // namespace
 
 namespace pending = g02_pending;
 using engine::MoeEntity;
@@ -306,16 +318,16 @@ World::~World() {
     }
     for (engine::TextTable*& table : m_stringTables) {
         if (table != nullptr) {
-            pending::TextTable_Release(table);
+            table->release(); // slot 3 (+0x0c)
             table = nullptr;
         }
     }
     if (m_textManager != nullptr) {
-        pending::TextManager_Destroy(m_textManager);
+        delete m_textManager; // MA 0x0021c8e0
         m_textManager = nullptr;
     }
     if (m_textWriter != nullptr) {
-        pending::TextWriter_Destroy(m_textWriter);
+        delete m_textWriter; // MA 0x0007b380
         m_textWriter = nullptr;
     }
     if ((m_owned & kOwnsScene) != 0 && m_scene != nullptr) {
@@ -326,7 +338,7 @@ World::~World() {
         m_sds.reset();
     }
     if ((m_owned & kOwnsFonts) != 0 && m_fontManager != nullptr) {
-        pending::FontManager_Destroy(m_fontManager);
+        delete m_fontManager; // MA 0x0021cb70
         m_owned &= ~kOwnsFonts;
         m_fontManager = nullptr;
     }
@@ -438,9 +450,11 @@ int World::gameLanguageCode() {
 bool World::initTextManager(int language) {
     if (language == 0)
         language = gameLanguageCode();
-    if (m_textManager == nullptr)
-        m_textManager = pending::TextManager_Create();
-    return pending::TextManager_SetLanguage(m_textManager, language);
+    if (m_textManager == nullptr) {
+        m_textManager = new engine::TextManager(); // MA 0x0021c7d0
+        m_textManager->setFileManager(m_files);    // OpenMA: the original's singleton
+    }
+    return m_textManager->setLanguage(language); // MA 0x0021ca10
 }
 
 // MA 0x000c6cb0 (named maybe_World::InitRenderLink)
@@ -513,7 +527,8 @@ bool World::initSound(engine::SoundMgr* sound) {
 // MA 0x000c6e20 (named maybe_World::InitStep8)
 bool World::initFontManager(int language, engine::FontManager* fonts) {
     if (fonts == nullptr) {
-        m_fontManager = pending::FontManager_Create();
+        m_fontManager = new engine::FontManager(); // MA 0x0021ca60
+        m_fontManager->setFileManager(m_files);    // OpenMA
         m_owned |= kOwnsFonts;
     } else {
         m_fontManager = fonts;
@@ -521,7 +536,7 @@ bool World::initFontManager(int language, engine::FontManager* fonts) {
     }
     if (language == 0)
         language = gameLanguageCode();
-    return pending::TextManager_SetLanguage(m_fontManager, language);
+    return m_fontManager->setLanguage(language); // MA 0x0021ca10
 }
 
 // MA 0x000c7930 World::InitFonts. The writer's colour is the table at
@@ -532,17 +547,18 @@ bool World::initFonts() {
     if (m_fontManager == nullptr)
         return false;
     engine::mgFont* font = nullptr;
-    if (!pending::FontManager_LoadFont("\\fonts\\ArialReg20.mgfont", &font, 0) || font == nullptr)
+    // MA 0x0021cb90 FontManager::LoadFont
+    if (!m_fontManager->loadFont("\\fonts\\ArialReg20.mgfont", &font, false) || font == nullptr)
         return false;
-    m_textWriter = pending::TextWriter_Create();
-    const float scale[4] = {1.0f, 0.0f, 0.0f, 0.01f}; // 0x3f800000, 0, 0, 0x3c23d70a
-    pending::TextWriter_SetFont(m_textWriter, font);
-    const float colour[4] = {1.0f, 1.0f, 1.0f, 1.0f}; // 0x34fff0: four 0x3f800000
-    pending::TextWriter_SetColor(m_textWriter, colour);
-    pending::TextWriter_Set7b490(m_textWriter, 1);
-    pending::TextWriter_Set7b420(m_textWriter, scale);
-    pending::TextWriter_Set7b450(m_textWriter, 1, 2);
-    pending::Font_Release(font);
+    m_textWriter = new engine::TextWriter(); // MA 0x0007b4d0
+    // The shadow colour {1, 0, 0, 0.01} (0x3f800000, 0, 0, 0x3c23d70a).
+    const std::array<float, 4> shadow = {1.0f, 0.0f, 0.0f, 0.01f};
+    m_textWriter->setFont(font);                               // MA 0x0007b540
+    m_textWriter->setColor(engine::TextWriter::kDefaultColor); // MA 0x0007b3f0, the table 0x34fff0
+    m_textWriter->setShadow(true);                             // MA 0x0007b490
+    m_textWriter->setShadowColor(shadow);                      // MA 0x0007b420
+    m_textWriter->setShadowOffset(1, 2);                       // MA 0x0007b450
+    font->release();                                           // slot 3 (+0x0c)
     return true;
 }
 
@@ -552,7 +568,7 @@ bool World::loadStringTables(int which, int level, bool load) {
         return false;
     if (!load) {
         if (m_stringTables[which] != nullptr) {
-            pending::TextTable_Release(m_stringTables[which]);
+            m_stringTables[which]->release(); // slot 3 (+0x0c)
             m_stringTables[which] = nullptr;
         }
         return true;
@@ -563,7 +579,7 @@ bool World::loadStringTables(int which, int level, bool load) {
                                                "mplevel%02d.mgtext"};
     char path[260];
     std::snprintf(path, sizeof path, kTables[which], level);
-    return pending::TextManager_LoadTable(m_textManager, path, &m_stringTables[which]);
+    return m_textManager->loadTable(path, &m_stringTables[which]); // MA 0x0021c900
 }
 
 // MA 0x000c76a0 (named maybe_World::BeginLevelScene)
@@ -627,11 +643,11 @@ int World::loadMpMissionTable() {
         MpMissionEntry entry;
         entry.gameType = row.gameType;
         entry.path = "\\Multiplay\\" + row.file;
-        entry.title = pending::TextManager_GetString(m_textManager, static_cast<std::uint32_t>(row.titleId));
+        // MA 0x0021c700 TextManager::GetString (OpenMA: nothing without a manager).
+        entry.title = textOf(m_textManager, static_cast<std::uint32_t>(row.titleId));
         entry.description = row.descriptionId == 0
                                 ? std::u16string(u" ")
-                                : pending::TextManager_GetString(
-                                      m_textManager, static_cast<std::uint32_t>(row.descriptionId));
+                                : textOf(m_textManager, static_cast<std::uint32_t>(row.descriptionId));
         m_mpMissions.push_back(std::move(entry));
     }
     return static_cast<int>(m_mpMissions.size());
@@ -654,7 +670,7 @@ void World::reportError(const void* context, const char* text) const {
 
 // MA 0x000cb1e0 World::GetText
 std::u16string World::getText(std::uint32_t id) const {
-    return pending::TextManager_GetString(get().m_textManager, id);
+    return textOf(get().m_textManager, id); // MA 0x0021c700 TextManager::GetString
 }
 
 // MA 0x000c7e30

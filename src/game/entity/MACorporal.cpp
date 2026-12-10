@@ -12,6 +12,7 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/sound/SoundVoice.h"
+#include "engine/sprite/RenderHelper.h"
 #include "game/entity/G04Pending.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/World.h"
@@ -821,15 +822,20 @@ void MACorporal::remove() {
 
 // --- the disabled marker -------------------------------------------------------------------
 
-// MA 0x000e6680: a cone (radius 0.5, height 40, 4 sides) and a sphere
-// (radius 10), both of colour 0xfffe6be8, through the render helper (MA
+// MA 0x000e6680: a four-sided cylinder (radius 0.5, height 40) and a box
+// (10 wide), both of colour 0xfffe6be8, through the render helper (MA
 // 0x00011900); both or neither.
 bool MACorporal::buildDisabledMarker() {
-    constexpr std::uint32_t kColour = 0xfffe6be8u;
-    const bool cone = pending::Procedural_cone(0.5f, 40.0f, 4, kColour, &s_markerCone);
+    // 0xfffe6be8, handed over as its bytes in memory.
+    constexpr engine::ColorBytes kColour = {0xe8, 0x6b, 0xfe, 0xff};
+    engine::RenderHelper* helper = pending::RenderHelper_Get();
+    // MA 0x0004ae30 (a cylinder, without its end discs) and MA 0x0004abb0 (a
+    // box) of the render helper. OpenMA: nothing without a helper.
+    const bool cone =
+        helper != nullptr && helper->buildColoredCylinderMesh(0.5f, 40.0f, 4, kColour, false, &s_markerCone);
     if (!cone)
         s_markerCone = nullptr;
-    const bool sphere = pending::Procedural_sphere(10.0f, kColour, &s_markerSphere);
+    const bool sphere = helper != nullptr && helper->buildColoredBoxMesh(10.0f, kColour, &s_markerSphere);
     if (!sphere)
         s_markerSphere = nullptr;
     else if (cone)

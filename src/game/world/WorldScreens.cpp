@@ -3,6 +3,10 @@
 #include "core/Timer.h"
 #include "engine/core/GameTimer.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "engine/text/TextManager.h"
+#include "engine/text/TextWriter.h"
+#include "engine/text/mgFont.h"
 #include "game/world/G02Pending.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
@@ -28,9 +32,11 @@ constexpr const char* kPreviousPage = "          Press 'A' for previous page";
 constexpr const char* kAbort = "          Press 'Back' to abort";
 
 // The colour tables (four floats each, E06's data).
-constexpr std::uint32_t kColourNormal = 0x00350050;
-constexpr std::uint32_t kColourMessage = 0x0034fff0;
-constexpr std::uint32_t kColourClass = 0x0034ffe0;
+// The colour tables (four floats; the first is not used): 0x00350050
+// yellow, 0x0034fff0 white, 0x0034ffe0 grey.
+constexpr std::array<float, 4> kColourNormal = {1.0f, 1.0f, 1.0f, 0.0f};
+constexpr std::array<float, 4> kColourMessage = engine::TextWriter::kDefaultColor;
+constexpr std::array<float, 4> kColourClass = engine::TextWriter::kDefaultShadowColor;
 
 constexpr int kLeft = 0x30;
 constexpr int kTop = 0x24;
@@ -110,17 +116,19 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
         return true; // OpenMA: no pads to answer the screen
     World& world = get();
     engine::mgFont* font = nullptr;
-    if (!pending::FontManager_LoadFont("\\fonts\\ArialReg20.mgfont", &font, 0) || font == nullptr)
+    // MA 0x0021cb90 FontManager::LoadFont (OpenMA: nothing without a manager).
+    if (world.m_fontManager == nullptr ||
+        !world.m_fontManager->loadFont("\\fonts\\ArialReg20.mgfont", &font, false) || font == nullptr)
         return true;
-    engine::TextWriter* writer = pending::TextWriter_Create();
-    pending::TextWriter_SetFont(writer, font);
-    pending::TextWriter_SetColorTable(writer, kColourNormal);
-    pending::TextWriter_Set7b490(writer, 1);
-    const float scale[4] = {1.0f, 0.0f, 0.0f, 0.1f}; // 0x3f800000, 0, 0, 0x3dcccccd
-    pending::TextWriter_Set7b420(writer, scale);
-    pending::TextWriter_Set7b450(writer, 1, 2);
-    const int lineHeight = pending::Font_LineHeight(font);
-    pending::Font_Release(font);
+    auto* writer = new engine::TextWriter(); // MA 0x0007b4d0
+    writer->setFont(font);                   // MA 0x0007b540
+    writer->setColor(kColourNormal);         // MA 0x0007b3f0
+    writer->setShadow(true);                 // MA 0x0007b490
+    // The shadow colour {1, 0, 0, 0.1} (0x3f800000, 0, 0, 0x3dcccccd).
+    writer->setShadowColor({1.0f, 0.0f, 0.0f, 0.1f}); // MA 0x0007b420
+    writer->setShadowOffset(1, 2);                    // MA 0x0007b450
+    const int lineHeight = font->lineHeight();        // MA 0x0007b5f0
+    font->release();
     (void)world;
 
     std::vector<std::size_t> pages;
@@ -135,7 +143,7 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
             startPressed = true;
         if (pressed(*input, 5)) {
             pending::LoadLog_Close();
-            pending::TextWriter_Destroy(writer);
+            delete writer;
             return false; // the original: exit(2)
         }
         if (pressed(*input, 8) && !pages.empty()) {
@@ -143,24 +151,23 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
             pages.pop_back();
         }
         engine::mgD3DRenderer* renderer = nullptr;
-        engine::mgD3DRenderer::getChecked(&renderer); // MA 0x00033670
-        renderer->clear(0x17, 0x600000, 1.0f, 0);     // slot 21
-        renderer->beginScene();                       // slot 19
-        pending::TextWriter_Draw(writer, kLeft, kTop, scale, widen(kTitle));
+        engine::mgD3DRenderer::getChecked(&renderer);            // MA 0x00033670
+        renderer->clear(0x17, 0x600000, 1.0f, 0);                // slot 21
+        renderer->beginScene();                                  // slot 19
+        engine::drawTextAt(kLeft, kTop, *writer, widen(kTitle)); // MA 0x0007b2f0
         std::snprintf(line, sizeof line, kSeeFile, std::string(logFile).c_str());
-        pending::TextWriter_DrawFormatted(writer, kLeft, lineHeight + kTop, scale, widen(line));
+        engine::drawTextFormatted(kLeft, lineHeight + kTop, *writer, widen(line)); // MA 0x0007b280
         const float lineHeightF = static_cast<float>(lineHeight);
         int y = lineHeight - ftol32(static_cast<X87>(lineHeightF) * kOptionsGap);
-        pending::TextWriter_Draw(writer, kLeft, y + kTop, scale, widen(kOptions));
+        engine::drawTextAt(kLeft, y + kTop, *writer, widen(kOptions));
         y += lineHeight;
-        pending::TextWriter_Draw(writer, kLeft, y + kTop, scale,
-                                 widen(lastPageShown ? kEnterGame : kNextPage));
+        engine::drawTextAt(kLeft, y + kTop, *writer, widen(lastPageShown ? kEnterGame : kNextPage));
         if (!pages.empty()) {
             y += lineHeight;
-            pending::TextWriter_Draw(writer, kLeft, y + kTop, scale, widen(kPreviousPage));
+            engine::drawTextAt(kLeft, y + kTop, *writer, widen(kPreviousPage));
         }
         y += lineHeight;
-        pending::TextWriter_Draw(writer, kLeft, y + kTop, scale, widen(kAbort));
+        engine::drawTextAt(kLeft, y + kTop, *writer, widen(kAbort));
         y += ftol32(static_cast<X87>(lineHeightF) * kHalf);
         std::size_t it = pageStart;
         int textY = y + kTop;
@@ -171,17 +178,17 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
             textY += lineHeight;
             const EntityInitError& record = errors[it];
             if (!record.message.empty()) {
-                pending::TextWriter_SetColorTable(writer, kColourMessage);
+                writer->setColor(kColourMessage);
                 std::snprintf(line, sizeof line, "UID:%04d %s", static_cast<int>(record.uid),
                               record.message.c_str());
             } else {
-                pending::TextWriter_SetColorTable(writer, kColourClass);
+                writer->setColor(kColourClass);
                 std::snprintf(line, sizeof line, "UID:%04d Template UID:%04d Class:%s",
                               static_cast<int>(record.uid), static_cast<int>(record.templateUid),
                               record.className.c_str());
             }
-            pending::TextWriter_DrawFormatted(writer, kLeft, textY, scale, widen(line));
-            pending::TextWriter_SetColorTable(writer, kColourNormal);
+            engine::drawTextFormatted(kLeft, textY, *writer, widen(line));
+            writer->setColor(kColourNormal);
         }
         if (it == errors.size())
             lastPageShown = true;
@@ -191,14 +198,15 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
             pageStart = it;
         }
         engine::mgD3DRenderer::getChecked(&renderer);
-        renderer->endScene(); // slot 20
-        pending::Sprite2D_FlushAll();
+        renderer->endScene();                                        // slot 20
+        if (engine::Sprite2DMgr* batch = pending::SpriteBatch_Get()) // MA 0x000111d0
+            batch->flushAll();                                       // MA 0x00048960
         engine::mgD3DRenderer::getChecked(&renderer);
         renderer->present(); // slot 22
         if (startPressed)
             break;
     }
-    pending::TextWriter_Destroy(writer);
+    delete writer;
     return true;
 }
 
