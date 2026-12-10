@@ -411,7 +411,7 @@ public:
     const MipLevelDebug& mipLevelDebug() const { return m_mipLevelDebug; }
     // OpenMA: the file manager the shader files and environment maps are
     // read through (the original's file layer is a singleton).
-    void setFileManager(vfs::FileManager* files) { m_files = files; }
+    void setFileManager(vfs::FileManager* files);
     vfs::FileManager* fileManager() const { return m_files; }
 
 private:

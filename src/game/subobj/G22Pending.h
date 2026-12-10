@@ -148,12 +148,8 @@ void Mesh_SetVertexShader(engine::mgMesh* mesh, engine::VertexShaderRef* shader)
 void MeshPart_Release(MeshPart* part);
 // mgMesh slot 10 (+0x28, MA 0x000413c0): its material, add-referenced.
 engine::mgMaterialBase* Mesh_material(engine::mgMesh* mesh);
-// mgMaterial slot 9 (+0x24, MA 0x0003c840): the diffuse colour as B, G, R,
-// 0xff bytes.
-std::array<std::uint8_t, 4> Material_diffuse(engine::mgMaterialBase* material);
-// mgMaterial slot 14 (+0x38) and mgMesh slot 29 (+0x74): MA 0x0003c500, the
-// release.
-void Material_Release(engine::mgMaterialBase* material);
+// mgMesh slot 29 (+0x74): the resource forwarder MA 0x0003c500 through the
+// mesh's vtable (unit E04's mgMesh).
 void Mesh_Release(engine::mgMesh* mesh);
 
 } // namespace pendingG22

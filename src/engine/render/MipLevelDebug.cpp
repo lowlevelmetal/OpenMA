@@ -1,6 +1,8 @@
 #include "engine/render/MipLevelDebug.h"
 
 #include "engine/render/E03Pending.h"
+#include "engine/render/materials/MaterialManager.h"
+#include "engine/render/materials/mgMaterial.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgTexture.h"
@@ -70,13 +72,17 @@ mgTexture* MipLevelDebug::createTexture(std::int32_t size, std::int32_t levels) 
 
 // MA 0x00039550
 mgMaterialBase* MipLevelDebug::materialFor(mgMesh* mesh) {
-    if (m_material != nullptr) // OpenMA: null while unit E05 is pending
+    if (m_material != nullptr) // OpenMA: null before the renderer's Init
         m_material->addRef();
     mgMaterialBase* meshMaterial = nullptr;
     e03pending::meshGetMaterial(mesh, &meshMaterial);
-    const MaterialRenderState state = overridden(e03pending::materialInstanceState(meshMaterial));
-    const MaterialRenderState copy = state; // MA 0x0003d100 (E05's copy)
-    e03pending::materialSetInstanceState(m_material, copy);
+    // Slots 19 and 18. OpenMA: the mesh's material is null while unit E04
+    // is pending, the view's own before the manager exists.
+    const MaterialRenderState state = overridden(
+        meshMaterial != nullptr ? static_cast<mgMaterial*>(meshMaterial)->instanceState() : nullptr);
+    const MaterialRenderState copy = state; // MA 0x0003d100
+    if (m_material != nullptr)
+        static_cast<mgMaterial*>(m_material)->setInstanceState(copy);
     if (meshMaterial != nullptr && meshMaterial->textureCount() > 0) {
         if (m_material != nullptr)
             m_material->type(); // the result is not used
@@ -103,9 +109,11 @@ void MipLevelDebug::setEnabled(bool on, MaterialManager* materials) {
         return;
     m_enabled = on;
     if (on) {
-        e03pending::materialManagerCreate(materials, 1, &m_material);
+        // MA 0x0003a5f0. OpenMA: no manager before the renderer's Init.
+        if (materials != nullptr)
+            materials->createByType(1, &m_material);
         mgTexture* texture = createTexture(0x100, 8);
-        if (m_material == nullptr) // OpenMA: null while unit E05 is pending
+        if (m_material == nullptr) // OpenMA: see above
             return;
         m_material->setTexture({texture, true});
         m_material->setRenderState(overridden(m_material->renderState()));

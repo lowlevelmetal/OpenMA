@@ -1,7 +1,7 @@
 #include "engine/render/D3DLightMgr.h"
 
 #include "engine/core/Memory.h"
-#include "engine/render/E03Pending.h"
+#include "engine/render/materials/D3DLight.h"
 
 namespace ma::engine {
 
@@ -39,7 +39,7 @@ bool D3DLightMgr::allocIndex(std::int32_t* out) {
 
 // MA 0x00035d00 (the light comes from the "GraphRend\D3DLightMgr" heap)
 bool D3DLightMgr::createAmbientLight(D3DLight** out) {
-    D3DLight* light = e03pending::ambientLightCreate(m_device);
+    D3DLight* light = new mgD3DAmbientLight(m_device); // MA 0x0003d7c0
     *out = light;
     m_lights.push_back(light);
     return true;
@@ -50,7 +50,7 @@ bool D3DLightMgr::createDirectionalLight(D3DLight** out) {
     std::int32_t index = 0;
     if (!allocIndex(&index))
         return false;
-    D3DLight* light = e03pending::directionalLightCreate(m_device, index);
+    D3DLight* light = new mgD3DDirectionalLight(m_device, index); // MA 0x0003dab0
     *out = light;
     m_lights.push_back(light);
     return true;
@@ -61,7 +61,7 @@ bool D3DLightMgr::createPointLight(D3DLight** out) {
     std::int32_t index = 0;
     if (!allocIndex(&index))
         return false;
-    D3DLight* light = e03pending::pointLightCreate(m_device, index);
+    D3DLight* light = new mgD3DPointLight(m_device, index); // MA 0x0003dd70
     *out = light;
     m_lights.push_back(light);
     return true;
@@ -72,7 +72,7 @@ bool D3DLightMgr::createSpotLight(D3DLight** out) {
     std::int32_t index = 0;
     if (!allocIndex(&index))
         return false;
-    D3DLight* light = e03pending::spotLightCreate(m_device, index);
+    D3DLight* light = new mgD3DSpotLight(m_device, index); // MA 0x0003e110
     *out = light;
     m_lights.push_back(light);
     return true;
@@ -95,22 +95,21 @@ bool D3DLightMgr::freeLight(D3DLight* light) {
     if (it == m_lights.end())
         return false;
     m_lights.erase(it);
-    const std::int32_t type = e03pending::lightType(light);
+    const std::int32_t type = light->type(); // slot 1
     if (type == 2)
-        m_freeIndices.push_back(e03pending::directionalLightIndex(light));
+        m_freeIndices.push_back(static_cast<mgD3DDirectionalLight*>(light)->index()); // MA 0x0003d900
     else if (type == 3)
-        m_freeIndices.push_back(e03pending::pointLightIndex(light));
+        m_freeIndices.push_back(static_cast<mgD3DPointLight*>(light)->index()); // MA 0x0002fbc0
     else if (type == 4)
-        m_freeIndices.push_back(e03pending::spotLightIndex(light));
-    e03pending::lightDelete(light);
+        m_freeIndices.push_back(static_cast<mgD3DSpotLight*>(light)->index()); // MA 0x0003df10
+    delete light;                                                              // slot 0
     return true;
 }
 
 // MA 0x00035a80
 bool D3DLightMgr::deleteAll() {
     for (D3DLight* light : m_lights) {
-        if (light != nullptr)
-            e03pending::lightDelete(light);
+        delete light; // slot 0 (null skipped)
     }
     m_lights.clear();
     return true;
@@ -118,7 +117,7 @@ bool D3DLightMgr::deleteAll() {
 
 D3DLight* D3DLightMgr::findEnabled(std::int32_t type) const {
     for (D3DLight* light : m_lights) {
-        if (e03pending::lightType(light) == type && e03pending::lightEnabled(light))
+        if (light->type() == type && light->isEnabled()) // slots 1, 3
             return light;
     }
     return nullptr;

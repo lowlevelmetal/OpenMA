@@ -2,6 +2,7 @@
 
 #include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMaterialBase.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
 #include "engine/scene/RenderItem.h"
@@ -100,12 +101,13 @@ SceneRenderer::~SceneRenderer() {
 void SceneRenderer::createShadowMaterial() {
     m_renderer->createMaterial(0, &m_shadowMaterial); // renderer slot +0x34
     MaterialRenderState state;
-    pending::materialRenderStateConstruct(state); // MA 0x0003d530
-    pending::materialRenderStateReset(state);     // MA 0x0003d550
+    state.construct();   // MA 0x0003d530
+    state.setDefaults(); // MA 0x0003d550
     state.bits = (state.bits & ~0x2u) | 0x1u | 0x200u;
     state.bits = ((state.bits & ~0xcu) | 0x10u) & ~0x400u;
     state.mask |= 0x1u | 0x20u | 0x2u | 0x100u;
-    pending::materialSetRenderState(m_shadowMaterial, state); // material slot 4
+    if (m_shadowMaterial != nullptr)             // OpenMA: none before the renderer's Init
+        m_shadowMaterial->setRenderState(state); // material slot 4
 }
 
 // --- settings ------------------------------------------------------------------------------------
@@ -410,8 +412,8 @@ bool SceneRenderer::renderVisibleShadowVolumes(const std::vector<SceneNode*>& vi
         m_renderer->setZBias(kVisibleVolumeZBias);
         MaterialRenderState saved;
         MaterialRenderState modified;
-        pending::materialRenderStateConstruct(saved);
-        pending::materialRenderStateConstruct(modified);
+        saved.construct();
+        modified.construct();
         saved = node->accumRenderState(); // MA 0x0004c2a0
         modified.mask = saved.mask | 0x2u | 0x100u | 0x40u | 0x1u | 0x20u;
         modified.bits = ((((saved.bits & ~0x14u) | 0x8u) & ~0x400u) & ~0x2u) | 0x1u | 0x200u;

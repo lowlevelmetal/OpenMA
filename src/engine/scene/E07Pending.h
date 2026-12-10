@@ -22,17 +22,6 @@ class SceneNode;
 
 namespace pending {
 
-// --- E05: the renderer's lights ----------------------------------------------------------
-// The light's slots +0x08 Enable, +0x10 SetColor, +0x14 GetColor.
-void lightEnable(D3DLight* light, bool enable);
-void lightSetColor(D3DLight* light, const std::uint32_t* color);
-void lightGetColor(D3DLight* light, std::uint32_t* color);
-// MA 0x0003d530 MaterialRenderState::MaterialRenderState
-void materialRenderStateConstruct(MaterialRenderState& state);
-// MA 0x0003d570 MaterialRenderState::Merge: state takes over what `own`
-// overrides.
-void materialRenderStateMerge(MaterialRenderState& state, const MaterialRenderState& own);
-
 // --- E06/G01: the sprite batch ---------------------------------------------------------
 // MA 0x000111d0 SpriteBatch::Get
 void* spriteBatchGet();

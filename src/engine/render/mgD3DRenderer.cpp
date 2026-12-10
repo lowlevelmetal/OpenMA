@@ -9,6 +9,9 @@
 #include "engine/render/RenderStateCache.h"
 #include "engine/render/RenderTargetStack.h"
 #include "engine/render/VertexShaderRef.h"
+#include "engine/render/materials/InternalMaterial.h"
+#include "engine/render/materials/MaterialManager.h"
+#include "engine/render/materials/mgMaterial.h"
 #include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgTexture.h"
@@ -34,6 +37,12 @@ float g_lastStatsSeconds = 0.0f;     // 0x367624
 mgMesh* g_currentMesh = nullptr;
 mgMaterialBase* g_currentMaterial = nullptr;
 
+// Every material the renderer holds is an mgMaterial (unit E05), whose slots
+// 16-25 the draw path calls.
+mgMaterial* asMaterial(mgMaterialBase* material) {
+    return static_cast<mgMaterial*>(material);
+}
+
 } // namespace
 
 mem::Heap* rendererHeap() {
@@ -47,6 +56,13 @@ X87 bootStopwatchSeconds() {
     if (ticks.now == nullptr)
         return 0.0;
     return static_cast<X87>(ticks.now() - statics::profileStartTicks()) * ticks.secondsPerTick;
+}
+
+// OpenMA: the file manager the material manager reads .mat files through.
+void mgD3DRenderer::setFileManager(vfs::FileManager* files) {
+    m_files = files;
+    if (m_materials != nullptr)
+        m_materials->setFileManager(files);
 }
 
 // --- The singleton ----------------------------------------------------------------------------
@@ -105,7 +121,7 @@ mgD3DRenderer* mgD3DRenderer::current() {
 // 0x00037940; the MipLevelDebug at +0x94 is MA 0x00039450)
 mgD3DRenderer::mgD3DRenderer() {
     g_renderer = this;
-    e03pending::materialRenderStateConstruct(m_cachedState);
+    m_cachedState.construct(); // MA 0x0003d530
     rendererHeap();
 }
 
@@ -131,7 +147,8 @@ bool mgD3DRenderer::init(const RenderWindow& window, const DisplaySettings& sett
         return false;
     m_device = m_deviceWrapper->device();
     m_textures = e03pending::textureManagerConstruct(m_device);
-    m_materials = e03pending::materialManagerConstruct(m_device);
+    m_materials = new MaterialManager(m_device); // MA 0x0003ac30 (operator new 0xc)
+    m_materials->setFileManager(m_files);
     m_meshes = e03pending::meshManagerConstruct(m_device, m_materials);
     m_lights = std::make_unique<D3DLightMgr>(m_device);
     m_shaderCache = std::make_unique<VertexShaderCache>();
@@ -141,10 +158,10 @@ bool mgD3DRenderer::init(const RenderWindow& window, const DisplaySettings& sett
     setCullMode(m_cullMode); // slot 52
     setDefaultRenderStates();
     mgMaterialBase* material = nullptr;
-    e03pending::materialManagerCreate(m_materials, 0, &material);
+    m_materials->createByType(0, &material); // MA 0x0003a5f0
     m_defaultMaterial = material;
     if (m_cachedMaterial != nullptr)
-        e03pending::materialEndPass(m_cachedMaterial, 0, m_device);
+        asMaterial(m_cachedMaterial)->endPass(0, m_device); // slot 17
     if (m_cachedMaterial != nullptr)
         m_cachedMaterial->release();
     m_cachedMaterial = nullptr;
@@ -177,7 +194,7 @@ bool mgD3DRenderer::shutdown() {
     m_lights.reset(); // MA 0x00035c80, then operator delete
     e03pending::meshManagerDestroy(m_meshes);
     m_meshes = nullptr;
-    e03pending::materialManagerDestroy(m_materials);
+    delete m_materials; // slot 0, MA 0x0003ad30
     m_materials = nullptr;
     e03pending::textureManagerDestroy(m_textures);
     m_textures = nullptr;
@@ -265,12 +282,18 @@ bool mgD3DRenderer::createIndexList(std::int32_t count, const std::uint16_t* ind
 
 // slot 13 MA 0x00033ad0
 bool mgD3DRenderer::createMaterial(std::int32_t type, mgMaterialBase** out) {
-    return e03pending::materialManagerCreate(m_materials, type, out);
+    // OpenMA: no manager before Init.
+    if (m_materials == nullptr) {
+        *out = nullptr;
+        return false;
+    }
+    return m_materials->createByType(type, out); // MA 0x0003a5f0
 }
 
 // slot 14 MA 0x00033ac0
 bool mgD3DRenderer::findMaterial(const char* name, mgMaterialBase** out) {
-    return e03pending::materialManagerFind(m_materials, name, out);
+    return m_materials != nullptr &&
+           m_materials->find(name, out); // MA 0x0003a5b0 (OpenMA: no manager before Init)
 }
 
 // slot 15 MA 0x00033af0
@@ -332,7 +355,7 @@ bool mgD3DRenderer::beginScene() {
 bool mgD3DRenderer::endScene() {
     RenderStateCache::instance().reset(m_device);
     if (m_cachedMaterial != nullptr)
-        e03pending::materialEndPass(m_cachedMaterial, 0, m_device);
+        asMaterial(m_cachedMaterial)->endPass(0, m_device); // slot 17
     if (m_cachedMaterial != nullptr)
         m_cachedMaterial->release();
     m_cachedMaterial = nullptr;
@@ -503,16 +526,15 @@ bool mgD3DRenderer::drawMeshSimple(mgMesh* mesh) {
 // MA 0x000347b0
 void mgD3DRenderer::cacheMaterial(mgMaterialBase* material) {
     if (material != nullptr && m_cachedMaterial != nullptr && material == m_cachedMaterial) {
-        const MaterialRenderState* state = e03pending::materialInstanceState(material);
-        if (state != nullptr && equals(m_cachedState, *state))
+        const MaterialRenderState* state = asMaterial(material)->instanceState(); // slot 19
+        if (equals(m_cachedState, *state))
             return;
     }
     if (m_cachedMaterial != nullptr)
         m_cachedMaterial->release();
     m_cachedMaterial = material;
     if (material != nullptr) {
-        if (const MaterialRenderState* state = e03pending::materialInstanceState(material))
-            m_cachedState = *state;
+        m_cachedState = *asMaterial(material)->instanceState(); // slot 19
         material->addRef();
     }
 }
@@ -521,7 +543,7 @@ void mgD3DRenderer::cacheMaterial(mgMaterialBase* material) {
 void mgD3DRenderer::flushCachedMaterial(mgMaterialBase* unused) {
     (void)unused;
     if (m_cachedMaterial != nullptr)
-        e03pending::materialEndPass(m_cachedMaterial, 0, m_device);
+        asMaterial(m_cachedMaterial)->endPass(0, m_device); // slot 17
     if (m_cachedMaterial != nullptr)
         m_cachedMaterial->release();
     m_cachedMaterial = nullptr;
@@ -543,10 +565,12 @@ bool mgD3DRenderer::drawMeshPasses(mgMesh* mesh) {
     }
     g_currentMaterial = material;
     const std::int32_t params = e03pending::meshDrawParams(g_currentMesh);
-    const std::int32_t passes = e03pending::materialPassCount(g_currentMaterial);
+    // MA 0x0003c6c0. OpenMA: a mesh without a material (while unit E04 is
+    // pending) draws no pass.
+    const std::int32_t passes = g_currentMaterial != nullptr ? asMaterial(g_currentMaterial)->passCount() : 0;
     if (material != nullptr && m_cachedMaterial != nullptr && material == m_cachedMaterial) {
-        const MaterialRenderState* state = e03pending::materialInstanceState(material);
-        if (state != nullptr && equals(m_cachedState, *state) && passes == 1 && params == 0) {
+        const MaterialRenderState* state = asMaterial(material)->instanceState(); // slot 19
+        if (equals(m_cachedState, *state) && passes == 1 && params == 0) {
             const bool result = drawMeshSimple(g_currentMesh);
             if (g_currentMaterial != nullptr)
                 g_currentMaterial->release();
@@ -554,9 +578,9 @@ bool mgD3DRenderer::drawMeshPasses(mgMesh* mesh) {
         }
     }
     if (m_cachedMaterial != nullptr)
-        e03pending::materialEndPass(m_cachedMaterial, 0, m_device);
+        asMaterial(m_cachedMaterial)->endPass(0, m_device); // slot 17
     for (std::int32_t pass = 0; pass < passes; ++pass) {
-        if (e03pending::materialSetupPass(g_currentMaterial, pass, params, m_device)) {
+        if (asMaterial(g_currentMaterial)->setupPass(pass, params, m_device)) { // slot 16
             mgMesh* current = g_currentMesh;
             if (!e03pending::meshDraw(current, m_device)) {
                 drawn = false;
@@ -574,7 +598,8 @@ bool mgD3DRenderer::drawMeshPasses(mgMesh* mesh) {
     if (m_cachedMaterial != nullptr)
         m_cachedMaterial->release();
     m_cachedMaterial = nullptr;
-    e03pending::materialEndPass(g_currentMaterial, params, m_device);
+    if (g_currentMaterial != nullptr)                             // OpenMA: see the pass count
+        asMaterial(g_currentMaterial)->endPass(params, m_device); // slot 17
     if (g_currentMaterial != nullptr)
         g_currentMaterial->release();
     return drawn;
@@ -584,8 +609,9 @@ bool mgD3DRenderer::drawMeshPasses(mgMesh* mesh) {
 bool mgD3DRenderer::drawMesh(mgMesh* mesh) {
     mgMaterialBase* material = nullptr;
     e03pending::meshGetMaterial(mesh, &material);
-    e03pending::materialResetInstanceState(material);
-    if (material != nullptr) // OpenMA: null while unit E05 is pending
+    if (material != nullptr)                        // OpenMA: null while unit E04 is pending
+        asMaterial(material)->resetInstanceState(); // slot 20
+    if (material != nullptr)                        // OpenMA: null while unit E05 is pending
         material->release();
     return drawMeshPasses(mesh);
 }
@@ -597,10 +623,11 @@ bool mgD3DRenderer::drawMeshWithParams(mgMesh* mesh, const MaterialRenderState& 
     mgMaterialBase* material = nullptr;
     e03pending::meshGetMaterial(mesh, &material);
     MaterialRenderState merged = params;
-    if (material != nullptr) // OpenMA: null while unit E05 is pending
-        e03pending::materialRenderStateMerge(merged, *material->renderState());
-    const MaterialRenderState copy = merged; // MA 0x0003d100 (E05's copy)
-    e03pending::materialSetInstanceState(material, copy);
+    if (material != nullptr)                          // OpenMA: null while unit E05 is pending
+        merged.merge(*material->renderState());       // MA 0x0003d570
+    const MaterialRenderState copy = merged;          // MA 0x0003d100 (E05's copy)
+    if (material != nullptr)                          // OpenMA: null while unit E04 is pending
+        asMaterial(material)->setInstanceState(copy); // slot 18
     if (material != nullptr)
         material->release();
     return drawMeshPasses(mesh);
@@ -721,8 +748,8 @@ bool mgD3DRenderer::setOverlayTexture(const char* name) {
     mgMaterialBase* material = nullptr;
     createMaterial(7, &material); // slot 13
     mgTexture* texture = nullptr;
-    if (findTexture(name, &texture)) { // slot 16
-        e03pending::internalMaterialSetTexture(material, texture);
+    if (findTexture(name, &texture)) {                                       // slot 16
+        static_cast<InternalMaterial*>(material)->setSourceTexture(texture); // MA 0x0003a4e0
         m_overlayMaterial = material;
         return true;
     }
@@ -758,7 +785,7 @@ bool mgD3DRenderer::drawScreenOverlays(const ScreenOverlay* items, std::int32_t 
     mgMaterialBase* overlay = overlayMaterial(); // slot 46
     if (overlay == nullptr)
         return false;
-    e03pending::internalMaterialRenderTexture(overlay);
+    static_cast<InternalMaterial*>(overlay)->renderSourceToTarget(); // MA 0x0003a240
     if (count == 0) {
         overlay->release();
         return true;
@@ -784,9 +811,10 @@ bool mgD3DRenderer::drawScreenOverlays(const ScreenOverlay* items, std::int32_t 
     e03pending::meshGetMaterial(quad, &quadMaterial);
     if (quadMaterial != nullptr) {
         quadMaterial->setTexture({source, true});
-        e03pending::materialResetInstanceState(quadMaterial);
+        asMaterial(quadMaterial)->resetInstanceState(); // slot 20
     }
-    e03pending::materialSetupPass(quadMaterial, 0, 0, m_device);
+    if (quadMaterial != nullptr)                             // OpenMA: null while unit E04 is pending
+        asMaterial(quadMaterial)->setupPass(0, 0, m_device); // slot 16
     e03pending::meshBind(quad, m_device);
     for (std::int32_t i = 0; i < count; ++i) {
         const ScreenOverlay& item = items[i];
@@ -806,7 +834,8 @@ bool mgD3DRenderer::drawScreenOverlays(const ScreenOverlay* items, std::int32_t 
         else
             drawMesh(quad); // slot 32
     }
-    e03pending::materialEndPass(quadMaterial, 0, m_device);
+    if (quadMaterial != nullptr)
+        asMaterial(quadMaterial)->endPass(0, m_device); // slot 17
     if (quadMaterial != nullptr) {
         quadMaterial->setTexture({nullptr, true});
         quadMaterial->release();

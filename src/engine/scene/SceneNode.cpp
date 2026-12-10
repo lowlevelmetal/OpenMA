@@ -126,8 +126,8 @@ bool SceneNodeBase::removeChildRaw(SceneNode* child) {
 // MA 0x001fa8d0 SphereVolume::SphereVolumeDefault)
 SceneNode::SceneNode() {
     m_rotation.setIdentityEuler();
-    pending::materialRenderStateConstruct(m_renderState);
-    pending::materialRenderStateConstruct(m_accumRenderState);
+    m_renderState.construct();      // MA 0x0003d530
+    m_accumRenderState.construct(); // MA 0x0003d530
 }
 
 // MA 0x0004e180 SceneNode::~SceneNode
@@ -554,7 +554,7 @@ bool SceneNode::computeWorldMatrix() {
         return true;
     }
     m_accumRenderState = m_parent->m_accumRenderState;
-    pending::materialRenderStateMerge(m_accumRenderState, m_renderState);
+    m_accumRenderState.merge(m_renderState); // MA 0x0003d570
     return true;
 }
 

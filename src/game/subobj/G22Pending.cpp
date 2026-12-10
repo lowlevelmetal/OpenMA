@@ -241,17 +241,6 @@ engine::mgMaterialBase* Mesh_material(engine::mgMesh* mesh) {
     return nullptr;
 }
 
-std::array<std::uint8_t, 4> Material_diffuse(engine::mgMaterialBase* material) {
-    (void)material;
-    MA_PENDING(0x0003c840, "mgMaterial slot 9 (+0x24, the diffuse colour)");
-    return {0, 0, 0, 0xff};
-}
-
-void Material_Release(engine::mgMaterialBase* material) {
-    (void)material;
-    MA_PENDING(0x0003c500, "mgMaterial slot 14 (+0x38, Release)");
-}
-
 void Mesh_Release(engine::mgMesh* mesh) {
     (void)mesh;
     MA_PENDING(0x0003c500, "mgMesh slot 29 (+0x74, Release)");

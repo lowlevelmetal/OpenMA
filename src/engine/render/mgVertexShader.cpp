@@ -4,6 +4,7 @@
 #include "core/Matrix.h"
 #include "engine/render/D3D.h"
 #include "engine/render/E03Pending.h"
+#include "engine/render/materials/VertexDeclaration.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "fmt/IniFile.h"
 #include "vfs/StreamIO.h"
@@ -152,7 +153,7 @@ VertexShaderCache::~VertexShaderCache() {
 // MA 0x000365f0 VertexShaderCache::FindOrCreate
 mgD3DVertexShader* VertexShaderCache::findOrCreate(const std::uint32_t* declaration,
                                                    const std::uint32_t* function, std::uint32_t fvfFlags) {
-    const std::uint32_t key = e03pending::hashVertexShader(declaration, function);
+    const std::uint32_t key = hashVertexShader(declaration, function); // MA 0x0003e420
     mgD3DVertexShader* shader = nullptr;
     const auto found = m_shaders.find(key);
     if (found != m_shaders.end()) {
@@ -170,8 +171,8 @@ mgD3DVertexShader* VertexShaderCache::findOrCreate(const std::uint32_t* declarat
 
 // MA 0x00036740 VertexShaderCache::CreateFromFVF
 mgD3DVertexShader* VertexShaderCache::createFromFvf(std::uint32_t fvfFlags, const std::uint32_t* function) {
-    std::array<std::uint32_t, 256> declaration{}; // 1024 bytes on the original's stack
-    e03pending::fvfToVertexDeclaration(fvfFlags, declaration.data());
+    std::array<std::uint32_t, 256> declaration{};         // 1024 bytes on the original's stack
+    fvfToVertexDeclaration(fvfFlags, declaration.data()); // MA 0x0003e370
     return findOrCreate(declaration.data(), function, fvfFlags);
 }
 

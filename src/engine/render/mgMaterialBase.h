@@ -8,8 +8,7 @@
 // implementations (MA 0x0003c3f0 ... 0x0003c840) and the subclasses'.
 //
 // mgMaterial's own slots (16 SetupPass, 17 EndPass, 18-20 the per-instance
-// render state, ...) are unit E05's: the renderer reaches them through its
-// pending stubs until E05 lands.
+// render state, ...) are unit E05's (engine/render/materials/mgMaterial.h).
 
 #include "engine/render/MaterialRenderState.h"
 
@@ -19,9 +18,10 @@ namespace ma::engine {
 
 class mgTexture;
 
-// What slot 15 takes: a texture and a flag (BaseMaterial keeps the flag at
-// +0x9d). MA 0x00033720 is its constructor: no texture, the flag set
-// (Terrain::UpdateMaterial, MA 0x00063aa0, makes one so).
+// What slot 15 takes from a BASE material: a texture and a flag
+// (BaseMaterial keeps the flag at +0x9d). MA 0x00033720 is its constructor:
+// no texture, the flag set (Terrain::UpdateMaterial, MA 0x00063aa0, makes one
+// so). The other classes take their own blocks (their Params).
 struct MaterialTextureBinding {
     mgTexture* texture = nullptr; // +0
     bool flag = true;             // +4
@@ -61,8 +61,12 @@ public:
     virtual int refCount() const = 0;
     virtual void addRef() = 0;
     virtual int release() = 0;
-    // slot 15: the (first) texture.
-    virtual bool setTexture(const MaterialTextureBinding& binding) = 0;
+    // slot 15: the class's parameter block (its textures and settings; the
+    // block's layout is the class's, as in the original, which passes a
+    // pointer to a block the caller built for the material it knows).
+    virtual bool setParams(const void* params) = 0;
+    // A BASE material's texture (slot 15).
+    bool setTexture(const MaterialTextureBinding& binding) { return setParams(&binding); }
 };
 
 } // namespace ma::engine
