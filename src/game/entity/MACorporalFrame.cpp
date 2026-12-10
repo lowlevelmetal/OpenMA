@@ -19,6 +19,7 @@
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/SDS.h"
 #include "engine/terrain/Terrain.h"
+#include "game/audio/ChatterBox.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMessages.h"
@@ -510,7 +511,7 @@ void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAl
          receiver->isKindOf(classId("MAVehicle")) || receiver->isKindOf(classId("MAFlyer")) ||
          receiver->isKindOf(classId("MAMech"))) &&
         !isExactly(classId("MAPerson")) && gameTimeMs() - s_lastRamSound > 500u) {
-        pending::ChatterBox_playEvent("Bld-Metal Hits", sender);
+        ChatterBox::get()->playEvent("Bld-Metal Hits", sender, false); // MA 0x000d2220, 0x000d2060
         s_lastRamSound = gameTimeMs();
     }
     if ((!wasAlive || isAlive) && sender && sender->isExactly(classId("MAProjectile"))) {
@@ -518,7 +519,7 @@ void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAl
             spawnHitEffect(sender, msg);
         if (gameTimeMs() - s_lastProjectileHitSound > 500u &&
             pending::MAProjectile_playerIndex(sender) >= 0) {
-            pending::ChatterBox_playEvent("Bld-Metal Hits", this);
+            ChatterBox::get()->playEvent("Bld-Metal Hits", this, false);
             s_lastProjectileHitSound = gameTimeMs();
         }
         if (!fields.splash && !isKindOf(classId("MAMover")))
@@ -834,7 +835,7 @@ std::int32_t MACorporal::updateResourceZone() {
 
 // MA 0x000e83c0 MACorporal::PlayAmbientEvent
 void MACorporal::playAmbientEvent() {
-    pending::ChatterBox_playEvent(m_soundEvent, this);
+    ChatterBox::get()->playEvent(m_soundEvent, this, false); // MA 0x000d2220, 0x000d2060
 }
 
 // --- respond states ------------------------------------------------------------------------

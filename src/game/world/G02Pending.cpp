@@ -20,8 +20,6 @@ void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear");
 }
 
-
-
 void GameOptions_SetBriefingText(std::uint32_t /*textId*/) {
     MA_PENDING(0x000e50e0, "GameOptions briefing text");
 }
@@ -207,57 +205,6 @@ void MAPowerUp_EnforceActiveLimit() {
 
 void MACorporalDestroyed_EnforceWreckLimit() {
     MA_PENDING(0x0017b1c0, "MACorporalDestroyed::EnforceWreckLimit");
-}
-
-ChatterBox* ChatterBox_Get() {
-    MA_PENDING(0x000d2220, "ChatterBox::Get");
-    return {};
-}
-
-engine::DBNodeDB* ChatterBox_Database(ChatterBox* /*chatter*/) {
-    MA_PENDING(0x000d2220, "ChatterBox::Get (its database +0x24)");
-    return {};
-}
-
-void ChatterBox_LocalizeWavPaths(ChatterBox* /*chatter*/, int /*language*/) {
-    MA_PENDING(0x000d2310, "ChatterBox::LocalizeWavPaths");
-}
-
-void ChatterBox_BuildEventMap(ChatterBox* /*chatter*/) {
-    MA_PENDING(0x000d2140, "ChatterBox::BuildEventMap");
-}
-
-void ChatterBox_StopAll(ChatterBox* /*chatter*/) {
-    MA_PENDING(0x000d15d0, "ChatterBox::StopAll");
-}
-
-bool ChatterBox_IsEventPlaying(ChatterBox* /*chatter*/, std::uint32_t /*handle*/) {
-    MA_PENDING(0x000d12f0, "ChatterBox::IsEventPlaying");
-    return false;
-}
-
-std::uint32_t ChatterBox_PlayEvent(ChatterBox* /*chatter*/, std::string_view /*name*/, MoeEntity* /*owner*/,
-                                   int /*flag*/) {
-    MA_PENDING(0x000d2060, "ChatterBox::PlayEvent");
-    return {};
-}
-
-MusicController* MusicController_Create() {
-    MA_PENDING(0x00181480, "MusicController::MusicController");
-    return {};
-}
-
-void MusicController_Destroy(MusicController* /*music*/) {
-    MA_PENDING(0x00181480, "MusicController (its destructor)");
-}
-
-void MusicController_Update(MusicController* /*music*/) {
-    MA_PENDING(0x001817c0, "MusicController::Update");
-}
-
-void* SceneRendererHelper_Create() {
-    MA_PENDING(0x00116990, "G30 0x116990");
-    return {};
 }
 
 } // namespace ma::game::g02_pending

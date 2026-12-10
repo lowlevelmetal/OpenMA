@@ -240,12 +240,6 @@ void MAEnvironment_spawnBuildingFire(void* /*environment*/, std::string_view /*p
     MA_PENDING(0x000d6ac0, "MAEnvironment::SpawnBuildingFire");
 }
 
-// --- G30 -----------------------------------------------------------------------------------------
-
-void ChatterBox_playEvent(std::string_view /*name*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x000d2060, "ChatterBox::PlayEvent");
-}
-
 // --- G11/G13 -------------------------------------------------------------------------------------
 
 void* MAPathDB_instance() {

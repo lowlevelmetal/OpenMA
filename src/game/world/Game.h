@@ -16,6 +16,7 @@
 #include "core/Vector.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeSystem.h"
+#include "game/audio/MusicController.h"
 
 #include <array>
 #include <cstdint>
@@ -27,8 +28,6 @@ class mgTexture;
 }
 
 namespace ma::game {
-
-class MusicController;
 
 // A respawn request (0x387b00 + 20 * player).
 struct RespawnRecord {
@@ -194,7 +193,7 @@ public:
 
     // --- fields ---------------------------------------------------------------------------
     // MA 0x000cbdc0 (unnamed; OpenMA: GetMusicController): +0x88.
-    MusicController* musicController() const { return m_music; }
+    MusicController* musicController() { return &m_music; }
     engine::MoeEntityLibrary& headerLibrary() { return m_headerLibrary; } // +0x08
     engine::MoeEntity* headerRoot() const { return m_headerRoot; }        // +0x78
     std::int32_t initTotal() const { return m_initTotal; }                // +0x7c
@@ -210,7 +209,7 @@ protected:
     std::int32_t m_initTotal = 0;              // +0x7c
     std::int32_t m_initDone = 0;               // +0x80
     std::int32_t m_initPercent = 0;            // +0x84
-    MusicController* m_music = nullptr;        // +0x88 (0x40 bytes embedded)
+    MusicController m_music;                   // +0x88 (0x40 bytes, unit G30)
 };
 
 // The Game's process state, globals in the original.

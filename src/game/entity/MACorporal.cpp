@@ -789,9 +789,12 @@ void MACorporal::onRemove() {
         m_node = nullptr;
         m_modelNode = nullptr;
     }
-    // The object at +0x184 is deleted (its slot 0) and cleared; nothing
-    // that writes it was found, so the port keeps none.
-    m_unknown184 = 0;
+    // The blob shadow's decal at +0x184 (stamped by unit G30's
+    // BlobShadowHandler::handleShadow) is deleted (its slot 0) and cleared.
+    // Its class is unit G09's; until G09 lands no decal is made
+    // (DecalMgr::StampConforming is pending in G30), so there is none to
+    // delete.
+    m_shadowDecal = nullptr;
 }
 
 // MA 0x000e7e40: the scene node's observer.

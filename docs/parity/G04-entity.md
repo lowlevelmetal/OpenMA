@@ -134,7 +134,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | `MACorporal::findTargetNode`, `findTargetNodeCallback` | `0x000e6520`, `0x000e5960` | verified | static 0x00387df8 |
 | `MACorporal::setVisible` | `0x000e7680` | verified | |
 | `initLights`, `setLightsOn`, `setLightsDisabled` | `0x000e65e0`, `0x000e6300`, `0x000e7de0` | verified | |
-| `MACorporal::onRemove` | `0x000e5990` | verified | the object at +0x184 has no writer; the port keeps none |
+| `MACorporal::onRemove` | `0x000e5990` | verified | the blob shadow's decal at +0x184 (stamped by unit G30's BlobShadowHandler; a decal of unit G09, none until G09 lands) is cleared |
 | `MACorporal::notify` | `0x000e7e40` | verified | event 2 (Destroyed) |
 | `isOwned`, `remove` | `0x000e77c0`, `0x000e78e0` | verified | |
 | `buildDisabledMarker`, `setExecuteEnabled` | `0x000e6680`, `0x000e8920` | verified | the cone (0.5, 40, 4) and sphere (10) of colour 0xfffe6be8; 40 above; OpenMA stops when the Object3D cannot be made (the original goes on with a null node) |
@@ -212,7 +212,7 @@ the target's address): G03
 (MAMech fields), G08
 (the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
 damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
-G17/G18/E13 (the terrain, the environment), G30 (ChatterBox), G11/G13 (the
+G17/G18/E13 (the terrain, the environment), G11/G13 (the
 path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). Two foundation pieces are stubbed for want of an
 owner: File::Exists (0x00024920, vfs's `FileManager::exists`, needs the
 game's file-manager singleton, unit G01's App) and the OBB corner points

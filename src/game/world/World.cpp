@@ -31,6 +31,8 @@
 #include "game/mech/MechArmor.h"
 #include "game/mission/MissionState.h"
 #include "game/mission/ResourceCache.h"
+#include "game/audio/BlobShadowHandler.h"
+#include "game/audio/ChatterBox.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
@@ -632,7 +634,10 @@ bool World::preloadShardMesh() {
 bool World::installSceneRendererHelper() {
     if (m_scene == nullptr)
         return false;
-    m_scene->setSceneRendererHelper(pending::SceneRendererHelper_Create());
+    // MA 0x00116990 (unit G30). SceneMgr takes the helper as a void* and reads
+    // it back as the scene renderer's shadow handler: pass the base pointer.
+    engine::SceneShadowHandler* handler = new BlobShadowHandler();
+    m_scene->setSceneRendererHelper(handler);
     return true;
 }
 
@@ -701,10 +706,10 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
     if (entity == nullptr)
         return;
     if (player_access::isLocal(entity)) {
-        ChatterBox* chatter = pending::ChatterBox_Get();
-        if (!pending::ChatterBox_IsEventPlaying(chatter, g_itVoiceHandle))
-            g_itVoiceHandle =
-                pending::ChatterBox_PlayEvent(pending::ChatterBox_Get(), "MPVO-youareit", nullptr, 0);
+        // MA 0x000d2220 ChatterBox::Get, 0x000d12f0 IsEventPlaying, 0x000d2060 PlayEvent
+        ChatterBox* chatter = ChatterBox::get();
+        if (!chatter->isEventPlaying(g_itVoiceHandle))
+            g_itVoiceHandle = ChatterBox::get()->playEvent("MPVO-youareit", nullptr, false);
     }
     if (!refill)
         return;

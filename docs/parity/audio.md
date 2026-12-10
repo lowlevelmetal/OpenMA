@@ -4,8 +4,9 @@ Scope: `src/audio/` and `tools/matool/cmd_bank.cpp`; the original's
 mgSound bank loader (`0x00032f50`..`0x000331a0`), its volume table and
 3D rolloff curve, and the XDK DirectSound library linked into the
 executable (section `DSOUND`, `0x00292160`..`0x002b04c0`), which OpenMA
-replaces. The game's own sound code (SoundMgr `0x0002d7d0`..`0x00033570`,
-ChatterBox, the music controller) is not ported yet: see "Missing". The
+replaces. The game's own sound code is ported by units E02 (SoundMgr
+`0x0002d7d0`..`0x00033570`, [E02](E02-sound.md)) and G30 (the ChatterBox,
+its `.cbx` classes and the music controller, [G30](G30-chatterbox.md)). The
 format is described in [`docs/formats/d1bank.md`](../formats/d1bank.md).
 
 DSOUND is a replaced library (class O), but where its arithmetic decides
@@ -146,7 +147,6 @@ are unit E02's port on top of `Mixer` ([E02](E02-sound.md)).
 | MA | What | Needs |
 | --- | --- | --- |
 | WMADEC `0x002b0f29` (the WMA decoder) | WMAStream's decoding: unit E02 ports WMAStream (`0x00031000`..`0x000319c0`), whose LazyCreate fails without a decoder | not reached with retail data; replace if ever needed |
-| ChatterBox, EventInstance, Sample, `.cbx` classes; the dynamic music controller | sound events and music | the object-DB loader (moe) |
 | DSOUND `0x00295745`, `0x0029560e`, `0x00295382`, `0x0029546e` | the library's own 3D panning: HRTF filter pairs on the crosstalk bins, front/rear split, centre/front split for the game's 3D voices (fifth bin = centre) | port the level terms; the HRTF filtering itself needs the DSP image's filters |
 | `Sound\Images\DsMinFX.bin` on the DSP | the effects image: the I3DL2 reverb (never parametrised by the game) and the crosstalk processing | inspect the image; until then the I3DL2 and effect sends are stored, not rendered |
 | DSOUND mix-bin headroom | `SetMixBinHeadroom(1)` on the six speaker bins | find what the DSP's output stage does with it (believed to undo the 2D voices' 600 mB) |

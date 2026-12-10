@@ -46,10 +46,12 @@ class StdCtrlModule;
 
 namespace ma::game {
 
-class ChatterBox;
+class LoadingScreen;
+class ResourceCache;
+class PlayerController;
+
 class MAAIBrain; // G11
 class MechArmor; // G07
-class MusicController;
 class MAPlayerHUD;
 
 namespace g02_pending {
@@ -66,8 +68,6 @@ engine::Sprite2DMgr* SpriteBatch_Get();
 // ContentCache::Clear.
 void FileManager_SetContentCacheEnabled(bool on);
 void ContentCache_Clear();
-
-
 
 // --- E10 scene node types ---------------------------------------------------------------
 
@@ -158,28 +158,6 @@ bool MAEnvironment_EffectsFlag();
 // --- G21 effects --------------------------------------------------------------------------------------
 void MAPowerUp_EnforceActiveLimit();          // MA 0x000cf780
 void MACorporalDestroyed_EnforceWreckLimit(); // MA 0x0017b1c0
-
-
-// --- G30 sound events ----------------------------------------------------------------------------------
-// ChatterBox (MA 0x000d2220 ChatterBox::Get; the singleton 0x387c78).
-ChatterBox* ChatterBox_Get();
-// The ChatterBox's database (ChatterBox+0x24, a DBNodeDB whose root is the
-// loaded SFX tree at ChatterBox+0x50); null without a ChatterBox.
-engine::DBNodeDB* ChatterBox_Database(ChatterBox* chatter);
-void ChatterBox_LocalizeWavPaths(ChatterBox* chatter, int language);       // MA 0x000d2310
-void ChatterBox_BuildEventMap(ChatterBox* chatter);                        // MA 0x000d2140
-void ChatterBox_StopAll(ChatterBox* chatter);                              // MA 0x000d15d0
-bool ChatterBox_IsEventPlaying(ChatterBox* chatter, std::uint32_t handle); // MA 0x000d12f0
-std::uint32_t ChatterBox_PlayEvent(ChatterBox* chatter, std::string_view name, MoeEntity* owner,
-                                   int flag); // MA 0x000d2060
-// MusicController (MA 0x00181480 MusicController::MusicController, embedded at
-// Game+0x88 in the original) and MA 0x001817c0 MusicController::Update.
-MusicController* MusicController_Create();
-void MusicController_Destroy(MusicController* music);
-void MusicController_Update(MusicController* music);
-// MA 0x00116990 (G30, 0xc bytes): the scene renderer helper the common data
-// installs.
-void* SceneRendererHelper_Create();
 
 // --- G35 menus ------------------------------------------------------------------------------------------
 // (The MP mission table's string helpers MA 0x000aad90 / 0x000aae40 and
