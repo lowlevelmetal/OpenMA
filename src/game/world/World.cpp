@@ -774,9 +774,9 @@ void World::netSlot18() { // MA 0x000c73a0
     if (m_netGame != nullptr)
         m_netGame->slot18();
 }
-void World::setHudVisible() { // MA 0x000c7390
+void World::setHudVisible(bool visible) { // MA 0x000c7390
     if (m_hudHook != nullptr)
-        m_hudHook->setVisible();
+        m_hudHook->setVisible(visible);
 }
 
 } // namespace ma::game

@@ -121,18 +121,25 @@ protected:
     ~NetGameHook() = default;
 };
 
-// The interface at World+0x4c (who sets it is not known; its slot 1 is
-// called by MACamera::EnableView through MA 0x000c7390).
+// The interface at World+0x4c (vtable 0x2f0744, 3 slots): the in-game HUD
+// screen's secondary interface (MASingleHUDScreen+0x50, unit G32), set by its
+// Open (MA 0x000839b0) and cleared by its Close (MA 0x000831d0). Its slot 1 is
+// called by MACamera::EnableView through MA 0x000c7390.
 class HudHook {
 public:
     HudHook(const HudHook&) = delete;
     HudHook& operator=(const HudHook&) = delete;
-    virtual void slot0() = 0;
-    virtual void setVisible() = 0; // slot 1 (+0x04)
+    // slot 0: the deleting destructor (MA 0x00082e60; the HUD's thunk MA
+    // 0x000833d0).
+    virtual ~HudHook() = default;
+    // slot 1 (+0x04) MA 0x00082d90: the HUD form shown or hidden.
+    virtual void setVisible(bool visible) = 0;
+    // slot 2 (+0x08) MA 0x00083010: whether the HUD form is shown.
+    virtual bool isVisible() const = 0;
 
 protected:
+    // MA 0x00082e50 (the base's constructor: its vtable).
     HudHook() = default;
-    ~HudHook() = default;
 };
 
 // A record of the load log's failed entities (the log object +0x148, 16
@@ -358,8 +365,9 @@ public:
                                        std::uint32_t mode, float value); // MA 0x000c7370
     void netSlot18();                                                    // MA 0x000c73a0
     // MA 0x000c7390 (named Game::SetHUDVisible; ECX is the World): the +0x4c
-    // hook's slot 1.
-    void setHudVisible();
+    // hook's slot 1 (a tail jump, the argument passed on).
+    void setHudVisible(bool visible);
+    HudHook* hudHook() const { return m_hudHook; }
 
     // MA 0x00384975: the no-iteration callback's "moved" byte, which the filter
     // answers when the entity is none of the three holder classes.
@@ -383,6 +391,7 @@ public:
     engine::mgD3DRenderer* renderer() const { return m_renderer; } // +0x28
     bool levelSceneBegun() const { return m_levelSceneBegun; }     // +0x40
     void setFrameByte41(bool on) { m_frameByte41 = on; }           // +0x41 (GameSession::Frame clears it)
+    bool frameByte41() const { return m_frameByte41; }
     void setNetGame(NetGameHook* net) { m_netGame = net; }         // +0x48
     NetGameHook* netGame() const { return m_netGame; }
     void setHudHook(HudHook* hud) { m_hudHook = hud; }                        // +0x4c
