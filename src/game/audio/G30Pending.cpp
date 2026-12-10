@@ -82,7 +82,7 @@ void ShadowDecal_SetVisible(void* /*decal*/, bool /*visible*/) {
 }
 
 void ShadowDecal_Place(void* /*decal*/, const Vec3& /*origin*/) {
-    MA_PENDING(0x00182c10, "decal slot 2 (+0x08, placed again)");
+    MA_PENDING(0x00196610, "ConformingTerrainDecal slot 2 (+0x08, placed again)");
 }
 
 void ShadowDecal_Draw(void* /*decal*/) {

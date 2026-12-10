@@ -94,7 +94,7 @@ bool BlobShadowHandler::handleShadow(engine::SceneNode* node, const Vec3& lightD
         corporal->setShadowDecal(decal);
     }
     pending::ShadowDecal_SetVisible(decal, true); // MA 0x0018d870
-    pending::ShadowDecal_Place(decal, origin);    // the decal's slot 2 (+0x08)
+    pending::ShadowDecal_Place(decal, origin);    // the decal's slot 2 (+0x08, MA 0x00196610)
     pending::ShadowDecal_Draw(decal);             // MA 0x0018d890
     pending::ShadowDecal_SetVisible(decal, false);
     return true;

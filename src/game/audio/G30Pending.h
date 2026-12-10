@@ -76,7 +76,9 @@ engine::MoeEntity* TerrainEntity();
 // MA 0x0018d870 (unnamed; in unit G11's range): the decal's node (+4), when
 // it has one, made visible or hidden (SceneNode::SetVisible(on, 1)).
 void ShadowDecal_SetVisible(void* decal, bool visible);
-// The decal's slot 2 (+0x08): placed at the ray origin again.
+// The decal's slot 2 (+0x08; the conforming decal DecalMgr::StampConforming
+// makes, ConformingTerrainDecal, MA 0x00196610, unit G09): its position
+// (+0x10) set to the ray origin again and its node marked dirty.
 void ShadowDecal_Place(void* decal, const Vec3& origin);
 // MA 0x0018d890 (unnamed; in unit G11's range): the decal's node, when it has
 // one, through its render-item interface (+0x160) slot 1.

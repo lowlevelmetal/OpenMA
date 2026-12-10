@@ -213,7 +213,7 @@ Ray and ftol.
 | `0x000e5620`, `0x000d2e70`, `0x000d2880` | the music's player, vehicle and multiplayer flag: until they land the music stays at level 1 of the mission's theme | unit G03 |
 | `0x000fe5c0` (+0x118) | the mission's MusicType: until MARoot lands every mission plays the "G" theme | unit G27 |
 | slot 42, `0x0018a230` (+0x84) | the units' AI brains and their alert flag (threat weights) | units G07, G11 |
-| `0x000cc060`, `0x00182c10`, `0x0018d870`, `0x0018d890` | the blob-shadow decals: the handler claims projected shadows but draws nothing until the decal manager lands; the decal should then follow the blended node position in drawn frames (PLAN 4.11) | units G09, G11, G17 |
+| `0x000cc060`, `0x00182c10`, `0x00196610`, `0x0018d870`, `0x0018d890` | the blob-shadow decals: the handler claims projected shadows but draws nothing until the decal manager lands; the decal should then follow the blended node position in drawn frames (PLAN 4.11) | units G09, G11, G17 |
 | `0x000d4ee0` (+0x1ec) | the weather's shadow alpha | unit G18 |
 | the editor's attribute interface (+0xc) | Declare/Set/GetAttribute of every Chatter class (editor only) | not ported |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
