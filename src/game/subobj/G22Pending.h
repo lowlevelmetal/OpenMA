@@ -40,6 +40,10 @@ class SceneNode;
 class mgMesh;          // unit E04 (meshes)
 class mgMaterialBase;  // unit E03's abstract material, E05's mgMaterial
 class VertexShaderRef; // unit E03: the vertex shader the Shield and UVAnimate modifiers bind
+namespace mgfx {
+class Emitter;   // unit E12: mgFX::Emitter
+class Sequencer; // unit E11
+} // namespace mgfx
 } // namespace ma::engine
 
 namespace ma::game {
@@ -49,8 +53,6 @@ class CameraManager; // G15
 class MAEnvironment; // G18
 class MechArmor;     // G07
 class ResourceCache; // G27
-struct FxSequencer;  // E11: mgFX::Sequencer
-struct FxEmitter;    // E12: mgFX::Emitter
 
 namespace pendingG22 {
 
@@ -119,8 +121,9 @@ moe::Variant Variant_fromTransform(const Transform& transform);
 // types first). Neutral: the identity Euler form.
 Transform Variant_asTransform(const moe::Variant& value);
 
-// --- E11/E12: mgFX --------------------------------------------------------------------
-// The effect node is an mgFX::SceneNode (a SceneNode); its own calls:
+// --- E12: mgFX ------------------------------------------------------------------------
+// The effect node is an mgFX::SceneNode (a SceneNode); its own calls (its
+// sequencer, unit E11's, is called directly):
 void FxNode_SetEmissionRate(engine::SceneNode* effect, float rate); // MA 0x0020e440
 // MA 0x0020e4a0: the rate of the last emitter (0 without a sequencer).
 X87 FxNode_GetEmissionRate(engine::SceneNode* effect);
@@ -130,13 +133,11 @@ bool FxNode_IsFinished(engine::SceneNode* effect);                             /
 void FxNode_Start(engine::SceneNode* effect);                                  // MA 0x0020e340
 void FxNode_TriggerEvent(engine::SceneNode* effect, std::int32_t event);       // MA 0x0020e330
 // mgFX::SceneNode +0x16c: its sequencer.
-FxSequencer* FxNode_sequencer(engine::SceneNode* effect);
+engine::mgfx::Sequencer* FxNode_sequencer(engine::SceneNode* effect);
 // mgFX::SceneNode +0x190: the precipitation intensity it follows.
 void FxNode_setRainIntensity(engine::SceneNode* effect, float intensity);
-// MA 0x0005cf90 mgFX::Sequencer::GetEmitter(index).
-FxEmitter* FxSequencer_GetEmitter(FxSequencer* sequencer, std::int32_t index);
 // mgFX::Emitter slot 8 (+0x20): MA 0x002105b0 mgFX::Emitter::SetAlphaOverride.
-void FxEmitter_SetAlphaOverride(FxEmitter* emitter, float alpha);
+void FxEmitter_SetAlphaOverride(engine::mgfx::Emitter* emitter, float alpha);
 
 } // namespace pendingG22
 } // namespace ma::game

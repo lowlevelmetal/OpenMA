@@ -38,6 +38,7 @@ class Sprite2DMgr;
 class mgMesh;
 namespace mgfx {
 class Manager;
+class Module;
 class ParticleModule;
 class StdCtrlModule;
 } // namespace mgfx
@@ -66,11 +67,7 @@ engine::Sprite2DMgr* SpriteBatch_Get();
 void FileManager_SetContentCacheEnabled(bool on);
 void ContentCache_Clear();
 
-// --- E11/E12 mgFX ------------------------------------------------------------------------
-// MA 0x0005cab0 mgFX::Manager::Manager (0x410 bytes, heap 0x2f9b10)
-engine::mgfx::Manager* FxManager_Create();
-// The manager's slot 0 (its deleting destructor).
-void FxManager_Destroy(engine::mgfx::Manager* fx);
+// --- E12 mgFX ---------------------------------------------------------------------------
 // MA 0x0020de40 mgFX::ParticleModule::ParticleModule(renderer, sceneMgr)
 // (0xea620 bytes, heap "mgFX\ParticleModule")
 engine::mgfx::ParticleModule* ParticleModule_Create(engine::mgD3DRenderer* renderer, void* sceneMgr);
@@ -78,10 +75,10 @@ engine::mgfx::ParticleModule* ParticleModule_Create(engine::mgD3DRenderer* rende
 engine::mgfx::StdCtrlModule* StdCtrlModule_Create();
 // The modules' slot +0x2c (their deleting destructor).
 void FxModule_Destroy(void* module);
-// MA 0x0005ca30 mgFX::Manager::RegisterModule(module, kind)
-void FxManager_RegisterModule(engine::mgfx::Manager* fx, void* module, int kind);
-// MA 0x0005cbe0 mgFX::Manager::Update
-void FxManager_Update(engine::mgfx::Manager* fx);
+// The modules as what mgFX::Manager::RegisterModule (MA 0x0005ca30) takes:
+// their module interface (the classes are unit E12's). Neutral: none.
+engine::mgfx::Module* ParticleModule_module(engine::mgfx::ParticleModule* module);
+engine::mgfx::Module* StdCtrlModule_module(engine::mgfx::StdCtrlModule* module);
 // The byte 0x5253e0 that MA 0x00211940
 // mgFX::NodeParticleEmitter::~NodeParticleEmitter tests before releasing its
 // particles: Game::UnloadLevel sets it around the level scene's end when the

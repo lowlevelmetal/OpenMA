@@ -8,7 +8,9 @@
 #include "core/Random.h"
 #include "engine/ai/MoeAStar.h"
 #include "engine/bootstrap/Registry.h"
+#include "engine/core/Memory.h"
 #include "engine/core/RuntimeObj.h"
+#include "engine/fx/Manager.h"
 #include "engine/moe/AppBase.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/render/mgD3DRenderer.h"
@@ -51,6 +53,7 @@ World* g_world = nullptr;                                    // 0x384978
 settings::Language g_language = settings::Language::English; // OpenMA
 vfs::FileManager* g_defaultFiles = nullptr;                  // OpenMA: FileManager::Get's singleton
 bool g_noIterationDescend = false;                           // 0x384975 (WorldLoad.cpp writes it)
+engine::mem::Heap* g_fxHeap = nullptr;                       // 0x3683f4, "mgFX"
 std::uint32_t g_itVoiceHandle = 0;                           // 0x38497c
 
 // The ownership bits of +0x0c.
@@ -366,7 +369,7 @@ World::~World() {
             pending::FxModule_Destroy(m_particles);
             m_particles = nullptr;
         }
-        pending::FxManager_Destroy(m_fx);
+        delete m_fx; // slot 0 (deleting), MA 0x0005cbc0
         m_owned &= ~kOwnsFx;
         m_fx = nullptr;
     }
@@ -494,11 +497,14 @@ bool World::initFX(engine::mgfx::Manager* fx) {
         m_fx = fx;
         return true;
     }
-    m_fx = pending::FxManager_Create();
+    // The "mgFX" heap (MA 0x003683f4), then the manager (0x410 bytes).
+    engine::mem::createHeapOnce(g_fxHeap, 0x7fffffff, "mgFX");
+    m_fx = new engine::mgfx::Manager(); // MA 0x0005cab0
+    m_fx->setFileManager(m_files);      // OpenMA: the effect files' file manager
     m_particles = pending::ParticleModule_Create(m_renderer, m_scene);
     m_stdCtrl = pending::StdCtrlModule_Create();
-    pending::FxManager_RegisterModule(m_fx, m_particles, 1);
-    pending::FxManager_RegisterModule(m_fx, m_stdCtrl, 0);
+    m_fx->registerModule(pending::ParticleModule_module(m_particles), 1); // MA 0x0005ca30
+    m_fx->registerModule(pending::StdCtrlModule_module(m_stdCtrl), 0);
     m_owned |= kOwnsFx;
     return true;
 }

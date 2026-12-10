@@ -191,7 +191,7 @@ void FxNode_TriggerEvent(engine::SceneNode* effect, std::int32_t event) {
     MA_PENDING(0x0020e330, "mgFX::SceneNode::TriggerEvent");
 }
 
-FxSequencer* FxNode_sequencer(engine::SceneNode* effect) {
+engine::mgfx::Sequencer* FxNode_sequencer(engine::SceneNode* effect) {
     (void)effect;
     MA_PENDING(0x0020ea10, "mgFX::SceneNode +0x16c (the sequencer)");
     return nullptr;
@@ -203,14 +203,7 @@ void FxNode_setRainIntensity(engine::SceneNode* effect, float intensity) {
     MA_PENDING(0x0020ea10, "mgFX::SceneNode +0x190 (the rain intensity)");
 }
 
-FxEmitter* FxSequencer_GetEmitter(FxSequencer* sequencer, std::int32_t index) {
-    (void)sequencer;
-    (void)index;
-    MA_PENDING(0x0005cf90, "mgFX::Sequencer::GetEmitter");
-    return nullptr;
-}
-
-void FxEmitter_SetAlphaOverride(FxEmitter* emitter, float alpha) {
+void FxEmitter_SetAlphaOverride(engine::mgfx::Emitter* emitter, float alpha) {
     (void)emitter;
     (void)alpha;
     MA_PENDING(0x002105b0, "mgFX::Emitter::SetAlphaOverride");

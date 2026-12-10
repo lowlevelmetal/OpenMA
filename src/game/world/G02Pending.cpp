@@ -20,15 +20,6 @@ void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear");
 }
 
-engine::mgfx::Manager* FxManager_Create() {
-    MA_PENDING(0x0005cab0, "mgFX::Manager::Manager");
-    return {};
-}
-
-void FxManager_Destroy(engine::mgfx::Manager* /*fx*/) {
-    MA_PENDING(0x0005cab0, "mgFX::Manager (its deleting destructor)");
-}
-
 engine::mgfx::ParticleModule* ParticleModule_Create(engine::mgD3DRenderer* /*renderer*/, void* /*sceneMgr*/) {
     MA_PENDING(0x0020de40, "mgFX::ParticleModule::ParticleModule");
     return {};
@@ -43,12 +34,14 @@ void FxModule_Destroy(void* /*module*/) {
     MA_PENDING(0x0020de40, "mgFX module (slot +0x2c)");
 }
 
-void FxManager_RegisterModule(engine::mgfx::Manager* /*fx*/, void* /*module*/, int /*kind*/) {
-    MA_PENDING(0x0005ca30, "mgFX::Manager::RegisterModule");
+engine::mgfx::Module* ParticleModule_module(engine::mgfx::ParticleModule* /*module*/) {
+    MA_PENDING(0x0020de40, "mgFX::ParticleModule (its module interface)");
+    return nullptr;
 }
 
-void FxManager_Update(engine::mgfx::Manager* /*fx*/) {
-    MA_PENDING(0x0005cbe0, "mgFX::Manager::Update");
+engine::mgfx::Module* StdCtrlModule_module(engine::mgfx::StdCtrlModule* /*module*/) {
+    MA_PENDING(0x0020e1c0, "mgFX::StdCtrlModule (its module interface)");
+    return nullptr;
 }
 
 void ParticleEmitters_SetTeardown(bool /*on*/) {
