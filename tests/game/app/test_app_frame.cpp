@@ -54,7 +54,9 @@ TEST_F(AppFrame, SessionFrameRunsInTheOriginalOrder) {
 }
 
 // Drawn apart (blended frames): the game frame runs the logic alone in the
-// same order; the drawn frame draws the scene, the overlay and presents.
+// same order, with RenderScene's game half (the views culled and their
+// render items prepared: PLAN 4.11) at its place; the drawn frame draws the
+// scene, the overlay and presents.
 TEST_F(AppFrame, DrawingIsLeftToTheDrawnFrame) {
     App app;
     giveLevel(app);
@@ -70,6 +72,7 @@ TEST_F(AppFrame, DrawingIsLeftToTheDrawnFrame) {
                       "ChatterBox::Update",
                       "Input::Update",
                       "Game::Update",
+                      "PrepareScene",
                       "Game::PostUpdate",
                       "SoundMgr::Update",
                       "DrawOverlayAndUpdatePause",

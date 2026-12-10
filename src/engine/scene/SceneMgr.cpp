@@ -197,6 +197,16 @@ void SceneMgr::render() {
     renderViews(m_sceneRenderer, m_renderer, m_root, m_sds, m_cameras);
 }
 
+// OpenMA (frame rate): see the header.
+void SceneMgr::prepareViews() {
+    if (m_sceneRenderer == nullptr)
+        return;
+    for (SceneNode* camera : m_cameras) {
+        if (static_cast<CameraNode*>(camera)->active()) // CameraNode +0x16c
+            m_sceneRenderer->prepareView(m_sds, camera);
+    }
+}
+
 // MA 0x000501b0 (SceneRenderer::RenderViews). The renderer is the
 // SceneRenderer's +0, the one SceneMgr gave it (MA 0x0004f8e0).
 bool SceneMgr::renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, SDS* sds,

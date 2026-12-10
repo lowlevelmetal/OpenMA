@@ -84,7 +84,29 @@ public:
     // skipped; a visible node's render item is prepared and queued; a node
     // whose render state asks for its bounds drawn turns the debug pass on;
     // the children follow, untested below a node inside the frustum.
+    // OpenMA (frame rate): the preparing is skipped while prepareItems() is
+    // false, and the queueing during prepareView.
     bool cullAndSubmit(SceneNode* node, SceneNode* camera, bool inside);
+
+    // OpenMA (frame rate, PLAN 4.11): the game's half of RenderView. The cull
+    // pass's prepare (render item slot 2) changes what the game reads: a LOD
+    // switch selects its child (the scene's queries walk the selected child,
+    // the sub-object damage gate reads bit 14) and an animation node marks
+    // itself dirty, which gates its Granny sampling in the next scene update
+    // (the bone matrices weapons and sub-objects read). The original ran it
+    // once per frame between Game::Update and Game::PostUpdate. A game frame
+    // that is not drawn runs this instead of RenderView at that place: the
+    // camera's view as BeginView sets it (the game frame's: the draw alpha
+    // is 1), the visible trees collected and walked as CullAndSubmit walks
+    // them, preparing without queueing, drawing, shadows or EndView's
+    // controllers.
+    bool prepareView(SDS* sds, SceneNode* camera);
+    // OpenMA (frame rate): whether the cull pass prepares the render items
+    // (true, the original's behaviour). The frame driver turns it off for a
+    // drawn frame between game frames, whose game frame prepared already,
+    // so that the drawing changes nothing the game reads.
+    static bool prepareItems();
+    static void setPrepareItems(bool prepare);
     // MA 0x0004ea40 SceneRenderer::FindShadowLight: the first active root
     // child that is a visible directional light.
     SceneNode* findShadowLight(SceneNode* root);
@@ -213,6 +235,7 @@ private:
     std::vector<SceneNode*> m_visible;                          // +0x34
     std::vector<void*> m_sdsResults;                            // +0x40
     bool m_debugPass = false;                                   // +0x4c
+    bool m_prepareOnly = false;                                 // OpenMA: within prepareView
 };
 
 } // namespace ma::engine
