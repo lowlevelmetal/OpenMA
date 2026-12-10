@@ -25,33 +25,6 @@ class SceneNode;
 
 namespace pending {
 
-// --- E10: the shadow-volume and lightmap-pass vertex shaders ----------------------------------
-// MA 0x000592b0 ShadowVolumeShader::ShadowVolumeShader(param) in a 0x28-byte
-// block of the "GraphRend\VertexShaders" heap; nullptr while pending.
-VertexShaderRef* shadowVolumeShaderCreate(std::int32_t param);
-// MA 0x00058f40 LightmapPassShader::LightmapPassShader in a 0x14-byte block;
-// nullptr while pending.
-VertexShaderRef* lightmapPassShaderCreate();
-// MA 0x000593f0 (unnamed): the shadow shader's light direction (+0x10),
-// normalized.
-void shadowVolumeShaderSetLightDir(VertexShaderRef* shader, const Vec3& dir);
-// The shadow shader's fields +0x1c (extrusion length), +0x20 (the caster's
-// radius) and +0x24 (the volume's opacity), set by /OPT:ICF setter bodies
-// (MA 0x00070b40, 0x00027ba0, 0x0021b0c0).
-void shadowVolumeShaderSetExtrusion(VertexShaderRef* shader, float length);
-void shadowVolumeShaderSetRadius(VertexShaderRef* shader, float radius);
-void shadowVolumeShaderSetAlpha(VertexShaderRef* shader, float alpha);
-// MA 0x00058fb0 LightmapPassShader::SetFVF
-void lightmapPassShaderSetFvf(VertexShaderRef* shader, std::uint32_t fvf);
-// MA 0x00058ff0 LightmapPassShader::SetWorldSize (static: MA 0x003683e0,
-// 0x003683dc).
-void lightmapPassShaderSetWorldSize(float a, float b);
-// The shaders' reference count (their vtable slots 1-3, the shared bodies
-// MA 0x0006b910, 0x0002d770, 0x0002d780 of the ref-counted resource).
-std::int32_t vertexShaderRefCount(VertexShaderRef* shader);
-void vertexShaderAddRef(VertexShaderRef* shader);
-void vertexShaderRelease(VertexShaderRef* shader);
-
 // --- E04: meshes and their vertex and index data (vtable 0x2eb168) -----------------------------
 // slot 1 (MA 0x00041260): a copy of the mesh into *out.
 void meshClone(mgMesh* mesh, mgMesh** out);

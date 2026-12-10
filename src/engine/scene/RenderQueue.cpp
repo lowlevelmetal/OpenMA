@@ -9,6 +9,7 @@
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "engine/scene/SceneShaders.h"
 
 #include <functional>
 
@@ -212,7 +213,7 @@ bool RenderQueue::flush(SceneNode* shadowLight, float zbias) {
         float worldA = 0.0f;
         float worldB = 0.0f;
         SceneMgr::getGlobalParams(&worldA, &worldB);
-        pending::lightmapPassShaderSetWorldSize(worldA, worldB);
+        LightmapPassShader::setWorldSize(worldA, worldB); // MA 0x00058ff0
         mgD3DRenderer* renderer = mgD3DRenderer::get();
         renderer->setZBias(static_cast<float>(static_cast<X87>(zbias) + kLightmapPassZBias));
         renderer->setCompareFunc(2, 3); // Z, less-or-equal
