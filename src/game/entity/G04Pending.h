@@ -98,29 +98,6 @@ std::int32_t MAMech_type(const engine::MoeEntity* mech);
 // "Bld-Metal Hits" on a tank only while it is 0.
 bool MATank_field8a5(const engine::MoeEntity* tank);
 
-// --- G07: the damage and destroyed messages, the MA physics body -------------------------
-// MA 0x00188670 MADamageMsg::MADamageMsg(receiver, sender), the impact info
-// copied in, MA 0x00188760 MADamageMsg::Send, MA 0x001886e0 (destructor).
-void MADamageMsg_send(engine::MoeEntity* receiver, engine::MoeEntity* sender,
-                      const engine::MoeImpactInfo& impact);
-// MA 0x00186ed0 MADestroyedMsg::MADestroyedMsg(receiver, sender), the impact
-// info copied in when given, MA 0x00186fc0 Post, MA 0x00186f40 destructor.
-void MADestroyedMsg_post(engine::MoeEntity* receiver, engine::MoeEntity* sender,
-                         const engine::MoeImpactInfo* impact);
-// The fields of a damage / destroyed message (types 0x65 / 0x66); the
-// constructors' values while pending.
-g04::DamageMsgFields MADamageMsg_fields(const engine::MoeMsg& msg);
-g04::DestroyedMsgFields MADestroyedMsg_fields(const engine::MoeMsg& msg);
-// MA 0x001871a0 MAPhysicsBody::MAPhysicsBody (0x2a4 bytes from the
-// "Moe\Physics" heap) and MA 0x001870d0 MAPhysicsBody::SetOwner: null while
-// pending.
-engine::MoePhysicsBody* MAPhysicsBody_create(engine::MoeEntity* owner);
-// The body's slot 0 (its deleting destructor), as MACorporal's destructor
-// frees it.
-void MAPhysicsBody_destroy(engine::MoePhysicsBody* body);
-// MA 0x00187520 MAPhysicsBody::IsOnGround(position)
-bool MAPhysicsBody_isOnGround(engine::MoePhysicsBody* body, const Vec3& position);
-
 // --- G08: the weapon loadout ----------------------------------------------------------------
 // MAWeaponLoadout methods (the loadout is MACorporal +0xbc).
 float MAWeaponLoadout_groupMaxRange(engine::MoeEntity* loadout, std::int32_t group, std::int32_t a,

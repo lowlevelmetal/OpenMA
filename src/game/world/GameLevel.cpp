@@ -408,7 +408,7 @@ void Game::processRespawnRequests() {
         pending::MAPlayer_SetRespawnTime(player, static_cast<float>(engine::gameTimer().gameTime()));
         if (pending::MAPlayer_GetVehicle(player) != nullptr) {
             // The body's position (+0x48). OpenMA: a vehicle without a body
-            // (MAPhysicsBody, unit G07, pending) gives its own position.
+            // (not activated yet) gives its own position.
             MoeEntity* old = pending::MAPlayer_GetVehicle(player);
             const engine::MoePhysicsBody* body = entity_access::body(old);
             pending::MAPlayer_SetDeathPosition(player, body != nullptr ? body->state().position
@@ -428,7 +428,7 @@ void Game::processRespawnRequests() {
             entity_access::setPosition(vehicle, position);
             // The body's previous state (+0x04) and network target (+0xd0)
             // take the position and the heading too (OpenMA: a vehicle may
-            // have no body until unit G07 lands).
+            // have no body yet).
             engine::MoePhysicsBody* body = entity_access::body(vehicle);
             if (body != nullptr) {
                 body->prevState().position = position;

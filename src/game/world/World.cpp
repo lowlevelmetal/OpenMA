@@ -16,6 +16,7 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/spatial/LQTSDS.h"
 #include "fmt/MissionTables.h"
+#include "game/mech/MechArmor.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
@@ -681,13 +682,20 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
     if (vehicle == nullptr)
         return;
     entity_access::refillWeaponGroups(vehicle, 3);
-    if (vehicle->isKindOf(class_ids::MAMech()) && pending::MAMech_HasArmor(vehicle)) {
-        // Every location's HP back to its maximum (MechArmor::SetCurHP of
-        // GetMaxHP, locations 0-5); with both arms alive (3 and 2) the arm
-        // bytes +0x8a5 and +0x8a4 are cleared.
-        pending::MAMech_RestoreArmor(vehicle);
-        pending::MAMech_ClearArmFlagsIfArmsAlive(vehicle);
-    }
+    if (!vehicle->isKindOf(class_ids::MAMech()))
+        return;
+    // The armour (+0x1e4) when it has its mech (+0x1e4's first word): every
+    // location's hit points back to its maximum (MA 0x00104e30
+    // MechArmor::SetCurHP of 0x00104e70 GetMaxHP, locations 0-5); with
+    // locations 3 and 2 alive (0x00104eb0 GetCurHP not 0) the destroyed-arm
+    // bytes +0x8a5 and +0x8a4 are cleared.
+    MechArmor* armor = pending::MAMech_Armor(vehicle);
+    if (armor == nullptr || armor->owner() == nullptr)
+        return;
+    for (std::int32_t location = 0; location < MechArmor::LocationCount; ++location)
+        armor->setHitPoints(location, armor->maxHitPoints(location));
+    if (armor->hitPoints(3) != 0 && armor->hitPoints(2) != 0)
+        pending::MAMech_ClearArmFlags(vehicle);
 }
 
 // MA 0x000c8790. The statistics are the mission objectives' (0x3886c0..:

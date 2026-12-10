@@ -4,6 +4,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "game/mech/MAMover.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
@@ -103,7 +104,7 @@ MAGameState::~MAGameState() {
 namespace {
 // The body's two kinematic bytes (+0x261 position, +0x262 angles) set: the
 // unit is not stepped by its AI this frame. OpenMA: a unit without a body
-// (MAPhysicsBody, unit G07, pending) has none to set.
+// (not activated yet) has none to set.
 void setKinematic(engine::MoePhysicsBody* body) {
     if (body == nullptr)
         return;
@@ -126,10 +127,12 @@ void MAGameState::beginFrame() {
 // MA 0x00181bf0 MAGameState::IsNearActiveCamera (cdecl)
 bool MAGameState::isNearActiveCamera(MoeEntity* entity, float radius) {
     if (entity->isKindOf(class_ids::MAMover())) {
-        if (void* object = pending::MAMover_Slot42(entity)) {
-            // Widened only when the object's range is greater (ordered).
-            if (pending::MAMover_Slot42Range(object) > radius)
-                radius = pending::MAMover_Slot42Range(pending::MAMover_Slot42(entity));
+        auto* mover = static_cast<MAMover*>(entity);
+        if (MAAIBrain* brain = mover->brain()) { // slot 42 (+0xa8)
+            // Widened only when the brain's radius is greater (ordered); the
+            // slot is asked again for the value.
+            if (pending::MAAIBrain_Radius(brain) > radius)
+                radius = pending::MAAIBrain_Radius(mover->brain());
         }
     }
     if (!pending::CameraManager_Exists())
@@ -137,8 +140,8 @@ bool MAGameState::isNearActiveCamera(MoeEntity* entity, float radius) {
     for (void* camera : pending::CameraManager_Cameras()) {
         if (camera == nullptr || !pending::Camera_Active(camera))
             continue;
-        // The body's position (+0x48). OpenMA: without a body (MAPhysicsBody,
-        // unit G07, pending) the corporal's own position.
+        // The body's position (+0x48). OpenMA: without a body (not
+        // activated yet) the corporal's own position.
         const engine::MoePhysicsBody* physics = entity_access::body(entity);
         const Vec3 body = physics != nullptr ? physics->state().position : entity_access::position(entity);
         const Vec3 cam = pending::Camera_Position(camera);

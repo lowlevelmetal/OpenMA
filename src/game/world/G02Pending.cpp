@@ -385,13 +385,8 @@ void MACorporal_SetFlag19(MoeEntity* /*corporal*/, bool /*on*/) {
     MA_PENDING(0x000c6c90, "MACorporal +0x9c bit 19 (0xc6c90)");
 }
 
-void* MAMover_Slot42(MoeEntity* /*mover*/) {
-    MA_PENDING(0x00105ca0, "MAMover slot 42 (+0xa8)");
-    return {};
-}
-
-float MAMover_Slot42Range(void* /*object*/) {
-    MA_PENDING(0x00105ca0, "MAMover slot 42 object +0x188");
+float MAAIBrain_Radius(const MAAIBrain* /*brain*/) {
+    MA_PENDING(0x0018a230, "MAAIBrain +0x188");
     return {};
 }
 
@@ -400,17 +395,13 @@ bool MAMech_Slot58(MoeEntity* /*mech*/) {
     return false;
 }
 
-bool MAMech_HasArmor(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x1e4");
-    return false;
+MechArmor* MAMech_Armor(MoeEntity* /*mech*/) {
+    MA_PENDING(0x000f3cd0, "MAMech +0x1e4 (the location armour)");
+    return nullptr;
 }
 
-void MAMech_RestoreArmor(MoeEntity* /*mech*/) {
-    MA_PENDING(0x00104e30, "MechArmor::SetCurHP");
-}
-
-void MAMech_ClearArmFlagsIfArmsAlive(MoeEntity* /*mech*/) {
-    MA_PENDING(0x00104eb0, "MechArmor::GetCurHP");
+void MAMech_ClearArmFlags(MoeEntity* /*mech*/) {
+    MA_PENDING(0x000f3cd0, "MAMech +0x8a4/+0x8a5 (the destroyed-arm bytes)");
 }
 
 float MALevelStart_Orientation(MoeEntity* /*start*/) {

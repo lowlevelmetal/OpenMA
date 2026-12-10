@@ -77,13 +77,6 @@ std::int32_t MAMech_heatPercent(const engine::MoeEntity& mech);
 // MAMech +0x1e4: the location armour.
 MechArmor* MAMech_armor(const engine::MoeEntity& mech);
 
-// --- G07: MechArmor ------------------------------------------------------------------
-// MA 0x00104e90 MechArmor::GetPercent(location): 0 outside 0..5.
-std::int32_t MechArmor_GetPercent(MechArmor* armor, std::int32_t location);
-// MA 0x00104f30 MechArmor::LocationFromHitNode(node): -1 without an armour or
-// a node.
-std::int32_t MechArmor_LocationFromHitNode(MechArmor* armor, engine::SceneNode* node);
-
 // --- G15: the cameras ----------------------------------------------------------------
 // MA 0x00011820 CameraManager::Get (creates it on first use). Neutral: none.
 CameraManager* CameraManager_Get();
