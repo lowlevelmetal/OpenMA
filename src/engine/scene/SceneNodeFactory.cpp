@@ -2,6 +2,7 @@
 
 #include "core/StringUtil.h"
 #include "engine/core/FrameHashTable.h"
+#include "engine/scene/AnimNode.h"
 #include "engine/scene/CameraNode.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/FacingNode.h"
@@ -106,7 +107,7 @@ SceneNode* SceneNodeFactory::createByTypeName(fmt::IniFile& ini, float version) 
     if (str::iequals(type, "3DOBJECT"))
         return newObject3D();
     if (str::iequals(type, "ANIMNODE"))
-        return pending::animNodeCreate(m_animationMgr);
+        return new AnimNode(m_animationMgr); // MA 0x00053150
     if (str::iequals(type, "FACING")) {
         auto* facing = new FacingNode(m_renderer); // MA 0x000582e0
         facing->setFileManager(m_files);

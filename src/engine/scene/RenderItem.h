@@ -86,10 +86,8 @@ public:
 
 // vtable 0x2ebe14 (Class_2ebe14): the animation-control interface (id 4) of
 // AnimNode (unit E10, secondary vtable 0x2ebe78 at +0x160). Every slot but
-// the destructor is pure here. The parameter types follow AnimNode's
-// implementations as far as they are read (an animation is a handle: its
-// index plus one, 0 for none); unit E10, which implements them, settles
-// them.
+// the destructor is pure here. An animation is a handle: its index plus one
+// (0 for none).
 class AnimationControl {
 public:
     AnimationControl() = default;
@@ -102,31 +100,34 @@ public:
     // slot 1 (AnimNode MA 0x000521f0 FindAnimation): the handle of an
     // animation by name, 0 when there is none.
     virtual std::int32_t findAnimation(const char* name) = 0;
-    // slot 2 (MA 0x00053a00 PlayAnimation)
-    virtual void playAnimation(std::int32_t anim, float weight, float speed, float start, bool loop,
-                               std::int32_t flags) = 0;
-    // slot 3 (MA 0x00053990 PlayAnimationIdx)
-    virtual void playAnimationIndex(std::int32_t index, float weight, float speed) = 0;
-    // slot 4 (MA 0x00052b80 StopAnimation)
-    virtual bool stopAnimation(std::int32_t anim, bool immediately) = 0;
-    // slot 5 (MA 0x00052410 GetAnimationProgress)
-    virtual float animationProgress(std::int32_t anim) = 0;
+    // slot 2 (MA 0x00053a00 PlayAnimation): a start queued with the weight,
+    // the speed, the loop count, whether it is primary and its synch point.
+    virtual void playAnimation(std::int32_t anim, float weight, float speed, std::int32_t loopCount,
+                               bool primary, float synchPoint) = 0;
+    // slot 3 (MA 0x00053990 PlayAnimationIdx): the same with the animation's
+    // own loop count, primary flag and synch point.
+    virtual void playAnimationIndex(std::int32_t anim, float weight, float speed) = 0;
+    // slot 4 (MA 0x00052b80 StopAnimation): stopped; with `playFirst`,
+    // animation 1 queued after.
+    virtual bool stopAnimation(std::int32_t anim, bool playFirst) = 0;
+    // slot 5 (MA 0x00052410 GetAnimationProgress): left on the x87 stack.
+    virtual X87 animationProgress(std::int32_t anim) = 0;
     // slot 6 (MA 0x000521d0 GetAnimationCount)
     virtual std::int32_t animationCount() = 0;
     // slot 7 (MA 0x000523f0, named GetAnimationName)
     virtual const char* animationName(std::int32_t anim) = 0;
     // slot 8 (MA 0x000525d0 SetAnimationWeight)
     virtual bool setAnimationWeight(std::int32_t anim, float weight) = 0;
-    // slot 9 (MA 0x00052450, a float at +0x24 of the animation)
-    virtual float animationParam24(std::int32_t anim) = 0;
+    // slot 9 (MA 0x00052450): the weight
+    virtual float animationWeight(std::int32_t anim) = 0;
     // slot 10 (MA 0x00052650 SetAnimationSpeed)
     virtual void setAnimationSpeed(std::int32_t anim, float speed) = 0;
-    // slot 11 (MA 0x00052470, a float at +0x20 of the animation)
-    virtual float animationParam20(std::int32_t anim) = 0;
+    // slot 11 (MA 0x00052470): the speed
+    virtual float animationSpeed(std::int32_t anim) = 0;
     // slot 12 (MA 0x00052680 SetSynchPoint)
     virtual void setSynchPoint(std::int32_t anim, float point) = 0;
-    // slot 13 (MA 0x00052490, a float at +0x18 of the animation)
-    virtual float animationParam18(std::int32_t anim) = 0;
+    // slot 13 (MA 0x00052490): the synch point
+    virtual float synchPoint(std::int32_t anim) = 0;
     // slot 14 (MA 0x000524b0, named ResetAnimation)
     virtual void resetAnimation(std::int32_t anim) = 0;
 };

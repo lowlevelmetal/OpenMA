@@ -92,6 +92,25 @@ float spotLightOuterAngle(D3DLight* light) {
     return 0.0f;
 }
 
+// --- the resource cache ---------------------------------------------------------------------
+
+GrannyResource* resourceCacheFindOrLoadByCrc(AnimationMgr* cache, std::string_view name, bool* cached,
+                                             std::int32_t type) {
+    (void)cache;
+    (void)name;
+    (void)type;
+    if (cached != nullptr)
+        *cached = false;
+    MA_PENDING(0x001ff670, "ResourceCache::FindOrLoadByCrc");
+    return nullptr;
+}
+
+void resourceCacheRemove(AnimationMgr* cache, GrannyResource* resource) {
+    (void)cache;
+    (void)resource;
+    MA_PENDING(0x001ff630, "ResourceCache slot 3 (forget a resource)");
+}
+
 // --- E06 -------------------------------------------------------------------------------------
 
 bool spriteBatchDrawTexture(void* batch, mgTexture* texture, const std::int32_t (&source)[4],

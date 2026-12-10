@@ -26,6 +26,8 @@ class Transform;
 
 namespace ma::engine {
 
+class AnimationMgr;
+class GrannyResource;
 class IndexList;
 class VertexGroup;
 class mgTexture;
@@ -62,6 +64,20 @@ void spotLightSetInnerAngle(D3DLight* light, float radians);
 float spotLightInnerAngle(D3DLight* light);
 void spotLightSetOuterAngle(D3DLight* light, float radians);
 float spotLightOuterAngle(D3DLight* light);
+
+// --- the engine's resource cache (vtable 0x31a834) ----------------------------------------
+// MA 0x001ff670 ResourceCache::FindOrLoadByCrc (the plan gives it unit G27,
+// a game unit, though the engine's caches all inherit it): the resource of
+// `type` for the file's CRC, from the cache (`*cached` true) or made through
+// the cache's slot 1 (load by name, MA 0x001ff5f0, which calls slot 4
+// CreateResource and the resource's Load) and registered; AddRef'd either
+// way. Null while pending.
+GrannyResource* resourceCacheFindOrLoadByCrc(AnimationMgr* cache, std::string_view name, bool* cached,
+                                             std::int32_t type);
+// MA 0x001ff630 (the cache root's slot 3, a foundation function of the fmt
+// module in the plan): the resource's CRC removed from the cache's map (MA
+// 0x000275a0, vfs's). Called by the resource base's destructor.
+void resourceCacheRemove(AnimationMgr* cache, GrannyResource* resource);
 
 // --- E06: the 2D layer ---------------------------------------------------------------------
 // MA 0x00048d00 (the sprite batch draws a texture's region `source` (u0, v0,

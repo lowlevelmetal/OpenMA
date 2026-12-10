@@ -40,18 +40,6 @@ void* spriteBatchGet();
 void spriteBatchAttach(void* batch, mgD3DRenderer* renderer);
 void spriteBatchDetach(void* batch);
 
-// --- E10: the node types and the animation manager ------------------------------------
-// MA 0x00050f50 AnimationMgr::AnimationMgr (0x68 bytes); nullptr while pending.
-AnimationMgr* animationMgrCreate();
-// MA 0x00051330 AnimationMgr::InitGranny, MA 0x00051370 ShutdownGranny.
-bool animationMgrInitGranny(AnimationMgr* mgr);
-void animationMgrShutdownGranny(AnimationMgr* mgr);
-// AnimationMgr slot 0 with 1 (scalar deleting destructor).
-void animationMgrDestroy(AnimationMgr* mgr);
-// The node classes' constructors in their heap blocks (SceneNodeFactory);
-// nullptr while pending.
-SceneNode* animNodeCreate(AnimationMgr* mgr); // MA 0x00053150, 0x1a0 bytes
-
 // --- core: the box classes' corner points ------------------------------------------
 // The world box of an OBBVolume (+0x14) through its vtable slot 0, MA
 // 0x001f71e0 (core's, not ported yet): its eight corners. Leaves them as

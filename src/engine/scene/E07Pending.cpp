@@ -56,35 +56,6 @@ void spriteBatchDetach(void* batch) {
     MA_PENDING(0x00048e50, "SpriteBatch (detach renderer)");
 }
 
-// --- E10 -----------------------------------------------------------------------------
-
-AnimationMgr* animationMgrCreate() {
-    MA_PENDING(0x00050f50, "AnimationMgr::AnimationMgr");
-    return nullptr;
-}
-
-bool animationMgrInitGranny(AnimationMgr* mgr) {
-    (void)mgr;
-    MA_PENDING(0x00051330, "AnimationMgr::InitGranny");
-    return false;
-}
-
-void animationMgrShutdownGranny(AnimationMgr* mgr) {
-    (void)mgr;
-    MA_PENDING(0x00051370, "AnimationMgr::ShutdownGranny");
-}
-
-void animationMgrDestroy(AnimationMgr* mgr) {
-    (void)mgr;
-    MA_PENDING(0x00051310, "AnimationMgr::`scalar deleting dtor'");
-}
-
-SceneNode* animNodeCreate(AnimationMgr* mgr) {
-    (void)mgr;
-    MA_PENDING(0x00053150, "AnimNode::AnimNode");
-    return nullptr;
-}
-
 // --- core -----------------------------------------------------------------------------
 
 void obbVolumeCorners(const OBBVolume& obb, Vec3 (&corners)[8]) {
