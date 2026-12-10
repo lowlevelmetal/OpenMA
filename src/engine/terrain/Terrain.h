@@ -240,6 +240,11 @@ public:
     // of RayMarchStep): kept for tests.
     static float marchStep();
     static const Vec3& lastHitPoint();
+    // MA 0x003684c8 and 0x003684c0: the cell meshes released and their
+    // cycles, summed over the frames by Render for its report (debug output
+    // in the original).
+    static std::int32_t totalReleasedMeshes();
+    static std::int64_t totalReleaseCycles();
 
     // --- cells (world.md 2.8) ---------------------------------------------------------------
     // MA 0x00066760 Terrain::BuildCells

@@ -69,8 +69,6 @@ constexpr std::int32_t kBlendAlpha = 2;
 constexpr std::int32_t kMeshList = 0;
 constexpr std::int32_t kMeshStrip = 1;
 constexpr std::int32_t kMeshLines = 2;
-// The lock flags the vertex fills use.
-constexpr std::uint32_t kLockWrite = 2;
 
 // MA 0x003684bc: the pool-full message is printed once.
 bool g_poolFullReported = false;
@@ -173,6 +171,14 @@ bool releaseVertexGroup(VertexGroup*& vertices) {
 }
 
 } // namespace
+
+std::int32_t Terrain::totalReleasedMeshes() {
+    return g_totalReleased;
+}
+
+std::int64_t Terrain::totalReleaseCycles() {
+    return g_totalReleaseCycles;
+}
 
 // MA 0x000662b0 Terrain::Terrain
 Terrain::Terrain() {

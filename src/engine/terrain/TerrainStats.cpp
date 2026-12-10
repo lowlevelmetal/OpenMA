@@ -7,7 +7,7 @@ namespace ma::engine {
 namespace {
 
 // MA 0x003684d0: the measured cycle rate, kept by the constructor. Nothing
-// reads it.
+// in the game reads it.
 double g_cyclesPerSecond = 0.0;
 
 } // namespace
@@ -48,6 +48,10 @@ std::int64_t TerrainStats::stopTimer() {
     const std::int64_t start = timerStack.back();
     timerStack.pop_back();
     return now() - start;
+}
+
+double TerrainStats::measuredCyclesPerSecond() {
+    return g_cyclesPerSecond;
 }
 
 std::int64_t TerrainStats::now() {

@@ -34,6 +34,8 @@ public:
 
     // OpenMA: the counter the timers read (nanoseconds of a steady clock).
     static std::int64_t now();
+    // MA 0x003684d0: the rate the last constructor measured.
+    static double measuredCyclesPerSecond();
 
     std::int32_t frames = 0;              // +0x00
     std::int32_t cellsDrawn = 0;          // +0x04

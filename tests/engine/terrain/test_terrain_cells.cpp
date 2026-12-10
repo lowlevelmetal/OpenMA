@@ -400,4 +400,19 @@ TEST(TerrainStats, TimerStackAndReset) {
     EXPECT_EQ(stats.cellsDrawn, 0);
     EXPECT_EQ(stats.frames, 7);
     EXPECT_EQ(stats.lastFrameCycles, 9);
+    EXPECT_EQ(TerrainStats::measuredCyclesPerSecond(), 1e9);
+}
+
+// MA 0x000673c0 Terrain::Render without an active camera (OpenMA: nothing is
+// drawn) still keeps the frame's statistics; the release totals only grow.
+TEST(TerrainStats, RenderCountsFrames) {
+    Terrain terrain;
+    terrain_test::setUpTerrain(terrain, flatBitmap());
+    const std::int32_t released = Terrain::totalReleasedMeshes();
+    EXPECT_FALSE(Terrain().render(nullptr)); // not initialised
+    EXPECT_TRUE(terrain.render(nullptr));
+    EXPECT_TRUE(terrain.render(nullptr));
+    EXPECT_EQ(terrain.stats().frames, 2);
+    EXPECT_GE(Terrain::totalReleasedMeshes(), released);
+    EXPECT_GE(Terrain::totalReleaseCycles(), 0);
 }

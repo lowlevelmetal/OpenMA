@@ -18,16 +18,16 @@ bytes; the class the maps called GoGuiRenderNode, see "Names"). Maps:
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/engine/terrain/Terrain.h` | 403 | P | the Terrain class |
-| `src/engine/terrain/Terrain.cpp` | 1057 | P | lifetime, settings, palette and row table, cells and their streaming, materials, Render |
+| `src/engine/terrain/Terrain.h` | 408 | P | the Terrain class |
+| `src/engine/terrain/Terrain.cpp` | 1063 | P | lifetime, settings, palette and row table, cells and their streaming, materials, Render |
 | `src/engine/terrain/TerrainSampling.cpp` | 451 | P | GetHeight, GetHeightAndNormal, the sample lookup, the ray casts |
-| `src/engine/terrain/TerrainMesh.cpp` | 634 | M | the cell vertices, normals and indices, the patches (P); the scratch memory used while unit E04 is pending (O) |
-| `src/engine/terrain/TerrainStats.h/.cpp` | 53 / 59 | M | the profiling counters (P), their clock (O) |
+| `src/engine/terrain/TerrainMesh.cpp` | 635 | M | the cell vertices, normals and indices, the patches (P); the scratch memory used while unit E04 is pending (O) |
+| `src/engine/terrain/TerrainStats.h/.cpp` | 55 / 63 | M | the profiling counters (P), their clock (O) |
 | `src/engine/terrain/TerrainVertexShader.h/.cpp` | 53 / 75 | P | the wireframe overlay's shader |
 | `src/engine/terrain/TerrainSceneNode.h/.cpp` | 91 / 127 | P | TerrainSceneNode |
 | `src/engine/terrain/RegisterE13.cpp`, `E13.regunit` | 35 / 1 | P | the static initialisers of slots 35-38 |
 | `src/engine/terrain/E13Pending.h/.cpp` | 80 / 113 | O | the pending stubs (PLAN 4.7) |
-| `tests/engine/terrain/test_{terrain_heights,terrain_cells,retail_terrain}.cpp`, `TerrainTestSupport.h` | 969 | O | unit tests; `test_retail_terrain.cpp` is gated on `OPENMA_GAME_DATA` |
+| `tests/engine/terrain/test_{terrain_heights,terrain_cells,retail_terrain}.cpp`, `TerrainTestSupport.h` | 984 | O | unit tests; `test_retail_terrain.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Edits outside the unit: `fmt::allocatePic` (`src/fmt/PicImage.h/.cpp`, the
 foundation's `mgBitmap::Allocate` made callable for the flat default
@@ -122,7 +122,7 @@ game state.
 | `Terrain::updateCellVisibility` | `0x00066b60 Terrain::UpdateCellVisibility` | verified | x87: none of its own. Sphere::Set(centre, radius), `0x001f9490 Frustum::ClassifySphere`; outside: the first miss sets bit 31, the second releases a mesh (and clears the bit; without a mesh the bit stays); false. Inside or cut: a mesh made when there is none, bit 31 cleared, true |
 | `Terrain::createCellMesh` | `0x000648d0 Terrain::CreateCellMesh` | verified | read in the listing. The timer started; from the pool: the last (mesh, wireframe) pair, its vertex group (mesh slot 8) refilled (not created) and released (slot 9). Else FillCellVertices (created), the index list, EnsureMaterial, all three evaluated; renderer slot 8 with type 1 (strips, flag 0x40) or 0; with flag 0x10000000 the wireframe material, a mesh of type 2 over the same parts, and a TerrainVertexShader (its FVF from the vertex group's slot 4, the colour +0x8ec, +0x14 = 2.0f from MA 0x346418) set on it (slot 7); the vertex group released. A failure releases what was made (the shared index list until no reference is left, the material through ReleaseMaterial: both as the original, on that path) and returns null leaving the timer on the stack. The record takes the meshes, its flags `&= 2`, the bounds recomputed when non-zero; meshes made counted and timed |
 | `Terrain::releaseCellMesh` | `0x00066590 Terrain::ReleaseCellMesh`; `0x000663b0` (STLport push_back) | verified | with a mesh: timed; to the pool while it holds fewer than 32 (MA 0x3463f4), else released (both meshes) with the "TOO MANY VERTEX BUFFERS" message once (flag MA 0x3684bc; debug output); the record's meshes cleared; counted |
-| `Terrain::render` | `0x000673c0 Terrain::Render` | verified | read in the listing. Only when initialised. The statistics' frame bookkeeping (frame 0: the pool size, reset, a timer; else the last frame's cycles from the timer, reset, a new timer), the draw timer; identity world matrix (`0x00038180`, renderer slot 29); the wireframe material's opacity 0.4f (0x3ecccccd) when there is one; the active camera's frustum (slots 37 and 11); per cell UpdateCellVisibility, a visible cell drawn (slot 32, or 31 with the params) and listed for the wireframe; with flag 0x10000000 the identity again, Z bias 100 and the wireframe meshes. The release totals summed into MA 0x3684c0/0x3684c8, the frame count, every 128th frame the pool size. The report (cells in frustum, fps, polygons per second, the totals) is debug output. OpenMA: without a renderer or an active camera nothing is drawn |
+| `Terrain::render` | `0x000673c0 Terrain::Render` | verified | read in the listing. Only when initialised. The statistics' frame bookkeeping (frame 0: the pool size, reset, a timer; else the last frame's cycles from the timer, reset, a new timer), the draw timer; identity world matrix (`0x00038180`, renderer slot 29); the wireframe material's opacity 0.4f (0x3ecccccd) when there is one; the active camera's frustum (slots 37 and 11); per cell UpdateCellVisibility, a visible cell drawn (slot 32, or 31 with the params) and listed for the wireframe; with flag 0x10000000 the identity again, Z bias 100 and the wireframe meshes. The release totals summed into MA 0x3684c0/0x3684c8 (`totalReleaseCycles`, `totalReleasedMeshes`), the frame count, every 128th frame the pool size. The report (cells in frustum, fps, polygons per second, the totals) is debug output. OpenMA: without a renderer or an active camera nothing is drawn |
 
 ### Vertices, normals and indices
 
@@ -140,7 +140,7 @@ game state.
 | `Terrain::patchExtent` | `0x000602c0 Terrain::GetPatchExtent` | verified | the samples under both corners (`0x0005ff80`); (hi + 1) - lo |
 | `Terrain::buildPatchIndexStrip`, `writePatchIndices` | `0x00060100 Terrain::BuildPatchIndexStrip` | verified | the list's slot 1 (unknown, result unused), Lock, one strip per column, the joins, Unlock |
 | `Terrain::fillPatchPositions` | `0x00061b70 Terrain::FillPatchPositions` | verified | x87 (read in the listing): float(x s), float(z s); the x and z sums on the stack; the unrolled loop (columns / 4 groups of four) with the row's z sum stored to float, the rest with it unrounded; y = (yOffset + P) - origin.y unrounded until the store; rows not clamped |
-| `Terrain::fillPatchVertices` | `0x00062060 Terrain::FillPatchVertices` | verified | the vertex group's slot 5 (unused) and stride (slot 6), Lock(2), the first sample under `min`, the positions, the smooth normals into +0xc when the FVF has a normal (bit 2), Unlock |
+| `Terrain::fillPatchVertices` | `0x00062060 Terrain::FillPatchVertices` | verified | the vertex group's slot 5 (unused) and stride (slot 6), Lock(2), the first sample under `min`, the positions, the smooth normals into +0xc when the FVF has a normal (bit 2), Unlock. OpenMA: without vertex memory (E04 pending) nothing is written |
 | `Terrain::buildPatchMesh` | `0x00062150 Terrain::BuildPatchMesh` | verified | the extent, the mesh's vertex group (slot 8) filled and released, its index list (slot 9) written and released |
 | `lockOrScratch` (TerrainMesh.cpp) | | openma | the vertex memory of a lock, or scratch memory while unit E04 is pending, so the fills' bounds stay the original's |
 
@@ -265,5 +265,5 @@ slanted ray marched and bisected to 0.01, a ray going up given up), the
 cells' origins, bounds and visibility marks, both index builders and the
 patch strips covering every quad with the sampler's diagonal, the patch
 positions, the smooth normals of flat and sloped ground, the scene node's
-constructor and queries, the shader's colour rule and the statistics'
-timer stack.
+constructor and queries, the shader's colour rule, the statistics' timer
+stack and a draw without a camera.

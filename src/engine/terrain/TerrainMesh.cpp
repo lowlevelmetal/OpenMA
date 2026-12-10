@@ -604,14 +604,15 @@ bool Terrain::fillPatchVertices(const Vec3& origin, const Vec3& min, std::int32_
     const std::int32_t rows = depth + 1;
     e13pending::vertexGroupSlot5(*vertices);                              // slot 5 (its result is not used)
     const std::int32_t stride = e13pending::vertexGroupStride(*vertices); // slot 6
-    std::vector<std::byte> scratch;
-    std::byte* p = lockOrScratch(
-        *vertices, static_cast<std::size_t>(columns) * rows * static_cast<std::size_t>(std::max(stride, 0)),
-        scratch);
+    auto* p = static_cast<std::byte*>(e13pending::vertexGroupLock(*vertices, kLockWrite)); // slot 2
     const SampleIndex start = sampleIndexAt(min);
-    fillPatchPositions(start.x, start.z, columns, rows, origin, yOffset, p, stride);
-    if ((e13pending::vertexGroupFvf(*vertices) & kFvfNormal) != 0) // slot 4
-        computeSmoothNormals(start.x, start.z, columns, rows, p + 0x0c, stride);
+    // OpenMA: while unit E04 is pending there is no vertex memory (and the
+    // patch keeps nothing it computes), so nothing is written.
+    if (p != nullptr && stride >= static_cast<std::int32_t>(3 * sizeof(float))) {
+        fillPatchPositions(start.x, start.z, columns, rows, origin, yOffset, p, stride);
+        if ((e13pending::vertexGroupFvf(*vertices) & kFvfNormal) != 0) // slot 4
+            computeSmoothNormals(start.x, start.z, columns, rows, p + 0x0c, stride);
+    }
     e13pending::vertexGroupUnlock(*vertices); // slot 3
     return true;
 }
