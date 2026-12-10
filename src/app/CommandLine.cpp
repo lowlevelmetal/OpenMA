@@ -67,11 +67,23 @@ CommandLine parseCommandLine(int argc, char** argv) {
             cl.screenshot = need(i, a);
         } else if (a.starts_with("-psn_")) {
             // macOS Finder adds a process serial number argument; ignore it.
+        } else if (a.size() > 1 && a[0] == '-' && a[1] != '-') {
+            cl.gameArgs.emplace_back(a); // the original's own switch
         } else {
             cl.error = std::format("unknown option '{}'", a);
         }
     }
     return cl;
+}
+
+std::string CommandLine::gameArguments() const {
+    std::string joined;
+    for (const std::string& arg : gameArgs) {
+        if (!joined.empty())
+            joined += ' ';
+        joined += arg;
+    }
+    return joined;
 }
 
 std::string commandLineHelp() {
@@ -87,6 +99,9 @@ std::string commandLineHelp() {
            "  --log-file <file>       also write the log to a file\n"
            "  --frames <n>            quit after n frames (automation)\n"
            "  --screenshot <file>     save the last frame as PNG (with --frames)\n"
+           "  -<switch>               one of the original's switches, for the game:\n"
+           "                          -m:\"Mission01\" starts a mission (quote the quotes),\n"
+           "                          -timelimit:<s>, -vsynch:on|off, -aa\n"
            "\n"
            "  --check-source <path>   validate a game data source; exit status 0 when usable\n"
            "  --version               print the version\n";

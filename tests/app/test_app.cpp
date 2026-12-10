@@ -41,6 +41,16 @@ TEST(CommandLine, RejectsBadInput) {
     EXPECT_FALSE(parse({"--no-such-option"}).error.empty());
 }
 
+// The original's own switches (one dash) go to the game's command line, in
+// order (the launch data's "cmd", boot.md 5).
+TEST(CommandLine, PassesTheOriginalsSwitchesToTheGame) {
+    const CommandLine cl = parse({"-m:\"Mission01\"", "--windowed", "-timelimit:90"});
+    EXPECT_TRUE(cl.error.empty()) << cl.error;
+    EXPECT_EQ(cl.gameArgs, (std::vector<std::string>{"-m:\"Mission01\"", "-timelimit:90"}));
+    EXPECT_EQ(cl.gameArguments(), "-m:\"Mission01\" -timelimit:90");
+    EXPECT_EQ(cl.fullscreen, false);
+}
+
 TEST(GameData, AcceptsAFolderOfTheDiscsFiles) {
     const test::TempDir dir("gamedata");
     EXPECT_FALSE(checkGameSource(dir.path()).ok);

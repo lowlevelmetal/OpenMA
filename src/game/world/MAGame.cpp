@@ -1,6 +1,6 @@
 #include "game/world/MAGame.h"
 
-#include "game/world/G02Pending.h"
+#include "game/app/LoadingScreen.h"
 
 namespace ma::game {
 
@@ -13,13 +13,13 @@ MAGame::~MAGame() = default;
 
 // MA 0x00011610 MAGame::BeginLevelTransition
 void MAGame::beginLevelTransition() {
-    m_transition = g02_pending::LoadingScreen_Create("menus\\transition\\transition.ggf", true);
+    m_transition = new LoadingScreen("menus\\transition\\transition.ggf", true); // 0x78 bytes, MA 0x00015ea0
 }
 
 // MA 0x00011670 MAGame::EndLevelTransition
 void MAGame::endLevelTransition() {
     if (m_transition != nullptr) {
-        g02_pending::LoadingScreen_Destroy(m_transition);
+        delete m_transition; // slot 0 (1): MA 0x00015cd0
         m_transition = nullptr;
     }
 }

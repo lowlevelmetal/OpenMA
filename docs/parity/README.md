@@ -38,7 +38,8 @@ Missing table, original functions or areas nothing ports yet.
 | The Moe physics: kinematic bodies, motion states, impacts; MoeSubObject, MoeDamageRange | [E16](E16-physics.md) | engine | 73 | 65 | 0 | 6 | 0 | 0 | 2 | 0 |
 | Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 1 |
 | Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 97 | 93 | 2 | 0 | 0 | 0 | 2 | 1 |
-| The World, the Game and MAGame: frame passes, level load, reshaping, respawns, restarts; MAEntityLibrary, MAGameState, GlobalSettings, the game RNG, blob shadows | [G02](G02-world.md) | game | 134 | 112 | 7 | 13 | 0 | 0 | 2 | 2 |
+| The App: main and the soft relaunch, Init and Shutdown, the front end, the game session, the level load, GameSession::Frame, the end-of-game loop, the loading screen, the debug overlays | [G01](G01-app.md) | game | 67 | 52 | 0 | 10 | 0 | 0 | 5 | 2 |
+| The World, the Game and MAGame: frame passes, level load, reshaping, respawns, restarts; MAEntityLibrary, MAGameState, GlobalSettings, the game RNG, blob shadows | [G02](G02-world.md) | game | 134 | 111 | 8 | 13 | 0 | 0 | 2 | 2 |
 | The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 82 | 4 | 6 | 0 | 0 | 0 | 1 |
 | Sub-object modifiers: MAModSubObject with its damage gate and node binding, the effect modifier, the four respond modifiers, the model replacement | [G22](G22-subobj-modifiers.md) | game | 87 | 67 | 0 | 17 | 0 | 1 | 2 | 4 |
 | All | | | 1824 | 1447 | 28 | 168 | 76 | 7 | 98 | 133 |

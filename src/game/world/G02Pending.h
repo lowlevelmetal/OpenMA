@@ -48,7 +48,6 @@ namespace ma::game {
 
 class ChatterBox;
 class MusicController;
-class LoadingScreen;
 class ResourceCache;
 class PlayerController;
 
@@ -70,12 +69,6 @@ void ContentCache_Clear();
 
 
 // --- E10 scene node types ---------------------------------------------------------------
-
-// --- G01 App ---------------------------------------------------------------------------------
-// MA 0x00015ea0 LoadingScreen::LoadingScreen(path, flag) (0x78 bytes)
-LoadingScreen* LoadingScreen_Create(std::string_view path, bool flag);
-// The loading screen's slot 0 (its deleting destructor).
-void LoadingScreen_Destroy(LoadingScreen* screen);
 
 // --- G03 player, options ------------------------------------------------------------------
 // GameOptions (MA 0x000e52d0 GameOptions::GameOptions, the singleton 0x387d68

@@ -1,57 +1,143 @@
-// The game screen: where the ported original runs.
+// The game screen: where the ported original runs (unit G01's GameMain:
+// main, the App and its loops; local/re/maps/boot.md).
 //
-// PLACEHOLDER: the original's main loop (local/re/maps/boot.md: the timer
-// tick, the input poll, the game's Update and post-update/render passes,
-// present) is ported into the game module and driven from here, one
-// original frame per update()/drawScene()/drawOverlay(). Until then the
-// screen clears the window and shows "OpenMA" with ImGui.
+// OpenMA's frame and the original's are apart (docs/architecture.md, "Frame
+// rate"): each frame of the application the GameClock is told the real time
+// that passed and the game frames due run one by one, each fed the clock's
+// reading as the original's FrameClock(); the picture is then drawn at the
+// clock's alpha. In the Original mode ([Display] FrameCap 30, the default)
+// the last game frame before a picture draws it itself, at the original's
+// places in its frame: the console's picture exactly.
+//
+// The game's file layer maps the game source's root as D: (its archives are
+// mounted from there by the game) and a folder of the user's data as T: (the
+// title's saves and settings).
 #include "app/Screens.h"
+#include "core/Log.h"
+#include "core/Paths.h"
 #include "core/StringUtil.h"
-#include "core/Version.h"
+#include "engine/core/GameClock.h"
+#include "game/app/App.h"
+#include "game/app/AppHost.h"
+#include "game/app/GameMain.h"
+#include "game/app/Launch.h"
+#include "game/world/World.h"
+#include "platform/Platform.h"
+#include "render/Device.h"
+#include "vfs/FileManager.h"
+#include "vfs/GameSource.h"
 
-#include <imgui.h>
-
-#include <format>
+#include <filesystem>
+#include <memory>
 
 namespace ma::app {
 namespace {
 
-class GameScreen final : public Screen {
+class GameScreen final : public Screen, public game::AppHost {
 public:
-    explicit GameScreen(Context& ctx) {
+    explicit GameScreen(Context& ctx) : m_ctx(ctx) {
+        std::string error;
         if (ctx.gameSource)
-            m_source = ctx.gameSource->describe();
+            m_files = vfs::mountPackages(*ctx.gameSource, {}, false, &error);
+        if (!m_files) {
+            log::error("game: the game data cannot be mounted: {}", error);
+            return;
+        }
+        std::error_code ec;
+        const auto titleData = paths::userDataDir() / "T";
+        std::filesystem::create_directories(titleData, ec);
+        m_files->mapHostDrive('T', titleData);
+        game::World::setFileManager(m_files.get());
+        game::World::setInputLayer(&ctx.pads.layer());
+        game::World::setGameLanguage(ctx.audio.language);
+        game::World::setSoundOutput(ctx.mixer);
+        // The command line the original reads from its launch data's "cmd".
+        game::launch::store().setString("cmd", ctx.commandLine.gameArguments());
+        m_clock.setMode(ctx.display.frameCap == 30 ? engine::GameClock::Mode::Original
+                                                   : engine::GameClock::Mode::Blended);
+        m_main = std::make_unique<game::GameMain>(*this);
     }
 
-    void update(Context& ctx, double) override {
-        // TODO(game): the original's frame runs here, and not while ctx.gamePaused is set (the settings page
-        // is open, or another window has the focus with [Game] PauseInBackground).
-        const ImGuiViewport* vp = ImGui::GetMainViewport();
-        ImGui::SetNextWindowPos(vp->GetCenter(), ImGuiCond_Always, {0.5f, 0.5f});
-        ImGui::Begin("##openma", nullptr,
-                     ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_AlwaysAutoResize |
-                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoNav);
-        ImGui::PushFont(nullptr, ImGui::GetStyle().FontSizeBase * 2.0f);
-        ImGui::TextUnformatted("OpenMA");
-        ImGui::PopFont();
-        ImGui::TextDisabled("%s", std::format("version {}", kProjectVersion).c_str());
-        if (!m_source.empty())
-            ImGui::TextDisabled("%s", m_source.c_str());
-        ImGui::End();
-        (void)ctx;
+    ~GameScreen() override {
+        m_main.reset();
+        game::World::setFileManager(nullptr);
+        game::World::setInputLayer(nullptr);
+    }
+
+    void update(Context& ctx, double dt) override {
+        if (!m_main)
+            return;
+        m_frame = true;
+        m_clock.setMode(ctx.display.frameCap == 30 ? engine::GameClock::Mode::Original
+                                                   : engine::GameClock::Mode::Blended);
+        m_clock.setPaused(ctx.gamePaused);
+        m_clock.advance(dt);
+        const bool original = m_clock.mode() == engine::GameClock::Mode::Original;
+        while (m_clock.pendingFrames() > 0) {
+            const bool last = m_clock.pendingFrames() == 1;
+            m_frameStart = platform::nowSeconds();
+            m_main->gameFrame(m_clock.beginGameFrame(), original && last);
+        }
     }
 
     bool usesScene() const override { return true; }
 
-    void drawScene(Context& ctx) override {
-        render::ClearValues clear;
-        clear.color = {0.0f, 0.0f, 0.0f, 1.0f};
-        ctx.device().beginScene(clear);
-        ctx.device().endScene();
+    // The game's renderer holds its device resources for the whole run (as
+    // the original's did): another backend chosen on the settings page waits
+    // for the next start.
+    bool releaseRenderer(Context&) override { return !m_main; }
+
+    void drawScene(Context&) override {
+        if (!m_main)
+            return;
+        m_main->drawFrame(static_cast<float>(m_clock.alpha()));
+    }
+
+    // --- game::AppHost -------------------------------------------------------------------
+    render::Device* rhi() override { return &m_ctx.device(); }
+
+    double frameClockNow() override { return m_clock.now() + (platform::nowSeconds() - m_frameStart); }
+
+    // The RHI frame is ended (the game's Present closed its pass) and the
+    // next begun, the window's events handled in between (a request to quit
+    // is kept for the application's loop).
+    void pictureOutsideDrawFrame() override {
+        if (!m_frame)
+            return;
+        render::Device& dev = m_ctx.device();
+        dev.beginOverlay({0, 0, 0, 1});
+        dev.endOverlay();
+        dev.endFrame();
+        // The next frame must begin (the application's loop goes on drawing in
+        // it): while the window is minimised the events are waited for, as the
+        // original's load would have gone on blocking.
+        for (;;) {
+            const auto ev = platform::pollEvents(nullptr);
+            if (ev.quitRequested)
+                m_ctx.quit = true;
+            if (ev.resized)
+                dev.notifyResized();
+            if (dev.beginFrame())
+                break;
+            platform::waitForEvents(0.05);
+        }
+    }
+
+    void sleepMs(std::uint32_t ms) override { platform::sleepPrecise(static_cast<double>(ms) / 1000.0); }
+
+    // The relaunch boots a game whose file layer has no archives yet.
+    void processRestarting() override {
+        if (m_files)
+            m_files->unmountAll();
     }
 
 private:
-    std::string m_source;
+    Context& m_ctx;
+    std::unique_ptr<vfs::FileManager> m_files;
+    engine::GameClock m_clock;
+    std::unique_ptr<game::GameMain> m_main;
+    double m_frameStart = 0.0;
+    bool m_frame = false; // an RHI frame is open
 };
 
 } // namespace
