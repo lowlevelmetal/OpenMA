@@ -164,7 +164,10 @@ fade, the front end's pass and its break, Run's start. `test_loading_screen.cpp`
 hook's total and interval, the backgrounds' lines, MAGame's transition screen. `test_app.cpp`: the App's
 defaults, the HUD flag, HandleMessage, ActivateEntityCB, the static initialiser, main without a window,
 the relaunch request, the command line, the debug options classes, the controller picture, the module
-memory. `tests/app/test_app.cpp`: the original's switches on the application's command line. A short
+memory. `test_retail_app.cpp` (retail disc): Mission01's level file loaded as the front end's end does,
+App::LoadLevel with the loading screen's hooks over the activation, then 30 GameSession::Frame game
+frames on the cadence (967 ms of game time, 33 ms steps). `tests/app/test_app.cpp`: the original's
+switches on the application's command line. A short
 window run with the retail disc (`--frames 120`) boots to main's failed-Init picture (the text manager
 is pending) and exits cleanly.
 

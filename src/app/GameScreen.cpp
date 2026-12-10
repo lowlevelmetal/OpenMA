@@ -82,6 +82,11 @@ public:
 
     bool usesScene() const override { return true; }
 
+    // The game's renderer holds its device resources for the whole run (as
+    // the original's did): another backend chosen on the settings page waits
+    // for the next start.
+    bool releaseRenderer(Context&) override { return !m_main; }
+
     void drawScene(Context&) override {
         if (!m_main)
             return;
