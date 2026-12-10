@@ -124,6 +124,13 @@ std::uint32_t picBytesPerPixel(std::uint32_t format) {
     }
 }
 
+PicImage allocatePic(std::uint32_t width, std::uint32_t height, std::uint32_t flags, std::uint32_t mips) {
+    PicImage image;
+    allocate(image, width, height, flags, 0, mips);
+    image.bits.assign(image.dataSize, std::byte{0});
+    return image;
+}
+
 std::optional<PicImage> readPic(std::span<const std::byte> file, std::uint32_t extraFlags,
                                 std::string* error) {
     // MA 0x1fd820 mgBitmap::LoadMGP

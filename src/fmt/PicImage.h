@@ -75,6 +75,12 @@ struct PicLevel {
     std::size_t size = 0;
 };
 
+// MA 0x1fcf90 mgBitmap::Allocate on a new bitmap (no explicit size): the
+// pitch, bytes per pixel, level count and size its flags give, with that many
+// bytes of pixels (zero here; the original leaves the heap's contents unless
+// the flags have kZeroFill). The terrain's flat default heightfield is one.
+PicImage allocatePic(std::uint32_t width, std::uint32_t height, std::uint32_t flags, std::uint32_t mips = 1);
+
 // MA 0x1fd820 mgBitmap::LoadMGP: opens the chunk file and reads it.
 // `extraFlags` is or-ed into the bitmap's flags as the callers do
 // (pic::kContiguous for textures, 0 for bitmaps in world files); when its
