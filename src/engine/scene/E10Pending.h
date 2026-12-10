@@ -28,6 +28,7 @@ namespace ma::engine {
 
 class IndexList;
 class VertexGroup;
+class mgTexture;
 
 namespace pending {
 
@@ -61,6 +62,14 @@ void spotLightSetInnerAngle(D3DLight* light, float radians);
 float spotLightInnerAngle(D3DLight* light);
 void spotLightSetOuterAngle(D3DLight* light, float radians);
 float spotLightOuterAngle(D3DLight* light);
+
+// --- E06: the 2D layer ---------------------------------------------------------------------
+// MA 0x00048d00 (the sprite batch draws a texture's region `source` (u0, v0,
+// u1, v1 in texels) into `rect` (left, top, width, height in pixels) in the
+// colour B, G, R, A; the last argument is 1 at the camera overlay's call).
+// False while pending.
+bool spriteBatchDrawTexture(void* batch, mgTexture* texture, const std::int32_t (&source)[4],
+                            const std::int32_t (&rect)[4], const std::uint8_t* bgra, bool flag);
 
 } // namespace pending
 } // namespace ma::engine

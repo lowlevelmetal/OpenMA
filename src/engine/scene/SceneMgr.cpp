@@ -1,6 +1,7 @@
 #include "engine/scene/SceneMgr.h"
 
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/scene/CameraNode.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneNode.h"
@@ -195,7 +196,7 @@ void SceneMgr::render() {
 bool SceneMgr::renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, SDS* sds,
                            const std::list<SceneNode*>& cameras) {
     for (SceneNode* camera : cameras) {
-        if (pending::cameraNodeIsActive(camera))
+        if (static_cast<CameraNode*>(camera)->active())   // CameraNode +0x16c
             sceneRenderer->renderView(root, sds, camera); // MA 0x00050080
     }
     if (renderer != nullptr)                         // OpenMA: a scene without a renderer

@@ -2,6 +2,7 @@
 
 #include "core/StringUtil.h"
 #include "engine/core/FrameHashTable.h"
+#include "engine/scene/CameraNode.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/FacingNode.h"
 #include "engine/scene/LightNode.h"
@@ -66,7 +67,7 @@ bool SceneNodeFactory::createObject3D(SceneNode** out, void* mesh) {
 
 // MA 0x00050340 SceneNodeFactory::CreateCamera
 bool SceneNodeFactory::createCamera(SceneNode** out) {
-    *out = pending::cameraNodeCreate(m_renderer);
+    *out = new CameraNode(m_renderer); // MA 0x00056c90
     return *out != nullptr;
 }
 

@@ -6,24 +6,6 @@
 
 namespace ma::engine::pending {
 
-// --- E10: camera and light nodes ------------------------------------------------------
-
-mgD3DCamera* cameraNodeD3DCamera(SceneNode* camera) {
-    (void)camera;
-    MA_PENDING(0x00056c90, "CameraNode +0x168 (its mgD3DCamera)");
-    return nullptr;
-}
-
-void cameraNodeBeginView(SceneNode* camera) {
-    (void)camera;
-    MA_PENDING(0x00056790, "CameraNode::BeginView (slot 47)");
-}
-
-void cameraNodeEndView(SceneNode* camera) {
-    (void)camera;
-    MA_PENDING(0x00056900, "CameraNode::EndView (slot 48)");
-}
-
 // --- E10: the vertex shaders ------------------------------------------------------------
 
 VertexShaderRef* shadowVolumeShaderCreate(std::int32_t param) {

@@ -50,10 +50,7 @@ void animationMgrShutdownGranny(AnimationMgr* mgr);
 void animationMgrDestroy(AnimationMgr* mgr);
 // The node classes' constructors in their heap blocks (SceneNodeFactory);
 // nullptr while pending.
-SceneNode* animNodeCreate(AnimationMgr* mgr);                   // MA 0x00053150, 0x1a0 bytes
-SceneNode* cameraNodeCreate(mgD3DRenderer* renderer);           // MA 0x00056c90, 0x180 bytes
-// CameraNode +0x16c: the view is active (drawn by SceneMgr::Render).
-bool cameraNodeIsActive(SceneNode* camera);
+SceneNode* animNodeCreate(AnimationMgr* mgr); // MA 0x00053150, 0x1a0 bytes
 
 // --- core: the box classes' corner points ------------------------------------------
 // The world box of an OBBVolume (+0x14) through its vtable slot 0, MA

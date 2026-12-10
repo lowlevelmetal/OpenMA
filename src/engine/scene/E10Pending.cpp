@@ -92,4 +92,18 @@ float spotLightOuterAngle(D3DLight* light) {
     return 0.0f;
 }
 
+// --- E06 -------------------------------------------------------------------------------------
+
+bool spriteBatchDrawTexture(void* batch, mgTexture* texture, const std::int32_t (&source)[4],
+                            const std::int32_t (&rect)[4], const std::uint8_t* bgra, bool flag) {
+    (void)batch;
+    (void)texture;
+    (void)source;
+    (void)rect;
+    (void)bgra;
+    (void)flag;
+    MA_PENDING(0x00048d00, "SpriteBatch (draw a texture region)");
+    return false;
+}
+
 } // namespace ma::engine::pending

@@ -25,14 +25,6 @@ class SceneNode;
 
 namespace pending {
 
-// --- E10: camera and light nodes -------------------------------------------------------
-// CameraNode +0x168 (constructor MA 0x00056c90): its mgD3DCamera.
-mgD3DCamera* cameraNodeD3DCamera(SceneNode* camera);
-// CameraNode slot 47 (+0xbc, MA 0x00056790 CameraNode::BeginView) and slot 48
-// (+0xc0, MA 0x00056900 CameraNode::EndView).
-void cameraNodeBeginView(SceneNode* camera);
-void cameraNodeEndView(SceneNode* camera);
-
 // --- E10: the shadow-volume and lightmap-pass vertex shaders ----------------------------------
 // MA 0x000592b0 ShadowVolumeShader::ShadowVolumeShader(param) in a 0x28-byte
 // block of the "GraphRend\VertexShaders" heap; nullptr while pending.

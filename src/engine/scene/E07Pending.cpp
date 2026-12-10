@@ -85,18 +85,6 @@ SceneNode* animNodeCreate(AnimationMgr* mgr) {
     return nullptr;
 }
 
-SceneNode* cameraNodeCreate(mgD3DRenderer* renderer) {
-    (void)renderer;
-    MA_PENDING(0x00056c90, "CameraNode::CameraNode");
-    return nullptr;
-}
-
-bool cameraNodeIsActive(SceneNode* camera) {
-    (void)camera;
-    MA_PENDING(0x00056c90, "CameraNode +0x16c (active)");
-    return false;
-}
-
 // --- core -----------------------------------------------------------------------------
 
 void obbVolumeCorners(const OBBVolume& obb, Vec3 (&corners)[8]) {
