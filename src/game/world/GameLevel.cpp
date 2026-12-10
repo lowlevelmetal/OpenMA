@@ -11,6 +11,10 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
 #include "game/entity/Nation.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/MechAssaultSettings.h"
+#include "game/player/PlayerAccess.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -61,13 +65,14 @@ void ensureFiles(engine::MoeSystem& system) {
 // LoadMissionHeader copy them.
 void copyHeaderStart(MoeEntity* root, pending::MissionHeader& header) {
     header = pending::MARoot_Header(root);
-    pending::GameOptions_SetMissionNumber(header.missionNumber);
-    pending::GameOptions_SetFeObjectiveCount(header.feObjectiveCount);
+    GameOptions& options = GameOptions::get();
+    options.setMissionNumber(header.missionNumber);
+    options.setFeObjectiveCount(header.feObjectiveCount);
     pending::GameOptions_SetBriefingText(header.briefingText);
     pending::GameOptions_SetTitleText(header.titleText);
-    pending::GameOptions_SetMissionImage(header.missionImage);
-    pending::GameOptions_SetMapImage(header.mapImage);
-    pending::GameOptions_SetBriefingMovie(header.briefingMovie);
+    options.setMissionImage(header.missionImage);   // MA 0x000e5640
+    options.setMapImage(header.mapImage);           // MA 0x000e5670
+    options.setBriefingMovie(header.briefingMovie); // MA 0x000e56a0
 }
 
 } // namespace
@@ -85,8 +90,8 @@ bool Game::loadLevelFile(std::string_view path) {
     pending::MissionHeader header;
     copyHeaderStart(root, header);
     for (int i = 0; i < 5; ++i)
-        pending::GameOptions_SetBriefingSound(header.briefingSounds[i], i);
-    pending::GameOptions_SetMissionPath(std::string(path));
+        GameOptions::get().setBriefingSound(header.briefingSounds[i], i); // MA 0x000e56d0
+    GameOptions::get().setMissionPath(path);
     engine::FrameHashTable::get();
     return true;
 }
@@ -104,12 +109,13 @@ bool Game::loadMissionHeader(std::string_view path) {
         MoeEntityLibrary::setLoadFirstEntityOnly(false);
         pending::MissionHeader header;
         copyHeaderStart(m_headerRoot, header);
-        pending::GameOptions_RefreshHeader();
-        pending::GameOptions_SetAllowedMechs(header.allowedMechs);
+        GameOptions& options = GameOptions::get();
+        options.clearAllowedMechs();                  // MA 0x000e5290
+        options.setAllowedMechs(header.allowedMechs); // MA 0x000e99c0 (STLport's assign)
         for (int i = 0; i < 5; ++i)
-            pending::GameOptions_SetBriefingSound(header.briefingSounds[i], i);
-        pending::GameOptions_SetMissionPath(std::string(path));
-        pending::GameOptions_SetAllowedMechs(header.allowedMechs);
+            options.setBriefingSound(header.briefingSounds[i], i); // MA 0x000e56d0
+        options.setMissionPath(path);
+        options.setAllowedMechs(header.allowedMechs);
     }
     engine::FrameHashTable::get();
     return true;
@@ -168,7 +174,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
             return false;
         for (MoeEntity* p = g_carry; p != nullptr; p = p->parent()) {
             if (p->isKindOf(class_ids::MAPlayer())) {
-                savedLives = pending::MAPlayer_Lives(p);
+                savedLives = player_access::lives(p);
                 break;
             }
         }
@@ -199,8 +205,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
     if (player < 0 && carry != nullptr) {
         MoeEntityLibrary* lib = library();
         MoeEntity* playerEntity = lib->findFirstOfClass(*lib->root(), class_ids::MAPlayer());
-        MoeEntity* placeholder =
-            playerEntity != nullptr ? pending::MAPlayer_GetVehicle(playerEntity) : nullptr;
+        MoeEntity* placeholder = playerEntity != nullptr ? player_access::vehicle(playerEntity) : nullptr;
         if (placeholder == nullptr) { // OpenMA: the original faults (every level has a player's vehicle)
             pending::CameraManager_InitPlayerCameras();
             return true;
@@ -225,7 +230,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
             entity_access::slot34(carry, player);
         for (MoeEntity* p = carry; p != nullptr; p = p->parent()) {
             if (p->isKindOf(class_ids::MAPlayer())) {
-                pending::MAPlayer_SetLives(p, savedLives);
+                player_access::setLives(p, savedLives);
                 break;
             }
         }
@@ -238,13 +243,13 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
 MoeEntity* Game::spawnPlayerVehicle(std::int32_t player, bool respawn, std::uint32_t templateUid,
                                     bool sceneNodes) {
     MoeEntityLibrary* lib = library();
-    MoeEntity* playerEntity = pending::PlayerList_GetPlayer(player, respawn ? nullptr : lib);
+    MoeEntity* playerEntity = PlayerList::getPlayer(player, respawn ? nullptr : lib);
     if (playerEntity == nullptr)
         return nullptr;
-    pending::Weapons_StopPlayer(pending::MAPlayer_Index(playerEntity));
+    pending::Weapons_StopPlayer(player_access::index(playerEntity));
     if (input::InputLayer* input = World::inputLayer())
-        input->rumble().stopPort(pending::MAPlayer_GetPort(playerEntity));
-    MoeEntity* old = pending::MAPlayer_GetVehicle(playerEntity);
+        input->rumble().stopPort(player_access::port(playerEntity));
+    MoeEntity* old = player_access::vehicle(playerEntity);
     if (old == nullptr || !old->isKindOf(class_ids::MAMech()))
         return nullptr;
     const Vec3 position = entity_access::position(old);
@@ -275,11 +280,11 @@ MoeEntity* Game::spawnPlayerVehicle(std::int32_t player, bool respawn, std::uint
         applyPlayerWeaponLoadout(player, vehicle);
     if (respawn) {
         engine::traversePreOrder(*vehicle, &MAEntity::activateCB);
-        pending::MAPlayer_DestroyCameraController(playerEntity);
+        player_access::destroyHUD(playerEntity);
     }
     if (vehicle->isExactly(class_ids::MAMech()))
         entity_access::clonePowerupDrops(vehicle);
-    MoeEntity* camera = lib->findByUid(pending::MAPlayer_CameraUid(playerEntity), true);
+    MoeEntity* camera = lib->findByUid(player_access::cameraUid(playerEntity), true);
     if (camera != nullptr && camera->isKindOf(class_ids::MACamera())) {
         pending::MACamera_Retarget(camera);
         if (camera->isExactly(class_ids::MACameraThird()))
@@ -290,7 +295,7 @@ MoeEntity* Game::spawnPlayerVehicle(std::int32_t player, bool respawn, std::uint
 
 // MA 0x000cc590 Game::ApplyPlayerWeaponLoadout
 void Game::applyPlayerWeaponLoadout(std::int32_t player, MoeEntity* vehicle) {
-    MoeEntity* loadout = pending::GameOptions_GetPlayerLoadout(player);
+    MoeEntity* loadout = GameOptions::get().playerLoadout(player);
     if (loadout == nullptr)
         return;
     MoeEntityLibrary* lib = library();
@@ -308,34 +313,38 @@ void Game::applyPlayerWeaponLoadout(std::int32_t player, MoeEntity* vehicle) {
 // MA 0x000cbc70 Game::ConsumePlayerLife (the settings come back through the
 // two flags).
 bool Game::consumePlayerLife(MoeEntity* player, bool& respawnSpot, bool& reloadMission) {
-    if (pending::GameOptions_IsMultiplayer()) {
+    if (GameOptions::get().isMultiplayer()) {
         respawnSpot = false;
         reloadMission = false;
         return false;
     }
-    pending::SettingsCopy settings{respawnSpot, reloadMission};
-    pending::MechAssaultSettings_CopyFrom(settings, pending::GameOptions_GetSettingsEntity(0));
-    respawnSpot = settings.respawnSpot;
-    reloadMission = settings.reloadMission;
-    if (pending::MAPlayer_Lives(player) < 1)
+    // The caller's MechAssaultSettings on the stack: its slot 14 copies the
+    // settings entity's (keepIdentity 0).
+    MechAssaultSettings settings;
+    settings.setRespawnSpot(respawnSpot);
+    settings.setReloadMission(reloadMission);
+    settings.copyFrom(*GameOptions::get().settingsEntity(), false);
+    respawnSpot = settings.respawnSpot();
+    reloadMission = settings.reloadMission();
+    if (player_access::lives(player) < 1)
         return true;
-    pending::MAPlayer_SetLives(player, pending::MAPlayer_Lives(player) - 1);
+    player_access::setLives(player, player_access::lives(player) - 1);
     return false;
 }
 
 // MA 0x000ccaa0 Game::RequestRespawn. Out of lives, the mission fails
 // (GameOptions +0x11c = 1, through the folded setter MA 0x00216f80).
 void Game::requestRespawn(std::int32_t player, const Vec3* offset) {
-    MoeEntity* entity = pending::PlayerList_GetPlayer(player, nullptr);
+    MoeEntity* entity = PlayerList::getPlayer(player, nullptr);
     if (entity == nullptr)
         return;
     // A MechAssaultSettings on the stack (MA 0x0016f570): RespawnSpot 1,
     // ReloadMsn 0.
-    pending::SettingsCopy defaults;
-    bool respawnSpot = defaults.respawnSpot;
-    bool reloadMission = defaults.reloadMission;
+    const MechAssaultSettings defaults;
+    bool respawnSpot = defaults.respawnSpot();
+    bool reloadMission = defaults.reloadMission();
     if (consumePlayerLife(entity, respawnSpot, reloadMission)) {
-        pending::GameOptions_SetMissionEndRequest(1);
+        GameOptions::get().setMissionEndRequest(1);
         return;
     }
     g_respawnMask |= 1u << (static_cast<std::uint32_t>(player) & 0x1fu);
@@ -355,9 +364,9 @@ void Game::requestRespawn(std::int32_t player, const Vec3* offset) {
 // player, or no spawn point: the player entity's own position, heading 0.
 void Game::computeRespawnPoint(RespawnRecord& record, MoeEntity* player, const Vec3* offset) {
     MoeEntity* spawn = nullptr;
-    if (pending::GameOptions_IsMultiplayer()) {
+    if (GameOptions::get().isMultiplayer()) {
         const auto spawns = pending::MALevelStart_SpawnPoints();
-        const auto index = static_cast<std::size_t>(pending::MAPlayer_TeamSpawnIndex(player));
+        const auto index = static_cast<std::size_t>(player_access::teamSpawnIndex(player));
         if (MoeEntityLibrary* lib = World::get().levelLibrary(); lib != nullptr && index < spawns.size())
             spawn = lib->findByUid(spawns[index], true);
     }
@@ -378,8 +387,8 @@ void Game::computeRespawnPoint(RespawnRecord& record, MoeEntity* player, const V
     const Vec3 p = entity_access::dummyPosition(spawn);
     const float radius =
         static_cast<float>(static_cast<X87>(pending::MALevelStart_RandomDistance(spawn)) * kHalf);
-    const auto count = static_cast<std::int32_t>(pending::PlayerList_Players().size());
-    const float angle = static_cast<float>(static_cast<X87>(pending::MAPlayer_Index(player)) /
+    const auto count = static_cast<std::int32_t>(PlayerList::players().size());
+    const float angle = static_cast<float>(static_cast<X87>(player_access::index(player)) /
                                            static_cast<X87>(count) * math::kTwoPiF);
     float s = 0.0f;
     float c = 0.0f;
@@ -404,26 +413,26 @@ void Game::processRespawnRequests() {
     for (int i = 0; i < kMaxPlayers; ++i) {
         if ((g_respawnMask & (1u << i)) == 0)
             continue;
-        MoeEntity* player = pending::PlayerList_GetPlayer(i, nullptr);
-        pending::MAPlayer_SetRespawnTime(player, static_cast<float>(engine::gameTimer().gameTime()));
-        if (pending::MAPlayer_GetVehicle(player) != nullptr) {
+        MoeEntity* player = PlayerList::getPlayer(i, nullptr);
+        player_access::setRespawnTime(player, static_cast<float>(engine::gameTimer().gameTime()));
+        if (player_access::vehicle(player) != nullptr) {
             // The body's position (+0x48). OpenMA: a vehicle without a body
             // (MAPhysicsBody, unit G07, pending) gives its own position.
-            MoeEntity* old = pending::MAPlayer_GetVehicle(player);
+            MoeEntity* old = player_access::vehicle(player);
             const engine::MoePhysicsBody* body = entity_access::body(old);
-            pending::MAPlayer_SetDeathPosition(player, body != nullptr ? body->state().position
-                                                                       : entity_access::position(old));
+            player_access::setDeathPosition(player, body != nullptr ? body->state().position
+                                                                    : entity_access::position(old));
         }
         const RespawnRecord& record = g_respawn[static_cast<std::size_t>(i)];
         if (record.mode == 0) {
             spawnPlayerVehicle(i, true, 0, true);
         } else if (record.mode == 1) {
             pending::DecalMgr_DeleteAll();
-            std::uint32_t tpl = pending::MAPlayer_LoadoutTemplate(player);
+            std::uint32_t tpl = player_access::loadoutTemplate(player);
             if (tpl == 0xffffffffu)
                 tpl = 0;
             spawnPlayerVehicle(i, true, tpl, true);
-            MoeEntity* vehicle = pending::MAPlayer_GetVehicle(player);
+            MoeEntity* vehicle = player_access::vehicle(player);
             const Vec3 position{record.x, record.y, record.z};
             entity_access::setPosition(vehicle, position);
             // The body's previous state (+0x04) and network target (+0xd0)
@@ -448,8 +457,8 @@ void Game::processRespawnRequests() {
                 node->updateTransforms(false);
             }
         } else if (record.mode == 2) {
-            g_pendingMission = pending::GameOptions_MissionPath();
-            restartLevel(i, pending::GameOptions_GetPlayerMechUid(i));
+            g_pendingMission = GameOptions::get().missionPath();
+            restartLevel(i, GameOptions::get().playerMechUid(i));
             return;
         }
     }

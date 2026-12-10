@@ -3,7 +3,9 @@
 #include "core/Timer.h"
 #include "engine/core/GameTimer.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "game/player/GameOptions.h"
 #include "game/world/G02Pending.h"
+#include "game/world/Game.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
 
@@ -16,6 +18,13 @@ namespace ma::game {
 namespace pending = g02_pending;
 
 namespace {
+
+// GameOptions +0x124 (the current game) and its +0x78 (the mission header's
+// root). OpenMA: none without a game (the original reads through it).
+engine::MoeEntity* gameHeaderRoot() {
+    const Game* game = GameOptions::get().game();
+    return game != nullptr ? game->headerRoot() : nullptr;
+}
 
 // The error screen's texts (0x2fb8e0, 0x2fb8a8, 0x2fb87c, 0x2fb818,
 // 0x2fb7b0, 0x2fb760, 0x2fb720, 0x2fb708, 0x2fb6c0).
@@ -54,7 +63,7 @@ bool pressed(const input::InputLayer& input, int channel) {
 
 // The allowed mechs of the mission header, filtered as the profile wants.
 std::vector<std::uint32_t> allowedMechs(int profile, bool& unfiltered) {
-    const pending::MissionHeader header = pending::MARoot_Header(pending::GameOptions_HeaderRoot());
+    const pending::MissionHeader header = pending::MARoot_Header(gameHeaderRoot());
     unfiltered = profile >= 0 && pending::Profile_ExtraMechsUnlocked(profile);
     if (unfiltered)
         return header.allowedMechs;
@@ -83,7 +92,7 @@ std::uint32_t adjacent(const std::vector<std::uint32_t>& list, std::uint32_t cur
 
 // MA 0x000c8440
 std::uint32_t World::firstAllowedMech(int profile) {
-    if (pending::GameOptions_HeaderRoot() == nullptr)
+    if (gameHeaderRoot() == nullptr)
         return 0;
     bool unfiltered = false;
     const std::vector<std::uint32_t> list = allowedMechs(profile, unfiltered);

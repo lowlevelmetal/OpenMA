@@ -48,7 +48,7 @@ class ChatterBox;
 class MusicController;
 class LoadingScreen;
 class ResourceCache;
-class PlayerController;
+class MAPlayerHUD;
 
 namespace g02_pending {
 
@@ -166,60 +166,18 @@ LoadingScreen* LoadingScreen_Create(std::string_view path, bool flag);
 // The loading screen's slot 0 (its deleting destructor).
 void LoadingScreen_Destroy(LoadingScreen* screen);
 
-// --- G03 player, options ------------------------------------------------------------------
-// GameOptions (MA 0x000e52d0 GameOptions::GameOptions, the singleton 0x387d68
-// of MA 0x000e5620 GameOptions::Get).
-bool GameOptions_IsMultiplayer();                                          // +0x84
-void GameOptions_SetMissionNumber(std::uint32_t number);                   // +0x94
-void GameOptions_SetFeObjectiveCount(std::uint32_t count);                 // +0x98
-const std::string& GameOptions_MissionPath();                              // +0x18
-void GameOptions_SetMissionPath(const std::string& path);                  // +0x18
-void GameOptions_SetMissionEndRequest(std::int32_t value);                 // +0x11c (MA 0x00216f80)
-MoeEntity* GameOptions_HeaderRoot();                                       // (+0x124)->+0x78
-void GameOptions_SetBriefingText(std::uint32_t textId);                    // MA 0x000e50e0
-void GameOptions_SetTitleText(std::uint32_t textId);                       // MA 0x000e50f0
-void GameOptions_SetMissionImage(const std::string& path);                 // MA 0x000e5640
-void GameOptions_SetMapImage(const std::string& path);                     // MA 0x000e5670
-void GameOptions_SetBriefingMovie(const std::string& path);                // MA 0x000e56a0
-void GameOptions_SetBriefingSound(const std::string& path, int index);     // MA 0x000e56d0
-void GameOptions_SetAllowedMechs(const std::vector<std::uint32_t>& mechs); // MA 0x000e99c0
-void GameOptions_RefreshHeader();                                          // MA 0x000e5290
-MoeEntity* GameOptions_GetSettingsEntity(int index);                       // MA 0x000e54a0
-MoeEntity* GameOptions_GetPlayerLoadout(int player);                       // MA 0x000e5800
-std::uint32_t GameOptions_GetPlayerMechUid(int player);                    // MA 0x000e57e0
-// The profile blocks 0x386260 / 0x3849f0 (+0x95: the extra mechs unlocked)
-// and the current difficulty 0x386394.
+// --- G15: GameOptions' text setters (MA 0x000e50e0 and 0x000e50f0 are unit
+// G15's in the plan; they write GameOptions +0x9c and +0xa0) -----------------------------
+void GameOptions_SetBriefingText(std::uint32_t textId); // MA 0x000e50e0
+void GameOptions_SetTitleText(std::uint32_t textId);    // MA 0x000e50f0
+// --- G33: the profile blocks 0x386260 / 0x3849f0 (+0x95: the extra mechs
+// unlocked) and the current difficulty 0x386394 (MA 0x00089ac0
+// MACampaignManager::CreateDefaultProfile sets their defaults) ---------------------
 bool Profile_ExtraMechsUnlocked(int profile);
 std::int32_t Profile_CurrentDifficulty();
-// PlayerList (MA 0x000d2770 PlayerList::GetPlayer(index, library); the
-// table 0x387cf4 of MAPlayer pointers).
-MoeEntity* PlayerList_GetPlayer(int index, engine::MoeEntityLibrary* library);
-std::vector<MoeEntity*> PlayerList_Players();
-// MAPlayer (MA 0x000d3fe0 MAPlayer::MAPlayer)
-MoeEntity* MAPlayer_GetVehicle(MoeEntity* player);                       // MA 0x000d2880
-int MAPlayer_GetPort(MoeEntity* player);                                 // MA 0x000d2390
-void MAPlayer_DestroyCameraController(MoeEntity* player);                // MA 0x000d24e0
-int MAPlayer_Index(MoeEntity* player);                                   // +0xa8
-std::uint32_t MAPlayer_CameraUid(MoeEntity* player);                     // +0xac
-bool MAPlayer_IsLocal(MoeEntity* player);                                // +0xc2
-bool MAPlayer_CanBeIt(MoeEntity* player);                                // +0xc3
-std::int32_t MAPlayer_Lives(MoeEntity* player);                          // +0xd0
-void MAPlayer_SetLives(MoeEntity* player, std::int32_t lives);           // +0xd0
-int MAPlayer_TeamSpawnIndex(MoeEntity* player);                          // +0xd4
-void MAPlayer_SetDeathPosition(MoeEntity* player, const Vec3& position); // +0xdc
-void MAPlayer_SetRespawnTime(MoeEntity* player, float time);             // +0xe8
-PlayerController* MAPlayer_Controller(MoeEntity* player);                // +0xf4
-std::uint32_t MAPlayer_LoadoutTemplate(MoeEntity* player);               // +0x194
-// MechAssaultSettings (MA 0x0016f570 constructor, 0x0016f470 destructor):
-// RespawnSpot +0x78, ReloadMsn +0x79; the temporary copy RequestRespawn makes.
-struct SettingsCopy {
-    bool respawnSpot = true;    // +0x78 (the constructor's default)
-    bool reloadMission = false; // +0x79
-};
-void MechAssaultSettings_CopyFrom(SettingsCopy& settings, MoeEntity* source);
-// MA 0x00197720 PlayerController::PlayerController: slot 7 (+0x1c), the HUD
-// draw RenderPlayerHUDs calls.
-void PlayerController_DrawHud(PlayerController* controller);
+// --- G14: the player's HUD (MA 0x00185190 MAPlayerHUD::MAPlayerHUD), slot 7
+// (+0x1c, MA 0x00186c80): its draw, which RenderPlayerHUDs calls.
+void MAPlayerHUD_Draw(MAPlayerHUD* hud);
 
 // --- G05, G07, G08: MACorporal's subclasses and weapons --------------------------------------
 // MA 0x000c6c90 (G08): MACorporal +0x9c bit 19.

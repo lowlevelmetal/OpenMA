@@ -16,6 +16,9 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/spatial/LQTSDS.h"
 #include "fmt/MissionTables.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
@@ -666,10 +669,10 @@ void World::postAppMessage(std::uintptr_t a, std::uintptr_t b) {
 // MA 0x000c73c0 MPGame::PlayYouAreIt
 void World::playYouAreIt(std::int32_t player, bool refill) {
     m_itPlayer = player;
-    MoeEntity* entity = pending::PlayerList_GetPlayer(player, nullptr);
+    MoeEntity* entity = PlayerList::getPlayer(player, nullptr);
     if (entity == nullptr)
         return;
-    if (pending::MAPlayer_IsLocal(entity)) {
+    if (player_access::isLocal(entity)) {
         ChatterBox* chatter = pending::ChatterBox_Get();
         if (!pending::ChatterBox_IsEventPlaying(chatter, g_itVoiceHandle))
             g_itVoiceHandle =
@@ -677,7 +680,7 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
     }
     if (!refill)
         return;
-    MoeEntity* vehicle = pending::MAPlayer_GetVehicle(entity);
+    MoeEntity* vehicle = player_access::vehicle(entity);
     if (vehicle == nullptr)
         return;
     entity_access::refillWeaponGroups(vehicle, 3);
@@ -694,10 +697,10 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
 // ten counters set to 30, the it-records cleared, the vehicle's UID
 // appended); they belong to G27, which reads them.
 bool World::trackItPlayerStats() {
-    if (m_itPlayer < 0 || !pending::GameOptions_IsMultiplayer())
+    if (m_itPlayer < 0 || !GameOptions::get().isMultiplayer())
         return false;
-    MoeEntity* player = pending::PlayerList_GetPlayer(m_itPlayer, nullptr);
-    MoeEntity* vehicle = player != nullptr ? pending::MAPlayer_GetVehicle(player) : nullptr;
+    MoeEntity* player = PlayerList::getPlayer(m_itPlayer, nullptr);
+    MoeEntity* vehicle = player != nullptr ? player_access::vehicle(player) : nullptr;
     if (vehicle == nullptr)
         return false;
     pending::MissionStats_ResetIt(vehicle->uid());
@@ -706,18 +709,17 @@ bool World::trackItPlayerStats() {
 
 // MA 0x000c7db0 (named maybe_MAGame::PickRandomPlayer)
 void World::pickRandomPlayer() {
-    if (!pending::GameOptions_IsMultiplayer() || m_netGame == nullptr || !m_netGame->isHost())
+    if (!GameOptions::get().isMultiplayer() || m_netGame == nullptr || !m_netGame->isHost())
         return;
     MoeEntity* player = nullptr;
     do {
         do {
-            const auto players = pending::PlayerList_Players();
-            const int count = static_cast<int>(players.size());
+            const int count = static_cast<int>(PlayerList::players().size());
             if (count == 0)
                 return; // OpenMA: the original divides by zero (no players never reaches here)
-            player = pending::PlayerList_GetPlayer(crtRand().next() % count, nullptr);
+            player = PlayerList::getPlayer(crtRand().next() % count, nullptr);
         } while (player == nullptr);
-    } while (!pending::MAPlayer_CanBeIt(player));
+    } while (!player_access::canBeIt(player));
     if (m_netGame != nullptr)
         m_netGame->announceIt(player, 0);
 }

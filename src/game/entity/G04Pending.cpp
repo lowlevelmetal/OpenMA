@@ -60,26 +60,6 @@ void MAResourceUpdate_leave(MoeEntity* /*zone*/, MoeEntity* /*entity*/) {
     MA_PENDING(0x001782e0, "MAResourceUpdate leave");
 }
 
-// --- G03 -----------------------------------------------------------------------------------------
-
-bool GameOptions_isNetworkGame() {
-    MA_PENDING(0x000e5620, "GameOptions::Get +0x84 (network game)");
-    return false;
-}
-
-void MAPlayer_onWeaponGroupSelected(MoeEntity* /*player*/, std::int32_t /*group*/, std::uint32_t /*info*/) {
-    MA_PENDING(0x000d2460, "MAPlayer::OnWeaponGroupSelected");
-}
-
-std::int32_t MAPlayer_index(const MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xa8 (player index)");
-    return -1;
-}
-
-void MAPlayer_incrementStat(MoeEntity* /*player*/, std::int32_t /*stat*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xec (statistics)");
-}
-
 // --- G14 -----------------------------------------------------------------------------------------
 
 void MAPlayerHUD_beginStickyLock(void* /*hud*/) {
