@@ -744,12 +744,12 @@ std::int32_t World::netTimeLimitSeconds() { // MA 0x000c7290
 std::int32_t World::netSlot15() { // MA 0x000c72a0
     return m_netGame != nullptr ? m_netGame->slot15() : 0;
 }
-std::uint32_t World::netSendKill(std::int32_t a, std::uint16_t b, std::uint32_t c,
+std::uint32_t World::netSendKill(MoeEntity* victim, std::uint16_t b, MoeEntity* vehicle,
                                  std::uint16_t d) { // MA 0x000c72b0
-    return m_netGame != nullptr ? m_netGame->sendKill(a, b, c, d) : 0;
+    return m_netGame != nullptr ? m_netGame->sendKill(victim, b, vehicle, d) : 0;
 }
-std::uint32_t World::netSendDefense(std::uint32_t a, std::uint8_t b) { // MA 0x000c72d0
-    return m_netGame != nullptr ? m_netGame->sendDefense(a, b) : 0;
+std::uint32_t World::netSendDefense(MoeEntity* mover, std::uint8_t on) { // MA 0x000c72d0
+    return m_netGame != nullptr ? m_netGame->sendDefense(mover, on) : 0;
 }
 std::uint32_t World::netSlot9(std::uint32_t a, std::int32_t b) { // MA 0x000c72f0
     return m_netGame != nullptr ? m_netGame->slot9(a, b) : 0;
