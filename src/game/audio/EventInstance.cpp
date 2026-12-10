@@ -60,10 +60,11 @@ void EventInstance::stop() {
         if (sample->m_voice != nullptr)
             sample->m_voice->stop(); // MA 0x000301e0
         if (sample->m_stream != nullptr) {
-            if (sample->m_fadeSeconds <= 0.0f)
-                sample->m_stream->stop(); // slot 7 (+0x1c)
-            else
+            // A fade only when it is greater than 0 (a NaN stops at once).
+            if (sample->m_fadeSeconds > 0.0f)
                 sample->m_stream->fadeTo(0, sample->m_fadeSeconds, true); // slot 9 (+0x24)
+            else
+                sample->m_stream->stop(); // slot 7 (+0x1c)
         }
     }
 }
