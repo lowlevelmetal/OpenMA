@@ -89,24 +89,6 @@ void FxManager_Update(engine::mgfx::Manager* fx);
 void ParticleEmitters_SetTeardown(bool on);
 
 // --- E10 scene node types ---------------------------------------------------------------
-// The light node's slot 47 (+0xbc, its kind: 2 is the one the blob shadows
-// follow) and its byte +0x174 (casts a blob shadow); the camera node's
-// projection object (+0x168) and its slot 9 (+0x24, three values: the second
-// is the view distance the shadow query uses).
-std::int32_t LightNode_Kind(engine::SceneNode* light);
-bool LightNode_CastsBlobShadow(engine::SceneNode* node);
-void CameraNode_Projection(engine::SceneNode* camera, float* a, float* b, float* c);
-// A blob-shadow caster's fields (the light node, +0x178 .. +0x18e): the
-// heights between which the spot fades, its near and far sizes and colours.
-float BlobCaster_MinHeight(engine::SceneNode* node); // +0x178
-float BlobCaster_MaxHeight(engine::SceneNode* node); // +0x17c
-struct BlobCasterLook {
-    float nearSize = 0.0f;        // +0x180
-    float farSize = 0.0f;         // +0x184
-    std::uint8_t nearRgb[3] = {}; // +0x188
-    std::uint8_t farRgb[3] = {};  // +0x18c
-};
-BlobCasterLook BlobCaster_Look(engine::SceneNode* node);
 
 // --- E13 terrain ------------------------------------------------------------------------
 // MA 0x00061280 Terrain::GetWorldSizeX, 0x000612a0 GetWorldSizeZ, 0x000628a0

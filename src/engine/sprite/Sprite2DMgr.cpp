@@ -408,7 +408,7 @@ bool Sprite2DMgr::drawImage(mgMaterialBase* material, float u0, float v0, float 
 }
 
 // MA 0x00048d00
-bool Sprite2DMgr::drawTexture(mgTexture* texture, const std::int32_t* rect, std::int32_t /*unused*/,
+bool Sprite2DMgr::drawTexture(mgTexture* texture, const std::int32_t* source, const std::int32_t* rect,
                               std::uint32_t color, std::int32_t blend) {
     std::int32_t width = 0;
     std::int32_t height = 0;
@@ -419,15 +419,15 @@ bool Sprite2DMgr::drawTexture(mgTexture* texture, const std::int32_t* rect, std:
     float u1 = 0.0f;
     float v1 = 0.0f;
     if (linear) {
-        u0 = intToFloat(rect[0]);
-        v0 = intToFloat(rect[1]);
-        u1 = intToFloat(rect[2] + rect[0]);
-        v1 = intToFloat(rect[3] + rect[1]);
+        u0 = intToFloat(source[0]);
+        v0 = intToFloat(source[1]);
+        u1 = intToFloat(source[2] + source[0]);
+        v1 = intToFloat(source[3] + source[1]);
     } else {
-        u0 = static_cast<float>(static_cast<X87>(rect[0]) / static_cast<X87>(width));
-        v0 = static_cast<float>(static_cast<X87>(rect[1]) / static_cast<X87>(height));
-        u1 = static_cast<float>(static_cast<X87>(rect[2] + rect[0]) / static_cast<X87>(width));
-        v1 = static_cast<float>(static_cast<X87>(rect[3] + rect[1]) / static_cast<X87>(height));
+        u0 = static_cast<float>(static_cast<X87>(source[0]) / static_cast<X87>(width));
+        v0 = static_cast<float>(static_cast<X87>(source[1]) / static_cast<X87>(height));
+        u1 = static_cast<float>(static_cast<X87>(source[2] + source[0]) / static_cast<X87>(width));
+        v1 = static_cast<float>(static_cast<X87>(source[3] + source[1]) / static_cast<X87>(height));
     }
     return drawTexturedRect(texture, u0, v0, u1, v1, rect, color, blend);
 }

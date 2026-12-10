@@ -29,30 +29,6 @@ namespace pending {
 // use; null while pending.
 Sprite2DMgr* spriteBatchGet();
 
-// --- E10: the node types and the animation manager ------------------------------------
-// MA 0x00050f50 AnimationMgr::AnimationMgr (0x68 bytes); nullptr while pending.
-AnimationMgr* animationMgrCreate();
-// MA 0x00051330 AnimationMgr::InitGranny, MA 0x00051370 ShutdownGranny.
-bool animationMgrInitGranny(AnimationMgr* mgr);
-void animationMgrShutdownGranny(AnimationMgr* mgr);
-// AnimationMgr slot 0 with 1 (scalar deleting destructor).
-void animationMgrDestroy(AnimationMgr* mgr);
-// The node classes' constructors in their heap blocks (SceneNodeFactory);
-// nullptr while pending.
-SceneNode* animNodeCreate(AnimationMgr* mgr);                   // MA 0x00053150, 0x1a0 bytes
-SceneNode* cameraNodeCreate(mgD3DRenderer* renderer);           // MA 0x00056c90, 0x180 bytes
-SceneNode* directionalLightNodeCreate(mgD3DRenderer* renderer); // MA 0x00056f80, 0x190 bytes
-SceneNode* pointLightNodeCreate(mgD3DRenderer* renderer);       // MA 0x000572b0, 0x190 bytes
-SceneNode* spotLightNodeCreate(mgD3DRenderer* renderer);        // MA 0x00057690, 0x190 bytes
-SceneNode* fakeLightNodeCreate(mgD3DRenderer* renderer);        // MA 0x00057880, 0x190 bytes
-SceneNode* switchLodNodeCreate();                               // MA 0x00057de0, 0x190 bytes
-SceneNode* switchNodeCreate();                                  // MA 0x000581b0, 0x170 bytes
-SceneNode* facingNodeCreate(mgD3DRenderer* renderer);           // MA 0x000582e0, 0x190 bytes
-// CameraNode +0x16c: the view is active (drawn by SceneMgr::Render).
-bool cameraNodeIsActive(SceneNode* camera);
-// LightNode slot 49 (+0xc4): CreateLight.
-bool lightNodeCreateLight(SceneNode* light);
-
 // --- core: the box classes' corner points ------------------------------------------
 // The world box of an OBBVolume (+0x14) through its vtable slot 0, MA
 // 0x001f71e0 (core's, not ported yet): its eight corners. Leaves them as

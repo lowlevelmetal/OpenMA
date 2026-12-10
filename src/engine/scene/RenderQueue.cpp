@@ -5,10 +5,12 @@
 #include "engine/render/mgMesh.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
+#include "engine/scene/LightNode.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "engine/scene/SceneShaders.h"
 
 #include <functional>
 
@@ -199,7 +201,7 @@ bool RenderQueue::flush(SceneNode* shadowLight, float zbias) {
 
     if (!m_lightmapPass.empty()) {
         if (shadowLight != nullptr) {
-            pending::lightNodeSetOn(shadowLight, false);
+            static_cast<LightNode*>(shadowLight)->setOn(false); // slot 48
             shadowLight->updateTransforms(true);
         }
         // MA 0x0004b780 SceneMgr::GetGlobalLightColor (four bytes, kept).
@@ -212,7 +214,7 @@ bool RenderQueue::flush(SceneNode* shadowLight, float zbias) {
         float worldA = 0.0f;
         float worldB = 0.0f;
         SceneMgr::getGlobalParams(&worldA, &worldB);
-        pending::lightmapPassShaderSetWorldSize(worldA, worldB);
+        LightmapPassShader::setWorldSize(worldA, worldB); // MA 0x00058ff0
         mgD3DRenderer* renderer = mgD3DRenderer::get();
         renderer->setZBias(static_cast<float>(static_cast<X87>(zbias) + kLightmapPassZBias));
         renderer->setCompareFunc(2, 3); // Z, less-or-equal
@@ -233,7 +235,7 @@ bool RenderQueue::flush(SceneNode* shadowLight, float zbias) {
         renderer->setZBias(zbias);
         m_sceneMgr->setGlobalLightColor(&saved);
         if (shadowLight != nullptr) {
-            pending::lightNodeSetOn(shadowLight, true);
+            static_cast<LightNode*>(shadowLight)->setOn(true);
             shadowLight->updateTransforms(true);
         }
         m_lightmapPass.clear();

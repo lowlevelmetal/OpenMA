@@ -7,6 +7,7 @@
 #include "RenderTestNodes.h"
 #include "core/Math.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/scene/CameraNode.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneNode.h"
@@ -134,7 +135,7 @@ TEST(SceneRenderer, Settings) {
 TEST(SceneRenderer, CullAndSubmitWalksTheTree) {
     mgD3DRenderer d3d; // unit E03, not initialised
     SceneRenderer renderer(nullptr, &d3d);
-    SceneNode camera;
+    CameraNode camera(nullptr); // no renderer camera: a frustum of no planes
     camera.setPosition({7, 8, 9});
     auto* a = new ItemNode("a", nullptr);
     auto* hidden = new ItemNode("hidden", nullptr);
@@ -180,7 +181,7 @@ TEST(SceneRenderer, RenderViewCollectsAndFlushesTheVisibleTrees) {
     SceneRenderer renderer(nullptr, &d3d);
     DummySDS sds;
     SceneNode root;
-    SceneNode camera;
+    CameraNode camera(&d3d);
     auto* near = new ItemNode("near", &log);
     auto* far = new ItemNode("far", &log);
     auto* glass = new ItemNode("glass", &log);
@@ -250,7 +251,7 @@ TEST(SceneRenderer, ShadowProjectionFlattensAlongTheLight) {
 TEST(SceneRenderer, CameraAlignedWithLight) {
     mgD3DRenderer d3d; // unit E03, not initialised
     SceneRenderer renderer(nullptr, &d3d);
-    SceneNode camera;
+    CameraNode camera(&d3d);
     SceneNode light;
     Transform cameraRotation;
     cameraRotation.setEuler(0.0f, 0.2f, 0.0f);
@@ -273,7 +274,7 @@ TEST(SceneRenderer, CameraAlignedWithLight) {
 TEST(SceneRenderer, CameraInShadowCastsARayToTheLight) {
     mgD3DRenderer d3d; // unit E03, not initialised
     SceneRenderer renderer(nullptr, &d3d);
-    SceneNode camera;
+    CameraNode camera(&d3d);
     auto* caster = new SceneNode();
     caster->setBoundingVolume(std::make_unique<SphereVolume>(Sphere{Vec3{0, 0, 0}, 3.0f}), false);
     caster->setPosition({0, 100, 0});
@@ -295,7 +296,7 @@ TEST(SceneRenderer, RenderShadowsChoosesTheTechnique) {
     renderer.setShadowMode(3, false);
     auto* handler = new RecordingHandler();
     renderer.setShadowHandler(handler);
-    SceneNode camera;
+    CameraNode camera(&d3d);
     SceneNode light;
     Transform down;
     down.setEuler(0.0f, 1.2f, 0.0f);

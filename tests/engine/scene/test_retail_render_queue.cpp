@@ -12,6 +12,7 @@
 #include "core/StringUtil.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMesh.h"
+#include "engine/scene/CameraNode.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneRenderer.h"
@@ -114,7 +115,7 @@ std::vector<std::string> queueOrder(const std::vector<Root>& roots,
         names[object] = root.name;
         nodes.push_back(object);
     }
-    SceneNode camera;
+    CameraNode camera(nullptr);
     camera.setPosition(eye);
     camera.updateTransforms(true);
     mgD3DRenderer d3d; // unit E03, not initialised

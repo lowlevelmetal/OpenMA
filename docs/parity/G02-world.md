@@ -126,7 +126,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `BlobShadow::setReceiveTypeCB` | `0x000cbcd0` (unnamed) | verified |  |
 | `BlobShadow::findShadowLight` | `0x000ccba0` (unnamed) | verified | the first active child of the root that is a visible light of kind 2. |
 | `BlobShadow::render` | `0x000ce220` (unnamed) | verified | drawing only. |
-| `BlobShadow::render(alpha)`, `drawSpots`, `buildRecords` (the alpha) | (OpenMA, PLAN 4.11) | openma | a drawn frame between game frames passes its blend alpha and the spots follow the casters' blended world positions (SceneNode::drawWorld); alpha 1, the default and the Original 30 Hz mode, is the original's drawing. The SDS gathering uses the current state. Added in review; untested until E10 and E13 land (the caster and terrain stubs give no records). |
+| `BlobShadow::render(alpha)`, `drawSpots`, `buildRecords` (the alpha) | (OpenMA, PLAN 4.11) | openma | a drawn frame between game frames passes its blend alpha and the spots follow the casters' blended world positions (SceneNode::drawWorld); alpha 1, the default and the Original 30 Hz mode, is the original's drawing. The SDS gathering uses the current state. Added in review; untested until E13 lands (the terrain stubs give no records; the light and camera nodes are E10's, read directly since it landed). |
 | `BlobShadow::gatherCasters` | `0x000cde00` (unnamed) | verified | assembly read (float stores and the half-distance centre, radius 0.625f * distance). |
 | `BlobShadow::collectCasters` | `0x000cdd60` (unnamed) | verified |  |
 | `BlobShadow::drawSpots` | `0x000ce1a0` (unnamed) | verified |  |
@@ -178,7 +178,7 @@ readMissionEntryTable; input's InputLayer and Rumble.
 
 | Original | Owner | What porting it needs |
 | --- | --- | --- |
-| Everything behind the pending stubs (`G02Pending.h`) | E06, E10, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
+| Everything behind the pending stubs (`G02Pending.h`) | E06, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
 | `0x00024590 FileManager::SetContentCacheEnabled`, `0x00025d30 ContentCache::Clear` | vfs (files.md Missing: the content cache) | stubs in G02Pending.cpp until vfs has a content cache. |
 
 Summary: 134 rows: 112 verified, 7 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.

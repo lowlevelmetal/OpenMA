@@ -2,6 +2,8 @@
 
 #include "engine/render/materials/D3DLight.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/scene/AnimationMgr.h"
+#include "engine/scene/CameraNode.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneNode.h"
@@ -69,8 +71,9 @@ bool SceneMgr::init(SDS* sds) {
     m_initialised = true;
     m_sds = sds;
     m_observer = std::make_unique<SceneMgrObserver>(this);
-    m_animationMgr = pending::animationMgrCreate();
-    if (pending::animationMgrInitGranny(m_animationMgr)) {
+    m_animationMgr = new AnimationMgr();     // MA 0x00050f50 in a 0x68-byte block
+    m_animationMgr->setFileManager(m_files); // OpenMA
+    if (m_animationMgr->initGranny()) {      // MA 0x00051330
         m_factory = std::make_unique<SceneNodeFactory>(m_renderer, m_animationMgr);
         m_factory->setFileManager(m_files);
         // Renderer slot 38 (MA 0x000339a0): the ambient light (type 1; the
@@ -116,7 +119,8 @@ bool SceneMgr::shutdown() {
     if (m_root != nullptr)
         m_root->destroyTree();
     m_root = nullptr;
-    pending::animationMgrShutdownGranny(m_animationMgr);
+    if (m_animationMgr != nullptr)
+        m_animationMgr->shutdownGranny(); // MA 0x00051370
     // The query objects' destructor is their vector's (MA 0x0004bb10).
     delete m_collisionQuery;
     m_collisionQuery = nullptr;
@@ -130,8 +134,7 @@ bool SceneMgr::shutdown() {
     }
     // MA 0x000117e0: the factory's destructor does nothing.
     m_factory.reset();
-    if (m_animationMgr != nullptr)
-        pending::animationMgrDestroy(m_animationMgr);
+    delete m_animationMgr; // slot 0, MA 0x00051310
     m_animationMgr = nullptr;
     m_observer.reset();
     m_initialised = false;
@@ -199,7 +202,7 @@ void SceneMgr::render() {
 bool SceneMgr::renderViews(SceneRenderer* sceneRenderer, mgD3DRenderer* renderer, SceneNode* root, SDS* sds,
                            const std::list<SceneNode*>& cameras) {
     for (SceneNode* camera : cameras) {
-        if (pending::cameraNodeIsActive(camera))
+        if (static_cast<CameraNode*>(camera)->active())   // CameraNode +0x16c
             sceneRenderer->renderView(root, sds, camera); // MA 0x00050080
     }
     if (renderer != nullptr)                         // OpenMA: a scene without a renderer

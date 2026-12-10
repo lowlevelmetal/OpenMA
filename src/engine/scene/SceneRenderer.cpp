@@ -3,8 +3,10 @@
 #include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
+#include "engine/scene/CameraNode.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
+#include "engine/scene/LightNode.h"
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneNode.h"
@@ -51,12 +53,13 @@ RenderItem* renderItemOf(SceneNode* node) {
     return static_cast<RenderItem*>(item);
 }
 
+// CameraNode +0x168, its renderer camera.
 mgD3DCamera* d3dCamera(SceneNode* camera) {
-    return pending::cameraNodeD3DCamera(camera);
+    return static_cast<CameraNode*>(camera)->camera();
 }
 
 // The camera's slots 9-11 (MA 0x00037b40, 0x00037b70, 0x00037bb0). OpenMA:
-// while CameraNode's camera (unit E10) is pending a view has none; it then
+// a camera node made without a renderer (tests) has no camera; it then
 // culls against a frustum of no planes, which every bounding sphere
 // intersects, and has an empty viewport and zero planes.
 const Frustum& cameraFrustum(SceneNode* camera) {
@@ -162,7 +165,7 @@ bool SceneRenderer::setShadowColor(const std::uint8_t* bgra) {
 
 // MA 0x00050080 SceneRenderer::RenderView
 bool SceneRenderer::renderView(SceneNode* root, SDS* sds, SceneNode* camera) {
-    pending::cameraNodeBeginView(camera); // CameraNode slot 47
+    static_cast<CameraNode*>(camera)->beginView(); // slot 47
     m_visible.clear();
     collectVisible(sds, cameraFrustum(camera), m_visible);
     m_debugPass = false;
@@ -186,7 +189,7 @@ bool SceneRenderer::renderView(SceneNode* root, SDS* sds, SceneNode* camera) {
     m_renderer->setZBias(0.0f);
     if (m_debugPass)
         debugPass(m_visible);
-    pending::cameraNodeEndView(camera); // CameraNode slot 48
+    static_cast<CameraNode*>(camera)->endView(); // slot 48
     return true;
 }
 
@@ -248,7 +251,7 @@ SceneNode* SceneRenderer::findShadowLight(SceneNode* root) {
     for (SceneNode* child = root->childNext(it, kActiveChildren); child != nullptr;
          child = root->childNext(it, kActiveChildren)) {
         if (child->type() == SceneNodeType::Light && (child->flags() & kVisible) != 0 &&
-            pending::lightNodeKind(child) == 2)
+            static_cast<LightNode*>(child)->kind() == LightNode::kDirectional) // slot 47
             return child;
     }
     return nullptr;

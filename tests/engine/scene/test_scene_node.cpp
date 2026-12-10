@@ -535,7 +535,7 @@ TEST(SceneNodeFrameRate, DrawWorldBlendsWithinAGameFrame) {
 
 // MA 0x0004ba60 SceneMgr::SceneMgr, 0x0004be50 Init, 0x0004bd00 Shutdown,
 // 0x0004b7f0/0x0004b810 the global parameters, 0x0004b9c0 UnregisterCamera
-TEST(SceneManager, InitFailsCleanlyWhileItsPartsArePending) {
+TEST(SceneManager, InitFailsCleanlyWithoutARenderer) {
     SceneMgr mgr(nullptr);
     EXPECT_FALSE(mgr.initialised());
     float a = 0, b = 0;
@@ -547,10 +547,12 @@ TEST(SceneManager, InitFailsCleanlyWhileItsPartsArePending) {
     EXPECT_EQ(a, 1.0f);
     EXPECT_EQ(b, 2.0f);
     SceneMgr::setGlobalParams(2048.0f, 2048.0f);
-    // The animation manager (unit E10) is pending, so InitGranny fails.
+    // Without a renderer there is no ambient light (renderer slot 38): Init
+    // fails after the animation manager (unit E10) was made, and frees it
+    // again.
     EXPECT_FALSE(mgr.init(nullptr));
     EXPECT_FALSE(mgr.initialised());
-    EXPECT_TRUE(pending::wasReported(0x00051330));
+    EXPECT_EQ(mgr.animationMgr(), nullptr);
     EXPECT_FALSE(mgr.shutdown());
     EXPECT_FALSE(mgr.unregisterCamera(nullptr));
 }
@@ -558,8 +560,7 @@ TEST(SceneManager, InitFailsCleanlyWhileItsPartsArePending) {
 // MA 0x00052010 SceneObserver::Notify, 0x0004bb20 AddNode, 0x0004ba00
 // RemoveNode, 0x0004b860 UpdateNodeInSDS: the nodes go into unit E18's
 // spatial database (slots 1-3). Init keeps the database it is given before
-// it fails on the animation manager (unit E10, pending), as the original
-// stores it first.
+// it fails without a renderer, as the original stores it first.
 TEST(SceneManager, TheObserverFilesAddedNodes) {
     DummySDS sds;
     SceneMgr mgr(nullptr);

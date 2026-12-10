@@ -126,11 +126,11 @@ SceneNode::Unlink` (SceneNode slot 3).
 | --- | --- | --- | --- |
 | `SceneNodeFactory::SceneNodeFactory` | `0x00050240` | verified | renderer, animation manager, flags 0; the file manager is OpenMA's (the original's singleton) |
 | `createObject3D` | `0x00050260` | deviation | E08's Object3D and AddMesh; a failed AddMesh destroys the node, and OpenMA clears *out (the original leaves the freed node there); OpenMA gives the node the factory's file manager (its LoadMeshes looks for the shadow meshes) |
-| `createCamera` | `0x00050340` | verified | CameraNode (E10, pending) |
-| `createDirectionalLight`, `createPointLight`, `createSpotLight`, `createFakeLight` | `0x000503f0`, `0x000504a0`, `0x00050550`, `0x00050600` | deviation | the node and its slot 49 (E10, pending); the original calls slot 49 on a null node when the allocation fails, OpenMA skips it |
+| `createCamera` | `0x00050340` | verified | CameraNode (E10) in a 0x180-byte block |
+| `createDirectionalLight`, `createPointLight`, `createSpotLight`, `createFakeLight` | `0x000503f0`, `0x000504a0`, `0x00050550`, `0x00050600` | verified | the node (E10) and its slot 49, CreateLight |
 | `createByTypeName` | `0x000506b0` | verified | next section; `type " %s"`, 3DOBJECT when missing; `_stricmp` against NODE, 3DOBJECT, ANIMNODE, FACING, SWITCHBASIC, SWITCH, SWITCHLOD, LIGHT (+ `light_type` point, spot, fake) |
 | `createAndLoad` | `0x00050a80` | verified | Load (slot 11) with the factory; DestroyTree on failure |
-| `loadNodeFile` | `0x00050ae0 SceneNodeFactory::LoadNodeFile` | fixed | Path::Split, PushDir, StreamIO flags 9 (0x89 with factory flag 1), IniFile::Parse (always true), the version rounded to float (`fst`) and refused only below 2.0f (ordered; `jp` passes NaN, which the port first refused), `<name>.bv` through File::Exists and flags 0x89, PopDir; FrameHashTable::Get (E01's) around the opens; retail-checked on Mission01's 381 files (22 whole trees match `fmt::loadNodeTree`, 359 stop at a pending class) |
+| `loadNodeFile` | `0x00050ae0 SceneNodeFactory::LoadNodeFile` | fixed | Path::Split, PushDir, StreamIO flags 9 (0x89 with factory flag 1), IniFile::Parse (always true), the version rounded to float (`fst`) and refused only below 2.0f (ordered; `jp` passes NaN, which the port first refused), `<name>.bv` through File::Exists and flags 0x89, PopDir; FrameHashTable::Get (E01's) around the opens; retail-checked on Mission01's 381 files (without a renderer, 24 whole trees match `fmt::loadNodeTree` node for node; 357 stop at a mesh, a glow's map or an ANIMNODE's skeleton, which comes through the resource cache, still pending) |
 | `loadNodeFileWithFlags` | `0x00050da0` | verified | |
 | `parseStream` | `0x001ff000 IniFile::Parse` (fmt's) | verified | GetSize and one Read, the result unchecked |
 
@@ -174,12 +174,12 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E07Pending.cpp`) | the node types, AnimationMgr (E10); the sprite batch (E06/G01); the OBB corner points (core's `0x001f71e0`). E08's (SceneRenderer, the queries, Object3D, the SceneRenderer's +0x20 setter `0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach) are replaced | the owning units; each replaces its stubs |
+| the pending stubs (`E07Pending.cpp`) | the sprite batch (`0x000111d0`, reassigned from G01 to E06); the OBB corner points (core's `0x001f71e0`). E05's, E08's and E10's are replaced (E08's: SceneRenderer, the queries, Object3D, the SceneRenderer's +0x20 setter `0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach) | the owning units; each replaces its stubs |
 | `MaterialRenderState` | the stand-in once in `SceneTypes.h` is now unit E03's struct (`engine/render/MaterialRenderState.h`); its constructor (`0x0003d530`) and Merge (`0x0003d570`) are E05's, called directly since E05 landed (as are the global light's slots) | done |
 | `dumpState` | the field dump of PLAN 4.5 | core's StateWriter (not there yet) |
 
 ## Summary
 
-verified 73, fixed 2, deviation 7, inferred 1, open 0, openma 2 (85 rows;
+verified 74, fixed 2, deviation 6, inferred 1, open 0, openma 2 (85 rows;
 several rows cover more than one function); 7 rows owned elsewhere, not code
 or reassigned; missing 3.

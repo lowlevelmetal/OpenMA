@@ -183,10 +183,10 @@ public:
     // `rect` (its far edges one pixel further: x .. x+w+1, y .. y+h+1).
     bool drawImage(mgMaterialBase* material, float u0, float v0, float u1, float v1, const std::int32_t* rect,
                    std::uint32_t color);
-    // MA 0x00048d00: drawTexturedRect of the texels of `rect` (texture
-    // coordinates over the texture's size, or the texels themselves for a
-    // linear texture). The third argument is not read.
-    bool drawTexture(mgTexture* texture, const std::int32_t* rect, std::int32_t unused, std::uint32_t color,
+    // MA 0x00048d00: drawTexturedRect over `rect` of the texels of `source`
+    // (texture coordinates over the texture's size, or the texels themselves
+    // for a linear texture).
+    bool drawTexture(mgTexture* texture, const std::int32_t* source, const std::int32_t* rect, std::uint32_t color,
                      std::int32_t blend);
 
     // +0x188: the z every vertex gets.

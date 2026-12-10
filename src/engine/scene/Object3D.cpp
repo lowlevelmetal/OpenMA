@@ -12,6 +12,7 @@
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
 #include "engine/scene/SceneQuery.h"
+#include "engine/scene/SceneShaders.h"
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/Intersect.h"
 #include "fmt/IniFile.h"
@@ -28,8 +29,8 @@ namespace {
 
 // The resources every Object3D shares, made by the first one and released
 // with the last (MA 0x003683cc, 0x003683d0, 0x003683d4, 0x003683d8).
-VertexShaderRef* g_shadowVolumeShader = nullptr;     // 0x3683cc
-VertexShaderRef* g_lightmapPassShader = nullptr;     // 0x3683d0
+ShadowVolumeShader* g_shadowVolumeShader = nullptr;  // 0x3683cc
+LightmapPassShader* g_lightmapPassShader = nullptr;  // 0x3683d0
 mgMaterialBase* g_projectedShadowMaterial = nullptr; // 0x3683d4
 mgMaterialBase* g_shadowVolumeMaterial = nullptr;    // 0x3683d8
 
@@ -65,11 +66,12 @@ void releaseShared(mgMaterialBase*& material) {
         material = nullptr;
 }
 
-void releaseShared(VertexShaderRef*& shader) {
-    if (shader == nullptr) // OpenMA: while E10 is pending none is made
+template <typename Shader>
+void releaseShared(Shader*& shader) {
+    if (shader == nullptr)
         return;
-    const std::int32_t references = pending::vertexShaderRefCount(shader);
-    pending::vertexShaderRelease(shader);
+    const std::int32_t references = shader->refCount(); // slot 1
+    shader->release();                                  // slot 3
     if (references == 1)
         shader = nullptr;
 }
@@ -89,18 +91,16 @@ Object3D::Object3D(mgD3DRenderer* renderer) : m_renderer(renderer) {
         g_shadowVolumeMaterial->addRef();
     if (g_shadowVolumeShader == nullptr) {
         vertexShaderHeap(); // MA 0x00367638 "GraphRend\\VertexShaders", made on first use
-        g_shadowVolumeShader = pending::shadowVolumeShaderCreate(3);
+        g_shadowVolumeShader = new ShadowVolumeShader(3); // MA 0x000592b0 in a 0x28-byte block
     }
-    // The original AddRefs the shader whether it was just made or not (a made
-    // shader starts at 0 references). OpenMA skips a shader not made.
-    if (g_shadowVolumeShader != nullptr)
-        pending::vertexShaderAddRef(g_shadowVolumeShader); // slot 2
+    // AddRef'd whether it was just made or not (a made shadow shader starts at
+    // 0 references, the lightmap-pass shader at 1).
+    g_shadowVolumeShader->addRef(); // slot 2
     if (g_lightmapPassShader == nullptr) {
         vertexShaderHeap(); // MA 0x00367638 "GraphRend\\VertexShaders", made on first use
-        g_lightmapPassShader = pending::lightmapPassShaderCreate();
+        g_lightmapPassShader = new LightmapPassShader(); // MA 0x00058f40 in a 0x14-byte block
     }
-    if (g_lightmapPassShader != nullptr)
-        pending::vertexShaderAddRef(g_lightmapPassShader);
+    g_lightmapPassShader->addRef();
 }
 
 // MA 0x000550b0 Object3D::~Object3D
@@ -322,12 +322,12 @@ bool Object3D::renderShadowVolume(const Vec3& lightDir, bool transparent, bool v
         return true;
     if (!transparent && !visible && isTransparent())
         return true;
-    pending::shadowVolumeShaderSetLightDir(g_shadowVolumeShader, lightDir);
+    g_shadowVolumeShader->setLightDirection(lightDir); // MA 0x000593f0
     setShadowExtrusion(lightDir);
-    pending::shadowVolumeShaderSetRadius(g_shadowVolumeShader, worldSphere().radius); // +0xe4
+    g_shadowVolumeShader->setRadius(worldSphere().radius); // +0xe4, MA 0x00027ba0
     m_renderer->setWorldMatrix(RenderItem::drawnWorld(*this));
     if (visible) {
-        pending::shadowVolumeShaderSetAlpha(g_shadowVolumeShader, kVisibleVolumeAlpha);
+        g_shadowVolumeShader->setAlpha(kVisibleVolumeAlpha); // MA 0x0021b0c0
         m_renderer->drawMeshWithParams(m_shadowMesh, m_accumRenderState);
         return true;
     }
@@ -336,7 +336,7 @@ bool Object3D::renderShadowVolume(const Vec3& lightDir, bool transparent, bool v
         m_renderState.bits = (m_renderState.bits & ~0x40u) | 0x20u;
         m_renderState.mask |= 0x4u;
     }
-    pending::shadowVolumeShaderSetAlpha(g_shadowVolumeShader, kVolumeAlpha);
+    g_shadowVolumeShader->setAlpha(kVolumeAlpha);
     m_renderer->drawMesh(m_shadowMesh); // renderer slot +0x80
     if (field != 1) {
         m_renderState.bits ^= ((field << 5) ^ m_renderState.bits) & 0x60u;
@@ -354,7 +354,7 @@ void Object3D::setShadowExtrusion(const Vec3& lightDir) const {
     const X87 length =
         (static_cast<X87>(position.y) + static_cast<X87>(worldSphere().radius) * kExtrusionRadii) / down;
     const float extrusion = length > 0.0 ? static_cast<float>(length) : 0.0f;
-    pending::shadowVolumeShaderSetExtrusion(g_shadowVolumeShader, extrusion);
+    g_shadowVolumeShader->setExtrusion(extrusion); // MA 0x00070b40
 }
 
 // MA 0x000541c0 Object3D::RenderProjectedShadow: each mesh drawn with the
@@ -391,8 +391,9 @@ bool Object3D::renderLightmapPass() {
         m->setMaterial(helper);                                 // slot 6
         VertexGroup* data = nullptr;
         m->vertexData(&data); // slot 8
-        // OpenMA: the original reads a missing group's FVF unchecked.
-        pending::lightmapPassShaderSetFvf(g_lightmapPassShader, data != nullptr ? data->fvf() : 0); // slot 4
+        // MA 0x00058fb0. OpenMA: the original reads a missing group's FVF
+        // unchecked.
+        g_lightmapPassShader->setFvf(data != nullptr ? data->fvf() : 0); // slot 4
         if (data != nullptr)
             data->release();                      // slot 9
         m->setVertexShader(g_lightmapPassShader); // slot 7
@@ -403,7 +404,7 @@ bool Object3D::renderLightmapPass() {
         if (savedMaterial != nullptr)
             savedMaterial->release();
         if (savedShader != nullptr)
-            pending::vertexShaderRelease(savedShader); // slot 3
+            savedShader->release(); // slot 3
         if (helper != nullptr)
             helper->release();
     }

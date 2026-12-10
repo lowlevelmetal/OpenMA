@@ -146,7 +146,8 @@ So OpenMA separates the two halves of the original frame:
   - scene nodes' world matrices: positions lerped, orientations slerped,
     scales lerped, and a move larger than a jump limit drawn without blending
   - the cameras
-  - the Granny animation sample times
+  - animated models, through their bone nodes' world matrices (the pose is
+    sampled at the game frame's clock)
   - particle positions and sizes
   - time-driven sprite and UV animation
 

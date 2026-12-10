@@ -26,46 +26,6 @@ class SceneNode;
 
 namespace pending {
 
-// --- E10: camera and light nodes -------------------------------------------------------
-// CameraNode +0x168 (constructor MA 0x00056c90): its mgD3DCamera.
-mgD3DCamera* cameraNodeD3DCamera(SceneNode* camera);
-// CameraNode slot 47 (+0xbc, MA 0x00056790 CameraNode::BeginView) and slot 48
-// (+0xc0, MA 0x00056900 CameraNode::EndView).
-void cameraNodeBeginView(SceneNode* camera);
-void cameraNodeEndView(SceneNode* camera);
-// LightNode slot 47 (+0xbc): the light's kind (2 directional, 3 point, 4
-// spot, 5 fake; DirectionalLightNode's is MA 0x001f8680). 0 while pending.
-std::int32_t lightNodeKind(SceneNode* light);
-// LightNode slot 48 (+0xc0, MA 0x0005bea0 LightNode::SetOn).
-void lightNodeSetOn(SceneNode* light, bool on);
-
-// --- E10: the shadow-volume and lightmap-pass vertex shaders ----------------------------------
-// MA 0x000592b0 ShadowVolumeShader::ShadowVolumeShader(param) in a 0x28-byte
-// block of the "GraphRend\VertexShaders" heap; nullptr while pending.
-VertexShaderRef* shadowVolumeShaderCreate(std::int32_t param);
-// MA 0x00058f40 LightmapPassShader::LightmapPassShader in a 0x14-byte block;
-// nullptr while pending.
-VertexShaderRef* lightmapPassShaderCreate();
-// MA 0x000593f0 (unnamed): the shadow shader's light direction (+0x10),
-// normalized.
-void shadowVolumeShaderSetLightDir(VertexShaderRef* shader, const Vec3& dir);
-// The shadow shader's fields +0x1c (extrusion length), +0x20 (the caster's
-// radius) and +0x24 (the volume's opacity), set by /OPT:ICF setter bodies
-// (MA 0x00070b40, 0x00027ba0, 0x0021b0c0).
-void shadowVolumeShaderSetExtrusion(VertexShaderRef* shader, float length);
-void shadowVolumeShaderSetRadius(VertexShaderRef* shader, float radius);
-void shadowVolumeShaderSetAlpha(VertexShaderRef* shader, float alpha);
-// MA 0x00058fb0 LightmapPassShader::SetFVF
-void lightmapPassShaderSetFvf(VertexShaderRef* shader, std::uint32_t fvf);
-// MA 0x00058ff0 LightmapPassShader::SetWorldSize (static: MA 0x003683e0,
-// 0x003683dc).
-void lightmapPassShaderSetWorldSize(float a, float b);
-// The shaders' reference count (their vtable slots 1-3, the shared bodies
-// MA 0x0006b910, 0x0002d770, 0x0002d780 of the ref-counted resource).
-std::int32_t vertexShaderRefCount(VertexShaderRef* shader);
-void vertexShaderAddRef(VertexShaderRef* shader);
-void vertexShaderRelease(VertexShaderRef* shader);
-
 // --- G01: the debug drawing ---------------------------------------------------------------------
 // MA 0x00011900 RenderHelper::Get: the debug drawing helper, made on first
 // use; null while pending.

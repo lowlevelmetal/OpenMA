@@ -115,6 +115,9 @@ public:
     int intersectRay(const Ray& ray, float* t, Vec3* normal) const override;
 
     const Sphere& local() const { return m_local; }
+    // The local sphere alone (the world one is the next transform's): the
+    // light nodes' glow bounds write +0x14 directly (MA 0x0005bc90, unit E10).
+    void setLocal(const Sphere& local) { m_local = local; }
 
 private:
     Sphere m_local; // +0x14 the sphere of the .bv file

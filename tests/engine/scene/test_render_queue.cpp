@@ -6,6 +6,7 @@
 #include "core/Math.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMesh.h"
+#include "engine/scene/CameraNode.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneMgr.h"
@@ -109,7 +110,7 @@ TEST(RenderQueue, AddItemSortsItemsIntoTheThreeLists) {
 // an Object3D's mesh count and first mesh.
 TEST(RenderQueue, SubmitMeasuresTheSquaredDistance) {
     RenderQueue queue(nullptr);
-    SceneNode camera;
+    CameraNode camera(nullptr);
     camera.setPosition({1, 2, 3});
     camera.updateTransforms(true);
     ItemNode node("n", nullptr);
@@ -141,7 +142,7 @@ TEST(RenderQueue, SubmitMeasuresTheSquaredDistance) {
 TEST(RenderQueue, SubmitDrawsAtOnceWhenDisabledOrBypassed) {
     DrawLog log;
     RenderQueue queue(nullptr);
-    SceneNode camera;
+    CameraNode camera(nullptr);
     ItemNode bypass("bypass", &log);
     bypass.setFlags(bypass.flags() | kBypassQueue);
     queue.submit(&bypass, &camera);
