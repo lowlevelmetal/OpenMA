@@ -188,6 +188,11 @@ public:
     void setRoot(DBNode* root) { m_root = root; }
     DBNode* firstNode() const { return m_head; }
     DBNode* lastNode() const { return m_tail; }
+    // The byte +0x3c. Only the editor sets it; the GoGui components read it
+    // (the typing sound does not play and the powerup icon's test image
+    // loads while it is set; unit G34).
+    bool flag3c() const { return m_unknown3c; }
+    void setFlag3c(bool on) { m_unknown3c = on; }
 
 private:
     void destroyNow(DBNode* node);
@@ -197,7 +202,7 @@ protected:
     DBNode* m_head = nullptr;   // +0x30
     DBNode* m_tail = nullptr;   // +0x34
     std::uint32_t m_nextId = 1; // +0x38
-    bool m_unknown3c = false;   // +0x3c, set 0 by the constructor; nothing here reads it
+    bool m_unknown3c = false;   // +0x3c, set 0 by the constructor; see flag3c
 };
 
 } // namespace ma::engine
