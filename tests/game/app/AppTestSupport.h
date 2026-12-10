@@ -87,11 +87,11 @@ protected:
     // The test screen made for the class `name` (false when that class has a
     // factory of its own already).
     static bool registerScreen(const char* name) {
+        // The screen's own factory (a ported unit's) is replaced for the
+        // test; TearDown's registerAll puts it back.
         const std::uint32_t id = engine::classId(name);
-        if (engine::registry().runtimeFactory(id) != nullptr)
-            return false;
         ScriptedScreen::className = name;
-        return engine::registry().setFactory(id, &ScriptedScreen::create);
+        return engine::registry().replaceFactory(id, &ScriptedScreen::create);
     }
 };
 
