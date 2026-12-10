@@ -92,10 +92,10 @@ void meshManagerDestroy(MeshManager* meshes) {
     MA_PENDING(0x00039e30, "MeshManager slot 0 (deleting destructor)");
 }
 
-bool meshManagerCreateMesh(MeshManager* meshes, const char* name, VertexGroup* vertices, IndexList* indices,
+bool meshManagerCreateMesh(MeshManager* meshes, std::int32_t type, VertexGroup* vertices, IndexList* indices,
                            mgMaterialBase* material, mgMesh** out) {
     (void)meshes;
-    (void)name;
+    (void)type;
     (void)vertices;
     (void)indices;
     (void)material;

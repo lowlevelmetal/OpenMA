@@ -95,7 +95,7 @@ public:
     virtual std::string statsText() const = 0;                                          // slot 5
     virtual void getWindow(RenderWindow* out) const = 0;                                // slot 6
     virtual bool setWindow(const RenderWindow& window) = 0;                             // slot 7
-    virtual bool createMesh(const char* name, VertexGroup* vertices, IndexList* indices,
+    virtual bool createMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices,
                             mgMaterialBase* material, mgMesh** out) = 0; // slot 8
     virtual bool findMesh(const char* name, mgMesh** out) = 0;           // slot 9
     virtual bool cloneMesh(mgMesh* mesh, mgMesh** out) = 0;              // slot 10
@@ -225,7 +225,7 @@ public:
     bool setWindow(const RenderWindow& window) override;
     // slots 8-12: the mesh manager's (MA 0x00033980, 0x00033970, 0x00033990,
     // 0x00033950, 0x00033960).
-    bool createMesh(const char* name, VertexGroup* vertices, IndexList* indices, mgMaterialBase* material,
+    bool createMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices, mgMaterialBase* material,
                     mgMesh** out) override;
     bool findMesh(const char* name, mgMesh** out) override;
     bool cloneMesh(mgMesh* mesh, mgMesh** out) override;

@@ -237,9 +237,9 @@ bool mgD3DRenderer::setWindow(const RenderWindow& window) {
 // --- Forwarders to the managers -----------------------------------------------------------------
 
 // slot 8 MA 0x00033980
-bool mgD3DRenderer::createMesh(const char* name, VertexGroup* vertices, IndexList* indices,
+bool mgD3DRenderer::createMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices,
                                mgMaterialBase* material, mgMesh** out) {
-    return e03pending::meshManagerCreateMesh(m_meshes, name, vertices, indices, material, out);
+    return e03pending::meshManagerCreateMesh(m_meshes, type, vertices, indices, material, out);
 }
 
 // slot 9 MA 0x00033970
@@ -1017,7 +1017,7 @@ mgMesh* mgD3DRenderer::createFullscreenQuad() {
     IndexList* list = nullptr;
     renderer->createIndexList(6, indices, &list); // slot 12
     mgMesh* mesh = nullptr;
-    if (!renderer->createMesh(nullptr, vertices, list, material, &mesh)) // slot 8
+    if (!renderer->createMesh(0, vertices, list, material, &mesh)) // slot 8 (a triangle list)
         mesh = nullptr;
     e03pending::vertexGroupRelease(vertices);
     e03pending::indexListRelease(list);

@@ -70,8 +70,9 @@ bool textureManagerBeforeReset(TextureManager* textures);
 MeshManager* meshManagerConstruct(xgfx::Device* device, MaterialManager* materials);
 // MeshManager slot 0 (the deleting destructor; vtable 0x2ea198).
 void meshManagerDestroy(MeshManager* meshes);
-// MA 0x00039d10 (renderer slot 8): a mesh made from its parts.
-bool meshManagerCreateMesh(MeshManager* meshes, const char* name, VertexGroup* vertices, IndexList* indices,
+// MA 0x00039d10 (renderer slot 8): a mesh made from its parts; `type` picks
+// the mesh class (MA 0x00039b30: 0 a triangle list, 1 a strip, 2 lines, 3, 4).
+bool meshManagerCreateMesh(MeshManager* meshes, std::int32_t type, VertexGroup* vertices, IndexList* indices,
                            mgMaterialBase* material, mgMesh** out);
 // MA 0x00039ce0 (renderer slot 9): a mesh by name.
 bool meshManagerFind(MeshManager* meshes, const char* name, mgMesh** out);
