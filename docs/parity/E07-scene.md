@@ -146,6 +146,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `addToScene` | `0x0004b670` | verified | SetDynamic, root AddChild |
 | `update` | `0x0004b6a0 SceneMgr::Update` | verified | +1, ResetStats, mode 2 frozen, AnimationMgr::Update (`0x00071750`, an ICF body returning true), RootNode::UpdateChildren(mode == 1); OpenMA counts the game frame for drawWorld |
 | `render`, `renderViews` | `0x0004b840`, `0x000501b0` (SceneRenderer::RenderViews) | inferred | active cameras (+0x16c) in list order, then the world matrix to identity; the renderer is the SceneRenderer's +0, which `0x0004f8e0` sets to SceneMgr's |
+| `prepareViews` | — | openma | PLAN 4.11 (added by E10's review): Render's game half for a game frame that is not drawn, each active camera in list order through `SceneRenderer::prepareView` |
 | the shadow, light, fog and renderer settings | `0x0004b6f0`, `0x0004b700`, `0x0004b710`, `0x0004b720`, `0x0004b730`, `0x0004b740`, `0x0004b750`, `0x0004b760`, `0x0004b770`, `0x0004b780`, `0x0004b7e0`, `0x0004b830` | verified | forwards to +0x20, +0x34, +0x08 |
 | `setGlobalParams`, `getGlobalParams` | `0x0004b7f0`, `0x0004b810` | verified | 2048.0f at start |
 | `collisionNearby`/`queryA`, `collisionPair`/`queryB`, `rayQuery`, `sphereQuery` | `0x0004b7a0`, `0x0004b7b0`, `0x0004b7c0`, `0x0004b7d0` | verified | +0x18 (E08's SceneCollisionQuery, made by `0x000516a0`) and +0x1c (E08's SceneRayQuery, made by `0x00051e00`): the name table's SceneRayQuery/SceneSphereQuery names are crossed (RayQuery runs `0x00051cf0` on +0x1c); both collision entry points return the hit count; `queryA`/`queryB` keep the untyped arguments |
@@ -180,6 +181,6 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 ## Summary
 
-verified 74, fixed 2, deviation 6, inferred 1, open 0, openma 2 (85 rows;
+verified 74, fixed 2, deviation 6, inferred 1, open 0, openma 3 (86 rows;
 several rows cover more than one function); 7 rows owned elsewhere, not code
 or reassigned; missing 3.

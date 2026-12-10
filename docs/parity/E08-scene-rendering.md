@@ -151,6 +151,7 @@ the renderer computes feeds back into a game frame.
 | `CameraItem` | `0x000566b0` (the destructor's body) | verified | one slot; CameraNode's (E10, its thunk `0x000566c0`) |
 | `AnimationControl` | `0x000520e0` (slot 0), `0x000520d0` (its body) | verified | 15 slots, all but the destructor pure; the parameter types are AnimNode's (E10 settled them: PlayAnimation takes the loop count, the primary flag and the synch point; the progress is left unrounded) |
 | `RenderItem::drawAlpha`, `setDrawAlpha`, `drawnWorld` | — | openma | the drawn frame's alpha (PLAN 4.11); `drawnWorld` is the world matrix at alpha 1 |
+| `SceneRenderer::prepareView`, `prepareItems`, `setPrepareItems` | — | openma | PLAN 4.11 (added by E10's review, see E10's record "Frame rate"): RenderView's culling and preparing alone (BeginView at alpha 1, CollectVisible, the CullAndSubmit walk preparing without queueing) for a game frame that is not drawn; CullAndSubmit prepares only while `prepareItems()` is true, which the frame driver turns off around a drawn frame between game frames, so that the LOD choice and the animation wake-up happen in game frames only |
 
 ### The query objects
 
@@ -191,7 +192,7 @@ the renderer computes feeds back into a game frame.
 
 ## Summary
 
-verified 68, fixed 0, deviation 10, inferred 1, open 0, openma 1 (80 rows;
+verified 68, fixed 0, deviation 10, inferred 1, open 0, openma 2 (81 rows;
 several rows cover more than one function); 8 rows owned elsewhere,
 replaced or reassigned; missing 2.
 
