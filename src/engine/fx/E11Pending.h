@@ -40,8 +40,8 @@ void Module_CreateController(Module* module, Sequencer* owner, std::uint16_t typ
 void Module_CreateEmitter(Module* module, Sequencer* owner, std::uint16_t type, Emitter** out);
 
 // --- E12: the emitters (mgFX::Emitter 0x31fcb0) --------------------------------------
-// slot 0 MA 0x0020eca0 mgFX::Emitter::QueryInterface(id): the parameter
-// interface at +0x04 for 0x300. Neutral: none.
+// slot 0 MA 0x0020eca0 mgFX::Emitter::QueryInterface(&id, &out): the
+// parameter interface at +0x04 for 0x300. Neutral: none.
 ParameterInterface* Emitter_QueryInterface(Emitter* emitter, std::int32_t id);
 // slot 2 MA 0x0020ed00 mgFX::Emitter::Destroy
 void Emitter_Destroy(Emitter* emitter);
@@ -60,7 +60,7 @@ void Emitter_Render(Emitter* emitter);
 void Emitter_Update(Emitter* emitter, std::uint32_t elapsedMs);
 
 // --- E12: the controllers (mgFX::Controller 0x31fdfc) ----------------------------------
-// slot 0 MA 0x002123c0 mgFX::Controller::QueryInterface(id): the
+// slot 0 MA 0x002123c0 mgFX::Controller::QueryInterface(&id, &out): the
 // controller itself for 0, 0x200 and 0x300. Neutral: none.
 ParameterInterface* Controller_QueryInterface(Controller* controller, std::int32_t id);
 // slot 4 MA 0x00212400 mgFX::Controller::Destroy

@@ -22,8 +22,11 @@ class ParameterInterface {
 public:
     // slot 0 (+0x00): the object's QueryInterface (the emitters' slot is a
     // thunk to MA 0x0020eca0 mgFX::Emitter::QueryInterface; the controllers'
-    // is MA 0x002123c0 mgFX::Controller::QueryInterface).
-    virtual std::int32_t queryInterface(std::int32_t id, void** out) = 0;
+    // is MA 0x002123c0 mgFX::Controller::QueryInterface). The id comes by
+    // address: MA 0x0005e120 Sequencer::RunTrack stores 0x300 in a local
+    // and passes its address, and both implementations read it through the
+    // pointer.
+    virtual std::int32_t queryInterface(const std::int32_t* id, void** out) = 0;
     // slot 1 (+0x04): the parameter's value into *out.
     virtual std::int32_t getParameter(std::uint32_t id, float* out) = 0;
     // slot 2 (+0x08): sets the parameter (the sequencer's parameter lists,

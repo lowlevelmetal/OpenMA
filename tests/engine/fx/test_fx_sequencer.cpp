@@ -128,7 +128,7 @@ struct Target : ParameterInterface {
     };
     std::vector<Set> sets;
     std::vector<std::pair<std::uint32_t, std::uint32_t>> binds;
-    std::int32_t queryInterface(std::int32_t, void** out) override {
+    std::int32_t queryInterface(const std::int32_t*, void** out) override {
         *out = this;
         return 0;
     }

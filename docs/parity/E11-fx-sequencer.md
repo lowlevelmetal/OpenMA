@@ -17,7 +17,7 @@ pending stubs.
 | `src/engine/fx/Clock.h/.cpp` | 58 / 53 | P | `mgFX::Clock` (vtable 0x2ecd1c, 0x14 bytes) |
 | `src/engine/fx/Manager.h/.cpp` | 102 / 120 | P | `mgFX::Manager` (vtable 0x2ecd10, 0x410 bytes) |
 | `src/engine/fx/Sequencer.h/.cpp` | 325 / 469 | P | `mgFX::Sequencer` (vtable 0x2ecd14, 0x270 bytes), its controller slots, timed events and type records |
-| `src/engine/fx/SequencerInterfaces.h` | 57 | P | the parameter interface (vtable 0x31fa90) and the sequencer listener (vtable 0x31fba8), the two pure interfaces the sequencer calls |
+| `src/engine/fx/SequencerInterfaces.h` | 60 | P | the parameter interface (vtable 0x31fa90) and the sequencer listener (vtable 0x31fba8), the two pure interfaces the sequencer calls |
 | `src/engine/fx/E11Pending.h/.cpp` | 74 / 84 | O | the unit's `MA_PENDING` stubs (all unit E12's) |
 | `tests/engine/fx/*` | 690 | O | unit tests on synthetic files; `test_retail_fx.cpp` is gated on `OPENMA_GAME_DATA` |
 
@@ -64,10 +64,12 @@ JNP`: a NaN replaces it).
 
 Frame rate (PLAN 4.11): the sequencer owns no drawn state. `Render` only
 asks the emitters to draw; the particles are kept and drawn in world space
-by unit E12, which keeps each particle's previous state for the blend, and
-the effect node's own matrix blends as every scene node's does (E07). The
-effect position and transform the sequencer keeps are game state (emission
-reads them), so nothing here is blended.
+(fx.md 4.7: the effect node's renderable sets an identity world matrix
+first) by unit E12, which keeps each particle's previous state for the
+blend. The effect position and transform the sequencer keeps are game
+state (emission reads them), so nothing here is blended; if a drawn emitter
+ever needs the effect's placement, it takes the effect node's blended
+matrix (E07), not these fields.
 
 ## Functions
 
@@ -107,7 +109,7 @@ reads them), so nothing here is blended.
 | `Sequencer::load(StreamIO&)` | `0x0005fd70 Sequencer::Load` | verified | the rest of the stream read and handed to `load(bytes)` |
 | `Sequencer::load(bytes)` | `0x0005fd70 Sequencer::Load` | deviation | Clock::Reset, the version (other than 0x101: nothing more), every chunk (LoadChunk) until the end or an unknown type, the slot array when the count is not 0, TriggerEvent(0). Deviations on malformed files only: a file fmt refuses (a track chunk under 4 bytes, an empty string table, which the original reads past) loads nothing and logs a warning; a chunk cut by the end of the file is dropped whole; the slots are zeros (uninitialised heap memory in the original) |
 | `Sequencer::loadChunk` | `0x0005f820 Sequencer::LoadChunk` | verified | per chunk of fmt's list in file order: 1 and 2: per record CreateController/CreateEmitter(this, module as a byte, type) through the manager, the {module, type} record appended, the object appended (controllers through AddControllerSlot); 3: the record {eventId, timeMs} (reversed) and the event {timeMs, eventId, not fired}; 4: the list appended, the slot count raised to index + 1 for kind 2; 5: the track appended; 0x45: the names, then the model and material caches resized to the name count with nulls (0x00053790, 0x0005e010) |
-| `Sequencer::cloneFrom` | `0x0005f1d0 Sequencer::CloneFrom` | verified | in the original's order: controllers (record, create, slot), emitters, timed events (none fired), parameter lists and tracks deep-copied, the names, models cloned (SceneNode slot 7), materials shared and add-ref'd (slot 13), holder, owner, directory, slots; the listeners told (0,0,0,0); the first track of event 0 run directly |
+| `Sequencer::cloneFrom` | `0x0005f1d0 Sequencer::CloneFrom` | verified | in the original's order: controllers (record, create, slot), emitters, timed events (none fired), parameter lists and tracks deep-copied, the names, models cloned (SceneNode slot 7), materials shared and add-ref'd (slot 13), holder, owner, directory, slots; the listeners told (0,0,0,0); the first track of event 0 run directly. The original copies only the last string table it read and reserves (blob size - 1) name pointers first, which asks for 0xffffffff of them when the prototype has no table; every one of the 223 retail files has exactly one table, so the std::vector copy is the same |
 | `Sequencer::setDirectory` | `0x0005cef0 Sequencer::SetDirectory` | verified | a 256-byte strcpy target in the original, a std::string here |
 | `Sequencer::start` | `0x0005cf20 Sequencer::Start` | verified | the state read first; Reset, Start; relinked (RelinkSequencer) when it was not running. The stop flag and fired flags stay |
 | `Sequencer::stop` | `0x0005ee40 Sequencer::Stop` | verified | event 2 |
@@ -152,6 +154,14 @@ Not code: `0x0005e3cc` (named FUN_0005e3cc) is the four NOPs padding
 | MA | Owner | Through | Neutral value |
 | --- | --- | --- | --- |
 | module slots 8 and 9 (`0x0020df60` StdCtrlModule::CreateController, `0x0020d850` ParticleModule::CreateEmitter); emitter slots 0, 2, 3, 4, 7, 9, 10 (`0x0020eca0`, `0x0020ed00`, `0x0020ed10`, `0x00210010`, `0x0020ecf0`, `0x002114a0`, `0x0020ed40`); controller slots 0, 4, 5 (`0x002123c0`, `0x00212400`, `0x00212420`) | E12 | `E11Pending.h` | no object made; no interface; radius 0; empty (true); nothing |
+
+When unit E12 replaces these stubs with virtual calls: the port's
+controller and emitter lists hold a null entry for every record whose
+module slot is empty (no manager, or a module not registered; the original
+would have called through a null module). The destructor, Update, Render,
+TriggerEvent(2), GetMaxEmitterRadius and RunTrack then need to skip null
+entries the way the stubs do. Slot 0 of both takes the interface id by
+address (`ParameterInterface::queryInterface(const std::int32_t*, void**)`).
 | `0x0004b620 SceneMgr::LoadNodeFile`, `0x0004c540 SceneNode::MarkDirty`, SceneNode slots 4 and 7 | E07 | direct | |
 | `0x001fac70 Sphere::Set`, the volume's slot 3 | E18 | direct | |
 | the renderer's slot 14 (FindMaterial), the material's slots 13 and 14 | E03 | direct | |
