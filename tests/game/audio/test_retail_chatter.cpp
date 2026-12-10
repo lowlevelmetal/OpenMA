@@ -196,7 +196,8 @@ TEST_F(RetailChatter, LoadLocalizeAndResolveEveryWave) {
                         const DBNode* levels =
                             p != nullptr && p->isKindOf(ChatterObjEvent::staticClassId()) ? p : played;
                         if (!levels->isKindOf(ChatterObject2DEvent::staticClassId()))
-                            ++levelSources[std::string(played->className()) + " > " + std::string(levels->className())];
+                            ++levelSources[std::string(played->className()) + " > " +
+                                           std::string(levels->className())];
                     }
                     reach(c);
                 } else if (c->isKindOf(ChatterObjEvent::staticClassId())) {
