@@ -138,7 +138,7 @@ game state.
 | --- | --- | --- | --- |
 | `Terrain::fillCellVertices` | `0x00063a30 Terrain::FillCellVertices` | verified | flag 0x20000000 the debug path, else flag 2 the lit path, else the unlit one |
 | `Terrain::fillCellVerticesLit` | `0x000636d0 Terrain::FillCellVerticesLit`; `0x00061020`, `0x00061040`, `0x00061060`, `0x00061080` (Vector2 operations) | verified | x87 (read in the listing): renderer slot 11 (0x2003, (cv+1)²) when creating; Lock(2); the UV steps `float((u1 - u0) / N_x)` (FIDIV), the start `float(x0 du + u0)`; the detail origin `start * mult`; per vertex Vec3::Set(float(origin.x + xAcc), P, float(origin.z + zAcc)), uv0 = start + offsets, uv1 = uv0 * mult - detail origin (each component one rounding per operation); the accumulators FSTP float; rows `min(z0 + r, N - 1)`; max then min of y; the cell's bounds; ComputeSmoothNormals into +0xc with stride 40; Unlock |
-| `Terrain::fillCellVerticesUnlit` | `0x00063420 Terrain::FillCellVerticesUnlit` | open | its structure, order and constants are the original's (28-byte vertices, uv1 = mult uv0 without the origin, the statistics' timer and count), but its float spills (an optimised COMDAT) were not checked in the listing: the port rounds where the decompiled statements store. Reached only by an unlit terrain, which no level is |
+| `Terrain::fillCellVerticesUnlit` | `0x00063420 Terrain::FillCellVerticesUnlit` | verified | x87 (read in the listing in review; an optimised COMDAT): renderer slot 11 (0x2001, (cv+1)²) when creating; Lock(2), then the statistics' timer; the UV steps `float((u1 - u0) / float(N))` and the cell's start UV `float(float(start) du + u0)` stored once before the loops; per vertex y, z = float(origin.z + zAcc), x = float(origin.x + xAcc), uv0 = float(uAcc + start) each, uv1 = float(mult uv0) each (no detail origin); the accumulators stored per step; `y > max`, `y < min` (ordered); midY = float((max + min) 0.5); the unlit count (+0x10) and cycles (+0x30); Unlock. Reached only by an unlit terrain, which no level is |
 | `Terrain::fillCellVerticesDebug` | `0x000631d0 Terrain::FillCellVerticesDebug` | verified | x87 (read in the listing): format 9 (16 bytes); the x and z sums on the stack (unrounded); the colour white, then bytes 3, 2, 1, 0 each `ftol(byte * shade)` with `shade = ((h - min) / (max - min)) * 0.75f + 0.1f` (MA 0x2eb7c4, 0x2e8678), the alpha 0xff; bounds as the others. Used for a terrain without a base texture (mode 0); no level is |
 | `Terrain::buildCellIndexBuffer`, `writeCellIndices`, `cellIndexCount` | `0x00060630 Terrain::BuildCellIndexBuffer` | verified | x87: none. Made once (renderer slot 12 with the count and no indices), zeroed, the bands of 13 rows (start `min((cv+1)(b+1) 13, (cv+1) cv)`, rows `min(cv - 13b, 13)`), the lead-in, one strip per column with the joins, the band joins; the count `4k + 2cv + 2cv² + 2cv k + 4k(cv - 1) - 2 + 2k`. Tests: every quad's two triangles on the (x, z)-(x+1, z+1) diagonal, nothing else, for cv 1..32 |
 | `Terrain::buildCellIndexBufferRows`, `writeCellIndicesRows`, `cellIndexCountRows` | `0x00060360` (named Terrain::BuildCellIndexBufferRows) | verified | x87: none. Bands of 12 columns: a row of degenerate triangles, then two triangles per quad; the count `6cv² + 3cv`. Only without flag 0x40, which SetDefaults always sets |
@@ -230,7 +230,6 @@ game state.
 | --- | --- | --- |
 | the pending stubs (`E13Pending.cpp`) | the vertex groups, index lists and meshes' slots (E04); the material state defaults `0x0003d550` and the DETAIL and DETAIL_BLENDED materials' slot 15 (E05); LightNode::SetOn `0x0005bea0` (E10) | the owning units; each replaces its stubs |
 | `0x001fe1e0` (fmt-owned) | WinBMP::LoadBMP, for a named height map | a BMP reader in fmt; never used by the retail data |
-| `0x00063420`'s x87 spills | the unlit fill's roundings | a reading of the listing (no level uses it) |
 | a hardware reference | GetHeight's results are checked against an independent reference of the x87 sequence (world.md 2.4), not against the console | a dump from the original |
 
 ## Names
@@ -259,9 +258,9 @@ SegmentTest; slot 25); and the `maybe_` prefixes of `0x00060360`,
 
 ## Summary
 
-verified 69, fixed 3, deviation 5, inferred 0, open 1, openma 3 (81 rows;
+verified 70, fixed 3, deviation 5, inferred 0, open 0, openma 3 (81 rows;
 most rows cover more than one function); 17 rows owned elsewhere, replaced
-or reassigned; missing 4.
+or reassigned; missing 3.
 
 Tests: the samplers bit for bit against an independent reference of
 world.md 2.4 on synthetic heightfields (padding bytes included) and on all

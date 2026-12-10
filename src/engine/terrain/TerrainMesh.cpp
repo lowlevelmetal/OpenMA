@@ -271,8 +271,9 @@ bool Terrain::fillCellVerticesLit(std::int32_t cell, VertexGroup** vertices, boo
 
 // MA 0x00063420 Terrain::FillCellVerticesUnlit: 28-byte vertices, position,
 // base UV (+0x0c), detail UV (+0x14) = the base UV times the multiplier;
-// timed into the statistics. (Optimised code; not a retail path: its x87
-// spills follow the decompiled statements, not checked in the listing.)
+// timed into the statistics. (Optimised code, read in the listing: every
+// value below is stored to a float where the comments say; the sums of two
+// floats round once either way.)
 bool Terrain::fillCellVerticesUnlit(std::int32_t cell, VertexGroup** vertices, bool create) {
     const std::int32_t side = m_cellVerts + 1;
     if (create && m_renderer != nullptr)
@@ -283,10 +284,12 @@ bool Terrain::fillCellVerticesUnlit(std::int32_t cell, VertexGroup** vertices, b
     Vec3 origin;
     SampleIndex start;
     cellOrigin(cell, &origin, &start);
-    const float u = m_baseUv[0];
-    const float v = m_baseUv[1];
+    // The UV steps (the quad counts as floats, exact), then the cell's start
+    // UV, both stored once before the loops.
     const auto du = static_cast<float>((static_cast<X87>(m_baseUv[2]) - m_baseUv[0]) / m_quadsX);
     const auto dv = static_cast<float>((static_cast<X87>(m_baseUv[3]) - m_baseUv[1]) / m_quadsZ);
+    const auto uStart = static_cast<float>(static_cast<X87>(start.x) * du + m_baseUv[0]);
+    const auto vStart = static_cast<float>(static_cast<X87>(start.z) * dv + m_baseUv[1]);
     float zStep = 0.0f;
     float high = -kFar;
     float vStep = 0.0f;
@@ -302,8 +305,6 @@ bool Terrain::fillCellVerticesUnlit(std::int32_t cell, VertexGroup** vertices, b
             putFloat(p + 0x04, y);
             putFloat(p + 0x08, origin.z + zStep);
             putFloat(p + 0x00, origin.x + xStep);
-            const auto uStart = static_cast<float>(static_cast<X87>(start.x) * du + u);
-            const auto vStart = static_cast<float>(static_cast<X87>(start.z) * dv + v);
             const float u0 = uStep + uStart;
             const float v0 = vStep + vStart;
             putFloat(p + 0x0c, u0);

@@ -23,8 +23,9 @@ public:
 
     // MA 0x00068000 TerrainVertexShader::TerrainVertexShader(fvf): when the
     // FVF differs from the one held (0), the program made for it through the
-    // renderer (slot 59) and held, its creation reference dropped; then one
-    // reference of its own (SerializeObj::AddRef, MA 0x0002d770).
+    // renderer (slot 59) and held, and the shader's slot 1 (AddRef) called,
+    // so its creation reference is kept as well; then one reference of its
+    // own (SerializeObj::AddRef, MA 0x0002d770).
     explicit TerrainVertexShader(std::uint32_t fvf);
     // slot 0 MA 0x00068080 (deleting), MA 0x00067ff0: VertexShaderRef's.
     ~TerrainVertexShader() override = default;
