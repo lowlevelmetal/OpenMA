@@ -131,7 +131,7 @@ MALevelStart's debug helper (slot 19), drawn from the current state.
 | `MARoot::MARoot` | `0x000fe5c0 MARoot::MARoot` | verified | no mechs, five empty sounds, BriefingText and TitleText -1, MissionNumber 0, NumberFEMissionObjectives 1, types 0; flags & 0xfffffb5f \| 0x100 |
 | `MARoot::create` | `0x000fed20 MARoot::Create` | deviation | allocator |
 | `MARoot::~MARoot` | `0x000fe4f0`, `0x000fe440` | verified | |
-| `MARoot::validate` | `0x000fe6f0` (named maybe_MARoot::PostLoad) | verified | assembly read: MAEntity's check; a parent: "MARoot can only be the root node"; the library's count of MARoot above 1: "Only one MARoot can exist in the database"; no MAPlayer: "There are no players in this database!  There should be at least one."; a named mission image, map image or briefing movie that File::Exists does not find: "... file is not found '%s'"; with a template library every allowed mech found there by UID, else "Selectable mech '%d' does not exist in the global database". Each sets the error and answers false. OpenMA: without a file manager nothing exists |
+| `MARoot::validate` | `0x000fe6f0` (named maybe_MARoot::PostLoad) | verified | assembly read: MAEntity's check; a parent: "MARoot can only be the root node"; the library's count of MARoot above 1: "Only one MARoot can exist in the database"; no MAPlayer: "There are no players in this database!  There should be at least one."; a named mission image, map image or briefing movie that File::Exists does not find: "... file is not found '%s'"; with a template library every allowed mech found there by UID, else "Selectable mech '%d' does not exist in the global database". Each sets the error and answers false. OpenMA: without a file manager nothing exists; an MARoot outside a library passes the library checks |
 | `MARoot::isValidParent` | `0x0021cca0` (an ICF "false") | verified | |
 | `MARoot::typeName` | `0x000fdea0` | verified | "Root" (0x002ff3dc) |
 | `MARoot::copyFrom` | `0x000febe0 MARoot::CopyFrom` | deviation | without keepIdentity the three strings, the five sounds, the mechs (0x000e99c0, the vector's assignment) and the six header numbers; then MAEntity's; guard as above |
@@ -190,8 +190,8 @@ MALevelStart's debug helper (slot 19), drawn from the current state.
 | `MATemplate::MATemplate` | `0x0017be80` (unnamed) | verified | flags 0x80 and 0x20 cleared |
 | `MATemplate::create` | `0x0017bed0 MATemplate::Create` | deviation | allocator |
 | `MATemplate::~MATemplate` | `0x0017beb0`, `0x0017be60` | verified | |
-| `MATemplate::validate` | `0x0017c050` (named maybe_MATemplate::PostLoad) | verified | MAEntity's, then fewer than two MATemplate in the library, else "Only one MATemplate can exist in the database" |
-| `MATemplate::isValidParent` | `0x0017bfa0 MATemplate::IsValidParent` | verified | assembly read: the parent is its library's root and the library has no MATemplate; then MoeEntity's (0x00070d30, true) |
+| `MATemplate::validate` | `0x0017c050` (named maybe_MATemplate::PostLoad) | verified | MAEntity's, then fewer than two MATemplate in the library, else "Only one MATemplate can exist in the database". OpenMA: outside a library it passes |
+| `MATemplate::isValidParent` | `0x0017bfa0 MATemplate::IsValidParent` | verified | assembly read: the parent is its library's root and the library has no MATemplate; then MoeEntity's (0x00070d30, true). OpenMA: a parent outside a library is refused |
 | `MATemplate::classInfo` | `0x0017be50` | verified | |
 | `MarkerInfo::MarkerInfo` | `0x0017c880` (unnamed) | verified | no markers; flag 0x80 cleared |
 | `MarkerInfo::create` | `0x0017cad0 MarkerInfo::Create` | deviation | allocator |

@@ -63,6 +63,8 @@ bool MARoot::validate(void* context, std::string& error) {
         return false;
     }
     engine::MoeEntityLibrary* lib = library();
+    if (lib == nullptr)
+        return true; // OpenMA: an entity outside a library (the original's always has one)
     if (lib->countOfClassName(info->name) > 1) {
         error = "Only one MARoot can exist in the database";
         return false;

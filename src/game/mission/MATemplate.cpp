@@ -25,18 +25,20 @@ MATemplate::~MATemplate() = default;
 bool MATemplate::validate(void* context, std::string& error) {
     if (!MAEntity::validate(context, error)) // MA 0x00103f50
         return false;
-    if (library()->countOfClassName(classInfo()->name) < 2)
+    // OpenMA: an entity outside a library passes (the original's always has one).
+    if (library() == nullptr || library()->countOfClassName(classInfo()->name) < 2)
         return true;
     error = "Only one MATemplate can exist in the database";
     return false;
 }
 
-// MA 0x0017bfa0 MATemplate::IsValidParent
+// MA 0x0017bfa0 MATemplate::IsValidParent. OpenMA: a parent outside a
+// library is refused.
 bool MATemplate::isValidParent(MoeEntity* parent) {
     if (parent == nullptr)
         return false;
     engine::MoeEntityLibrary* lib = parent->library();
-    if (parent != lib->root()) // MA 0x00071640
+    if (lib == nullptr || parent != lib->root()) // MA 0x00071640
         return false;
     if (lib->countOfClassName(classInfo()->name) >= 1)
         return false;
