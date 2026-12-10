@@ -110,6 +110,9 @@ void checkFields(const MoeEntity& e, const std::string& cls, const moe::Property
         EXPECT_EQ(r.nationCompare(), i32("NationCompare", -1)) << e.description();
         EXPECT_EQ(r.radiusEntity(), u32("RadiusEntity", 0)) << e.description();
         EXPECT_EQ(r.point(), bag.get("TriggerPoint", Variant::makeVec3(Vec3{})).asVec3()) << e.description();
+        // MA 0x00175150 leaves the point unset; every record gives it, so the
+        // port's origin default is never seen.
+        EXPECT_NE(bag.find(moe::PropertyBag::hashKey("TriggerPoint")), nullptr) << e.description();
     }
 }
 

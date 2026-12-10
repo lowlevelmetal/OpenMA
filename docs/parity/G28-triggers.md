@@ -106,7 +106,7 @@ keeps a drawn state.
 | `MATrigger::fire` | `0x00175c10 MATrigger::Fire` | verified | assembly read: unless forced, a fired trigger stops; World::Get first; on a network game (GameOptions +0x84, pending G03: false) only the host fires and it relays (World +0x48 slot 14) instead, marked fired unless Auto Reset; a variable in 1..29 (0 < v < 30) whose byte differs from the state stops (the variables pending G27: 1). Then fired unless Auto Reset; dead targets erased (memmove), live ones to slot 22 in order; each child kind of MAAction performs (its slot 21 with the trigger, pending G29), the next sibling read after the call |
 | `MATrigger::addTarget` | `0x00175f90` (unnamed) | verified | the UID unless listed (MASpawner::Activate, MAEvent::Activate) |
 | `MATrigger::hasMissionVariable`, `missionVariableMatches`, `findEntity`, `heldBySpawner`, `asTrigger` | parts of the functions above and below | openma | helpers. OpenMA: a trigger without a library finds nothing (the original calls FindByUID on the null library) |
-| `MATriggerPoint::MATriggerPoint` | `0x00175150` (unnamed; inlined in Create) | verified | point 0; ForceUpToLandHeight on |
+| `MATriggerPoint::MATriggerPoint` | `0x00175150` (unnamed; inlined in Create) | deviation | ForceUpToLandHeight on. The original leaves the point (+0x90..+0x98) as the "Moe\MoeEntity" heap gave it (made without the zero-fill flag 0x2); OpenMA starts it at the origin. Only a record without TriggerPoint sees the difference (LoadProperties defaults to the field); MATriggerRadius and MATriggerNationRadius inherit it |
 | `MATriggerPoint::create` | `0x00175370 MATriggerPoint::Create` | deviation | allocator, as above |
 | `MATriggerPoint::~MATriggerPoint` | `0x00175180` (scalar deleting), `0x00175020` | verified | |
 | `MATriggerPoint::typeName` | `0x00175040` (slot 4) | verified | "Trigger Point (Generic)" |
@@ -246,5 +246,5 @@ timer that fired having run its duration.
 
 ## Summary
 
-113 rows (covering the 135 ported functions): verified 86, fixed 0,
-deviation 23, inferred 0, open 0, openma 4; reassigned 26 (G09); missing 4.
+113 rows (covering the 135 ported functions): verified 85, fixed 0,
+deviation 24, inferred 0, open 0, openma 4; reassigned 26 (G09); missing 4.

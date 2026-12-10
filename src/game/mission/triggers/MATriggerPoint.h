@@ -16,7 +16,10 @@ namespace ma::game {
 class MATriggerPoint : public MATrigger {
 public:
     // MA 0x00175150 (unnamed; the constructor, also inlined in MA 0x00175370
-    // Create): MATrigger's; the point at the origin, ForceUpToLandHeight on.
+    // Create): MATrigger's; ForceUpToLandHeight on. The original does not
+    // set the point (+0x90..+0x98 keep what the "Moe\MoeEntity" heap gave);
+    // OpenMA starts it at the origin. LoadProperties reads TriggerPoint with
+    // the field as the default, so only a record without the key sees it.
     MATriggerPoint();
     // MA 0x00175370 MATriggerPoint::Create (0xa0 bytes)
     static std::unique_ptr<engine::MoeEntity> create();
