@@ -118,7 +118,7 @@ MALevelStart's debug helper (slot 19), drawn from the current state.
 | (callbacks) `preloadCallback`, `findSubObjectCallback` | `0x000fc5e0` (named maybe_ResourceCache::PreloadCallback), `0x000fc5f0 ResourceCache::FindSubObjectCallback` | verified | |
 | `flattenCallback` | `0x000fd080 ResourceCache::FlattenCallback` | deviation | a modifier (kind of MoeEntityModifier) is unlinked and appended to the reference's sub-object named after its parent. OpenMA: a modifier whose parent is no MoeSubObject stays (the original reads the parent's +0x74 whatever it is); the retail test shows that every modifier of Mission01.mgf's 158 trees sits under a sub-object node |
 | `ResourceCache` node map's `operator[]` | `0x000fca50` (unnamed) | verified | std::unordered_map's |
-| `g27_pending::File_GetCrc` | `0x00026640 File::GetCrc` (a vfs foundation function, not ported) | open | stand-in: 0 for an empty or missing path, otherwise the CRC of the lower-cased absolute path; the original keys by the content CRC, so two files with the same content under different names share one entry there and two here. Fixed when vfs ports File::GetCrc |
+| `engine::fileContentCrc` (was `g27_pending::File_GetCrc`) | `0x00026640 File::GetCrc` (a vfs foundation function, ported by units E05/E06 in `engine/core/ResourceCache.h`) | verified | called directly since the wave 3 merge: the content CRC, so two files with the same content under different names share one entry (Mission01's 158 .mtb trees are 154 entries), as in the original |
 | `ArtTestEntity::ArtTestEntity` | `0x000fd320` (unnamed) | verified | MACorporal's, +0x188 = -1 |
 | `ArtTestEntity::create` | `0x000fd420 ArtTestEntity::Create` | deviation | the C++ allocator instead of the "Moe\MoeEntity" heap (memory only); likewise every Create below |
 | `ArtTestEntity::~ArtTestEntity` | `0x000fd500`, `0x000fd360`, `0x000fd410` (the observer's thunk) | verified | |
@@ -225,7 +225,6 @@ address):
 
 | MA | Owner | Called by | Neutral value |
 | --- | --- | --- | --- |
-| `0x00026640 File::GetCrc` | vfs | the ResourceCache | the stand-in above |
 | the players' vector 0x00387cf4 (`0x00235320`), `0x000d2770 PlayerList::GetPlayer`, MAPlayer +0xec slot 0 (`0x000d3fe0`), `0x000d2880 MAPlayer::GetVehicle` | G03 | the nation statistics, Dead | 0 players, null, 0 |
 | `0x00103090` (CountLivingMechs) | G28 | Alive, Dead | 0 |
 | `0x000ef030`, `0x000ef050 MAMech::SetHeat`, MAMech +0x598, +0x590, +0x50c, +0x514 (`0x000f43b0`) | G05 | the resource zones | nothing, 0 |

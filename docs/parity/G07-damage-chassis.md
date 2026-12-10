@@ -112,7 +112,7 @@ polarities noted per row. The constants were read from the executable
 | `MAMover::setCloak` | `0x00107170` | verified | decomp: on: bits (& ~0x410) \| 0xc, mask \| 0x102, alpha 5.0, the lights hidden; off while on: mask & ~2, bits & ~0x1c, the lights shown; bit 8 = on. OpenMA: without a model the node is skipped (as UpdateCloak) |
 | `MAMover::updateDefense` | `0x00107270 MAMover::UpdateDefense` | verified | x87: assembly read: duration > 0.0f; recharging and gameTime > end: cleared; on: the warning once (bit 0x10), gameTime > end: slot 43(0, 0) and return; then the cloak's or jammer's update |
 | `MAMover::hideLightsWhileCloaked` | `0x00106910` | verified | nodes of type 6 (light) and 9 (effect) get SetVisible(!cloaked, 1); active children recursively |
-| `trackEntityUid` | `0x00107430` (MAGameState's push_back) | deviation | the UID goes to MAGameState +0x9e4 (unit G02 types the entries as pointers; the UID is stored in one). Callers: MAMover::Activate and MA 0x001682d0 (unit G29) |
+| `trackEntityUid` | `0x00107430` (MAGameState's push_back) | verified | the UID goes to MAGameState +0x9e4, whose entries are UIDs since unit G29 retyped them (wave 3 merge). Callers: MAMover::Activate and MA 0x001682d0 (unit G29, called directly) |
 | `asMover` | — | openma | the entity as an MAMover |
 | `registerG07` | `0x00235530 StaticInit_Register_MAMover` | verified | the factory; the class registration is the registry's (slot 162) |
 | `MAPhysicsBody::MAPhysicsBody` | `0x001871a0 MAPhysicsBody::MAPhysicsBody` | verified | MoePhysicsBody's, owner, +0x278..+0x2a1 cleared |
