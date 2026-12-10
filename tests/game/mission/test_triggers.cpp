@@ -718,6 +718,14 @@ TEST_F(G28Triggers, HeightSet) {
     empty->setHeightSet(setOf(library, {})->uid());
     empty->update(33);
     EXPECT_TRUE(empty->fired());
+
+    // Unlike MATriggerDestroyed (0x00172b70), an empty set only counts as
+    // passed: combining any, nothing fires.
+    auto* emptyAny = makeAs<MATriggerHeight>(library, "MATriggerHeight");
+    emptyAny->setCombineMethod(MATriggerHeight::kCombineAny);
+    emptyAny->setHeightSet(setOf(library, {})->uid());
+    emptyAny->update(33);
+    EXPECT_FALSE(emptyAny->fired());
 }
 
 // MA 0x00172120 / 0x001723c0: Save writes "HeightSet", Load reads
