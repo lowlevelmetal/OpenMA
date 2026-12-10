@@ -216,30 +216,7 @@ void FxEmitter_SetAlphaOverride(FxEmitter* emitter, float alpha) {
     MA_PENDING(0x002105b0, "mgFX::Emitter::SetAlphaOverride");
 }
 
-// --- E04/E05 -----------------------------------------------------------------------
-
-MeshPart* Mesh_part(engine::mgMesh* mesh) {
-    (void)mesh;
-    MA_PENDING(0x00041360, "mgMesh slot 8 (+0x20)");
-    return nullptr;
-}
-
-void Mesh_SetVertexShader(engine::mgMesh* mesh, engine::VertexShaderRef* shader) {
-    (void)mesh;
-    (void)shader;
-    MA_PENDING(0x000415a0, "mgMesh slot 7 (+0x1c, SetVertexShader)");
-}
-
-void MeshPart_Release(MeshPart* part) {
-    (void)part;
-    MA_PENDING(0x00041360, "mgMesh +0x2c resource slot 9 (+0x24, Release)");
-}
-
-engine::mgMaterialBase* Mesh_material(engine::mgMesh* mesh) {
-    (void)mesh;
-    MA_PENDING(0x000413c0, "mgMesh slot 10 (+0x28, the material)");
-    return nullptr;
-}
+// --- E05 -----------------------------------------------------------------------
 
 std::array<std::uint8_t, 4> Material_diffuse(engine::mgMaterialBase* material) {
     (void)material;
@@ -250,11 +227,6 @@ std::array<std::uint8_t, 4> Material_diffuse(engine::mgMaterialBase* material) {
 void Material_Release(engine::mgMaterialBase* material) {
     (void)material;
     MA_PENDING(0x0003c500, "mgMaterial slot 14 (+0x38, Release)");
-}
-
-void Mesh_Release(engine::mgMesh* mesh) {
-    (void)mesh;
-    MA_PENDING(0x0003c500, "mgMesh slot 29 (+0x74, Release)");
 }
 
 } // namespace ma::game::pendingG22

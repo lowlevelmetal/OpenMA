@@ -382,14 +382,6 @@ bool Procedural_sphere(float /*radius*/, std::uint32_t /*colour*/, mgMesh** /*ou
     return false;
 }
 
-void mgMesh_slot15(mgMesh* /*mesh*/) {
-    MA_PENDING(0x0004ae30, "mesh slot 15");
-}
-
-void mgMesh_release(mgMesh* /*mesh*/) {
-    MA_PENDING(0x0004ae30, "mesh slot 29 (release)");
-}
-
 void OBBVolume_corners(const engine::BoundingVolume& /*volume*/, Vec3 (&corners)[8]) {
     MA_PENDING(0x001f71e0, "OBB corner points");
     for (Vec3& c : corners)

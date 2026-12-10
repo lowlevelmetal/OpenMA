@@ -12,10 +12,12 @@
 // state are the ones of the previous single-pass draw. It keeps the fog, the
 // cull mode, the cameras and the draw statistics.
 //
-// The texture, material and mesh managers and their objects (units E04 and
-// E05) and the lights (E05) are reached through engine/render/E03Pending.h
-// until those units land; while pending they are null and the renderer
-// works without them (OpenMA: the original never does).
+// The texture and mesh managers and their objects are unit E04's
+// (TextureManager.h, MeshManager.h, mgMesh.h); the material manager and the
+// materials, the texture manager's E05 functions and the lights (unit E05)
+// are reached through engine/render/E03Pending.h until that unit lands;
+// while pending they are null and the renderer works without them (OpenMA:
+// the original never does).
 //
 // Frame rate (PLAN 4.11): the renderer draws in drawn frames only; nothing
 // here feeds a game frame. Present closes the RHI pass; pacing (the
@@ -95,11 +97,11 @@ public:
     virtual std::string statsText() const = 0;                                          // slot 5
     virtual void getWindow(RenderWindow* out) const = 0;                                // slot 6
     virtual bool setWindow(const RenderWindow& window) = 0;                             // slot 7
-    virtual bool createMesh(const char* name, VertexGroup* vertices, IndexList* indices,
+    virtual bool createMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices,
                             mgMaterialBase* material, mgMesh** out) = 0; // slot 8
     virtual bool findMesh(const char* name, mgMesh** out) = 0;           // slot 9
     virtual bool cloneMesh(mgMesh* mesh, mgMesh** out) = 0;              // slot 10
-    virtual bool createVertexGroup(std::uint32_t fvf, std::int32_t count, std::int32_t a3,
+    virtual bool createVertexGroup(std::uint32_t fvf, std::int32_t count, const void* data,
                                    VertexGroup** out) = 0; // slot 11
     virtual bool createIndexList(std::int32_t count, const std::uint16_t* indices,
                                  IndexList** out) = 0;                        // slot 12
@@ -165,7 +167,7 @@ public:
     virtual bool popRenderTarget() = 0;                                                       // slot 63
     virtual bool resetRenderTargets() = 0;                                                    // slot 64
     virtual bool saveTextureToBmp(mgTexture* texture, const char* path) = 0;                  // slot 65
-    virtual bool dumpTextureStats(std::int32_t a1) = 0;                                       // slot 66
+    virtual bool dumpTextureStats(void (*printer)(const char* format, ...)) = 0;              // slot 66
     // slot 67: MA 0x000337a0 (the deleting destructor; the base only restores
     // its vtable)
     virtual ~mgRenderer() = default;
@@ -224,12 +226,14 @@ public:
     // slot 7 MA 0x000340e0
     bool setWindow(const RenderWindow& window) override;
     // slots 8-12: the mesh manager's (MA 0x00033980, 0x00033970, 0x00033990,
-    // 0x00033950, 0x00033960).
-    bool createMesh(const char* name, VertexGroup* vertices, IndexList* indices, mgMaterialBase* material,
+    // 0x00033950, 0x00033960): a mesh of a type (MeshManager::MeshType) made
+    // of its parts, a .mesh file's, a copy, vertex data (the data copied in
+    // when given), index data.
+    bool createMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices, mgMaterialBase* material,
                     mgMesh** out) override;
     bool findMesh(const char* name, mgMesh** out) override;
     bool cloneMesh(mgMesh* mesh, mgMesh** out) override;
-    bool createVertexGroup(std::uint32_t fvf, std::int32_t count, std::int32_t a3,
+    bool createVertexGroup(std::uint32_t fvf, std::int32_t count, const void* data,
                            VertexGroup** out) override;
     bool createIndexList(std::int32_t count, const std::uint16_t* indices, IndexList** out) override;
     // slots 13-14: the material manager's (MA 0x00033ad0, 0x00033ac0).
@@ -342,7 +346,7 @@ public:
     // 32-bit texture as it is, any other through an X8R8G8B8 copy.
     bool saveTextureToBmp(mgTexture* texture, const char* path) override;
     // slot 66 MA 0x000340a0 mgD3DRenderer::DumpTextureStats.
-    bool dumpTextureStats(std::int32_t a1) override;
+    bool dumpTextureStats(void (*printer)(const char* format, ...)) override;
 
     // slots 68-70 MA 0x000340f0, 0x00034100, 0x00034110: the active camera's
     // view, projection and view-projection matrices (null without one;
@@ -411,7 +415,8 @@ public:
     const MipLevelDebug& mipLevelDebug() const { return m_mipLevelDebug; }
     // OpenMA: the file manager the shader files and environment maps are
     // read through (the original's file layer is a singleton).
-    void setFileManager(vfs::FileManager* files) { m_files = files; }
+    // The texture and mesh managers read through it too.
+    void setFileManager(vfs::FileManager* files);
     vfs::FileManager* fileManager() const { return m_files; }
 
 private:

@@ -2,6 +2,7 @@
 
 #include "engine/core/StlSort.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
 #include "engine/scene/Object3D.h"
@@ -150,7 +151,7 @@ void RenderQueue::submit(SceneNode* node, SceneNode* camera) {
         mgMesh* first = object->mesh(0);
         item.key = first;
         if (first != nullptr)
-            pending::meshRelease(first);
+            first->release(); // slot 29
     } else {
         item.meshCount = 100;
         item.key = nullptr;

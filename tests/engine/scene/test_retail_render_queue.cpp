@@ -11,6 +11,7 @@
 #include "core/Math.h"
 #include "core/StringUtil.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneRenderer.h"
@@ -95,7 +96,7 @@ std::vector<Root> missionRoots() {
 
 // One run: the queue's opaque items after the by-mesh sort, as text.
 std::vector<std::string> queueOrder(const std::vector<Root>& roots,
-                                    const std::map<std::string, std::uintptr_t>& keys, const Vec3& eye) {
+                                    const std::map<std::string, mgMesh*>& keys, const Vec3& eye) {
     LQTSDS sds(Vec3{0, 0, 0}, 4096.0f, 8);
     std::vector<Object3D*> nodes;
     std::map<const SceneNode*, std::string> names;
@@ -103,7 +104,7 @@ std::vector<std::string> queueOrder(const std::vector<Root>& roots,
         auto* object = new Object3D(nullptr);
         object->setName(root.name);
         for (const std::string& mesh : root.meshes)
-            object->addMesh(reinterpret_cast<mgMesh*>(keys.at(mesh)), true);
+            object->addMesh(keys.at(mesh), true);
         if (root.sphere)
             object->setBoundingVolume(std::make_unique<SphereVolume>(*root.sphere), false);
         object->setPosition(root.position);
@@ -152,11 +153,18 @@ TEST(RetailRenderQueue, Mission01QueueOrderIsTheSameEveryRun) {
     MA_REQUIRE_GAME_DATA();
     const std::vector<Root> roots = missionRoots();
     ASSERT_GT(roots.size(), 100u);
-    // The meshes, interned by name in first-seen order.
-    std::map<std::string, std::uintptr_t> keys;
-    for (const Root& root : roots)
-        for (const std::string& mesh : root.meshes)
-            keys.emplace(mesh, (keys.size() + 1) * 16);
+    // The meshes, one per name (unit E04's, without data; the test keeps a
+    // reference to each).
+    std::map<std::string, mgMesh*> keys;
+    for (const Root& root : roots) {
+        for (const std::string& mesh : root.meshes) {
+            if (keys.contains(mesh))
+                continue;
+            mgMesh* m = new IndexedTriangleListMesh(nullptr);
+            m->addRef();
+            keys.emplace(mesh, m);
+        }
+    }
     // A view from above the middle of the level's roots.
     Vec3 middle;
     for (const Root& root : roots)
@@ -166,4 +174,6 @@ TEST(RetailRenderQueue, Mission01QueueOrderIsTheSameEveryRun) {
     const std::vector<std::string> second = queueOrder(roots, keys, middle);
     ASSERT_EQ(first.size(), roots.size());
     EXPECT_EQ(first, second);
+    for (auto& [name, mesh] : keys)
+        mesh->release();
 }

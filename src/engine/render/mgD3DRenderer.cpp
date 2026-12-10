@@ -6,11 +6,18 @@
 #include "engine/render/D3D.h"
 #include "engine/render/D3DLightMgr.h"
 #include "engine/render/E03Pending.h"
+#include "engine/render/FixedFunctionShader.h"
+#include "engine/render/IndexData.h"
+#include "engine/render/MeshManager.h"
 #include "engine/render/RenderStateCache.h"
 #include "engine/render/RenderTargetStack.h"
+#include "engine/render/TextureManager.h"
+#include "engine/render/VertexData.h"
 #include "engine/render/VertexShaderRef.h"
 #include "engine/render/mgD3DCamera.h"
+#include "engine/render/mgD3DTexture.h"
 #include "engine/render/mgMaterialBase.h"
+#include "engine/render/mgMesh.h"
 #include "engine/render/mgTexture.h"
 #include "engine/render/mgVertexShader.h"
 #include "xgfx/Device.h"
@@ -130,9 +137,11 @@ bool mgD3DRenderer::init(const RenderWindow& window, const DisplaySettings& sett
     if (!m_deviceWrapper->create(m_window, settings))
         return false;
     m_device = m_deviceWrapper->device();
-    m_textures = e03pending::textureManagerConstruct(m_device);
+    m_textures = new TextureManager(m_device); // MA 0x0003b8b0 (operator new 0xc)
+    m_textures->setFileManager(m_files);
     m_materials = e03pending::materialManagerConstruct(m_device);
-    m_meshes = e03pending::meshManagerConstruct(m_device, m_materials);
+    m_meshes = new MeshManager(m_device, m_materials); // MA 0x00039e30 (operator new 0x18)
+    m_meshes->setFileManager(m_files);
     m_lights = std::make_unique<D3DLightMgr>(m_device);
     m_shaderCache = std::make_unique<VertexShaderCache>();
     RenderStateCache::instance().reset(m_device);
@@ -150,7 +159,8 @@ bool mgD3DRenderer::init(const RenderWindow& window, const DisplaySettings& sett
     m_cachedMaterial = nullptr;
     m_fullscreenQuad = createFullscreenQuad();
     VertexShaderRef* shader = new OverlayQuadShader(); // VertexShaderHeap::Alloc(0x28)
-    e03pending::meshSetVertexShader(m_fullscreenQuad, shader);
+    if (m_fullscreenQuad != nullptr)                   // OpenMA: null while unit E05 is pending
+        m_fullscreenQuad->setVertexShader(shader);     // slot 7
     m_initialised = true;
     return true;
 }
@@ -160,8 +170,8 @@ bool mgD3DRenderer::shutdown() {
     if (!m_initialised)
         return false;
     if (m_fullscreenQuad != nullptr) {
-        e03pending::meshSetVertexShader(m_fullscreenQuad, nullptr);
-        e03pending::meshRelease(m_fullscreenQuad);
+        m_fullscreenQuad->setVertexShader(nullptr); // slot 7
+        m_fullscreenQuad->release();                // slot 29
         m_fullscreenQuad = nullptr;
     }
     if (m_defaultMaterial != nullptr) // OpenMA: the original releases it unchecked
@@ -175,11 +185,11 @@ bool mgD3DRenderer::shutdown() {
         destroyAllCameras();
     m_mipLevelDebug.setEnabled(false, m_materials);
     m_lights.reset(); // MA 0x00035c80, then operator delete
-    e03pending::meshManagerDestroy(m_meshes);
+    delete m_meshes;  // slot 0
     m_meshes = nullptr;
     e03pending::materialManagerDestroy(m_materials);
     m_materials = nullptr;
-    e03pending::textureManagerDestroy(m_textures);
+    delete m_textures; // slot 0
     m_textures = nullptr;
     m_shaderCache.reset();   // MA 0x00036520
     m_renderTargets.reset(); // MA 0x00036cc0
@@ -228,6 +238,15 @@ void mgD3DRenderer::getWindow(RenderWindow* out) const {
     out->rhi = m_window;
 }
 
+// OpenMA: the file manager, given to the texture and mesh managers too.
+void mgD3DRenderer::setFileManager(vfs::FileManager* files) {
+    m_files = files;
+    if (m_textures != nullptr)
+        m_textures->setFileManager(files);
+    if (m_meshes != nullptr)
+        m_meshes->setFileManager(files);
+}
+
 // slot 7 MA 0x000340e0
 bool mgD3DRenderer::setWindow(const RenderWindow& window) {
     m_window = window.rhi;
@@ -237,30 +256,42 @@ bool mgD3DRenderer::setWindow(const RenderWindow& window) {
 // --- Forwarders to the managers -----------------------------------------------------------------
 
 // slot 8 MA 0x00033980
-bool mgD3DRenderer::createMesh(const char* name, VertexGroup* vertices, IndexList* indices,
+bool mgD3DRenderer::createMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices,
                                mgMaterialBase* material, mgMesh** out) {
-    return e03pending::meshManagerCreateMesh(m_meshes, name, vertices, indices, material, out);
+    if (m_meshes == nullptr) { // OpenMA: before Init
+        *out = nullptr;
+        return false;
+    }
+    return m_meshes->createMesh(type, vertices, indices, material, out);
 }
 
 // slot 9 MA 0x00033970
 bool mgD3DRenderer::findMesh(const char* name, mgMesh** out) {
-    return e03pending::meshManagerFind(m_meshes, name, out);
+    return m_meshes != nullptr && m_meshes->find(name, out);
 }
 
 // slot 10 MA 0x00033990 (a body without a Ghidra function)
 bool mgD3DRenderer::cloneMesh(mgMesh* mesh, mgMesh** out) {
-    return e03pending::meshManagerClone(m_meshes, mesh, out);
+    return m_meshes == nullptr || m_meshes->clone(mesh, out);
 }
 
 // slot 11 MA 0x00033950
-bool mgD3DRenderer::createVertexGroup(std::uint32_t fvf, std::int32_t count, std::int32_t a3,
+bool mgD3DRenderer::createVertexGroup(std::uint32_t fvf, std::int32_t count, const void* data,
                                       VertexGroup** out) {
-    return e03pending::meshManagerCreateVertexGroup(m_meshes, fvf, count, a3, out);
+    if (m_meshes == nullptr) { // OpenMA: before Init
+        *out = nullptr;
+        return false;
+    }
+    return m_meshes->createVertexGroup(fvf, count, data, out);
 }
 
 // slot 12 MA 0x00033960
 bool mgD3DRenderer::createIndexList(std::int32_t count, const std::uint16_t* indices, IndexList** out) {
-    return e03pending::meshManagerCreateIndexList(m_meshes, count, indices, out);
+    if (m_meshes == nullptr) { // OpenMA: before Init
+        *out = nullptr;
+        return false;
+    }
+    return m_meshes->createIndexList(count, indices, out);
 }
 
 // slot 13 MA 0x00033ad0
@@ -494,7 +525,7 @@ void mgD3DRenderer::setMipLevelDebug(bool on) {
 
 // MA 0x000337f0
 bool mgD3DRenderer::drawMeshSimple(mgMesh* mesh) {
-    if (!e03pending::meshDraw(mesh, m_device))
+    if (!mesh->draw(m_device)) // slot 32
         return false;
     m_stats.countMesh(mesh);
     return true;
@@ -531,10 +562,10 @@ void mgD3DRenderer::flushCachedMaterial(mgMaterialBase* unused) {
 bool mgD3DRenderer::drawMeshPasses(mgMesh* mesh) {
     bool drawn = true;
     g_currentMesh = mesh;
-    e03pending::meshBind(mesh, m_device);
+    mesh->bind(m_device); // slot 31
     mgMaterialBase* material = nullptr;
     if (!m_mipLevelDebug.enabled()) {
-        e03pending::meshGetMaterial(g_currentMesh, &material);
+        g_currentMesh->material(&material); // slot 10
     } else {
         material = m_mipLevelDebug.materialFor(g_currentMesh);
         if (m_cachedMaterial != nullptr)
@@ -542,7 +573,7 @@ bool mgD3DRenderer::drawMeshPasses(mgMesh* mesh) {
         m_cachedMaterial = nullptr;
     }
     g_currentMaterial = material;
-    const std::int32_t params = e03pending::meshDrawParams(g_currentMesh);
+    const std::int32_t params = g_currentMesh->passParams(); // slot 33
     const std::int32_t passes = e03pending::materialPassCount(g_currentMaterial);
     if (material != nullptr && m_cachedMaterial != nullptr && material == m_cachedMaterial) {
         const MaterialRenderState* state = e03pending::materialInstanceState(material);
@@ -558,7 +589,7 @@ bool mgD3DRenderer::drawMeshPasses(mgMesh* mesh) {
     for (std::int32_t pass = 0; pass < passes; ++pass) {
         if (e03pending::materialSetupPass(g_currentMaterial, pass, params, m_device)) {
             mgMesh* current = g_currentMesh;
-            if (!e03pending::meshDraw(current, m_device)) {
+            if (!current->draw(m_device)) { // slot 32
                 drawn = false;
                 break;
             }
@@ -583,7 +614,7 @@ bool mgD3DRenderer::drawMeshPasses(mgMesh* mesh) {
 // slot 32 MA 0x00034de0 mgD3DRenderer::DrawMesh
 bool mgD3DRenderer::drawMesh(mgMesh* mesh) {
     mgMaterialBase* material = nullptr;
-    e03pending::meshGetMaterial(mesh, &material);
+    mesh->material(&material); // slot 10
     e03pending::materialResetInstanceState(material);
     if (material != nullptr) // OpenMA: null while unit E05 is pending
         material->release();
@@ -595,7 +626,7 @@ bool mgD3DRenderer::drawMeshWithParams(mgMesh* mesh, const MaterialRenderState& 
     if (params.mask == 0)
         return drawMesh(mesh); // slot 32
     mgMaterialBase* material = nullptr;
-    e03pending::meshGetMaterial(mesh, &material);
+    mesh->material(&material); // slot 10
     MaterialRenderState merged = params;
     if (material != nullptr) // OpenMA: null while unit E05 is pending
         e03pending::materialRenderStateMerge(merged, *material->renderState());
@@ -608,7 +639,7 @@ bool mgD3DRenderer::drawMeshWithParams(mgMesh* mesh, const MaterialRenderState& 
 
 // slot 33 MA 0x00034820
 bool mgD3DRenderer::drawMeshNoMaterial(mgMesh* mesh) {
-    const bool drawn = e03pending::meshDraw(mesh, m_device);
+    const bool drawn = mesh->draw(m_device); // slot 32
     if (drawn)
         m_stats.countMesh(mesh);
     if (m_cachedMaterial != nullptr)
@@ -772,7 +803,8 @@ bool mgD3DRenderer::drawScreenOverlays(const ScreenOverlay* items, std::int32_t 
         source->getSize(&sourceWidth, &sourceHeight);
     mgMesh* quad = m_fullscreenQuad;
     VertexShaderRef* shaderRef = nullptr;
-    e03pending::meshGetVertexShader(quad, &shaderRef);
+    if (quad != nullptr)                // OpenMA: the original calls it unchecked
+        quad->vertexShader(&shaderRef); // slot 11
     if (shaderRef != nullptr)
         shaderRef->release(); // the mesh keeps its reference
     auto* shader = static_cast<OverlayQuadShader*>(shaderRef);
@@ -781,13 +813,15 @@ bool mgD3DRenderer::drawScreenOverlays(const ScreenOverlay* items, std::int32_t 
     if (target != nullptr)
         target->getSize(&targetWidth, &targetHeight);
     mgMaterialBase* quadMaterial = nullptr;
-    e03pending::meshGetMaterial(quad, &quadMaterial);
+    if (quad != nullptr)
+        quad->material(&quadMaterial); // slot 10
     if (quadMaterial != nullptr) {
         quadMaterial->setTexture({source, true});
         e03pending::materialResetInstanceState(quadMaterial);
     }
     e03pending::materialSetupPass(quadMaterial, 0, 0, m_device);
-    e03pending::meshBind(quad, m_device);
+    if (quad != nullptr)
+        quad->bind(m_device); // slot 31
     for (std::int32_t i = 0; i < count; ++i) {
         const ScreenOverlay& item = items[i];
         if (!item.enabled)
@@ -801,8 +835,10 @@ bool mgD3DRenderer::drawScreenOverlays(const ScreenOverlay* items, std::int32_t 
             shader->setOffset(ox, oy, 0.0f);
             shader->setScale(item.scaleX, item.scaleY);
         }
+        if (quad == nullptr) // OpenMA: no quad without the mesh manager
+            continue;
         if (m_deviceWrapper != nullptr && m_deviceWrapper->supportsPixelShaders())
-            e03pending::meshDraw(quad, m_device);
+            quad->draw(m_device); // the mesh's slot 32
         else
             drawMesh(quad); // slot 32
     }
@@ -847,8 +883,8 @@ VertexShaderRef* mgD3DRenderer::createVertexShaderRefFromDecl(const std::uint32_
 VertexShaderRef* mgD3DRenderer::fixedFunctionShader(std::int32_t kind) {
     VertexShaderRef* ref = nullptr;
     if (kind == 0)
-        ref = e03pending::fixedFunctionShaderCreate(); // operator new 0x10 from the shader heap
-    if (ref != nullptr)                                // OpenMA: the original takes the reference unchecked
+        ref = new FixedFunctionShader(); // MA 0x0003b9f0, operator new 0x10 from the shader heap
+    if (ref != nullptr)                  // OpenMA: the original takes the reference unchecked
         ref->addRef();
     return ref;
 }
@@ -922,10 +958,10 @@ bool mgD3DRenderer::resetRenderTargets() {
 }
 
 // slot 66 MA 0x000340a0 mgD3DRenderer::DumpTextureStats
-bool mgD3DRenderer::dumpTextureStats(std::int32_t a1) {
-    if (m_textures == nullptr)
+bool mgD3DRenderer::dumpTextureStats(void (*printer)(const char* format, ...)) {
+    if (m_textures == nullptr) // OpenMA: before Init
         return false;
-    return e03pending::textureManagerDumpStats(m_textures, a1);
+    return m_textures->dumpStats(printer); // MA 0x0003b420
 }
 
 // slot 65 MA 0x00034590 mgD3DRenderer::SaveTextureToBMP
@@ -945,13 +981,13 @@ bool mgD3DRenderer::saveTextureToBmp(mgTexture* texture, const char* path) {
         return true;
     }
     // Any other through a copy into an X8R8G8B8 texture (CopyRects).
-    xgfx::Texture* d3dSource = e03pending::textureD3D(texture);
+    xgfx::Texture* d3dSource = static_cast<mgD3DTexture*>(texture)->d3dTexture(); // +0x20
     xgfx::Surface* source = d3dSource != nullptr ? d3dSource->GetSurfaceLevel(0) : nullptr;
     mgTexture* copy = nullptr;
     createTexture(width, height, 0, 1, &copy); // slot 15
     if (copy == nullptr)                       // OpenMA: the original goes on unchecked
         return true;
-    xgfx::Texture* d3dCopy = e03pending::textureD3D(copy);
+    xgfx::Texture* d3dCopy = static_cast<mgD3DTexture*>(copy)->d3dTexture(); // +0x20
     xgfx::Surface* destination = d3dCopy != nullptr ? d3dCopy->GetSurfaceLevel(0) : nullptr;
     xgfx::D3DRECT rect;
     rect.x1 = 0;
@@ -979,10 +1015,11 @@ mgMesh* mgD3DRenderer::createFullscreenQuad() {
     const std::uint16_t indices[6] = {0, 1, 2, 3, 2, 1};
     mgD3DRenderer* renderer = instance();
     VertexGroup* vertices = nullptr;
-    renderer->createVertexGroup(0x1001, 4, 0, &vertices); // slot 11
+    renderer->createVertexGroup(0x1001, 4, nullptr, &vertices); // slot 11
     // x, y, z, u, v per vertex: (-1, 1), (1, 1), (-1, -1), (1, -1) with the
     // UVs (0, 0), (1, 0), (0, 1), (1, 1).
-    if (auto* v = static_cast<float*>(e03pending::vertexGroupLock(vertices, 2))) {
+    float* v = vertices != nullptr ? static_cast<float*>(vertices->lock(2)) : nullptr; // slot 2
+    if (v != nullptr) { // OpenMA: no memory while the vertex buffer pool (unit E05) is pending
         std::fill(v, v + 20, 0.0f);
         v[2] = 0.0f;
         v[1] = 1.0f;
@@ -1005,7 +1042,8 @@ mgMesh* mgD3DRenderer::createFullscreenQuad() {
         v[18] = 1.0f;
         v[19] = 1.0f;
     }
-    e03pending::vertexGroupUnlock(vertices);
+    if (vertices != nullptr)
+        vertices->unlock(); // slot 3
     mgMaterialBase* material = nullptr;
     renderer->createMaterial(1, &material); // slot 13
     if (material != nullptr) {              // OpenMA: null while unit E05 is pending
@@ -1017,10 +1055,12 @@ mgMesh* mgD3DRenderer::createFullscreenQuad() {
     IndexList* list = nullptr;
     renderer->createIndexList(6, indices, &list); // slot 12
     mgMesh* mesh = nullptr;
-    if (!renderer->createMesh(nullptr, vertices, list, material, &mesh)) // slot 8
+    if (!renderer->createMesh(MeshManager::kIndexedTriangleList, vertices, list, material, &mesh)) // slot 8
         mesh = nullptr;
-    e03pending::vertexGroupRelease(vertices);
-    e03pending::indexListRelease(list);
+    if (vertices != nullptr) // OpenMA: the original releases them unchecked
+        vertices->release(); // slot 9
+    if (list != nullptr)
+        list->release(); // slot 7
     if (material != nullptr)
         material->release();
     return mesh;

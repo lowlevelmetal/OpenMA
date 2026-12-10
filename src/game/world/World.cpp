@@ -12,6 +12,7 @@
 #include "engine/moe/AppBase.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/sound/SoundMgr.h"
 #include "engine/spatial/LQTSDS.h"
@@ -301,7 +302,7 @@ World::~World() {
     m_globalLibrary.reset();
     m_windowTable.reset();
     if (m_shardMesh != nullptr) {
-        pending::Mesh_Release(m_shardMesh);
+        m_shardMesh->release(); // slot 29
         m_shardMesh = nullptr;
     }
     for (engine::TextTable*& table : m_stringTables) {

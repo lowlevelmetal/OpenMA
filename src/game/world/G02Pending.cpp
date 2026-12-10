@@ -6,10 +6,6 @@
 
 namespace ma::game::g02_pending {
 
-void Mesh_Release(engine::mgMesh* /*mesh*/) {
-    MA_PENDING(0x0003c500, "mgMesh slot 29 Release (E04)");
-}
-
 engine::TextManager* TextManager_Create() {
     MA_PENDING(0x0021c7d0, "TextManager (E06, 0xc bytes)");
     return {};

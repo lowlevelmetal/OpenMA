@@ -5,6 +5,7 @@
 #include "RenderTestNodes.h"
 #include "core/Math.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneMgr.h"
@@ -120,8 +121,10 @@ TEST(RenderQueue, SubmitMeasuresTheSquaredDistance) {
     EXPECT_EQ(queue.opaqueItems()[0].meshCount, 100);
     EXPECT_EQ(queue.opaqueItems()[0].key, nullptr);
     auto* object = new Object3D(nullptr);
-    auto* first = reinterpret_cast<mgMesh*>(std::uintptr_t{0x1000});
-    auto* second = reinterpret_cast<mgMesh*>(std::uintptr_t{0x2000});
+    mgMesh* first = new IndexedTriangleListMesh(nullptr); // unit E04's, kept alive by the test
+    mgMesh* second = new IndexedTriangleListMesh(nullptr);
+    first->addRef();
+    second->addRef();
     object->addMesh(first, true);
     object->addMesh(second, true);
     object->updateTransforms(true);

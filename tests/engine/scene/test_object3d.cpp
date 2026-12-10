@@ -1,9 +1,11 @@
 // Unit E08: Object3D, the scene's mesh node (docs/parity/E08-scene-rendering.md).
-// Its meshes, materials and shaders are other units' (E04, E05, E10) and
-// pending: the meshes here are addresses that are never dereferenced. Each
-// test names the original function whose rule it checks.
+// Its meshes are unit E04's, made here without a mesh manager or vertex
+// data (an empty box); its materials and shaders are other units' (E05,
+// E10) and pending. Each test names the original function whose rule it
+// checks.
 #include "RenderTestNodes.h"
 #include "core/Math.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/SceneNodeFactory.h"
 #include "engine/scene/SceneQuery.h"
@@ -24,8 +26,12 @@ using namespace ma::engine::node_flags;
 
 namespace {
 
-mgMesh* fakeMesh(std::uintptr_t value) {
-    return reinterpret_cast<mgMesh*>(value);
+// A mesh with a reference the test keeps (so that the node's releases
+// never delete it while the test still compares its address).
+mgMesh* testMesh() {
+    auto* mesh = new IndexedTriangleListMesh(nullptr);
+    mesh->addRef();
+    return mesh;
 }
 
 // The engine's INI files end their lines with CR LF (IniFile::Parse splits
@@ -66,13 +72,15 @@ TEST(Object3D, ConstructorDefaultsAndTheRenderItemInterface) {
 // volume follows the meshes (a box) unless one was set explicitly.
 TEST(Object3D, MeshesAndTheirBoundingBox) {
     auto* object = new Object3D(nullptr);
-    ASSERT_TRUE(object->addMesh(fakeMesh(0x100), true));
-    ASSERT_TRUE(object->addMesh(fakeMesh(0x200), false));
+    mgMesh* first = testMesh();
+    mgMesh* second = testMesh();
+    ASSERT_TRUE(object->addMesh(first, true));
+    ASSERT_TRUE(object->addMesh(second, false));
     EXPECT_EQ(object->meshes().size(), 2u);
-    EXPECT_EQ(object->mesh(0), fakeMesh(0x100));
-    EXPECT_EQ(object->mesh(1), fakeMesh(0x200));
+    EXPECT_EQ(object->mesh(0), first);
+    EXPECT_EQ(object->mesh(1), second);
     EXPECT_EQ(object->mesh(2), nullptr);
-    // The box around the meshes (their bounds are pending: zero) as the volume.
+    // The box around the meshes (without vertex data their bounds stay zero) as the volume.
     ASSERT_NE(object->volume(), nullptr);
     EXPECT_EQ(object->volume()->kind(), VolumeKind::Obb);
     EXPECT_EQ(object->flags() & (kNoVolume | kVolumeSet), 0u);
@@ -81,13 +89,13 @@ TEST(Object3D, MeshesAndTheirBoundingBox) {
     EXPECT_EQ(box.extent, (Vec3{0, 0, 0}));
     EXPECT_EQ(box.axis[0], (Vec3{1, 0, 0}));
     EXPECT_EQ(box.axis[2], (Vec3{0, 0, 1}));
-    EXPECT_TRUE(object->removeMesh(fakeMesh(0x100), true));
-    EXPECT_FALSE(object->removeMesh(fakeMesh(0x100), true));
+    EXPECT_TRUE(object->removeMesh(first, true));
+    EXPECT_FALSE(object->removeMesh(first, true));
     EXPECT_EQ(object->meshes().size(), 1u);
     // An explicit volume (bit 11) stays.
     object->setBoundingVolume(std::make_unique<SphereVolume>(Sphere{Vec3{1, 2, 3}, 4.0f}), false);
     ASSERT_NE(object->flags() & kVolumeSet, 0u);
-    object->addMesh(fakeMesh(0x300), true);
+    object->addMesh(testMesh(), true);
     EXPECT_EQ(object->volume()->kind(), VolumeKind::Sphere);
     // ClearBoundingVolume makes the box again.
     object->clearBoundingVolume();
@@ -120,12 +128,12 @@ TEST(Object3D, ShadowTypeReachesTheChildren) {
 }
 
 // MA 0x00055270 Object3D::Clone, MA 0x00055340 Object3D::CopyFrom: the
-// renderer, the meshes (shared while their copy-on-clone slot is pending),
-// the shadow type.
+// renderer, the meshes (shared: without a material a mesh is not unique,
+// slot 30), the shadow type.
 TEST(Object3D, CloneCopiesTheMeshesAndTheShadowType) {
     auto* object = new Object3D(nullptr);
     object->setName("rock");
-    object->addMesh(fakeMesh(0x100), true);
+    object->addMesh(testMesh(), true);
     object->setShadowType(Object3D::kShadowLightmapPass);
     SceneNode* copy = object->clone();
     ASSERT_NE(copy, nullptr);
@@ -187,12 +195,12 @@ TEST(Object3D, IsTransparentReadsTheBlendMode) {
 }
 
 // MA 0x00054ba0 (slot 46, query type 3) and MA 0x000545e0: the bounding
-// sphere decides whether the query goes on; the meshes' data is pending, so
-// no triangle is hit.
+// sphere decides whether the query goes on; the mesh has no data, so no
+// triangle is hit.
 TEST(Object3D, QueryType3TestsTheSphereThenTheMeshes) {
     auto* object = new Object3D(nullptr);
     object->setBoundingVolume(std::make_unique<SphereVolume>(Sphere{Vec3{0, 0, 0}, 2.0f}), false);
-    object->addMesh(fakeMesh(0x100), false);
+    object->addMesh(testMesh(), false);
     object->setPosition({0, 0, 10});
     object->updateTransforms(true);
     SceneQuery query;
@@ -218,7 +226,7 @@ TEST(Object3D, TheFactoryMakesThem) {
     ASSERT_NE(node, nullptr);
     EXPECT_EQ(node->type(), SceneNodeType::Object3D);
     node->destroyTree();
-    ASSERT_TRUE(factory.createObject3D(&node, fakeMesh(0x40)));
+    ASSERT_TRUE(factory.createObject3D(&node, testMesh()));
     EXPECT_EQ(static_cast<Object3D*>(node)->meshes().size(), 1u);
     node->destroyTree();
 }

@@ -65,46 +65,6 @@ std::int32_t vertexShaderRefCount(VertexShaderRef* shader);
 void vertexShaderAddRef(VertexShaderRef* shader);
 void vertexShaderRelease(VertexShaderRef* shader);
 
-// --- E04: meshes and their vertex and index data (vtable 0x2eb168) -----------------------------
-// slot 1 (MA 0x00041260): a copy of the mesh into *out.
-void meshClone(mgMesh* mesh, mgMesh** out);
-// slots 6, 7 (MA 0x00041330, 0x000415a0): set the material, the vertex shader.
-void meshSetMaterial(mgMesh* mesh, mgMaterialBase* material);
-void meshSetVertexShader(mgMesh* mesh, VertexShaderRef* shader);
-// slots 8, 9, 10, 11 (MA 0x00041360, 0x00041390, 0x000413c0, 0x00041500):
-// the vertex data, index data, material and vertex shader, AddRef'd.
-VertexData* meshVertexData(mgMesh* mesh);
-IndexData* meshIndexData(mgMesh* mesh);
-mgMaterialBase* meshMaterial(mgMesh* mesh);
-VertexShaderRef* meshVertexShader(mgMesh* mesh);
-// slot 16 (MA 0x00041430): the local bounding box (min, max); left as given
-// while pending.
-void meshBounds(mgMesh* mesh, Vec3& min, Vec3& max);
-// slots 17, 21, 25 (MA 0x00041450, 0x000414a0, the classes' own): the vertex
-// count, the index count, the primitive count.
-std::int32_t meshVertexCount(mgMesh* mesh);
-std::int32_t meshIndexCount(mgMesh* mesh);
-std::int32_t meshPrimitiveCount(mgMesh* mesh);
-// slots 28, 29 (MA 0x0003c4f0, 0x0003c500): AddRef, Release.
-void meshAddRef(mgMesh* mesh);
-void meshRelease(mgMesh* mesh);
-// slot 30 (MA 0x000411f0): whether a copy of the node needs its own copy of
-// the mesh.
-bool meshCopiesOnClone(mgMesh* mesh);
-// VertexData (vtable 0x2eaf9c) slots 2, 3, 4, 6, 9 (MA 0x000402a0 Lock,
-// 0x000402d0 Unlock, 0x0002fbb0 the FVF, 0x0006d530 the stride, 0x0003c500
-// Release).
-const std::byte* vertexDataLock(VertexData* data, std::uint32_t flags);
-void vertexDataUnlock(VertexData* data);
-std::uint32_t vertexDataFvf(VertexData* data);
-std::int32_t vertexDataStride(VertexData* data);
-void vertexDataRelease(VertexData* data);
-// IndexData (vtable 0x2eb090) slots 3, 4, 7 (MA 0x00040c60 Lock, 0x00040c80
-// Unlock, 0x0003c500 Release).
-const std::uint16_t* indexDataLock(IndexData* data);
-void indexDataUnlock(IndexData* data);
-void indexDataRelease(IndexData* data);
-
 // --- E05: materials (mgMaterial, vtable 0x2ea908) and their render state ----------------------
 // slots 4, 5, 6 (MA 0x0003c720, 0x0003c550, 0x0003c5c0): set and get the
 // render state, set the colour (B, G, R, A bytes).
