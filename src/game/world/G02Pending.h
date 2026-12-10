@@ -71,13 +71,6 @@ void ContentCache_Clear();
 
 // --- E10 scene node types ---------------------------------------------------------------
 
-// --- E13 terrain ------------------------------------------------------------------------
-// MA 0x00061280 Terrain::GetWorldSizeX, 0x000612a0 GetWorldSizeZ, 0x000628a0
-// Terrain::GetHeight
-X87 Terrain_GetWorldSizeX();
-X87 Terrain_GetWorldSizeZ();
-X87 Terrain_GetHeight(const Vec3& position);
-
 // --- G01 App ---------------------------------------------------------------------------------
 // MA 0x00015ea0 LoadingScreen::LoadingScreen(path, flag) (0x78 bytes)
 LoadingScreen* LoadingScreen_Create(std::string_view path, bool flag);
@@ -160,6 +153,8 @@ std::vector<std::uint32_t> MALevelStart_SpawnPoints();
 // The MATerrain instance 0x387d34 (G17, MA 0x000debc0) and 0x387d38.
 MoeEntity* Terrain_Instance();
 void* Terrain_RenderObject();
+// MATerrain +0x98 is its engine::TerrainSceneNode: the light goes to
+// TerrainSceneNode::setShadowLight (+0x168, unit E13).
 void Terrain_SetShadowLight(engine::SceneNode* light); // (+0x98)->+0x168
 
 // --- G07 damage chassis -------------------------------------------------------------------------

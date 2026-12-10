@@ -334,8 +334,9 @@ X87 MATerrain_getHeight(const Vec3& position) {
     return position.y;
 }
 
-void Terrain_getHeightAndNormal(const Vec3& /*position*/, Vec3& /*normal*/) {
-    MA_PENDING(0x00062ad0, "Terrain::GetHeightAndNormal");
+engine::Terrain* Terrain_instance() {
+    MA_PENDING(0x000dea40, "the terrain global 0x387d38 (MATerrain::Activate)");
+    return nullptr;
 }
 
 void* MAEnvironment_get() {

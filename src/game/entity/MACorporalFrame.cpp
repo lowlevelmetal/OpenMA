@@ -18,6 +18,7 @@
 #include "engine/scene/SceneQuery.h"
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/SDS.h"
+#include "engine/terrain/Terrain.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
 #include "game/subobj/MAModSubObject.h"
@@ -852,7 +853,13 @@ void MACorporal::alignToTerrain() {
     const float r10 = static_cast<float>(static_cast<X87>(c) * 0.0f - s);
     const float r11 = static_cast<float>(static_cast<X87>(s) * 0.0f + c);
     Vec3 n{};
-    pending::Terrain_getHeightAndNormal(pos, n);
+    // MA 0x00062ad0 Terrain::GetHeightAndNormal on the terrain global, with a
+    // copy of the position (it receives the height). OpenMA: without a
+    // terrain (MATerrain, unit G17, makes it) the normal stays as it was.
+    if (engine::Terrain* terrain = pending::Terrain_instance(); terrain != nullptr) {
+        Vec3 probe = pos;
+        terrain->getHeightAndNormal(probe, n);
+    }
     if (!pending::MAPhysicsBody_isOnGround(m_body, pos) && !m_body->isAirborne(m_body->state()))
         n = Vec3{0.0f, 1.0f, 0.0f};
     const X87 ny0 = static_cast<X87>(n.y) * 0.0f;
