@@ -58,6 +58,12 @@ constexpr float kJammerHigh = 5.0f;
 constexpr double kZero = 0.0;
 constexpr double kOne = 1.0;
 
+// kNoModelNote. OpenMA: the defense's looks need the mover's model (+0xa8)
+// and the cloak its body (+0xa0), which the original always has once the
+// mover is activated. A mover without a model (the resource cache, unit
+// G27, not ported yet, makes none) keeps the defense's timing and flags and
+// skips the looks instead of failing.
+
 MoeEntity* entityOf(engine::MoeMsgReceiver* r) {
     return r ? static_cast<MoeEntity*>(r) : nullptr;
 }
@@ -360,6 +366,8 @@ void MAMover::hideLightsWhileCloaked(SceneNode* node, bool cloaked) {
 void MAMover::updateCloak() {
     if (!(m_moverFlags & mf::DefenseOn))
         return;
+    if (m_node == nullptr || m_body == nullptr) // OpenMA: see kNoModelNote
+        return;
     MaterialRenderState rs = m_node->renderState(); // MA 0x0004c290
     const float maxSpeed = m_body->maxSpeed();      // body +0x114
     const X87 ratio = m_body->state().getSpeed() / static_cast<X87>(maxSpeed);
@@ -424,14 +432,16 @@ void MAMover::spawnShield(bool on) {
 // cleared. The defense bit follows.
 void MAMover::setJammer(bool on) {
     if (!on) {
-        if (m_moverFlags & mf::DefenseOn) {
+        if ((m_moverFlags & mf::DefenseOn) && m_node != nullptr) { // OpenMA: the node, see kNoModelNote
             MaterialRenderState rs = m_node->renderState();
             rs.mask &= ~0x80u;
             m_node->setRenderState(rs);
         }
     } else {
-        MaterialRenderState rs = m_node->renderState();
-        m_node->setRenderState(rs);
+        if (m_node != nullptr) { // OpenMA: see kNoModelNote
+            MaterialRenderState rs = m_node->renderState();
+            m_node->setRenderState(rs);
+        }
         m_jammerPulse = 1.0f;
         m_jammerRising = false;
     }
@@ -443,6 +453,8 @@ void MAMover::setJammer(bool on) {
 // as its scale (mask bit 0x80) when not negative.
 void MAMover::updateJammerPulse() {
     if (!(m_moverFlags & mf::DefenseOn))
+        return;
+    if (m_node == nullptr) // OpenMA: see kNoModelNote
         return;
     MaterialRenderState rs = m_node->renderState();
     const X87 step = frameDt() * kJammerRate;
@@ -541,13 +553,16 @@ X87 MAMover::defenseMeter() {
 // and the lights show. The defense bit follows.
 void MAMover::setCloak(bool on) {
     if (on) {
-        MaterialRenderState rs = m_node->renderState();
-        rs.bits = (rs.bits & ~0x410u) | 0xcu;
-        rs.mask |= 0x102u;
-        m_node->setRenderState(rs);
+        if (m_node != nullptr) { // OpenMA: see kNoModelNote
+            MaterialRenderState rs = m_node->renderState();
+            rs.bits = (rs.bits & ~0x410u) | 0xcu;
+            rs.mask |= 0x102u;
+            m_node->setRenderState(rs);
+        }
         m_cloakAlpha = 5.0f;
-        hideLightsWhileCloaked(m_node, true);
-    } else if (m_moverFlags & mf::DefenseOn) {
+        if (m_node != nullptr)
+            hideLightsWhileCloaked(m_node, true);
+    } else if ((m_moverFlags & mf::DefenseOn) && m_node != nullptr) {
         MaterialRenderState rs = m_node->renderState();
         rs.mask &= ~0x2u;
         rs.bits &= ~0x1cu;

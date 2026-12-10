@@ -5,6 +5,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "engine/scene/SceneNode.h"
 #include "game/bootstrap/RegisterAll.h"
 #include "game/mech/MAMover.h"
 #include "moe/PropertyBag.h"
@@ -237,4 +238,81 @@ TEST(G07Mover, DefenseMeter) {
     m.configureDefense(2, 0.0f, 10.0f);
     m.setDefenseEndTime(21.0f);
     EXPECT_EQ(m.defenseMeter(), 1.0) << "a zero duration";
+}
+
+namespace {
+
+// A mover with a model node the test owns, and a body made the way
+// activation makes it (MACorporal::CreatePhysicsBody).
+struct LookMover : TestMover {
+    explicit LookMover(engine::SceneNode* node) {
+        m_node = node;
+        createPhysicsBody();
+    }
+    ~LookMover() override { m_node = nullptr; }
+};
+
+} // namespace
+
+// MA 0x00107170 (SetCloak) and MA 0x00106990 MAMover::UpdateCloak: on, the
+// node is drawn additive without z writes and the alpha starts at 5; a slow
+// mover on the ground fades at 0.3/s, clamped to 0.9 at the top, its alpha
+// given to the node (mask 0x40); off clears the blend bits.
+TEST(G07Mover, CloakLooks) {
+    gameTimer().reset(0.0);
+    gameTimer().step(0.1, 1.0);
+    ASSERT_EQ(gameTimer().frameDt(), 0.1);
+    engine::SceneNode node;
+    LookMover m(&node);
+    ASSERT_NE(m.physicsBody(), nullptr);
+    m.configureDefense(2, 10.0f, 5.0f);
+    m.setDefense(true, true);
+    EXPECT_NE(m.moverFlags() & mover_flag::DefenseOn, 0u);
+    EXPECT_EQ(m.cloakAlpha(), 5.0f);
+    EXPECT_EQ(node.renderState().bits & 0x41cu, 0xcu);
+    EXPECT_EQ(node.renderState().mask & 0x102u, 0x102u);
+
+    m.updateCloak();
+    EXPECT_EQ(m.cloakAlpha(), 0.9f) << "5 less 0.03, then the 0.9 ceiling";
+    EXPECT_EQ(node.renderState().alpha, 0.9f);
+    EXPECT_NE(node.renderState().mask & 0x40u, 0u);
+    m.updateCloak();
+    const auto expected = static_cast<float>(static_cast<X87>(0.9f) - 0.1 * static_cast<X87>(0.3f));
+    EXPECT_EQ(m.cloakAlpha(), expected);
+    EXPECT_EQ(node.renderState().alpha, expected);
+    m.setCloakFloorBonus(1.0f); // the floor (1.03) above the alpha wins, and is out of [0, 1]
+    m.updateCloak();
+    EXPECT_EQ(m.cloakAlpha(), static_cast<float>(static_cast<X87>(0.03f) + 1.0f));
+    EXPECT_EQ(node.renderState().alpha, expected) << "an alpha above 1 is not given to the node";
+
+    m.setDefense(false, true);
+    EXPECT_EQ(m.moverFlags() & mover_flag::DefenseOn, 0u);
+    EXPECT_NE(m.moverFlags() & mover_flag::Recharging, 0u);
+    EXPECT_EQ(node.renderState().bits & 0x1cu, 0u);
+    EXPECT_EQ(node.renderState().mask & 0x2u, 0u);
+}
+
+// MA 0x00106bf0 (SetJammer) and MA 0x00106cc0 MAMover::UpdateJammerPulse:
+// the pulse starts at 1, falling at 5/s, turns at 0.2 and is given to the
+// node as its scale (mask 0x80).
+TEST(G07Mover, JammerPulse) {
+    gameTimer().reset(0.0);
+    gameTimer().step(0.1, 1.0);
+    engine::SceneNode node;
+    LookMover m(&node);
+    m.configureDefense(4, 10.0f, 5.0f);
+    m.setDefense(true, true);
+    EXPECT_EQ(m.jammerPulse(), 1.0f);
+    EXPECT_FALSE(m.jammerRising());
+    m.updateJammerPulse();
+    EXPECT_EQ(m.jammerPulse(), 0.5f);
+    EXPECT_EQ(node.renderState().scale, 0.5f);
+    EXPECT_NE(node.renderState().mask & 0x80u, 0u);
+    m.updateJammerPulse();
+    EXPECT_EQ(m.jammerPulse(), 0.2f) << "0 turns at 0.2";
+    EXPECT_TRUE(m.jammerRising());
+    m.updateJammerPulse();
+    EXPECT_EQ(m.jammerPulse(), static_cast<float>(0.5 + static_cast<X87>(0.2f)));
+    m.setDefense(false, true);
+    EXPECT_EQ(node.renderState().mask & 0x80u, 0u);
 }

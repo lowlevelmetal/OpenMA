@@ -14,13 +14,13 @@ MAGroundProbeFilter; the damage (0x65) and destroyed (0x66) messages.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/mech/MAMover.h/.cpp` | 214 / 633 | P | MAMover (0x1e4 bytes, 47 slots), MAGameState's UID list helper |
+| `src/game/mech/MAMover.h/.cpp` | 214 / 648 | P | MAMover (0x1e4 bytes, 47 slots), MAGameState's UID list helper |
 | `src/game/mech/MechArmor.h/.cpp` | 160 / 465 | P | MechArmor (0x7c bytes at MAMech +0x1e4), ArmorLocation's layout |
 | `src/game/mech/MAPhysicsBody.h/.cpp` | 152 / 603 | P | MAPhysicsBody (0x2a4 bytes, 8 slots), MAGroundProbeFilter |
 | `src/game/mech/MAMessages.h/.cpp` | 87 / 84 | P | MADamageMsg, MADestroyedMsg (0x6c bytes each) |
 | `src/game/mech/RegisterG07.cpp`, `G07.regunit` | 15 / 1 | P | MAMover's factory |
 | `src/game/mech/G07Pending.h/.cpp` | 177 / 276 | O | the stubs of G07's calls into code not ported yet |
-| `tests/game/mech/*` | 787 | O | unit tests (no retail data: the classes' retail users are stand-ins yet) |
+| `tests/game/mech/*` | 865 | O | unit tests (no retail data: the classes' retail users are stand-ins yet) |
 
 Original address ranges: 0xf10d0-0xf10ee, 0x104bb0-0x104cb0,
 0x104cd0-0x105756, 0x105aa0-0x105c15, 0x105c30-0x105dee, 0x1067d0-0x108b4f,
@@ -97,15 +97,15 @@ polarities noted per row. The constants were read from the executable
 | `MAMover::saveProperties` | `0x00107570 MAMover::SaveProperties` | verified | decomp: BaseAccuracy, AccuracyBonus, AccuracyTimeout, AccuracyRadius, AccuracyOverrideRadius (float), m_bAIEnabled, OverrideEnable (int32 bits), EngageRadius, DisengageRadius, PreferredRange (float), ShieldUID (uint32), DefensiveDuration, DefenseRechargeTime (float), DefenseType (int32), FireTime, FireDelay (float), ShieldUID again; then MACorporal's |
 | `MAMover::loadProperties` | `0x00107fe0 MAMover::LoadProperties` | verified | decomp: the same keys in the same order, each with the current value as its default (ShieldUID read twice); then MACorporal's |
 | `MAMover::setBaseAccuracy` | `0x00105bd0` | verified | decomp: 100 when above 100, then 0 when below 0 (NaN stays) |
-| `MAMover::updateCloak` | `0x00106990 MAMover::UpdateCloak` | verified | x87: assembly read. Only while on (bit 8); speed / max speed (+0x114) > 0.9f or airborne: alpha = float(frameDt * 0.02f + alpha), else float(alpha - frameDt * 0.3f); floor = 0.03f + heat bonus (unrounded); floor > alpha gives the floor, alpha > 0.9f gives 0.9f; the result stored (FST) and, unless < 0.0 or > 1.0 (doubles; NaN passes), mask \| 0x40 and the alpha; the node's slot 15 |
+| `MAMover::updateCloak` | `0x00106990 MAMover::UpdateCloak` | verified | x87: assembly read. Only while on (bit 8); speed / max speed (+0x114) > 0.9f or airborne: alpha = float(frameDt * 0.02f + alpha), else float(alpha - frameDt * 0.3f); floor = 0.03f + heat bonus (unrounded); floor > alpha gives the floor, alpha > 0.9f gives 0.9f; the result stored (FST) and, unless < 0.0 or > 1.0 (doubles; NaN passes), mask \| 0x40 and the alpha; the node's slot 15. OpenMA: a mover without a model or body (the resource cache, G27, makes no models yet) skips its looks; the original always has them once activated |
 | `MAMover::spawnShield` | `0x00106ac0 MAMover::SpawnShield` | verified | x87: assembly read. On with ShieldUID: spawned (activated), the terrain looked up under the library's root (answer dropped), attached at the end, its body at (x, float(radius * 0.6666667f + y), z) with no rotation, its +0x230 = radius, its flag 0x1000 cleared, bit 8 set. Off: the first MAEffectShield below the mover marked for deletion, bit 8 cleared. OpenMA: a shield not ported yet (a stand-in) has no body or flags to set |
-| `MAMover::setJammer` | `0x00106bf0` | verified | decomp: on: the render state set again unchanged, pulse 1, falling; off while on: mask bit 0x80 cleared; bit 8 = on |
-| `MAMover::updateJammerPulse` | `0x00106cc0 MAMover::UpdateJammerPulse` | verified | x87: assembly read: float(step +- pulse) with step = frameDt * 5.0f; `pulse <= 0.2f` turns up at 0.2f, else `pulse >= 5.0f` turns down at 5.0f (NaN neither); not `< 0.0`: mask \| 0x80 and scale (+0xc) = pulse |
+| `MAMover::setJammer` | `0x00106bf0` | verified | decomp: on: the render state set again unchanged, pulse 1, falling; off while on: mask bit 0x80 cleared; bit 8 = on. OpenMA: without a model the node is skipped (as UpdateCloak) |
+| `MAMover::updateJammerPulse` | `0x00106cc0 MAMover::UpdateJammerPulse` | verified | x87: assembly read: float(step +- pulse) with step = frameDt * 5.0f; `pulse <= 0.2f` turns up at 0.2f, else `pulse >= 5.0f` turns down at 5.0f (NaN neither); not `< 0.0`: mask \| 0x80 and scale (+0xc) = pulse. OpenMA: without a model nothing happens (as UpdateCloak) |
 | `MAMover::playDefensePowerUpSound`, `playDefensePowerDownSound` | `0x00106db0`, `0x00106e00` | verified | decomp: "Wpn-Def-NullSig-PwrUp/PwrDown" (2), "Wpn-Def-TargetJam-PwrUp/PwrDown" (4); power-up clears bit 0x10 only for those types, power-down sets it first for any |
 | `MAMover::isDefenseAboutToExpire` | `0x00106e60 MAMover::IsDefenseAboutToExpire` | verified | x87: (end - 1.5f or 1.85f) < gameTime at 53 bits, types 2 and 4 |
 | `MAMover::defenseMeter` | `0x00106ec0` | verified | x87: assembly read: types 1, 2, 4: left = float(end - gameTime) with the comparison on the unrounded value; on: left / duration (1 for a zero duration, 0 when time is up); recharging: 1 - left / recharge (0 for a zero recharge); idle 1; type 3: MACorporal 0xe61a0(4); others 0 |
 | `MAMover::pushOffBlocker` | `0x00106f90` | verified | x87: assembly read: a blocked body steering to an angle damaged by an exact MACorporal or MABuilding: (float(mz - oz) and float(mx - ox), 0) normalized, SetPush(1, it). OpenMA: a building not ported yet has no body and pushes nothing |
-| `MAMover::setCloak` | `0x00107170` | verified | decomp: on: bits (& ~0x410) \| 0xc, mask \| 0x102, alpha 5.0, the lights hidden; off while on: mask & ~2, bits & ~0x1c, the lights shown; bit 8 = on |
+| `MAMover::setCloak` | `0x00107170` | verified | decomp: on: bits (& ~0x410) \| 0xc, mask \| 0x102, alpha 5.0, the lights hidden; off while on: mask & ~2, bits & ~0x1c, the lights shown; bit 8 = on. OpenMA: without a model the node is skipped (as UpdateCloak) |
 | `MAMover::updateDefense` | `0x00107270 MAMover::UpdateDefense` | verified | x87: assembly read: duration > 0.0f; recharging and gameTime > end: cleared; on: the warning once (bit 0x10), gameTime > end: slot 43(0, 0) and return; then the cloak's or jammer's update |
 | `MAMover::hideLightsWhileCloaked` | `0x00106910` | verified | nodes of type 6 (light) and 9 (effect) get SetVisible(!cloaked, 1); active children recursively |
 | `trackEntityUid` | `0x00107430` (MAGameState's push_back) | deviation | the UID goes to MAGameState +0x9e4 (unit G02 types the entries as pointers; the UID is stored in one). Callers: MAMover::Activate and MA 0x001682d0 (unit G29) |
@@ -209,7 +209,9 @@ values, the factory, IsValidParent, the properties (keys, defaults, the two
 bits), CopyFrom's bits with and without keepIdentity, SetBaseAccuracy (NaN
 kept), SetDefense's state machine (on, off and recharging, too fast, no hit
 points), UpdateDefense's timing, IsDefenseAboutToExpire's 1.5 / 1.85 s, the
-defense meter. `test_ma_physics_body.cpp`: the constructor, the slope
+defense meter, the cloak's looks on a node (additive, the fade and its 0.9
+ceiling, the floor with a heat bonus above 1 kept off the node, off) and
+the jammer's pulse (the fall, the turn at 0.2, the scale on the node). `test_ma_physics_body.cpp`: the constructor, the slope
 contact and push flags, IsOnGround's strict 0.05, TerrainSlopeNormal on flat
 ground, ApplyPush's rounding and cap, ResolveSteepSlope on flat ground and
 on a slope contact (down the slope at the ramped speed), Move on flat ground
