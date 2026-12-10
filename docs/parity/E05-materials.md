@@ -24,7 +24,7 @@ resource-cache bodies this unit had to port (0x26880-0x26920, 0x275a0-0x276a0,
 | --- | --- | --- | --- |
 | `src/engine/render/materials/mgMaterial.h/.cpp` | 205 / 502 | P | mgMaterial, MaterialHeap::Alloc, the common parsers, Load/LoadFile, SetupPass, SetupLighting, the wireframe pass, ParseTiling |
 | `src/engine/render/materials/BaseMaterial.h/.cpp` | 69 / 176 | P | BASE |
-| `src/engine/render/materials/AnimatedMaterial.h/.cpp` | 106 / 270 | P | ANIMATED |
+| `src/engine/render/materials/AnimatedMaterial.h/.cpp` | 113 / 279 | P | ANIMATED |
 | `src/engine/render/materials/EnvMaterial.h/.cpp` | 69 / 234 | P | ENV |
 | `src/engine/render/materials/BumpMaterial.h/.cpp` | 64 / 263 | P | BUMP |
 | `src/engine/render/materials/DetailBlendedMaterial.h/.cpp` | 93 / 290 | P | DETAIL_BLENDED and its pixel shaders (read from the user's XBE) |
@@ -136,7 +136,19 @@ mgMaterial.cpp.
 | MA | What | To |
 | --- | --- | --- |
 | `0x0003b0e0`, `0x0003b20d`, `0x0003b210`, `0x0003b240`, `0x0003b300`, `0x0003b3b0` | TextureManager's Find (.mgp/.tif swap), the before-reset pass, the memory sum, CreateTexture, CreateRenderTarget: methods of E04's TextureManager (E03's stubs already list them under E04) | E04 |
-| `0x00045a00`-`0x00046a80` (32 functions) | the vertex buffer heap VertexData::CreateBuffer (0x46b90, E04) constructs: power-of-two buckets of contiguous memory, the buffer headers' free deque, XGSetVertexBufferHeader/XPhysicalProtect, the statistics, and their STLport deque/vector internals; render map 1 puts 0x45a00-0x47180 with the meshes | E04 |
+| `0x00045a00`, `0x00045a40`, `0x00045a50`, `0x00045a60`, `0x00045ac0`, `0x00045b50`, `0x00045bc0`, `0x00045c40`, `0x00045cc0`, `0x00045d70`, `0x00045da0`, `0x00045e20`, `0x00045ea0`, `0x00045f10`, `0x00045f60`, `0x00045fd0`, `0x00046040`, `0x00046122`, `0x00046150`, `0x000461d0`, `0x000462b0`, `0x00046330`, `0x00046400`, `0x000464c0`, `0x000465a0`, `0x00046680`, `0x00046780`, `0x000467b0`, `0x000467e0`, `0x00046860`, `0x00046a00`, `0x00046a80` (32 functions) | the vertex buffer pool (the static object 0x367918) that VertexData::CreateBuffer (0x46b90, really the pool's constructor) builds: Alloc 0x46780 (a header from the free-header deque 0x464c0, a block from the power-of-two bucket 0x465a0/0x45a00 or contiguous memory above 0x800 bytes, the header set up 0x45a60), Lock 0x45ac0, Unlock 0x45a40, Free 0x46680 (stream 0 rebound to the 0x60-byte dummy buffer first), the page refill 0x46400, the statistics 0x45bc0/0x45c40, the reset 0x461d0 and destructor 0x46a00, and their STLport deque/vector internals; render map 1 puts 0x45a00-0x47180 with the meshes | E04 (disputed, see below) |
+
+**Not yet owned by any unit.** Unit E04's branch (`worktree-wf_178b1cf5-e46-2`,
+docs/parity/E04-textures-meshes.md, "Reassigned") hands the same functions back
+to E05: the six TextureManager methods above ("in unit E05's range and are
+E05's") and the vertex buffer pool with its constructor `0x00046b90` and static
+initialiser `0x00234520`. Neither branch ports them; E04 calls Alloc, Lock,
+Unlock and Free through its own pending stubs, so until one unit ports the pool
+vertex data has no memory, and E03's stubs for the TextureManager methods stay
+(`E03Pending.cpp`, `MA_PENDING(0x0003b0e0` ... `0x0003b3b0`). The merge has to
+assign them: the TextureManager methods to E04, whose class they belong to, and
+the pool (38 functions with 0x46b90 and 0x234520) to one of the two units, then
+`segments.py` updated to match.
 
 ## Missing
 
@@ -153,6 +165,35 @@ vtable (`0x0003c4f0`, `0x0003c500` in E03Pending `meshRelease`, E08Pending,
 G02Pending, G22Pending `Mesh_Release`) become the mesh's own calls when
 E04's mgMesh lands.
 
+## Merge with unit E04
+
+E04's branch also ports the resource cache, as `engine/render/ResourceCache.{h,cpp}`
+(`ResourceCache`, `CachedResource`, `resource_registry::`), while this unit has
+`engine/core/ResourceCache.{h,cpp}` (`ResourceCache`, `Resource`,
+`contentcache::`). Both define `ma::engine::ResourceCache` with the same
+original bodies (0x26880-0x26920, 0x275a0-0x276a0, 0x1ff5d0-0x1ff670), so the
+two branches cannot link together: the merge keeps one copy and moves the
+other unit's managers onto it.
+
+## Review
+
+Read again against the listing (REA `procedure_assembly`, the constants read
+from the executable) by the unit's reviewer, with no difference found:
+`0x00043ee0` BumpMaterial::SetupPass (x87 review: every store, the clamps'
+NaN polarity, the 32-bit TFACTOR packing), `0x00043750` EnvMaterial::SetupPass
+(510.0f at 0x002eb728, ALPHAREF 0xe0), `0x0003d160` MaterialRenderState::Apply
+(the jump table at 0x0003d4e8: 1 normal, 2 alpha, 3 additive, 4 subtractive),
+`0x0003d570` Merge, `0x0003c750` SetupLighting, `0x0003c660` SetSpecular,
+`0x0003c840` GetDiffuse, `0x0003cea0` SetupPass, `0x0003c8a0`
+SetupWireframePass, `0x00042860` AnimatedMaterial::SetupPass, `0x00042630`
+SetupCrossfade, `0x00043050` ParseParams (the format strings, stream A),
+`0x00042bc0` CopyFrom (start before period), `0x0003fd90` BaseMaterial::SetupPass
+(the ftol order r, a, g, b), `0x000448a0`, `0x00044aa0` and `0x000444b0`
+(DETAIL_BLENDED), `0x00045020` and `0x00045240` (DETAIL), `0x0003df90`
+mgD3DSpotLight::Apply (the D3DLIGHT8 field by field), `0x001ff670`
+FindOrLoadByCrc; `0x0003a5f0` CreateByType, `0x0003e370` and `0x0003e420`
+from the pseudocode.
+
 ## Summary
 
 verified 54, fixed 0, deviation 3, inferred 0, open 0, openma 2 (59 rows;
@@ -160,5 +201,5 @@ most rows cover several functions). The unit lists 235 functions and 5 bodies
 without a Ghidra function: 196 functions and the 4 nofunc deleting
 destructors are ported and cited (with 0x42370 from E04's list and the
 resource cache's bodies above), 1 nofunc body is padding, 3 are mis-split
-duplicates, and 38 are reassigned to E04 (the reassignment still has to be
-made in the port plan's segments).
+duplicates, and 38 are not ported: reassigned to E04 here, while E04's
+branch hands them back (see Reassigned); the merge has to give them an owner.
