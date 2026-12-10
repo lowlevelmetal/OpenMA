@@ -133,6 +133,7 @@ public:
     // The indices (what DrawIndexedVertices reads after SetIndices).
     const std::uint16_t* indices() const;
     MeshManager* manager() const;
+    std::uint32_t unknown20() const { return m_unknown20; }
 
 private:
     bool m_created = false;                      // +0x18
