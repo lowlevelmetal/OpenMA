@@ -56,7 +56,7 @@ public:
     void setFont(fmt::Font font);
 
 private:
-    bool m_ownsPages = false;        // +0x14 (DAT_00383854, never set)
+    bool m_ownsPages = false;        // +0x14 (from the global 0x00383854, never set)
     fmt::Font m_font;                // +0x18 the header and glyphs, +0x1c, +0x20
     std::vector<mgTexture*> m_pages; // header +0x64
 };
