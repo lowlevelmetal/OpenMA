@@ -18,7 +18,7 @@ E06's SetLanguage answers), as the original stops when a subsystem cannot be mad
 sound manager (E02), the renderer (E03), the physics body (E16), the corporal classes (G04) and the
 sub-object modifiers (G22) are called directly; the World reaches G04's members on entities it holds as
 MoeEntity through `EntityAccess.h` (each helper the class's own member; OpenMA: a stand-in of a subclass
-not ported yet, or a corporal without a body until MAPhysicsBody (G07) lands, answers a neutral value). The level load, activation, reshaping, frame passes, deletes and unload run on the ported Moe
+not ported yet, or a corporal without a body before its activation, answers a neutral value). The level load, activation, reshaping, frame passes, deletes and unload run on the ported Moe
 runtime with the classes not ported standing in as MoeEntity (retail test on Mission01).
 
 ## Functions
@@ -178,7 +178,7 @@ readMissionEntryTable; input's InputLayer and Rumble.
 
 | Original | Owner | What porting it needs |
 | --- | --- | --- |
-| Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
+| Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G01, G03, G05, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
 | `0x00024590 FileManager::SetContentCacheEnabled`, `0x00025d30 ContentCache::Clear` | vfs (files.md Missing: the content cache) | stubs in G02Pending.cpp until vfs has a content cache. |
 
 Summary: 134 rows: 112 verified, 7 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.
