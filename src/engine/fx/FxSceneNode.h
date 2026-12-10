@@ -161,14 +161,14 @@ private:
     // MA 0x0020e530 (named mgFX::SceneNode::Init)
     void init(mgD3DRenderer* renderer, SceneMgr* scene, Manager* manager);
 
-    float* m_slots = nullptr;              // +0x168 (the sequencer's input slots)
-    Sequencer* m_sequencer = nullptr;      // +0x16c
-    Manager* m_manager = nullptr;          // +0x170
-    SceneMgr* m_scene = nullptr;           // +0x174
-    mgD3DRenderer* m_renderer = nullptr;   // +0x178
-    std::uint32_t m_copied17c[4] = {};     // +0x17c (copied by CopyFrom; no reader in the unit)
-    bool m_stopped = false;                // +0x18c
-    float m_rainIntensity = 0.0f;          // +0x190
+    float* m_slots = nullptr;            // +0x168 (the sequencer's input slots)
+    Sequencer* m_sequencer = nullptr;    // +0x16c
+    Manager* m_manager = nullptr;        // +0x170
+    SceneMgr* m_scene = nullptr;         // +0x174
+    mgD3DRenderer* m_renderer = nullptr; // +0x178
+    std::uint32_t m_copied17c[4] = {};   // +0x17c (copied by CopyFrom; no reader in the unit)
+    bool m_stopped = false;              // +0x18c
+    float m_rainIntensity = 0.0f;        // +0x190
 };
 
 } // namespace ma::engine::mgfx

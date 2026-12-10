@@ -27,7 +27,8 @@ class OrientedParticleShader;
 class OrientedMeshEmitter final : public Emitter {
 public:
     // MA 0x00211dd0 mgFX::OrientedMeshEmitter::OrientedMeshEmitter
-    OrientedMeshEmitter(Sequencer* sequencer, mgD3DRenderer* renderer, SceneMgr* scene, ParticleModule* module);
+    OrientedMeshEmitter(Sequencer* sequencer, mgD3DRenderer* renderer, SceneMgr* scene,
+                        ParticleModule* module);
     // slot 11 MA 0x00211f00 (scalar deleting), MA 0x00211e50
     // mgFX::OrientedMeshEmitter::~OrientedMeshEmitter: as the type-0
     // emitter's.

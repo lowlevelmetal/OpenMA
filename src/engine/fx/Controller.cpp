@@ -15,14 +15,14 @@ namespace {
 mem::Heap* g_controllerHeap = nullptr;
 
 // The constants as stored in the executable.
-inline constexpr float kSineTwoPi = std::bit_cast<float>(0x40c90fd0u);      // 6.28318f, MA 0x31fe34
-inline constexpr float kTenth = std::bit_cast<float>(0x3dcccccdu);          // 0.1f, MA 0x2e8678
-inline constexpr float kMinDuration = std::bit_cast<float>(0x358637bdu);    // 1e-6f, MA 0x2ea0d0
-inline constexpr float kNoDuration = std::bit_cast<float>(0x7e967699u);     // 1e38f (stored as an immediate)
-inline constexpr float kExpRate = -7.0f;                                    // MA 0x31fe74
-inline constexpr float kExpBias = std::bit_cast<float>(0x40138ef3u);        // 2.3056f, MA 0x31fe70
-inline constexpr float kExpTop = 10.0f;                                     // MA 0x2e8548
-inline constexpr float kHalf = 0.5f;                                        // MA 0x2e9e64
+inline constexpr float kSineTwoPi = std::bit_cast<float>(0x40c90fd0u);   // 6.28318f, MA 0x31fe34
+inline constexpr float kTenth = std::bit_cast<float>(0x3dcccccdu);       // 0.1f, MA 0x2e8678
+inline constexpr float kMinDuration = std::bit_cast<float>(0x358637bdu); // 1e-6f, MA 0x2ea0d0
+inline constexpr float kNoDuration = std::bit_cast<float>(0x7e967699u);  // 1e38f (stored as an immediate)
+inline constexpr float kExpRate = -7.0f;                                 // MA 0x31fe74
+inline constexpr float kExpBias = std::bit_cast<float>(0x40138ef3u);     // 2.3056f, MA 0x31fe70
+inline constexpr float kExpTop = 10.0f;                                  // MA 0x2e8548
+inline constexpr float kHalf = 0.5f;                                     // MA 0x2e9e64
 
 // The jitter the exponential fade adds to an end (SetParam 3 and 4): rand()
 // scaled to [0, 1], times the width, less half the width.
@@ -65,11 +65,20 @@ void Controller::destroy() {
 // MA 0x00212470 mgFX::SineWaveController::GetParam
 std::int32_t SineWaveController::getParameter(std::uint32_t id, float* out) {
     switch (id) {
-    case 0: *out = m_amplitude; break;
-    case 1: *out = m_frequency; break;
-    case 2: *out = m_phase; break;
-    case 3: *out = m_noise; break;
-    default: break;
+    case 0:
+        *out = m_amplitude;
+        break;
+    case 1:
+        *out = m_frequency;
+        break;
+    case 2:
+        *out = m_phase;
+        break;
+    case 3:
+        *out = m_noise;
+        break;
+    default:
+        break;
     }
     return 0;
 }
@@ -77,11 +86,20 @@ std::int32_t SineWaveController::getParameter(std::uint32_t id, float* out) {
 // MA 0x002124d0 mgFX::SineWaveController::SetParam
 std::int32_t SineWaveController::setParameter(std::uint32_t id, const float* value) {
     switch (id) {
-    case 0: m_amplitude = *value; break;
-    case 1: m_frequency = *value; break;
-    case 2: m_phase = *value; break;
-    case 3: m_noise = *value; break;
-    default: break;
+    case 0:
+        m_amplitude = *value;
+        break;
+    case 1:
+        m_frequency = *value;
+        break;
+    case 2:
+        m_phase = *value;
+        break;
+    case 3:
+        m_noise = *value;
+        break;
+    default:
+        break;
     }
     return 0;
 }
@@ -99,11 +117,20 @@ X87 SineWaveController::evaluate(float t) {
 // MA 0x00212610 mgFX::LinearFadeController::GetParam
 std::int32_t LinearFadeController::getParameter(std::uint32_t id, float* out) {
     switch (id) {
-    case 0: *out = m_v0; break;
-    case 1: *out = m_v1; break;
-    case 2: *out = m_t0; break;
-    case 3: *out = m_t1; break;
-    default: break;
+    case 0:
+        *out = m_v0;
+        break;
+    case 1:
+        *out = m_v1;
+        break;
+    case 2:
+        *out = m_t0;
+        break;
+    case 3:
+        *out = m_t1;
+        break;
+    default:
+        break;
     }
     return 0;
 }
@@ -111,8 +138,12 @@ std::int32_t LinearFadeController::getParameter(std::uint32_t id, float* out) {
 // MA 0x00212670 mgFX::LinearFadeController::SetParam
 std::int32_t LinearFadeController::setParameter(std::uint32_t id, const float* value) {
     switch (id) {
-    case 0: m_v0 = *value; break;
-    case 1: m_v1 = *value; break;
+    case 0:
+        m_v0 = *value;
+        break;
+    case 1:
+        m_v1 = *value;
+        break;
     case 2: {
         const float t0 = *value;
         m_t0 = t0;
@@ -125,7 +156,8 @@ std::int32_t LinearFadeController::setParameter(std::uint32_t id, const float* v
         m_inv = static_cast<float>(1.0 / (static_cast<X87>(t1) - m_t0));
         break;
     }
-    default: break;
+    default:
+        break;
     }
     return 0;
 }
@@ -192,7 +224,8 @@ std::int32_t ExpFadeController::setParameter(std::uint32_t id, const float* valu
             m_invDuration = static_cast<float>(1.0 / static_cast<X87>(duration));
         break;
     }
-    default: break;
+    default:
+        break;
     }
     return 0;
 }

@@ -85,12 +85,12 @@ public:
     BillboardParticleShader* shader() const { return m_shader; }
 
 private:
-    VertexGroup* m_buffers[2] = {};               // +0x158
-    mgMesh* m_batch = nullptr;                    // +0x160 (the point-list mesh)
-    SceneNode* m_model = nullptr;                 // +0x164
-    std::uint32_t m_capacity = 0;                 // +0x168
-    std::uint32_t m_frame = 0;                    // +0x16c
-    BillboardParticleShader* m_shader = nullptr;  // +0x174
+    VertexGroup* m_buffers[2] = {};              // +0x158
+    mgMesh* m_batch = nullptr;                   // +0x160 (the point-list mesh)
+    SceneNode* m_model = nullptr;                // +0x164
+    std::uint32_t m_capacity = 0;                // +0x168
+    std::uint32_t m_frame = 0;                   // +0x16c
+    BillboardParticleShader* m_shader = nullptr; // +0x174
 };
 
 } // namespace ma::engine::mgfx

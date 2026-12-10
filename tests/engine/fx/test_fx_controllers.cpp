@@ -73,7 +73,8 @@ TEST(FxControllers, SineValueAndNoise) {
     // The noise term is rounded to a float, the angle too (the argument of
     // Math::Sin); the angle's 2 pi is the float 6.28318f (0x40c90fd0).
     const float n = static_cast<float>(static_cast<X87>(r) * 3.0518509e-05f * 3.0f);
-    const float x = static_cast<float>(0.5 * 0.5 * static_cast<X87>(std::bit_cast<float>(0x40c90fd0u)) + 0.25);
+    const float x =
+        static_cast<float>(0.5 * 0.5 * static_cast<X87>(std::bit_cast<float>(0x40c90fd0u)) + 0.25);
     EXPECT_EQ(v, math::sin(x) * 2.0 + n);
     EXPECT_NE(n, 0.0f);
 }
@@ -147,7 +148,8 @@ TEST(FxControllers, ExpFadeCurve) {
     // scale = (0 - 255) * 0.1f, inv = 0.5.
     const auto scale = static_cast<float>((0.0 - 255.0) * static_cast<X87>(0.1f));
     for (const float t : {0.0f, 0.5f, 1.0f, 2.0f}) {
-        const auto x = static_cast<float>(static_cast<X87>(t) * 0.5f * -7.0f + std::bit_cast<float>(0x40138ef3u));
+        const auto x =
+            static_cast<float>(static_cast<X87>(t) * 0.5f * -7.0f + std::bit_cast<float>(0x40138ef3u));
         EXPECT_EQ(fade.evaluate(t), (10.0 - math::fastExpSSE(x)) * scale + 255.0) << t;
     }
     // At t = 0 the curve starts a little beyond v0 (fx.md 6), near v1 at the

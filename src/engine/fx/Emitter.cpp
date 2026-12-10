@@ -74,7 +74,8 @@ void decelerate(float& velocity, float deceleration, float initial, float dt) {
 } // namespace
 
 // MA 0x00210730 mgFX::Emitter::Emitter. The deque starts empty (MA
-// 0x002103a0, STLport's map initialisation, replaced by std::deque).
+// 0x002103a0, STLport's map initialisation, with MA 0x00210320 its node
+// allocation and MA 0x00210482 its unwinding; replaced by std::deque).
 Emitter::Emitter(Sequencer* sequencer, mgD3DRenderer* renderer, SceneMgr* scene, ParticleModule* module)
     : m_sequencer(sequencer), m_module(module), m_renderer(renderer), m_scene(scene) {}
 
@@ -139,55 +140,152 @@ bool Emitter::bindController(std::uint32_t id, std::int32_t index) {
 // MA 0x0020ed90 mgFX::Emitter::GetParameter
 std::int32_t Emitter::getParameter(std::uint32_t id, float* out) {
     switch (id) {
-    case 0x00: *out = m_rate; break;
-    case 0x04: *out = m_unusedParams4.x; break;
-    case 0x05: *out = m_unusedParams4.y; break;
-    case 0x06: *out = m_unusedParams4.z; break;
-    case 0x07: *out = m_gravity; break;
-    case 0x08: *out = m_spawnBox.x; break;
-    case 0x09: *out = m_spawnBox.y; break;
-    case 0x0a: *out = m_spawnBox.z; break;
-    case 0x0b: *out = m_velocityJitter.x; break;
-    case 0x0c: *out = m_velocityJitter.y; break;
-    case 0x0d: *out = m_velocityJitter.z; break;
-    case 0x0e: *out = m_unusedParamE; break;
-    case 0x0f: *out = m_lifetime; break;
-    case 0x10: *out = m_size; break;
-    case 0x11: *out = m_velocity.x; break;
-    case 0x12: *out = m_velocity.y; break;
-    case 0x13: *out = m_velocity.z; break;
-    case 0x14: *out = m_color[0]; break;
-    case 0x15: *out = m_color[1]; break;
-    case 0x16: *out = m_color[2]; break;
-    case 0x17: *out = m_color[3]; break;
-    case 0x18: *out = unsignedToFloat(m_unusedParam18); break;
-    case 0x19: *out = m_unusedParam19 ? 1.0f : 0.0f; break;
-    case 0x1a: *out = m_unusedParam1a; break;
-    case 0x1b: *out = static_cast<float>(m_materialIndex); break;
-    case 0x1c: *out = m_emissionOffset.x; break;
-    case 0x1d: *out = m_emissionOffset.y; break;
-    case 0x1e: *out = m_emissionOffset.z; break;
-    case 0x1f: *out = static_cast<float>(m_modelIndex); break;
-    case 0x20: *out = m_angularVelocity.x; break;
-    case 0x21: *out = m_angularVelocity.y; break;
-    case 0x22: *out = m_angularVelocity.z; break;
-    case 0x23: *out = m_angularJitter.x; break;
-    case 0x24: *out = m_angularJitter.y; break;
-    case 0x25: *out = m_angularJitter.z; break;
-    case 0x26: *out = m_orient ? 1.0f : 0.0f; break;
-    case 0x27: *out = static_cast<float>(m_blend); break;
-    case 0x28: *out = m_unusedParam28 ? 1.0f : 0.0f; break;
-    case 0x29: *out = m_unusedParam29; break;
-    case 0x2a: *out = m_attached ? 1.0f : 0.0f; break;
-    case 0x2b: *out = m_unusedParam2b; break;
-    case 0x2c: *out = m_deceleration.x; break;
-    case 0x2d: *out = m_deceleration.y; break;
-    case 0x2e: *out = m_deceleration.z; break;
-    case 0x2f: *out = m_rotationJitter.x; break;
-    case 0x30: *out = m_rotationJitter.y; break;
-    case 0x31: *out = m_rotationJitter.z; break;
-    case 0x32: *out = unsignedToFloat(m_spriteDistanceSq); break;
-    default: break;
+    case 0x00:
+        *out = m_rate;
+        break;
+    case 0x04:
+        *out = m_unusedParams4.x;
+        break;
+    case 0x05:
+        *out = m_unusedParams4.y;
+        break;
+    case 0x06:
+        *out = m_unusedParams4.z;
+        break;
+    case 0x07:
+        *out = m_gravity;
+        break;
+    case 0x08:
+        *out = m_spawnBox.x;
+        break;
+    case 0x09:
+        *out = m_spawnBox.y;
+        break;
+    case 0x0a:
+        *out = m_spawnBox.z;
+        break;
+    case 0x0b:
+        *out = m_velocityJitter.x;
+        break;
+    case 0x0c:
+        *out = m_velocityJitter.y;
+        break;
+    case 0x0d:
+        *out = m_velocityJitter.z;
+        break;
+    case 0x0e:
+        *out = m_unusedParamE;
+        break;
+    case 0x0f:
+        *out = m_lifetime;
+        break;
+    case 0x10:
+        *out = m_size;
+        break;
+    case 0x11:
+        *out = m_velocity.x;
+        break;
+    case 0x12:
+        *out = m_velocity.y;
+        break;
+    case 0x13:
+        *out = m_velocity.z;
+        break;
+    case 0x14:
+        *out = m_color[0];
+        break;
+    case 0x15:
+        *out = m_color[1];
+        break;
+    case 0x16:
+        *out = m_color[2];
+        break;
+    case 0x17:
+        *out = m_color[3];
+        break;
+    case 0x18:
+        *out = unsignedToFloat(m_unusedParam18);
+        break;
+    case 0x19:
+        *out = m_unusedParam19 ? 1.0f : 0.0f;
+        break;
+    case 0x1a:
+        *out = m_unusedParam1a;
+        break;
+    case 0x1b:
+        *out = static_cast<float>(m_materialIndex);
+        break;
+    case 0x1c:
+        *out = m_emissionOffset.x;
+        break;
+    case 0x1d:
+        *out = m_emissionOffset.y;
+        break;
+    case 0x1e:
+        *out = m_emissionOffset.z;
+        break;
+    case 0x1f:
+        *out = static_cast<float>(m_modelIndex);
+        break;
+    case 0x20:
+        *out = m_angularVelocity.x;
+        break;
+    case 0x21:
+        *out = m_angularVelocity.y;
+        break;
+    case 0x22:
+        *out = m_angularVelocity.z;
+        break;
+    case 0x23:
+        *out = m_angularJitter.x;
+        break;
+    case 0x24:
+        *out = m_angularJitter.y;
+        break;
+    case 0x25:
+        *out = m_angularJitter.z;
+        break;
+    case 0x26:
+        *out = m_orient ? 1.0f : 0.0f;
+        break;
+    case 0x27:
+        *out = static_cast<float>(m_blend);
+        break;
+    case 0x28:
+        *out = m_unusedParam28 ? 1.0f : 0.0f;
+        break;
+    case 0x29:
+        *out = m_unusedParam29;
+        break;
+    case 0x2a:
+        *out = m_attached ? 1.0f : 0.0f;
+        break;
+    case 0x2b:
+        *out = m_unusedParam2b;
+        break;
+    case 0x2c:
+        *out = m_deceleration.x;
+        break;
+    case 0x2d:
+        *out = m_deceleration.y;
+        break;
+    case 0x2e:
+        *out = m_deceleration.z;
+        break;
+    case 0x2f:
+        *out = m_rotationJitter.x;
+        break;
+    case 0x30:
+        *out = m_rotationJitter.y;
+        break;
+    case 0x31:
+        *out = m_rotationJitter.z;
+        break;
+    case 0x32:
+        *out = unsignedToFloat(m_spriteDistanceSq);
+        break;
+    default:
+        break;
     }
     return 0;
 }
@@ -198,53 +296,146 @@ std::int32_t Emitter::getParameter(std::uint32_t id, float* out) {
 std::int32_t Emitter::setParameter(std::uint32_t id, const float* value) {
     const float v = *value;
     switch (id) {
-    case 0x00: m_rate = v; break;
-    case 0x04: m_unusedParams4.x = v; break;
-    case 0x05: m_unusedParams4.y = v; break;
-    case 0x06: m_unusedParams4.z = v; break;
-    case 0x07: m_gravity = v; break;
-    case 0x08: m_spawnBox.x = v; break;
-    case 0x09: m_spawnBox.y = v; break;
-    case 0x0a: m_spawnBox.z = v; break;
-    case 0x0b: m_velocityJitter.x = v; break;
-    case 0x0c: m_velocityJitter.y = v; break;
-    case 0x0d: m_velocityJitter.z = v; break;
-    case 0x0e: m_unusedParamE = v; break;
-    case 0x0f: m_lifetime = v; break;
-    case 0x10: m_size = v; break;
-    case 0x11: m_velocity.x = v; break;
-    case 0x12: m_velocity.y = v; break;
-    case 0x13: m_velocity.z = v; break;
-    case 0x14: m_color[0] = v; break;
-    case 0x15: m_color[1] = v; break;
-    case 0x16: m_color[2] = v; break;
-    case 0x17: m_color[3] = v; break;
-    case 0x18: m_unusedParam18 = static_cast<std::uint32_t>(fistpNearest32(v)); break;
-    case 0x19: m_unusedParam19 = !(v == 0.0f); break;
-    case 0x1a: m_unusedParam1a = v; break;
-    case 0x1c: m_emissionOffset.x = v; break;
-    case 0x1d: m_emissionOffset.y = v; break;
-    case 0x1e: m_emissionOffset.z = v; break;
-    case 0x20: m_angularVelocity.x = v; break;
-    case 0x21: m_angularVelocity.y = v; break;
-    case 0x22: m_angularVelocity.z = v; break;
-    case 0x23: m_angularJitter.x = v; break;
-    case 0x24: m_angularJitter.y = v; break;
-    case 0x25: m_angularJitter.z = v; break;
-    case 0x26: m_orient = !(v == 0.0f); break;
-    case 0x27: m_blend = fistpNearest32(v); break;
-    case 0x28: m_unusedParam28 = !(v == 0.0f); break;
-    case 0x29: m_unusedParam29 = v; break;
-    case 0x2a: m_attached = !(v == 0.0f); break;
-    case 0x2b: m_unusedParam2b = v; break;
-    case 0x2c: m_deceleration.x = v; break;
-    case 0x2d: m_deceleration.y = v; break;
-    case 0x2e: m_deceleration.z = v; break;
-    case 0x2f: m_rotationJitter.x = v; break;
-    case 0x30: m_rotationJitter.y = v; break;
-    case 0x31: m_rotationJitter.z = v; break;
-    case 0x32: m_spriteDistanceSq = static_cast<std::uint32_t>(fistpNearest32(v)); break;
-    default: break; // 1-3, 0x1b, 0x1f and the rest: nothing
+    case 0x00:
+        m_rate = v;
+        break;
+    case 0x04:
+        m_unusedParams4.x = v;
+        break;
+    case 0x05:
+        m_unusedParams4.y = v;
+        break;
+    case 0x06:
+        m_unusedParams4.z = v;
+        break;
+    case 0x07:
+        m_gravity = v;
+        break;
+    case 0x08:
+        m_spawnBox.x = v;
+        break;
+    case 0x09:
+        m_spawnBox.y = v;
+        break;
+    case 0x0a:
+        m_spawnBox.z = v;
+        break;
+    case 0x0b:
+        m_velocityJitter.x = v;
+        break;
+    case 0x0c:
+        m_velocityJitter.y = v;
+        break;
+    case 0x0d:
+        m_velocityJitter.z = v;
+        break;
+    case 0x0e:
+        m_unusedParamE = v;
+        break;
+    case 0x0f:
+        m_lifetime = v;
+        break;
+    case 0x10:
+        m_size = v;
+        break;
+    case 0x11:
+        m_velocity.x = v;
+        break;
+    case 0x12:
+        m_velocity.y = v;
+        break;
+    case 0x13:
+        m_velocity.z = v;
+        break;
+    case 0x14:
+        m_color[0] = v;
+        break;
+    case 0x15:
+        m_color[1] = v;
+        break;
+    case 0x16:
+        m_color[2] = v;
+        break;
+    case 0x17:
+        m_color[3] = v;
+        break;
+    case 0x18:
+        m_unusedParam18 = static_cast<std::uint32_t>(fistpNearest32(v));
+        break;
+    case 0x19:
+        m_unusedParam19 = !(v == 0.0f);
+        break;
+    case 0x1a:
+        m_unusedParam1a = v;
+        break;
+    case 0x1c:
+        m_emissionOffset.x = v;
+        break;
+    case 0x1d:
+        m_emissionOffset.y = v;
+        break;
+    case 0x1e:
+        m_emissionOffset.z = v;
+        break;
+    case 0x20:
+        m_angularVelocity.x = v;
+        break;
+    case 0x21:
+        m_angularVelocity.y = v;
+        break;
+    case 0x22:
+        m_angularVelocity.z = v;
+        break;
+    case 0x23:
+        m_angularJitter.x = v;
+        break;
+    case 0x24:
+        m_angularJitter.y = v;
+        break;
+    case 0x25:
+        m_angularJitter.z = v;
+        break;
+    case 0x26:
+        m_orient = !(v == 0.0f);
+        break;
+    case 0x27:
+        m_blend = fistpNearest32(v);
+        break;
+    case 0x28:
+        m_unusedParam28 = !(v == 0.0f);
+        break;
+    case 0x29:
+        m_unusedParam29 = v;
+        break;
+    case 0x2a:
+        m_attached = !(v == 0.0f);
+        break;
+    case 0x2b:
+        m_unusedParam2b = v;
+        break;
+    case 0x2c:
+        m_deceleration.x = v;
+        break;
+    case 0x2d:
+        m_deceleration.y = v;
+        break;
+    case 0x2e:
+        m_deceleration.z = v;
+        break;
+    case 0x2f:
+        m_rotationJitter.x = v;
+        break;
+    case 0x30:
+        m_rotationJitter.y = v;
+        break;
+    case 0x31:
+        m_rotationJitter.z = v;
+        break;
+    case 0x32:
+        m_spriteDistanceSq = static_cast<std::uint32_t>(fistpNearest32(v));
+        break;
+    default:
+        break; // 1-3, 0x1b, 0x1f and the rest: nothing
     }
     return 0;
 }
@@ -338,7 +529,8 @@ void Emitter::emit(std::uint32_t t) {
         return;
     }
     if (freeBytes < kFullEmissionBytes)
-        scale = static_cast<float>(static_cast<X87>(freeBytes - kNoEmissionBytes) * kThrottleScale * kThrottleSlope +
+        scale = static_cast<float>(static_cast<X87>(freeBytes - kNoEmissionBytes) * kThrottleScale *
+                                       kThrottleSlope +
                                    kThrottleFloor);
 
     // The effect's orientation: its Euler angles and its matrix.
@@ -394,9 +586,12 @@ void Emitter::emit(std::uint32_t t) {
                 p->age = 0.0f;
                 p->ageRate = static_cast<float>(static_cast<X87>(kOne) / m_lifetime);
                 p->color[kRed] = colorByte(m_curves[4] != nullptr ? m_curves[4]->evaluate(0.0f) : m_color[0]);
-                p->color[kGreen] = colorByte(m_curves[5] != nullptr ? m_curves[5]->evaluate(0.0f) : m_color[1]);
-                p->color[kBlue] = colorByte(m_curves[6] != nullptr ? m_curves[6]->evaluate(0.0f) : m_color[2]);
-                p->color[kAlpha] = colorByte(m_curves[7] != nullptr ? m_curves[7]->evaluate(0.0f) : m_color[3]);
+                p->color[kGreen] =
+                    colorByte(m_curves[5] != nullptr ? m_curves[5]->evaluate(0.0f) : m_color[1]);
+                p->color[kBlue] =
+                    colorByte(m_curves[6] != nullptr ? m_curves[6]->evaluate(0.0f) : m_color[2]);
+                p->color[kAlpha] =
+                    colorByte(m_curves[7] != nullptr ? m_curves[7]->evaluate(0.0f) : m_color[3]);
                 p->size = m_curves[0] != nullptr ? static_cast<float>(m_curves[0]->evaluate(0.0f)) : m_size;
                 p->velocity = velocity;
                 p->deceleration = deceleration;

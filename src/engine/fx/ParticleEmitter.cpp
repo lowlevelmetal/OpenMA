@@ -24,9 +24,9 @@ namespace {
 using pendingE12::SequencerStat;
 
 // The constants as stored in the executable.
-inline constexpr float kGrowth = 1.5f;                                      // MA 0x2ebfac
+inline constexpr float kGrowth = 1.5f;                                         // MA 0x2ebfac
 inline constexpr float kSpriteScaleFactor = std::bit_cast<float>(0x4085c28fu); // 4.18f, MA 0x31fd4c
-inline constexpr float kHalf = 0.5f;                                        // MA 0x2e9e64
+inline constexpr float kHalf = 0.5f;                                           // MA 0x2e9e64
 inline constexpr std::uint32_t kMinCapacity = 0x20;
 
 // The size of a far quad drawn as a point sprite: float(sqrt(2) * 4.18f),
@@ -295,10 +295,14 @@ void ParticleEmitter::renderMeshes() {
             vertex.x = d.position.x;
             vertex.y = d.position.y;
             vertex.z = d.position.z;
-            vertex.color[kRed] = static_cast<std::uint8_t>(fistpNearest(static_cast<X87>(d.color[kRed]) * kHalf));
-            vertex.color[kGreen] = static_cast<std::uint8_t>(fistpNearest(static_cast<X87>(d.color[kGreen]) * kHalf));
-            vertex.color[kBlue] = static_cast<std::uint8_t>(fistpNearest(static_cast<X87>(d.color[kBlue]) * kHalf));
-            vertex.color[kAlpha] = static_cast<std::uint8_t>(fistpNearest(static_cast<X87>(d.color[kAlpha]) * kHalf));
+            vertex.color[kRed] =
+                static_cast<std::uint8_t>(fistpNearest(static_cast<X87>(d.color[kRed]) * kHalf));
+            vertex.color[kGreen] =
+                static_cast<std::uint8_t>(fistpNearest(static_cast<X87>(d.color[kGreen]) * kHalf));
+            vertex.color[kBlue] =
+                static_cast<std::uint8_t>(fistpNearest(static_cast<X87>(d.color[kBlue]) * kHalf));
+            vertex.color[kAlpha] =
+                static_cast<std::uint8_t>(fistpNearest(static_cast<X87>(d.color[kAlpha]) * kHalf));
             vertex.size = static_cast<float>(static_cast<X87>(spriteScale()) * d.size);
             // OpenMA: the original writes past the buffer when more particles
             // than its capacity become sprites.

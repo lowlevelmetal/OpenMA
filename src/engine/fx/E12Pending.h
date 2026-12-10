@@ -45,10 +45,10 @@ namespace pendingE12 {
 // --- E11: the sequencer's fields (mgFX::Sequencer, 0x270 bytes) ----------------------------
 // +0x10 .. +0x1c: the render statistics the emitters keep.
 enum class SequencerStat : int {
-    SpritesDrawn = 0,     // +0x10: point sprites (type 0)
-    MeshesDrawn = 1,      // +0x14: mesh instances (type 0)
-    OrientedDrawn = 2,    // +0x18: oriented mesh instances (type 2)
-    ParticleNodes = 3,    // +0x1c: live particle nodes (type 1)
+    SpritesDrawn = 0,  // +0x10: point sprites (type 0)
+    MeshesDrawn = 1,   // +0x14: mesh instances (type 0)
+    OrientedDrawn = 2, // +0x18: oriented mesh instances (type 2)
+    ParticleNodes = 3, // +0x1c: live particle nodes (type 1)
 };
 void Sequencer_setStat(Sequencer* sequencer, SequencerStat stat, std::int32_t value);
 void Sequencer_addStat(Sequencer* sequencer, SequencerStat stat, std::int32_t delta);

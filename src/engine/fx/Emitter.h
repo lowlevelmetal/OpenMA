@@ -21,8 +21,8 @@
 
 #include "core/Math.h"
 #include "core/X87.h"
-#include "engine/fx/Particle.h"
 #include "engine/fx/ParameterInterface.h"
+#include "engine/fx/Particle.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -158,52 +158,52 @@ protected:
     Vec3 sequencerPosition() const;
     Vec3 sequencerDrift() const;
 
-    Vec3 m_emissionOffset;                     // +0x08 (0x1c-0x1e)
-    float m_rate = 0.0f;                       // +0x14 (0x00) particles per second
-    float m_lifetime = 0.0f;                   // +0x18 (0x0f) seconds
-    Vec3 m_unusedParams4;                      // +0x1c (0x04-0x06) stored only
-    float m_gravity = 0.0f;                    // +0x28 (0x07)
-    Vec3 m_spawnBox;                           // +0x2c (0x08-0x0a)
-    float m_unusedParamE = 0.0f;               // +0x38 (0x0e) stored only
-    Vec3 m_velocityJitter;                     // +0x3c (0x0b-0x0d)
-    Vec3 m_angularJitter;                      // +0x48 (0x23-0x25)
-    std::int32_t m_blend = -1;                 // +0x54 (0x27) 1 additive, 2 alpha, other normal
-    std::int32_t m_materialIndex = -1;         // +0x58 (0x1b)
-    std::int32_t m_modelIndex = -1;            // +0x5c (0x1f)
-    bool m_unusedParam19 = false;              // +0x60 (0x19) stored only
-    float m_unusedParam1a = 0.0f;              // +0x64 (0x1a) stored only
-    std::uint32_t m_unusedParam18 = 0x21;      // +0x68 (0x18) stored only
-    bool m_orient = false;                     // +0x6c (0x26)
-    bool m_unusedParam28 = false;              // +0x6d (0x28) stored only
-    float m_unusedParam29 = 0.0f;              // +0x70 (0x29) stored only
-    float m_size = 0.0f;                       // +0x74 (0x10)
-    Vec3 m_velocity;                           // +0x78 (0x11-0x13)
-    Vec3 m_angularVelocity;                    // +0x84 (0x20-0x22)
-    float m_color[4] = {};                     // +0x90 (0x14-0x17) red, green, blue, alpha
-    Vec3 m_deceleration;                       // +0xa0 (0x2c-0x2e)
-    Vec3 m_rotationJitter;                     // +0xac (0x2f-0x31)
+    Vec3 m_emissionOffset;                         // +0x08 (0x1c-0x1e)
+    float m_rate = 0.0f;                           // +0x14 (0x00) particles per second
+    float m_lifetime = 0.0f;                       // +0x18 (0x0f) seconds
+    Vec3 m_unusedParams4;                          // +0x1c (0x04-0x06) stored only
+    float m_gravity = 0.0f;                        // +0x28 (0x07)
+    Vec3 m_spawnBox;                               // +0x2c (0x08-0x0a)
+    float m_unusedParamE = 0.0f;                   // +0x38 (0x0e) stored only
+    Vec3 m_velocityJitter;                         // +0x3c (0x0b-0x0d)
+    Vec3 m_angularJitter;                          // +0x48 (0x23-0x25)
+    std::int32_t m_blend = -1;                     // +0x54 (0x27) 1 additive, 2 alpha, other normal
+    std::int32_t m_materialIndex = -1;             // +0x58 (0x1b)
+    std::int32_t m_modelIndex = -1;                // +0x5c (0x1f)
+    bool m_unusedParam19 = false;                  // +0x60 (0x19) stored only
+    float m_unusedParam1a = 0.0f;                  // +0x64 (0x1a) stored only
+    std::uint32_t m_unusedParam18 = 0x21;          // +0x68 (0x18) stored only
+    bool m_orient = false;                         // +0x6c (0x26)
+    bool m_unusedParam28 = false;                  // +0x6d (0x28) stored only
+    float m_unusedParam29 = 0.0f;                  // +0x70 (0x29) stored only
+    float m_size = 0.0f;                           // +0x74 (0x10)
+    Vec3 m_velocity;                               // +0x78 (0x11-0x13)
+    Vec3 m_angularVelocity;                        // +0x84 (0x20-0x22)
+    float m_color[4] = {};                         // +0x90 (0x14-0x17) red, green, blue, alpha
+    Vec3 m_deceleration;                           // +0xa0 (0x2c-0x2e)
+    Vec3 m_rotationJitter;                         // +0xac (0x2f-0x31)
     Controller* m_curves[param::kCurveCount] = {}; // +0xb8 (0x10-0x17)
-    bool m_buffersBuilt = false;               // +0xd8
-    bool m_started = false;                    // +0xd9 (the first update done)
-    bool m_enabled = true;                     // +0xda
-    std::uint32_t m_lastEmitMs = 0;            // +0xdc
-    std::int32_t m_particleCount = 0;          // +0xe0
-    RenderMode m_renderMode = RenderMode::None; // +0xe4 (set by the types)
-    Sequencer* m_sequencer = nullptr;          // +0xe8
-    ParticleModule* m_module = nullptr;        // +0xec
-    std::deque<Particle*> m_particles;         // +0xf0 (STLport deque, 32 per block)
-    mgMaterialBase* m_material = nullptr;      // +0x118
-    Vec3 m_emitPoint;                          // +0x11c
-    Vec3 m_previousPosition;                   // +0x128 (the effect's at the last emission)
-    float m_boundingRadius = 0.0f;             // +0x134
-    float m_builtRate = 0.0f;                  // +0x138 (type 0's sprite buffers)
-    float m_builtLifetime = 0.0f;              // +0x13c
-    bool m_attached = false;                   // +0x140 (0x2a)
-    float m_unusedParam2b = 0.0f;              // +0x144 (0x2b) stored only
-    float m_alphaOverride = -1.0f;             // +0x148 (-1 off)
-    std::uint32_t m_spriteDistanceSq = 0x1fa4; // +0x14c (0x32) 8100
-    mgD3DRenderer* m_renderer = nullptr;       // +0x150
-    SceneMgr* m_scene = nullptr;               // +0x154
+    bool m_buffersBuilt = false;                   // +0xd8
+    bool m_started = false;                        // +0xd9 (the first update done)
+    bool m_enabled = true;                         // +0xda
+    std::uint32_t m_lastEmitMs = 0;                // +0xdc
+    std::int32_t m_particleCount = 0;              // +0xe0
+    RenderMode m_renderMode = RenderMode::None;    // +0xe4 (set by the types)
+    Sequencer* m_sequencer = nullptr;              // +0xe8
+    ParticleModule* m_module = nullptr;            // +0xec
+    std::deque<Particle*> m_particles;             // +0xf0 (STLport deque, 32 per block)
+    mgMaterialBase* m_material = nullptr;          // +0x118
+    Vec3 m_emitPoint;                              // +0x11c
+    Vec3 m_previousPosition;                       // +0x128 (the effect's at the last emission)
+    float m_boundingRadius = 0.0f;                 // +0x134
+    float m_builtRate = 0.0f;                      // +0x138 (type 0's sprite buffers)
+    float m_builtLifetime = 0.0f;                  // +0x13c
+    bool m_attached = false;                       // +0x140 (0x2a)
+    float m_unusedParam2b = 0.0f;                  // +0x144 (0x2b) stored only
+    float m_alphaOverride = -1.0f;                 // +0x148 (-1 off)
+    std::uint32_t m_spriteDistanceSq = 0x1fa4;     // +0x14c (0x32) 8100
+    mgD3DRenderer* m_renderer = nullptr;           // +0x150
+    SceneMgr* m_scene = nullptr;                   // +0x154
 };
 
 } // namespace ma::engine::mgfx

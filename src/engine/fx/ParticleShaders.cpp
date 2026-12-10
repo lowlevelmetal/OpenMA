@@ -176,7 +176,7 @@ bool OrientedParticleShader::apply() {
     if (renderer == nullptr) // OpenMA: after shutdown
         return true;
     mgD3DCamera* camera = renderer->activeCamera(); // slot 37
-    if (camera == nullptr) // OpenMA: the original reads the camera unchecked
+    if (camera == nullptr)                          // OpenMA: the original reads the camera unchecked
         return true;
     Vec3 eye;
     camera->position(&eye); // slot 6
@@ -215,7 +215,8 @@ bool OrientedParticleShader::apply() {
     X87 highlight = 0.0;
     if (m_lit) {
         toEye.normalize(); // MA 0x00037c50 Vector3::Normalize
-        const X87 dot = (static_cast<X87>(toEye.z) * m_lightDirection.z + static_cast<X87>(toEye.y) * m_lightDirection.y) +
+        const X87 dot = (static_cast<X87>(toEye.z) * m_lightDirection.z +
+                         static_cast<X87>(toEye.y) * m_lightDirection.y) +
                         static_cast<X87>(toEye.x) * m_lightDirection.x;
         const auto dotF = static_cast<float>(dot);
         if (dot < 0.0)
@@ -223,8 +224,8 @@ bool OrientedParticleShader::apply() {
         else
             highlight = math::pow(dotF, m_frontPower) * m_frontScale;
     }
-    const float c5[4] = {m_c5x, static_cast<float>(static_cast<X87>(m_c5y) * kHalf), static_cast<float>(highlight),
-                         0.0f};
+    const float c5[4] = {m_c5x, static_cast<float>(static_cast<X87>(m_c5y) * kHalf),
+                         static_cast<float>(highlight), 0.0f};
     float color[4];
     colorConstant(m_color, kOrientedAlphaScale, color);
     const float c17[4] = {kHalf, 0.0f, 0.0f, 0.0f};

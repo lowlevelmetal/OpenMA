@@ -28,7 +28,8 @@ namespace ma::engine::mgfx {
 class NodeParticleEmitter final : public Emitter {
 public:
     // MA 0x00211c10 mgFX::NodeParticleEmitter::NodeParticleEmitter
-    NodeParticleEmitter(Sequencer* sequencer, mgD3DRenderer* renderer, SceneMgr* scene, ParticleModule* module);
+    NodeParticleEmitter(Sequencer* sequencer, mgD3DRenderer* renderer, SceneMgr* scene,
+                        ParticleModule* module);
     // slot 11 MA 0x00211cc0 (scalar deleting), MA 0x00211940
     // mgFX::NodeParticleEmitter::~NodeParticleEmitter: every node destroyed
     // (slot 4), unless the level's scene is being torn down (teardown()),

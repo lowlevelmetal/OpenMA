@@ -26,7 +26,8 @@ constexpr ModuleTypeInfo kEmitterTypes[] = {{"Particle Emitter", 0}};
 } // namespace
 
 // MA 0x0020de40 mgFX::ParticleModule::ParticleModule
-ParticleModule::ParticleModule(mgD3DRenderer* renderer, SceneMgr* scene) : m_renderer(renderer), m_scene(scene) {
+ParticleModule::ParticleModule(mgD3DRenderer* renderer, SceneMgr* scene)
+    : m_renderer(renderer), m_scene(scene) {
     initPool();
 }
 
@@ -43,6 +44,8 @@ void* ParticleModule::operator new(std::size_t size) {
     return ::operator new(size);
 }
 
+// MA 0x0020ded0 (the shared operator delete the scalar deleting destructors
+// call)
 void ParticleModule::operator delete(void* p) noexcept {
     ::operator delete(p);
 }
@@ -87,10 +90,18 @@ void ParticleModule::emitterTypeInfo(std::uint16_t index, ModuleTypeInfo* out) c
 // MA 0x0020d850 mgFX::ParticleModule::CreateEmitter
 void ParticleModule::createEmitter(Sequencer* owner, std::int16_t type, Emitter** out) {
     switch (type) {
-    case 0: *out = new ParticleEmitter(owner, m_renderer, m_scene, this); break;
-    case 1: *out = new NodeParticleEmitter(owner, m_renderer, m_scene, this); break;
-    case 2: *out = new OrientedMeshEmitter(owner, m_renderer, m_scene, this); break;
-    default: *out = nullptr; break;
+    case 0:
+        *out = new ParticleEmitter(owner, m_renderer, m_scene, this);
+        break;
+    case 1:
+        *out = new NodeParticleEmitter(owner, m_renderer, m_scene, this);
+        break;
+    case 2:
+        *out = new OrientedMeshEmitter(owner, m_renderer, m_scene, this);
+        break;
+    default:
+        *out = nullptr;
+        break;
     }
 }
 

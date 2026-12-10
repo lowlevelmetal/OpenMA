@@ -63,10 +63,18 @@ void StdCtrlModule::controllerTypeInfo(std::uint16_t index, ModuleTypeInfo* out)
 void StdCtrlModule::createController(Sequencer* owner, std::int16_t type, Controller** out) {
     (void)owner;
     switch (type) {
-    case 0: *out = new SineWaveController(); break;
-    case 1: *out = new LinearFadeController(); break;
-    case 2: *out = new ExpFadeController(); break;
-    default: *out = nullptr; break;
+    case 0:
+        *out = new SineWaveController();
+        break;
+    case 1:
+        *out = new LinearFadeController();
+        break;
+    case 2:
+        *out = new ExpFadeController();
+        break;
+    default:
+        *out = nullptr;
+        break;
     }
 }
 

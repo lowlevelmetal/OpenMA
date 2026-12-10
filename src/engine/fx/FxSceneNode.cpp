@@ -134,7 +134,7 @@ bool SceneNode::destroyTree() {
     auto* holder = new engine::SceneNode();
     if (m_parent != nullptr) {
         const Vec3 at = m_parent->worldPosition();
-        detach(); // slot 2
+        detach();                // slot 2
         holder->setPosition(at); // slot 12
     } else {
         const Vec3 at = worldPosition();
@@ -174,7 +174,7 @@ bool SceneNode::computeWorldMatrix() {
 // space.
 bool SceneNode::render() {
     static const Mat44 identity = Mat44::identity(); // MA 0x00525400, its guard bit 0x00525440
-    if (m_renderer == nullptr) // OpenMA: the original reads it unchecked
+    if (m_renderer == nullptr)                       // OpenMA: the original reads it unchecked
         return true;
     mgD3DCamera* camera = m_renderer->activeCamera(); // slot 37
     if (camera == nullptr || !camera->isOrtho()) {    // camera slot 12

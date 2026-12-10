@@ -6,7 +6,6 @@
 // with no drift.
 
 #include "FxTestSupport.h"
-
 #include "core/Random.h"
 #include "core/X87.h"
 #include "engine/core/GameTimer.h"
@@ -98,10 +97,10 @@ TEST(FxEmitter, ParameterTable) {
     EXPECT_EQ(e.alphaOverride(), -1.0f);
 
     // The plain floats come back as they went in.
-    for (std::uint32_t id : {0x00u, 0x04u, 0x05u, 0x06u, 0x07u, 0x08u, 0x09u, 0x0au, 0x0bu, 0x0cu, 0x0du, 0x0eu,
-                             0x0fu, 0x10u, 0x11u, 0x12u, 0x13u, 0x14u, 0x15u, 0x16u, 0x17u, 0x1au, 0x1cu, 0x1du,
-                             0x1eu, 0x20u, 0x21u, 0x22u, 0x23u, 0x24u, 0x25u, 0x29u, 0x2bu, 0x2cu, 0x2du, 0x2eu,
-                             0x2fu, 0x30u, 0x31u}) {
+    for (std::uint32_t id :
+         {0x00u, 0x04u, 0x05u, 0x06u, 0x07u, 0x08u, 0x09u, 0x0au, 0x0bu, 0x0cu, 0x0du, 0x0eu, 0x0fu,
+          0x10u, 0x11u, 0x12u, 0x13u, 0x14u, 0x15u, 0x16u, 0x17u, 0x1au, 0x1cu, 0x1du, 0x1eu, 0x20u,
+          0x21u, 0x22u, 0x23u, 0x24u, 0x25u, 0x29u, 0x2bu, 0x2cu, 0x2du, 0x2eu, 0x2fu, 0x30u, 0x31u}) {
         const auto v = static_cast<float>(id) + 0.25f;
         e.set(id, v);
         EXPECT_EQ(e.get(id), v) << id;
@@ -193,7 +192,7 @@ TEST(FxEmitter, UpdateParticleKeepsTheYDifferenceUnrounded) {
     // unrounded value (MA 0x0020f640's non-popping FST).
     auto module = makeModule();
     TestEmitter e(nullptr, nullptr, nullptr, module.get());
-    const float gravity = 0x1.7645a2p-1f; // 0.731f
+    const float gravity = 0x1.7645a2p-1f;       // 0.731f
     const float deceleration = 0x1.8d48d4p-22f; // 3.7e-7f
     e.set(param::kGravity, gravity);
     Particle p;
@@ -205,8 +204,9 @@ TEST(FxEmitter, UpdateParticleKeepsTheYDifferenceUnrounded) {
     const auto expected = static_cast<float>(first - static_cast<X87>(dt) * gravity);
     EXPECT_EQ(p.velocity.y, expected);
     // Rounding the first difference first would give another float here.
-    EXPECT_NE(static_cast<float>(static_cast<X87>(static_cast<float>(first)) - static_cast<X87>(dt) * gravity),
-              expected);
+    EXPECT_NE(
+        static_cast<float>(static_cast<X87>(static_cast<float>(first)) - static_cast<X87>(dt) * gravity),
+        expected);
 }
 
 TEST(FxEmitter, UpdateParticleDeathAndAttachment) {
@@ -320,9 +320,9 @@ TEST(FxEmitter, EmitJittersInWorldAxes) {
     TestEmitter e(nullptr, nullptr, nullptr, module.get());
     e.set(param::kRate, 30.0f);
     e.set(param::kLifetime, 1.0f);
-    e.set(0x08, 2.0f);  // spawn box x
-    e.set(0x0d, 4.0f);  // velocity jitter z
-    e.set(0x31, 1.0f);  // roll jitter
+    e.set(0x08, 2.0f); // spawn box x
+    e.set(0x0d, 4.0f); // velocity jitter z
+    e.set(0x31, 1.0f); // roll jitter
     CrtRand draws = crtRand();
     e.emit(34); // round(30 * 0.034) = 1
     ASSERT_EQ(e.particles().size(), 1u);
@@ -380,9 +380,10 @@ TEST(FxEmitter, EmissionFollowsTheFreeMemory) {
     mem::setMemoryStatus(low);
     mem::newFrame();
     e.emit(200);
-    const auto scale = static_cast<float>(static_cast<X87>(0x113000 - 0x96000) * std::bit_cast<float>(0x3583126fu) *
-                                              std::bit_cast<float>(0x3f333333u) +
-                                          std::bit_cast<float>(0x3e99999au));
+    const auto scale =
+        static_cast<float>(static_cast<X87>(0x113000 - 0x96000) * std::bit_cast<float>(0x3583126fu) *
+                               std::bit_cast<float>(0x3f333333u) +
+                           std::bit_cast<float>(0x3e99999au));
     const auto elapsed = static_cast<float>(100.0 * std::bit_cast<float>(0x3a83126fu));
     EXPECT_EQ(static_cast<std::int64_t>(e.particles().size()),
               fistpNearest(static_cast<X87>(scale) * 1000.0f * elapsed));

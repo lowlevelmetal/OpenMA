@@ -70,10 +70,10 @@ public:
     const std::uint8_t* color() const { return m_color; }
 
 private:
-    float m_roll = 0.0f;                                  // +0x10
-    float m_size[4] = {0.0f, 0.0f, 0.0f, 1.0f};           // +0x14
-    Mat44 m_basis;                                        // +0x30
-    std::uint8_t m_color[4] = {0xff, 0xff, 0xff, 0xff};   // +0x70 blue, green, red, alpha
+    float m_roll = 0.0f;                                // +0x10
+    float m_size[4] = {0.0f, 0.0f, 0.0f, 1.0f};         // +0x14
+    Mat44 m_basis;                                      // +0x30
+    std::uint8_t m_color[4] = {0xff, 0xff, 0xff, 0xff}; // +0x70 blue, green, red, alpha
 };
 
 class OrientedParticleShader final : public VertexShaderRef {
@@ -118,18 +118,18 @@ public:
     const float* size() const { return m_size; }
 
 private:
-    Vec3 m_lightDirection;                                // +0x10
-    float m_frontPower = 16.0f;                           // +0x1c
-    float m_frontScale = 1.0f;                            // +0x20
-    float m_backPower = 4.0f;                             // +0x24
-    float m_backScale = 0.3f;                             // +0x28 (0x3e99999a)
-    std::uint8_t m_color[4] = {0x80, 0x80, 0x80, 0x80};   // +0x2c blue, green, red, alpha
-    float m_c5x = 1.0f;                                   // +0x30
-    float m_c5y = 4.0f;                                   // +0x34 (halved into c5)
-    Vec3 m_euler;                                         // +0x38 (not set by the constructor)
-    Vec3 m_position;                                      // +0x44 (not set by the constructor)
-    float m_size[4] = {};                                 // +0x50 (not set by the constructor)
-    bool m_lit = false;                                   // +0x60
+    Vec3 m_lightDirection;                              // +0x10
+    float m_frontPower = 16.0f;                         // +0x1c
+    float m_frontScale = 1.0f;                          // +0x20
+    float m_backPower = 4.0f;                           // +0x24
+    float m_backScale = 0.3f;                           // +0x28 (0x3e99999a)
+    std::uint8_t m_color[4] = {0x80, 0x80, 0x80, 0x80}; // +0x2c blue, green, red, alpha
+    float m_c5x = 1.0f;                                 // +0x30
+    float m_c5y = 4.0f;                                 // +0x34 (halved into c5)
+    Vec3 m_euler;                                       // +0x38 (not set by the constructor)
+    Vec3 m_position;                                    // +0x44 (not set by the constructor)
+    float m_size[4] = {};                               // +0x50 (not set by the constructor)
+    bool m_lit = false;                                 // +0x60
 };
 
 } // namespace ma::engine::mgfx

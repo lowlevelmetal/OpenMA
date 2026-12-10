@@ -20,16 +20,16 @@ namespace ma::engine::mgfx {
 enum ParticleColor : int { kBlue = 0, kGreen = 1, kRed = 2, kAlpha = 3 };
 
 struct Particle {
-    float age = 0.0f;            // +0x00 P0: normalised, dead at >= 1
-    float ageRate = 0.0f;        // +0x04 P1: 1 / lifetime (per second)
-    float size = 0.0f;           // +0x08 P2
-    Vec3 rotation;               // +0x0c P3-P5: pitch, yaw, roll (radians)
-    Vec3 angularVelocity;        // +0x18 P6-P8
-    Vec3 velocity;               // +0x24 P9-P11
-    Vec3 deceleration;           // +0x30 P12-P14
-    Vec3 initialVelocity;        // +0x3c P15-P17: the signs the X/Z deceleration follows
-    Vec3 position;               // +0x48 P18-P20
-    std::uint8_t color[4] = {};  // +0x54 blue, green, red, alpha
+    float age = 0.0f;           // +0x00 P0: normalised, dead at >= 1
+    float ageRate = 0.0f;       // +0x04 P1: 1 / lifetime (per second)
+    float size = 0.0f;          // +0x08 P2
+    Vec3 rotation;              // +0x0c P3-P5: pitch, yaw, roll (radians)
+    Vec3 angularVelocity;       // +0x18 P6-P8
+    Vec3 velocity;              // +0x24 P9-P11
+    Vec3 deceleration;          // +0x30 P12-P14
+    Vec3 initialVelocity;       // +0x3c P15-P17: the signs the X/Z deceleration follows
+    Vec3 position;              // +0x48 P18-P20
+    std::uint8_t color[4] = {}; // +0x54 blue, green, red, alpha
 
     // OpenMA (frame rate): the drawn state at the end of the previous game
     // frame, and the game frame (SceneNode::gameFrame()) it was kept in.
