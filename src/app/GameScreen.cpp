@@ -108,12 +108,19 @@ public:
         dev.beginOverlay({0, 0, 0, 1});
         dev.endOverlay();
         dev.endFrame();
-        const auto ev = platform::pollEvents(nullptr);
-        if (ev.quitRequested)
-            m_ctx.quit = true;
-        if (ev.resized)
-            dev.notifyResized();
-        m_frame = dev.beginFrame();
+        // The next frame must begin (the application's loop goes on drawing in
+        // it): while the window is minimised the events are waited for, as the
+        // original's load would have gone on blocking.
+        for (;;) {
+            const auto ev = platform::pollEvents(nullptr);
+            if (ev.quitRequested)
+                m_ctx.quit = true;
+            if (ev.resized)
+                dev.notifyResized();
+            if (dev.beginFrame())
+                break;
+            platform::waitForEvents(0.05);
+        }
     }
 
     void sleepMs(std::uint32_t ms) override { platform::sleepPrecise(static_cast<double>(ms) / 1000.0); }
