@@ -351,10 +351,13 @@ public:
     // MA 0x00012830 (named App::HandleMessage2): a popup for the HUD screen
     // (paused in single player when asked), with its text.
     std::uint32_t handleMessage2(const void* message);
-    // MA 0x00015070 App::PlayMovieInComponent(name, path) and MA 0x00014db0
+    // MA 0x00015070 App::PlayMovieInComponent(path, name) and MA 0x00014db0
     // App::PlayMovieInComponentCB: the first movie component of the current
-    // screen's forms with that name plays the path. True when one did.
-    bool playMovieInComponent(std::uintptr_t name, std::uintptr_t path);
+    // screen's forms with that name plays the path. True when one did. The
+    // path comes first: HandleMessage(1, a, b) passes a as the path and b as
+    // the name (the callback's context is {b, a}; it compares b with the
+    // component's name and copies a into its path).
+    bool playMovieInComponent(std::uintptr_t path, std::uintptr_t name);
 
     // MA 0x000140e0 App::MountMissionArchive
     void mountMissionArchive();

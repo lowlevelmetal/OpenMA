@@ -66,6 +66,8 @@ void waitForCommonArchive(vfs::FileCache* cache) {
 // MA 0x000143d0 App::TryDirectMissionLaunch
 bool App::tryDirectMissionLaunch() {
     char mission[256] = {};
+    // The original's pattern is m:"%[^"] (0x002e8618), unbounded into its
+    // 256-byte buffer; OpenMA bounds the conversion to the buffer.
     if (launch::commandLine().get(false, false, "m:\"%255[^\"]", mission) != 2)
         return false;
     input::InputLayer* in = World::inputLayer();
