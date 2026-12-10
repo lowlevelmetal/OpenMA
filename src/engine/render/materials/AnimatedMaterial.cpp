@@ -12,6 +12,7 @@
 #include "fmt/Material.h"
 
 #include <bit>
+#include <optional>
 #include <string>
 
 namespace ma::engine {
@@ -25,7 +26,13 @@ X87 gameTime() {
     return gameTimer().gameTime();
 }
 
+std::optional<double> g_drawnGameTime; // OpenMA
+
 } // namespace
+
+void AnimatedMaterial::setDrawnGameTime(std::optional<double> seconds) {
+    g_drawnGameTime = seconds;
+}
 
 // MA 0x00042e60 AnimatedMaterial::AnimatedMaterial
 AnimatedMaterial::AnimatedMaterial(MaterialManager* owner) : mgMaterial(owner) {}
@@ -239,7 +246,9 @@ bool AnimatedMaterial::setupClassPass(std::int32_t pass, std::int32_t stage, xgf
     RenderStateCache& cache = RenderStateCache::instance();
     if (m_frames.empty())
         return false;
-    const X87 now = gameTime();
+    // OpenMA (PLAN 4.11): a drawn frame shows the blended game time when the
+    // frame driver gives one; otherwise the game time, as the original.
+    const X87 now = g_drawnGameTime ? *g_drawnGameTime : gameTime();
     if (now < m_startTime)
         return false;
     if (m_playing)

@@ -420,6 +420,17 @@ base_tiling = U_CLAMP
     EXPECT_FALSE(a->blendFrames());
     EXPECT_EQ(a->period(), 2.0f) << "rand(0) + 2";
     EXPECT_EQ(a->addressU(), x::D3DTADDRESS_CLAMP);
+
+    // MA 0x00042860: the position from the clock (here the drawn time,
+    // PLAN 4.11), nothing past the loops.
+    AnimatedMaterial::setDrawnGameTime(1.0);
+    EXPECT_TRUE(a->setupClassPass(0, 1, nullptr));
+    EXPECT_EQ(a->position(), 0.5f);
+    EXPECT_EQ(tss(1, x::D3DTSS_COLOROP), x::D3DTOP_MODULATE2X);
+    EXPECT_EQ(tss(1, x::D3DTSS_ADDRESSU), x::D3DTADDRESS_CLAMP);
+    AnimatedMaterial::setDrawnGameTime(13.0);
+    EXPECT_FALSE(a->setupClassPass(0, 1, nullptr)) << "frame 19.5 is past two loops of three";
+    AnimatedMaterial::setDrawnGameTime(std::nullopt);
     delete m;
 }
 

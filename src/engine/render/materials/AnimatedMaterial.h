@@ -8,12 +8,13 @@
 // fraction through TFACTOR.
 //
 // Frame rate (PLAN 4.11): the clock is the game time (0x364610), which
-// advances in game frames; drawing between game frames shows the frame of
-// the last one (OpenMA could blend the time; it does not, so the picture is
-// the original's).
+// advances in game frames. A drawn frame between two game frames can show
+// the time blended between them (setDrawnGameTime, set by the frame driver
+// each drawn frame); unset, the pass reads the game time as the original.
 
 #include "engine/render/materials/mgMaterial.h"
 
+#include <optional>
 #include <vector>
 
 namespace ma::engine {
@@ -61,6 +62,12 @@ public:
     // cross-fade (MA 0x00042630) on the first stage with blending, else the
     // current frame (MA 0x00042510).
     bool setupClassPass(std::int32_t pass, std::int32_t stage, xgfx::Device* device) override;
+
+    // OpenMA: the game time drawn frames show (the previous game frame's
+    // time blended to the current one's by the clock's alpha); nullopt
+    // returns to the game time. Only the passes read it; loading, copying
+    // and setParams keep the game time.
+    static void setDrawnGameTime(std::optional<double> seconds);
 
     const std::vector<mgTexture*>& frames() const { return m_frames; }
     std::int32_t loops() const { return m_loops; }
