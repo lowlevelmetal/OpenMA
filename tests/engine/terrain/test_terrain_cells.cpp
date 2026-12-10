@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <limits>
 #include <memory>
 #include <set>
 #include <vector>
@@ -164,6 +165,29 @@ TEST(TerrainRay, MarchStepVerticalRay) {
     EXPECT_EQ(terrain.rayMarchStep(makeRay({50.0f, ground - 1.0f, 50.0f}, {0.0f, 1.0f, 0.0f}), 3.0f, &hit),
               0);
     EXPECT_EQ(hit, -1.0f);
+}
+
+// MA 0x000642b0 and MA 0x00064d50: the compares keep the listing's NaN
+// polarity (TEST AH,1 tests C0 only, which an unordered compare sets).
+TEST(TerrainRay, MarchStepAndIntersectNaNPolarity) {
+    Terrain terrain;
+    terrain_test::setUpTerrain(terrain, flatBitmap());
+    const float ground = terrain.palette()[kFlatIndex];
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    float hit = -1.0f;
+    // A NaN origin height on a vertical ray answers 0 (C0 set), not a hit.
+    EXPECT_EQ(terrain.rayMarchStep(makeRay({50.0f, nan, 50.0f}, {0.0f, 1.0f, 0.0f}), 3.0f, &hit), 0);
+    // A NaN direction is not vertical: the march point is NaN, above the
+    // ground for the compare, outside neither height limit: go on (0). (The
+    // vertical branch would have answered 1 for an origin above the ground.)
+    EXPECT_EQ(terrain.rayMarchStep(makeRay({50.0f, ground + 1.0f, 50.0f}, {0.0f, nan, 0.0f}), 3.0f, &hit), 0);
+    EXPECT_EQ(hit, -1.0f);
+    // RayIntersect: a NaN origin height is not "under the ground" (the
+    // original goes on to the cell test and the march instead of reporting
+    // 1e-6 at once).
+    float length = 50.0f;
+    terrain.rayIntersect(makeRay({50.0f, nan, 50.0f}, {0.0f, -1.0f, 0.0f}), &length);
+    EXPECT_NE(length, std::bit_cast<float>(0x358637bdu));
 }
 
 // MA 0x00062f20 GetCellOrigin, MA 0x00063e70 ComputeCellBounds, MA

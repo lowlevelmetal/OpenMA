@@ -243,11 +243,14 @@ bool Terrain::rayHitsCell(const Ray& ray, float* t) const {
 
 // MA 0x000642b0 Terrain::RayMarchStep
 int Terrain::rayMarchStep(const Ray& ray, float t, float* hitT) const {
-    if (!(ray.dir.y < kVerticalDirY)) {
+    // The compares below test only C0 (TEST AH,1) or C3 and C0 in the
+    // listing, so a NaN takes the march (a NaN direction), answers 0 (a NaN
+    // origin) and is not the "going up" of the give-up test.
+    if (ray.dir.y >= kVerticalDirY) {
         // A (nearly) vertical ray: the ground under its origin.
         Vec3 ground = ray.origin;
         getHeight(ground);
-        return ray.origin.y < ground.y ? 0 : 1;
+        return ray.origin.y >= ground.y ? 1 : 0;
     }
     // MA 0x000610a0 Vec3::ScaledCopy, MA 0x00037bf0 (a Vector3 add COMDAT):
     // each component rounded.
@@ -257,7 +260,7 @@ int Terrain::rayMarchStep(const Ray& ray, float t, float* hitT) const {
     if (!(point.y <= ground.y)) {
         // Above the ground (or a NaN): give up when the ray has left the
         // height range for good.
-        if ((point.y > m_maxHeight && !(ray.dir.y < 0.0f)) || (point.y < m_minHeight && ray.dir.y <= 0.0f))
+        if ((point.y > m_maxHeight && ray.dir.y >= 0.0f) || (point.y < m_minHeight && ray.dir.y <= 0.0f))
             return 2;
         return 0;
     }
@@ -288,7 +291,8 @@ int Terrain::rayMarchStep(const Ray& ray, float t, float* hitT) const {
 // MA 0x00064d50 Terrain::RayIntersect
 bool Terrain::rayIntersect(const Ray& ray, float* length) const {
     Vec3 origin = ray.origin;
-    if (!(getHeight(origin) < ray.origin.y)) {
+    // The ground against the origin's y (TEST AH,1: a NaN goes on).
+    if (getHeight(origin) >= ray.origin.y) {
         // The origin is under the ground.
         *length = kUnderGround;
         return true;
