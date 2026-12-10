@@ -1,0 +1,165 @@
+#include "game/frontend/MAMenuEndMission.h"
+
+#include "engine/bootstrap/Registry.h"
+#include "engine/gogui/GoGuiComponent.h"
+#include "engine/gogui/GoGuiForm.h"
+#include "game/entity/Nation.h"
+#include "game/frontend/FrontEnd.h"
+#include "game/frontend/G32Pending.h"
+#include "game/frontend/MASingleHUDScreen.h"
+#include "game/frontend/WideText.h"
+#include "game/world/World.h"
+
+namespace ma::game {
+
+namespace pending = g32_pending;
+using engine::GoGuiComponent;
+
+// MA 0x00086c50 MAMenuEndMission::ctor
+MAMenuEndMission::MAMenuEndMission() {
+    m_watchControllers = true; // +0x23
+}
+
+// MA 0x00086c90 MAMenuEndMission::dtor, MA 0x00086d90 MAMenuEndMission::ScalarDeletingDtor
+MAMenuEndMission::~MAMenuEndMission() {
+    delete m_form;
+    m_form = nullptr;
+    // The original then destroys the result text and the list (their slot
+    // 3) although the form's tree has destroyed them already; OpenMA only
+    // forgets them.
+    m_resultText = nullptr;
+    m_scoreboard = nullptr;
+}
+
+// MA 0x00086d10 MAMenuEndMission::Create
+std::unique_ptr<engine::RuntimeObj> MAMenuEndMission::create() {
+    return std::make_unique<MAMenuEndMission>();
+}
+
+std::uint32_t MAMenuEndMission::staticClassId() {
+    static const std::uint32_t id = engine::classId("MAMenuEndMission");
+    return id;
+}
+
+// MA 0x00086c40 MAMenuEndMission::GetRuntimeClass
+const moe::ClassInfo& MAMenuEndMission::runtimeClass() const {
+    static const moe::ClassInfo& info = engine::runtimeClassNamed("MAMenuEndMission");
+    return info;
+}
+
+// MA 0x00086db0 MAMenuEndMission::OnAccept
+void MAMenuEndMission::onAccept(GoGuiComponent* /*component*/) {
+    pending::GameOptions_SetByte86(true);
+}
+
+// MA 0x00086dc0 MAMenuEndMission::BuildResultText
+void MAMenuEndMission::buildResultText() {
+    const int type = pending::CD1Net_GameType();
+    const std::int32_t winner = pending::MissionResult_Winner(); // 0x00388b18
+    const std::int32_t winningTeam = nation::toTeamIndex(winner);
+    const bool teamGame = pending::MPGameType_IsTeamGame(type);
+    std::u16string line = u" ";
+    const auto said = [](std::uint32_t textId, std::u16string_view arg) {
+        const std::u16string fmt = World::get().getText(textId);
+        const wide::Arg args[] = {arg};
+        return wide::format(fmt, args);
+    };
+    if (type != 6) {
+        if (!teamGame) {
+            bool found = false;
+            if (winner != 0) {
+                for (int i = 0; i < pending::PlayerList_Size(); ++i) {
+                    engine::MoeEntity* player = pending::PlayerList_GetPlayer(i);
+                    if (player != nullptr && pending::MAPlayer_Nation(player) == winner) {
+                        line = said(0x7db7, pending::MAPlayer_Name(player)); // MA 0x000d25d0
+                        found = true;
+                        break;
+                    }
+                }
+            }
+            if (!found) {
+                bool tie = false;
+                if (pending::List_RowCount(m_scoreboard) > 1) {
+                    const std::int32_t first = wide::toInt(pending::List_GetCell(m_scoreboard, 0, 1));
+                    const std::int32_t second = wide::toInt(pending::List_GetCell(m_scoreboard, 1, 1));
+                    tie = first == second;
+                }
+                if (!tie) {
+                    line = said(0x7db7, pending::List_GetCell(m_scoreboard, 0, 0));
+                    pending::List_SelectRow(m_scoreboard, 0);
+                }
+            }
+        } else if (winningTeam >= 0) {
+            line = said(0x7dc0, nation::name(winner)); // MA 0x00103490
+        }
+    }
+    if (m_resultText != nullptr) // OpenMA: the original faults without one
+        pending::Text_SetTextW(m_resultText, line);
+}
+
+// MA 0x00086f60 (named maybe_MAMenuEndMission::Helper_86f60)
+void MAMenuEndMission::buildScoreboard() {
+    if (m_form == nullptr || !pending::GameOptions_IsMultiplayer())
+        return;
+    const int rowHeight = frontend::listFontHeight();
+    engine::DBNode* node = m_form->createNode(engine::classId("MAComponentList")); // 0x0038455c
+    if (node == nullptr)
+        return; // OpenMA: the original faults
+    m_scoreboard = GoGuiComponent::fromNode(node);
+    const engine::GoGuiRect body = frontend::popupRect(3);
+    node->setId(m_form->nextFreeId());
+    node->attachTo(m_form->root(), true); // MA 0x00022a30
+    pending::List_SetFontPath(m_scoreboard, frontend::listFontPath());
+    m_scoreboard->setViewport({body.x, body.y + rowHeight, body.width, body.height - rowHeight});
+    pending::List_SetRowHeight(m_scoreboard, frontend::listFontHeight()); // +0x13c
+    pending::List_SetByte142(m_scoreboard, false);
+    const int type = pending::CD1Net_GameType();
+    MASingleHUDScreen::buildScoreboard(m_scoreboard, type);
+    const engine::GoGuiRect top = frontend::popupRect(3);
+    if (type == 2 && nation::toTeamIndex(pending::MissionResult_Winner()) < 0)
+        pending::MissionResult_SetWinner(1);
+    const ColourBytes grey{0x80, 0x80, 0x80, 0xff}; // 0xff808080
+    m_resultText = frontend::createTextForm(m_form, u" ", grey, nullptr);
+    if (m_resultText == nullptr)
+        return;
+    m_resultText->setViewport({top.x, top.y, top.width, rowHeight});
+    m_resultText->setComponentFlags(m_resultText->componentFlags() | GoGuiComponent::kButton);
+    m_resultText->setActivateCommand(engine::kCommandReject);
+}
+
+// MA 0x00087100 (named maybe_MAMenuEndMission::Helper_87100)
+void MAMenuEndMission::buildNetworkPopup() {
+    PopupStyle style;
+    style.height = 400;
+    const std::optional<std::u16string> heading = World::get().getText(0x7d84);
+    m_form = frontend::createPopupForm(std::nullopt, heading, kPopupOk, &style, false);
+    buildScoreboard();
+    addForm(m_form); // MA 0x00069330
+}
+
+// MA 0x00087160 MAMenuEndMission::Open
+void MAMenuEndMission::open() {
+    if (m_form == nullptr) {
+        if (pending::GameOptions_IsMultiplayer() && pending::CD1Net_Mode() == 1)
+            pending::CD1Net_EndLiveSession(); // MA 0x001b1450
+        // The original destroys leftover components here; with no form there
+        // are none (they live in the form).
+        m_scoreboard = nullptr;
+        m_resultText = nullptr;
+        const std::int32_t reason = pending::GameOptions_MissionEndReason(); // +0x11c
+        if (reason == 1)
+            m_form = loadForm("Menus\\MissionFailed\\failed.ggf");
+        else if (reason == 2)
+            m_form = loadForm("Menus\\MissionSuccessful\\success.ggf");
+        else if (reason == 3)
+            buildNetworkPopup();
+    }
+    MAGoGuiDispatch::open();
+    MASingleHUDScreen::updateScoreboard(m_scoreboard, pending::CD1Net_GameType());
+    if (pending::GameOptions_MissionEndReason() == 3)
+        buildResultText();
+    focusFirstComponent();
+    pending::GameOptions_SetByte86(false);
+}
+
+} // namespace ma::game
