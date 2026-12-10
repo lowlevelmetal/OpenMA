@@ -107,7 +107,9 @@ void setOpacity(mgMaterialBase* material, std::int32_t blend, float opacity) {
         return;
     MaterialRenderState state = *material->renderState();
     state.setBlend(blend);
-    if (opacity != 1.0f && blend != kBlendNormal && 0.0f <= opacity && opacity <= 1.0f) {
+    // The range tests reject only an opacity below 0 or above 1 (TEST AH,5
+    // and TEST AH,0x41 against the doubles 0 and 1): a NaN passes them.
+    if (opacity != 1.0f && blend != kBlendNormal && !(opacity < 0.0f) && !(opacity > 1.0f)) {
         state.alpha = opacity;
         state.mask |= MaterialRenderState::kAlphaSet;
     }

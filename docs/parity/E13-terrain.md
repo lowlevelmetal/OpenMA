@@ -160,7 +160,7 @@ game state.
 | `Terrain::updateMaterial` | `0x00063aa0 Terrain::UpdateMaterial` | verified | read in the listing. The mode from the textures (3, 2, 1, 0); a new mode releases the material (slot 14) and makes one of that type (renderer slot 13). Each mode sets the material's own state to the defaults (`0x0003d550` on the pointer slot 5 returns, E05, pending) and slot 15 with {base, detail, detail 1, blend, modulate} (3), {!modulate, base, detail, blend} (2), the base binding (1, `0x00033720`); flag 0x20000000 cleared; mode 0: white diffuse, shading 1, opacity 1 with normal blend, the flag set. OpenMA: no material (E05 pending) skips the material's calls |
 | `Terrain::releaseMaterial`, `releaseTextureSlot` | `0x00060a70` (named Terrain::ReleaseMaterial), `0x00060a30` (named Terrain::ReleaseTextureSlot) | verified | only when initialised and given one: slot 14; the terrain's own material also releases the detail textures unless they are the base, then the base; mode -1 |
 | `releaseIndexList`, `releaseVertexGroup` | `0x000609f0` (named Terrain::ReleaseIndexBuffer), `0x00060320` (unnamed) | verified | the list released until no reference is left; the group once, cleared when it was the last |
-| `setShading`, `setOpacity`, `createFlatMaterial`, `Terrain::wireframeMaterial` | `0x00061350` (unnamed), `0x000630c0` (named Material::SetOpacity), `0x00063150` (named Terrain::CreateFlatMaterial), `0x00063de0 Terrain::GetWireframeMaterial` | verified | read in the listing. Shading: a copy of the state with bits 1:0 and mask bit 0 (the local's constructor `0x0003d530` is overwritten). Opacity: SetBlend(mode) (E03's), alpha and mask 0x40 when `opacity != 1 && mode != 1 && 0 <= opacity <= 1`. Flat material: a SOLID material, its state's defaults, the opacity with blend 2 unless 1.0f, the colour as diffuse (slot 6). Wireframe: made once from +0x8ec with alpha 0x3f, opacity 1, shading 3, opacity 0.5f with blend 2 |
+| `setShading`, `setOpacity`, `createFlatMaterial`, `Terrain::wireframeMaterial` | `0x00061350` (unnamed), `0x000630c0` (named Material::SetOpacity), `0x00063150` (named Terrain::CreateFlatMaterial), `0x00063de0 Terrain::GetWireframeMaterial` | fixed | read in the listing. Shading: a copy of the state with bits 1:0 and mask bit 0 (the local's constructor `0x0003d530` is overwritten). Opacity: SetBlend(mode) (E03's), alpha and mask 0x40 when `opacity != 1 && mode != 1` and the opacity is neither below 0 nor above 1 (doubles; a NaN passes). Review fix: the port's `0 <= opacity && opacity <= 1` rejected a NaN. Flat material: a SOLID material, its state's defaults, the opacity with blend 2 unless 1.0f, the colour as diffuse (slot 6). Wireframe: made once from +0x8ec with alpha 0x3f, opacity 1, shading 3, opacity 0.5f with blend 2 |
 | `Terrain::releaseDebugMeshes` | `0x00060f80` (named Terrain::ReleaseDebugMeshes) | verified | +0x8b4..+0x8bc released (slot 29) and cleared; nothing makes them |
 
 ### Statistics
@@ -258,7 +258,7 @@ SegmentTest; slot 25); and the `maybe_` prefixes of `0x00060360`,
 
 ## Summary
 
-verified 69, fixed 4, deviation 5, inferred 0, open 0, openma 3 (81 rows;
+verified 68, fixed 5, deviation 5, inferred 0, open 0, openma 3 (81 rows;
 most rows cover more than one function); 17 rows owned elsewhere, replaced
 or reassigned; missing 3.
 
