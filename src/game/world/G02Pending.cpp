@@ -3,109 +3,13 @@
 #include "game/world/G02Pending.h"
 
 #include "core/Pending.h"
+#include "engine/sprite/Sprite2DMgr.h"
 
 namespace ma::game::g02_pending {
 
-engine::TextManager* TextManager_Create() {
-    MA_PENDING(0x0021c7d0, "TextManager (E06, 0xc bytes)");
-    return {};
-}
-
-engine::FontManager* FontManager_Create() {
-    MA_PENDING(0x0021ca60, "FontManager (E06, 0xc bytes)");
-    return {};
-}
-
-void FontManager_Destroy(engine::FontManager* /*fonts*/) {
-    MA_PENDING(0x0021ca60, "FontManager (its deleting destructor)");
-}
-
-void TextManager_Destroy(engine::TextManager* /*text*/) {
-    MA_PENDING(0x0021c7d0, "TextManager (its deleting destructor)");
-}
-
-bool TextManager_SetLanguage(void* /*manager*/, int /*language*/) {
-    MA_PENDING(0x0021ca10, "TextManager::SetLanguage");
-    return false;
-}
-
-bool TextManager_LoadTable(engine::TextManager* /*text*/, std::string_view /*path*/,
-                           engine::TextTable** /*out*/) {
-    MA_PENDING(0x0021c900, "TextManager::LoadTable");
-    return false;
-}
-
-void TextTable_Release(engine::TextTable* /*table*/) {
-    MA_PENDING(0x0021c900, "TextManager::LoadTable (the table's slot +0xc)");
-}
-
-std::u16string TextManager_GetString(engine::TextManager* /*text*/, std::uint32_t /*id*/) {
-    MA_PENDING(0x0021c700, "TextManager::GetString");
-    return {};
-}
-
-bool FontManager_LoadFont(std::string_view /*path*/, engine::mgFont** /*out*/, int /*flags*/) {
-    MA_PENDING(0x0021cb90, "FontManager::LoadFont");
-    return false;
-}
-
-void Font_Release(engine::mgFont* /*font*/) {
-    MA_PENDING(0x0021cb90, "FontManager::LoadFont (the font's slot +0xc)");
-}
-
-engine::TextWriter* TextWriter_Create() {
-    MA_PENDING(0x0007b4d0, "TextWriter (E06, 0x40 bytes)");
-    return {};
-}
-
-void TextWriter_Destroy(engine::TextWriter* /*writer*/) {
-    MA_PENDING(0x0007b380, "TextWriter destructor");
-}
-
-void TextWriter_SetFont(engine::TextWriter* /*writer*/, engine::mgFont* /*font*/) {
-    MA_PENDING(0x0007b540, "TextWriter::SetFont");
-}
-
-void TextWriter_SetColor(engine::TextWriter* /*writer*/, const float (&)[4]) {
-    MA_PENDING(0x0007b3f0, "TextWriter::SetColor");
-}
-
-void TextWriter_Set7b490(engine::TextWriter* /*writer*/, int /*value*/) {
-    MA_PENDING(0x0007b490, "TextWriter 0x7b490");
-}
-
-void TextWriter_Set7b420(engine::TextWriter* /*writer*/, const float (&)[4]) {
-    MA_PENDING(0x0007b420, "TextWriter 0x7b420");
-}
-
-void TextWriter_Set7b450(engine::TextWriter* /*writer*/, int /*a*/, int /*b*/) {
-    MA_PENDING(0x0007b450, "TextWriter 0x7b450");
-}
-
-int TextWriter_LineHeight(engine::TextWriter* /*writer*/) {
-    MA_PENDING(0x0007b5f0, "TextWriter line height");
-    return {};
-}
-
-void TextWriter_Draw(engine::TextWriter* /*writer*/, int /*x*/, int /*y*/, const float (&)[4],
-                     std::u16string_view /*text*/) {
-    MA_PENDING(0x0007b2f0, "TextWriter draw");
-}
-
-void Sprite2D_DrawRect(int /*x*/, int /*y*/, int /*w*/, int /*h*/, const std::uint8_t (&)[4]) {
-    MA_PENDING(0x00047a20, "Sprite2DMgr::DrawRect");
-}
-
-void Sprite2D_DrawFrame(int /*x*/, int /*y*/, int /*w*/, int /*h*/, const std::uint8_t (&)[4]) {
-    MA_PENDING(0x00048780, "Sprite2DMgr frame");
-}
-
-void Sprite2D_FlushAll() {
-    MA_PENDING(0x00048960, "Sprite2DMgr::FlushAll");
-}
-
-void MovieManager_Get(engine::SoundMgr* /*sound*/) {
-    MA_PENDING(0x00206640, "MovieManager::Get");
+engine::Sprite2DMgr* SpriteBatch_Get() {
+    MA_PENDING(0x000111d0, "SpriteBatch::Get");
+    return engine::Sprite2DMgr::current();
 }
 
 void FileManager_SetContentCacheEnabled(bool /*on*/) {
@@ -551,20 +455,6 @@ void MACameraThird_ResetUserPitch(MoeEntity* /*camera*/) {
 
 void LoadLog_Close() {
     MA_PENDING(0x000dd9f0, "G15 0xdd9f0");
-}
-
-void TextWriter_DrawFormatted(engine::TextWriter* /*writer*/, int /*x*/, int /*y*/, const float (&)[4],
-                              std::u16string_view /*text*/) {
-    MA_PENDING(0x0007b280, "TextWriter formatted draw");
-}
-
-void TextWriter_SetColorTable(engine::TextWriter* /*writer*/, std::uint32_t /*table*/) {
-    MA_PENDING(0x0007b3f0, "TextWriter::SetColor (the colour tables)");
-}
-
-int Font_LineHeight(engine::mgFont* /*font*/) {
-    MA_PENDING(0x0007b5f0, "TextWriter line height (of a font)");
-    return {};
 }
 
 bool MAEnvironment_HasShadowCasters() {

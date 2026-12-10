@@ -126,4 +126,8 @@ CachedResource::~CachedResource() {
         m_owner->forget(this);
 }
 
+vfs::FileManager* CachedResource::fileManager() const {
+    return m_owner != nullptr ? m_owner->fileManager() : nullptr;
+}
+
 } // namespace ma::engine

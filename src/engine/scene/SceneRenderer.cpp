@@ -12,6 +12,8 @@
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/Frustum.h"
 #include "engine/spatial/SDS.h"
+#include "engine/sprite/RenderHelper.h"
+#include "engine/sprite/Sprite2DMgr.h"
 
 #include <bit>
 
@@ -308,7 +310,10 @@ bool SceneRenderer::renderShadows(const std::vector<SceneNode*>& visible, SceneN
     m_renderer->setCullMode(kCullCounterClockwise);
     std::int32_t viewport[4] = {0, 0, 0, 0};
     cameraViewport(camera, viewport); // mgD3DCamera slot 10
-    pending::sprite2DMgrDrawRect(pending::spriteBatchGet(), viewport, m_shadowColor, m_shadowMaterial);
+    // MA 0x00047a20 Sprite2DMgr::DrawRect on the sprite batch.
+    if (Sprite2DMgr* batch = pending::spriteBatchGet())
+        batch->drawRect(viewport, {m_shadowColor[0], m_shadowColor[1], m_shadowColor[2], m_shadowColor[3]},
+                        m_shadowMaterial);
     m_renderer->setRenderMode(kZ, true);
     m_renderer->enableTest(kZ, true);
     m_renderer->setRenderMode(kStencil, false);
@@ -611,8 +616,10 @@ bool SceneRenderer::debugDrawNodeVolume(SceneNode* node, std::uint32_t mode, con
 // MA 0x0004f4a0
 void SceneRenderer::debugDrawVolume(const BoundingVolume& volume, const std::uint8_t* bgra) {
     if (volume.kind() == VolumeKind::Obb) {
-        pending::renderHelperDrawObb(pending::renderHelperGet(),
-                                     static_cast<const OBBVolume&>(volume).world(), bgra);
+        // MA 0x0004a490: the helper's wire box.
+        if (RenderHelper* helper = pending::renderHelperGet())
+            helper->drawObb(static_cast<const OBBVolume&>(volume).world(),
+                            {bgra[0], bgra[1], bgra[2], bgra[3]});
         return;
     }
     if (volume.kind() == VolumeKind::Compound) {
@@ -621,8 +628,10 @@ void SceneRenderer::debugDrawVolume(const BoundingVolume& volume, const std::uin
             debugDrawVolume(*compound.part(i), bgra); // MA 0x001f8830
         return;
     }
-    pending::renderHelperDrawSphere(pending::renderHelperGet(), volume.bounds().center,
-                                    volume.bounds().radius, 8, bgra);
+    // MA 0x0004aea0: the helper's sphere of 8 segments.
+    if (RenderHelper* helper = pending::renderHelperGet())
+        helper->drawSphere(volume.bounds().center, volume.bounds().radius, 8,
+                           {bgra[0], bgra[1], bgra[2], bgra[3]});
 }
 
 } // namespace ma::engine

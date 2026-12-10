@@ -103,35 +103,9 @@ void vertexShaderRelease(VertexShaderRef* shader) {
 
 // --- E06 and G01 ------------------------------------------------------------------------------
 
-void sprite2DMgrDrawRect(void* batch, const std::int32_t (&rect)[4], const std::uint8_t* bgra,
-                         mgMaterialBase* material) {
-    (void)batch;
-    (void)rect;
-    (void)bgra;
-    (void)material;
-    MA_PENDING(0x00047a20, "Sprite2DMgr::DrawRect");
-}
-
-void* renderHelperGet() {
+RenderHelper* renderHelperGet() {
     MA_PENDING(0x00011900, "RenderHelper::Get");
     return nullptr;
-}
-
-void renderHelperDrawObb(void* helper, const Obb& box, const std::uint8_t* bgra) {
-    (void)helper;
-    (void)box;
-    (void)bgra;
-    MA_PENDING(0x0004a490, "RenderHelper box drawing");
-}
-
-void renderHelperDrawSphere(void* helper, const Vec3& center, float radius, std::int32_t segments,
-                            const std::uint8_t* bgra) {
-    (void)helper;
-    (void)center;
-    (void)radius;
-    (void)segments;
-    (void)bgra;
-    MA_PENDING(0x0004aea0, "RenderHelper sphere drawing");
 }
 
 } // namespace ma::engine::pending

@@ -1,6 +1,7 @@
 #include "game/entity/G04Pending.h"
 
 #include "core/Pending.h"
+#include "engine/sprite/RenderHelper.h"
 
 namespace ma::game::g04_pending {
 
@@ -371,15 +372,9 @@ void RoadDef_parseRoadsSection(std::vector<RoadNode*>& /*nodes*/, std::uint32_t 
 
 // --- E04/E06 -------------------------------------------------------------------------------------
 
-bool Procedural_cone(float /*radius*/, float /*height*/, std::int32_t /*sides*/, std::uint32_t /*colour*/,
-                     mgMesh** /*out*/) {
-    MA_PENDING(0x0004ae30, "FUN_0004ae30 (procedural cone)");
-    return false;
-}
-
-bool Procedural_sphere(float /*radius*/, std::uint32_t /*colour*/, mgMesh** /*out*/) {
-    MA_PENDING(0x0004abb0, "FUN_0004abb0 (procedural sphere)");
-    return false;
+engine::RenderHelper* RenderHelper_Get() {
+    MA_PENDING(0x00011900, "RenderHelper::Get");
+    return engine::RenderHelper::current();
 }
 
 void OBBVolume_corners(const engine::BoundingVolume& /*volume*/, Vec3 (&corners)[8]) {

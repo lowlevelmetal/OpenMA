@@ -10,6 +10,7 @@
 #include "engine/scene/SceneQuery.h"
 #include "engine/scene/SceneRenderer.h"
 #include "engine/spatial/DummySDS.h"
+#include "engine/sprite/Sprite2DMgr.h"
 
 #include <algorithm>
 
@@ -81,8 +82,9 @@ bool SceneMgr::init(SDS* sds) {
                 m_root = new RootNode(m_observer.get());
                 m_collisionQuery = new SceneCollisionQuery(m_sds, m_root); // MA 0x000516a0
                 m_rayQuery = new SceneRayQuery(m_sds, m_root);             // MA 0x00051e00
-                void* batch = pending::spriteBatchGet();
-                pending::spriteBatchAttach(batch, m_renderer);
+                // MA 0x00048bf0: the sprite batch takes the renderer.
+                if (Sprite2DMgr* batch = pending::spriteBatchGet())
+                    batch->attach(m_renderer);
                 return true;
             }
         }
@@ -103,8 +105,9 @@ bool SceneMgr::initWithDummySds() {
 bool SceneMgr::shutdown() {
     if (!m_initialised)
         return false;
-    void* batch = pending::spriteBatchGet();
-    pending::spriteBatchDetach(batch);
+    // MA 0x00048e50: the sprite batch lets the renderer go.
+    if (Sprite2DMgr* batch = pending::spriteBatchGet())
+        batch->detach();
     if (m_globalLight != nullptr)
         if (m_renderer != nullptr)                   // OpenMA: a scene without a renderer
             m_renderer->destroyLight(m_globalLight); // slot 43 MA 0x000339e0

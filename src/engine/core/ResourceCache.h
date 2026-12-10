@@ -94,6 +94,9 @@ public:
     std::uint32_t crc() const { return m_crc; }
     void setCrc(std::uint32_t crc) { m_crc = crc; }
     ResourceCache* owner() const { return m_owner; }
+    // OpenMA: the cache's file manager (the original's file layer is a
+    // singleton); null without a cache.
+    vfs::FileManager* fileManager() const;
 
 private:
     std::uint32_t m_crc = 0; // +0x08

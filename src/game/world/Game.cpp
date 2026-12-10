@@ -8,11 +8,13 @@
 #include "engine/core/Memory.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeMsg.h"
+#include "engine/movie/MovieManager.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/sound/SoundMgr.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -236,7 +238,8 @@ bool Game::init() {
     sound->setMasterVolume(1, static_cast<std::int32_t>(volumes.speech));
     if (!world.initFontManager(0, nullptr) || !world.initFonts())
         return false;
-    pending::MovieManager_Get(world.soundMgr());
+    // MA 0x00206640 MovieManager::Get (OpenMA: the file manager it reads through).
+    engine::MovieManager::get(world.soundMgr())->setFileManager(world.fileManager());
     world.loadStringTables(1, 0, true);
     world.loadStringTables(0, 0, true);
     return true;
@@ -462,9 +465,10 @@ bool Game::initProgressPreHook(MoeEntity& entity, int /*phase*/) {
     renderer->clear(0x17, 0, 1.0f, 0);            // slot 21
     renderer->beginScene();                       // slot 19
     game->drawInitProgressBar();
-    renderer->endScene(); // slot 20
-    pending::Sprite2D_FlushAll();
-    renderer->present(); // slot 22
+    renderer->endScene();                                        // slot 20
+    if (engine::Sprite2DMgr* batch = pending::SpriteBatch_Get()) // MA 0x000111d0
+        batch->flushAll();                                       // MA 0x00048960
+    renderer->present();                                         // slot 22
     return true;
 }
 
@@ -492,12 +496,15 @@ bool Game::initProgressPostHook(MoeEntity& /*entity*/, int /*phase*/) {
 // MA 0x000cc750 Game::DrawInitProgressBar: the screen red, a green bar of
 // twice the percentage at (220, 240) 16 high, a white 200x16 frame around it.
 void Game::drawInitProgressBar() const {
-    const std::uint8_t red[4] = {0xff, 0, 0, 0xff};
-    pending::Sprite2D_DrawRect(0, 0, 640, 480, red);
-    const std::uint8_t green[4] = {0, 0xff, 0, 0xff};
-    pending::Sprite2D_DrawRect(220, 240, m_initPercent * 2, 16, green);
-    const std::uint8_t white[4] = {0xff, 0xff, 0xff, 0xff};
-    pending::Sprite2D_DrawFrame(220, 240, 200, 16, white);
+    engine::Sprite2DMgr* batch = pending::SpriteBatch_Get(); // MA 0x000111d0
+    if (batch == nullptr)
+        return;
+    const std::int32_t screen[4] = {0, 0, 640, 480};
+    batch->drawRect(screen, {0xff, 0, 0, 0xff}, nullptr); // MA 0x00047a20
+    const std::int32_t bar[4] = {220, 240, m_initPercent * 2, 16};
+    batch->drawRect(bar, {0, 0xff, 0, 0xff}, nullptr);
+    const std::int32_t frame[4] = {220, 240, 200, 16};
+    batch->drawFrame(frame, {0xff, 0xff, 0xff, 0xff}); // MA 0x00048780
 }
 
 // MA 0x000d2b30 Game::RenderPlayerHUDs. 0x34bd5c is 1 in retail.
