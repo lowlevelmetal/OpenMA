@@ -99,8 +99,9 @@ std::string commandLineHelp() {
            "  --log-file <file>       also write the log to a file\n"
            "  --frames <n>            quit after n frames (automation)\n"
            "  --screenshot <file>     save the last frame as PNG (with --frames)\n"
-           "  -<switch>               one of the original's switches, for the game: -m:\"Mission01\" starts a\n"
-           "                          mission (quote the quotes), -timelimit:<s>, -vsynch:on|off, -aa\n"
+           "  -<switch>               one of the original's switches, for the game:\n"
+           "                          -m:\"Mission01\" starts a mission (quote the quotes),\n"
+           "                          -timelimit:<s>, -vsynch:on|off, -aa\n"
            "\n"
            "  --check-source <path>   validate a game data source; exit status 0 when usable\n"
            "  --version               print the version\n";
