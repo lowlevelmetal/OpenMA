@@ -188,7 +188,7 @@ and is at full health. The material and mesh stand-ins are E03's
 | g_precipEnabled, g_precipIntensity, g_rainEffect (`0x000d4e60`, `0x000d4e30`, `0x000da690`), `0x000d4ee0 MAEnvironment::Get`, `0x000d4e00 GetDirectionalColor` | G18 | CheckRain, ApplyRainIntensity, BindVertexShaderToMeshes | false, 0, false, none |
 | `0x000d4ef0 ColorF::ToPackedARGB` | G34 | BindVertexShaderToMeshes | 0 |
 | `0x0011d640`, `0x0011eff0` (the Variant / Transform conversions) | G13 | Rotate's Save/LoadProperties | None; identity Euler |
-| `0x0020e330`..`0x0020e510` mgFX::SceneNode, its +0x16c and +0x190 (`0x0020ea10`), `0x0005cf90 Sequencer::GetEmitter`, `0x002105b0 Emitter::SetAlphaOverride` | E11/E12 | the effect classes, ShouldRun | nothing, 0, false |
+| `0x0020e330`..`0x0020e510` mgFX::SceneNode, its +0x16c and +0x190 (`0x0020ea10`), `0x002105b0 Emitter::SetAlphaOverride` (the sequencer's `0x0005cf90 Sequencer::GetEmitter` is unit E11's, called directly) | E12 | the effect classes, ShouldRun | nothing, 0, false |
 | mgMesh slots 7, 8, 10, 29 (`0x000415a0`, `0x00041360`, `0x000413c0`, `0x0003c500`), mgMaterial slots 9, 14 (`0x0003c840`, `0x0003c500`) | E04/E05 | BindVertexShaderToMeshes | no data, no material |
 | `0x00026790 FileManager::Get` | vfs foundation (no singleton) | the effect-file checks | none |
 
@@ -203,7 +203,7 @@ Transform and MTRandom, moe's Variant and PropertyBag.
 | MA | What | Needs |
 | --- | --- | --- |
 | `0x0011d640`, `0x0011eff0` | MASubObjRespondRotate's TranslateRotation (24 instances in the shipped trees, 4 in Mission01) | unit G13 |
-| the effect node | every effect modifier plays nothing until mgFX and the ResourceCache land | units E11, E12, G27 |
+| the effect node | every effect modifier plays nothing until the effect node and the ResourceCache land | units E12, G27 |
 | the target's model | a target that stands in for a class not ported yet (MAMech, MABuilding, ...) has no model: no modifier binds a node on it (GetNode then disables the modifier) | units G05, G10, G20, ... |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 

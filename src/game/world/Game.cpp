@@ -6,6 +6,7 @@
 #include "core/Log.h"
 #include "engine/core/FrameHashTable.h"
 #include "engine/core/Memory.h"
+#include "engine/fx/Manager.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeMsg.h"
 #include "engine/render/mgD3DRenderer.h"
@@ -319,7 +320,8 @@ bool Game::execute(std::uint32_t dtMs, std::uint32_t timeMs, EntityFilter /*unus
     refreshTrackedNodeFlags();
     engine::FrameHashTable::get();
     if ((g_passMask & kPassSkipParticles) == 0)
-        pending::FxManager_Update(world.fxManager());
+        if (world.fxManager() != nullptr) // OpenMA: the original has a manager by now
+            world.fxManager()->update();  // MA 0x0005cbe0
     engine::FrameHashTable::get();
     return true;
 }

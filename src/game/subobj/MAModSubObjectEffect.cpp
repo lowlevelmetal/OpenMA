@@ -3,6 +3,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/core/Memory.h"
+#include "engine/fx/Sequencer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
 #include "game/subobj/G22Pending.h"
@@ -264,8 +265,8 @@ void MAModSubObjectEffect::updateLoop() {
 // MA 0x00120e10 MAModSubObjectEffect::ApplyRainIntensity
 void MAModSubObjectEffect::applyRainIntensity() {
     const float intensity = pending::MAEnvironment_precipIntensity(); // 0x387d10
-    if (FxSequencer* sequencer = pending::FxNode_sequencer(m_effect)) {
-        if (FxEmitter* emitter = pending::FxSequencer_GetEmitter(sequencer, 0))
+    if (engine::mgfx::Sequencer* sequencer = pending::FxNode_sequencer(m_effect)) {
+        if (engine::mgfx::Emitter* emitter = sequencer->getEmitter(0)) // MA 0x0005cf90
             pending::FxEmitter_SetAlphaOverride(emitter, intensity);
     }
     pending::FxNode_setRainIntensity(m_effect, intensity);
