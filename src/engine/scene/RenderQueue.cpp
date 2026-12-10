@@ -4,6 +4,7 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
+#include "engine/scene/LightNode.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/SceneMgr.h"
@@ -198,7 +199,7 @@ bool RenderQueue::flush(SceneNode* shadowLight, float zbias) {
 
     if (!m_lightmapPass.empty()) {
         if (shadowLight != nullptr) {
-            pending::lightNodeSetOn(shadowLight, false);
+            static_cast<LightNode*>(shadowLight)->setOn(false); // slot 48
             shadowLight->updateTransforms(true);
         }
         // MA 0x0004b780 SceneMgr::GetGlobalLightColor (four bytes, kept).
@@ -232,7 +233,7 @@ bool RenderQueue::flush(SceneNode* shadowLight, float zbias) {
         renderer->setZBias(zbias);
         m_sceneMgr->setGlobalLightColor(&saved);
         if (shadowLight != nullptr) {
-            pending::lightNodeSetOn(shadowLight, true);
+            static_cast<LightNode*>(shadowLight)->setOn(true);
             shadowLight->updateTransforms(true);
         }
         m_lightmapPass.clear();

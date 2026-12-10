@@ -24,18 +24,6 @@ void cameraNodeEndView(SceneNode* camera) {
     MA_PENDING(0x00056900, "CameraNode::EndView (slot 48)");
 }
 
-std::int32_t lightNodeKind(SceneNode* light) {
-    (void)light;
-    MA_PENDING(0x0005b9e0, "LightNode slot 47 (the light's kind)");
-    return 0;
-}
-
-void lightNodeSetOn(SceneNode* light, bool on) {
-    (void)light;
-    (void)on;
-    MA_PENDING(0x0005bea0, "LightNode::SetOn (slot 48)");
-}
-
 // --- E10: the vertex shaders ------------------------------------------------------------
 
 VertexShaderRef* shadowVolumeShaderCreate(std::int32_t param) {

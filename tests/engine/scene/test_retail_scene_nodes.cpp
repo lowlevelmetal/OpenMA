@@ -82,11 +82,57 @@ std::string bvPathOf(const std::string& nodePath) {
     return nodePath.substr(0, dot) + ".bv";
 }
 
-bool onlyNodes(const fmt::NodeDesc& root) {
-    bool only = true;
-    fmt::forEachNode(root,
-                     [&](const fmt::NodeDesc& d, int) { only = only && d.type == fmt::NodeType::Node; });
-    return only;
+// Whether the factory loads the tree without a renderer: every node is a
+// NODE, a switch, a 3DOBJECT or FACING without meshes (the meshes come from
+// the renderer) or a light without a glow (the glow's map does); an ANIMNODE
+// stops while the resource cache it finds its skeleton through is pending
+// (unit E10's AnimationMgr).
+bool loadsWithoutRenderer(const fmt::NodeDesc& root) {
+    bool loads = true;
+    fmt::forEachNode(root, [&](const fmt::NodeDesc& d, int) {
+        switch (d.type) {
+        case fmt::NodeType::Node:
+        case fmt::NodeType::SwitchBasic:
+        case fmt::NodeType::SwitchLod:
+            break;
+        case fmt::NodeType::Object3D:
+        case fmt::NodeType::Facing:
+            loads = loads && d.meshes.empty();
+            break;
+        case fmt::NodeType::PointLight:
+        case fmt::NodeType::SpotLight:
+        case fmt::NodeType::FakeLight:
+            loads = loads && !d.light.glow;
+            break;
+        case fmt::NodeType::AnimNode:
+            loads = false;
+            break;
+        }
+    });
+    return loads;
+}
+
+// The scene node type a descriptor's node is made as (SceneNode +0x1c).
+SceneNodeType sceneTypeOf(fmt::NodeType type) {
+    switch (type) {
+    case fmt::NodeType::Node:
+        return SceneNodeType::Node;
+    case fmt::NodeType::Object3D:
+        return SceneNodeType::Object3D;
+    case fmt::NodeType::Facing:
+        return SceneNodeType::Facing;
+    case fmt::NodeType::AnimNode:
+        return SceneNodeType::AnimNode;
+    case fmt::NodeType::SwitchBasic:
+        return SceneNodeType::SwitchBasic;
+    case fmt::NodeType::SwitchLod:
+        return SceneNodeType::SwitchLod;
+    case fmt::NodeType::PointLight:
+    case fmt::NodeType::SpotLight:
+    case fmt::NodeType::FakeLight:
+        return SceneNodeType::Light;
+    }
+    return SceneNodeType::Node;
 }
 
 // The volume a .bv line describes, against the one the node made (unit
@@ -253,7 +299,7 @@ TEST(RetailSceneNodes, Mission01NodeTreesLoadThroughTheFactory) {
         SceneNode* root = nullptr;
         const bool loaded = factory.loadNodeFile(path, &root);
         EXPECT_EQ(files->currentDirectory().get(), "\\");
-        if (!onlyNodes(*desc)) {
+        if (!loadsWithoutRenderer(*desc)) {
             EXPECT_FALSE(loaded);
             EXPECT_EQ(root, nullptr);
             ++stopped;
@@ -266,7 +312,7 @@ TEST(RetailSceneNodes, Mission01NodeTreesLoadThroughTheFactory) {
         std::function<void(const SceneNode*, const fmt::NodeDesc&)> compare = [&](const SceneNode* n,
                                                                                   const fmt::NodeDesc& d) {
             ++compared;
-            EXPECT_EQ(n->type(), SceneNodeType::Node);
+            EXPECT_EQ(n->type(), sceneTypeOf(d.type));
             EXPECT_EQ(n->name(), d.name);
             EXPECT_EQ(n->nameHash(), d.nameHash);
             EXPECT_EQ(n->position(),
@@ -287,10 +333,10 @@ TEST(RetailSceneNodes, Mission01NodeTreesLoadThroughTheFactory) {
         root->destroyTree();
     }
     EXPECT_EQ(whole + stopped, static_cast<int>(members.nodeFiles.size()));
-    // 22 trees are NODE sections only; the other 359 hold a class of units
-    // E08/E10 (3DOBJECT, FACING, LIGHT, ANIMNODE, SWITCH).
-    EXPECT_EQ(whole, 22);
-    EXPECT_EQ(stopped, 359);
+    // Without a renderer 24 trees load whole (NODE sections, switches and
+    // lights without glows); the other 357 hold meshes, a glow or an ANIMNODE.
+    EXPECT_EQ(whole, 24);
+    EXPECT_EQ(stopped, 357);
     EXPECT_GE(compared, whole);
     RecordProperty("whole", whole);
     RecordProperty("stopped", stopped);

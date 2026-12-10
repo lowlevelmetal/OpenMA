@@ -4,6 +4,7 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/E07Pending.h"
 #include "engine/scene/E08Pending.h"
+#include "engine/scene/LightNode.h"
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/RenderQueue.h"
 #include "engine/scene/SceneNode.h"
@@ -244,7 +245,7 @@ SceneNode* SceneRenderer::findShadowLight(SceneNode* root) {
     for (SceneNode* child = root->childNext(it, kActiveChildren); child != nullptr;
          child = root->childNext(it, kActiveChildren)) {
         if (child->type() == SceneNodeType::Light && (child->flags() & kVisible) != 0 &&
-            pending::lightNodeKind(child) == 2)
+            static_cast<LightNode*>(child)->kind() == LightNode::kDirectional) // slot 47
             return child;
     }
     return nullptr;

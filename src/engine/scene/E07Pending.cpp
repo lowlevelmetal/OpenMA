@@ -91,55 +91,9 @@ SceneNode* cameraNodeCreate(mgD3DRenderer* renderer) {
     return nullptr;
 }
 
-SceneNode* directionalLightNodeCreate(mgD3DRenderer* renderer) {
-    (void)renderer;
-    MA_PENDING(0x00056f80, "DirectionalLightNode::DirectionalLightNode");
-    return nullptr;
-}
-
-SceneNode* pointLightNodeCreate(mgD3DRenderer* renderer) {
-    (void)renderer;
-    MA_PENDING(0x000572b0, "PointLightNode::PointLightNode");
-    return nullptr;
-}
-
-SceneNode* spotLightNodeCreate(mgD3DRenderer* renderer) {
-    (void)renderer;
-    MA_PENDING(0x00057690, "SpotLightNode::SpotLightNode");
-    return nullptr;
-}
-
-SceneNode* fakeLightNodeCreate(mgD3DRenderer* renderer) {
-    (void)renderer;
-    MA_PENDING(0x00057880, "FakeLightNode::FakeLightNode");
-    return nullptr;
-}
-
-SceneNode* switchLodNodeCreate() {
-    MA_PENDING(0x00057de0, "SwitchLODNode::SwitchLODNode");
-    return nullptr;
-}
-
-SceneNode* switchNodeCreate() {
-    MA_PENDING(0x000581b0, "SwitchNode::SwitchNode");
-    return nullptr;
-}
-
-SceneNode* facingNodeCreate(mgD3DRenderer* renderer) {
-    (void)renderer;
-    MA_PENDING(0x000582e0, "FacingNode::FacingNode");
-    return nullptr;
-}
-
 bool cameraNodeIsActive(SceneNode* camera) {
     (void)camera;
     MA_PENDING(0x00056c90, "CameraNode +0x16c (active)");
-    return false;
-}
-
-bool lightNodeCreateLight(SceneNode* light) {
-    (void)light;
-    MA_PENDING(0x00057150, "LightNode slot 49 (PointLightNode::CreateLight and the others)");
     return false;
 }
 

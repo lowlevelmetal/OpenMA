@@ -32,11 +32,6 @@ mgD3DCamera* cameraNodeD3DCamera(SceneNode* camera);
 // (+0xc0, MA 0x00056900 CameraNode::EndView).
 void cameraNodeBeginView(SceneNode* camera);
 void cameraNodeEndView(SceneNode* camera);
-// LightNode slot 47 (+0xbc): the light's kind (2 directional, 3 point, 4
-// spot, 5 fake; DirectionalLightNode's is MA 0x001f8680). 0 while pending.
-std::int32_t lightNodeKind(SceneNode* light);
-// LightNode slot 48 (+0xc0, MA 0x0005bea0 LightNode::SetOn).
-void lightNodeSetOn(SceneNode* light, bool on);
 
 // --- E10: the shadow-volume and lightmap-pass vertex shaders ----------------------------------
 // MA 0x000592b0 ShadowVolumeShader::ShadowVolumeShader(param) in a 0x28-byte

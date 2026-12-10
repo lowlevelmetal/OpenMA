@@ -3,8 +3,11 @@
 #include "core/StringUtil.h"
 #include "engine/core/FrameHashTable.h"
 #include "engine/scene/E07Pending.h"
+#include "engine/scene/FacingNode.h"
+#include "engine/scene/LightNode.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/SceneNode.h"
+#include "engine/scene/SwitchNode.h"
 #include "fmt/IniFile.h"
 #include "vfs/FileManager.h"
 #include "vfs/Path.h"
@@ -27,14 +30,10 @@ void parseStream(fmt::IniFile& ini, vfs::StreamIO& stream) {
     ini.parse(bytes);
 }
 
-// A node class made in its "SceneMgr\SceneNode" block (MA 0x0004b5c0). The
-// constructors of the classes other units port are pending (they give
-// nullptr).
-SceneNode* lightWithLight(SceneNode* node) {
-    // OpenMA: the original calls slot 49 on the node whatever the allocation
-    // gave.
-    if (node != nullptr)
-        pending::lightNodeCreateLight(node);
+// A light node with its renderer light made (LightNode slot 49), as each of
+// the factory's light functions does after the constructor.
+SceneNode* lightWithLight(LightNode* node) {
+    node->createLight();
     return node;
 }
 
@@ -73,22 +72,22 @@ bool SceneNodeFactory::createCamera(SceneNode** out) {
 
 // MA 0x000503f0 SceneNodeFactory::CreateDirectionalLight
 void SceneNodeFactory::createDirectionalLight(SceneNode** out) {
-    *out = lightWithLight(pending::directionalLightNodeCreate(m_renderer));
+    *out = lightWithLight(new DirectionalLightNode(m_renderer)); // MA 0x00056f80
 }
 
 // MA 0x000504a0 SceneNodeFactory::CreatePointLight
 void SceneNodeFactory::createPointLight(SceneNode** out) {
-    *out = lightWithLight(pending::pointLightNodeCreate(m_renderer));
+    *out = lightWithLight(new PointLightNode(m_renderer)); // MA 0x000572b0
 }
 
 // MA 0x00050550 SceneNodeFactory::CreateSpotLight
 void SceneNodeFactory::createSpotLight(SceneNode** out) {
-    *out = lightWithLight(pending::spotLightNodeCreate(m_renderer));
+    *out = lightWithLight(new SpotLightNode(m_renderer)); // MA 0x00057690
 }
 
 // MA 0x00050600 SceneNodeFactory::CreateFakeLight
 void SceneNodeFactory::createFakeLight(SceneNode** out) {
-    *out = lightWithLight(pending::fakeLightNodeCreate(m_renderer));
+    *out = lightWithLight(new FakeLightNode(m_renderer)); // MA 0x00057880
 }
 
 // MA 0x000506b0 SceneNodeFactory::CreateByTypeName (the type names compared
@@ -107,13 +106,16 @@ SceneNode* SceneNodeFactory::createByTypeName(fmt::IniFile& ini, float version) 
         return newObject3D();
     if (str::iequals(type, "ANIMNODE"))
         return pending::animNodeCreate(m_animationMgr);
-    if (str::iequals(type, "FACING"))
-        return pending::facingNodeCreate(m_renderer);
+    if (str::iequals(type, "FACING")) {
+        auto* facing = new FacingNode(m_renderer); // MA 0x000582e0
+        facing->setFileManager(m_files);
+        return facing;
+    }
     if (str::iequals(type, "SWITCHBASIC"))
-        return pending::switchNodeCreate();
+        return new SwitchNode(); // MA 0x000581b0
     // SWITCH and SWITCHLOD make the same LOD switch.
     if (str::iequals(type, "SWITCH") || str::iequals(type, "SWITCHLOD"))
-        return pending::switchLodNodeCreate();
+        return new SwitchLODNode(); // MA 0x00057de0
     if (str::iequals(type, "LIGHT")) {
         std::string lightType;
         if (ini.scan("light_type", " %s", &lightType) == 0)
