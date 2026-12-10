@@ -218,7 +218,8 @@ bool mgD3DRenderer::shutdown() {
 // states, the active camera's viewport ({0, 0, width - 1, height - 1}, one
 // pixel smaller than CreateCamera's) and the fog.
 bool mgD3DRenderer::resetDevice(const DisplaySettings& settings) {
-    e03pending::textureManagerBeforeReset(m_textures);
+    if (m_textures != nullptr)      // OpenMA: before Init
+        m_textures->beforeReset();  // MA 0x0003b210
     if (m_deviceWrapper == nullptr) // OpenMA: before Init
         return false;
     const bool reset = m_deviceWrapper->reset(settings);
@@ -326,12 +327,13 @@ bool mgD3DRenderer::findMaterial(const char* name, mgMaterialBase** out) {
 // slot 15 MA 0x00033af0
 bool mgD3DRenderer::createTexture(std::int32_t width, std::int32_t height, std::int32_t levels,
                                   std::int32_t format, mgTexture** out) {
-    return e03pending::textureManagerCreateTexture(m_textures, width, height, levels, format, 0, out);
+    return m_textures != nullptr &&                                          // OpenMA: before Init
+           m_textures->createTexture(width, height, levels, format, 0, out); // MA 0x0003b300
 }
 
 // slot 16 MA 0x00033ae0
 bool mgD3DRenderer::findTexture(const char* name, mgTexture** out) {
-    return e03pending::textureManagerFind(m_textures, name, out);
+    return m_textures != nullptr && m_textures->find(name, out); // MA 0x0003b0e0 (OpenMA: before Init)
 }
 
 // slot 17 MA 0x000344c0 mgD3DRenderer::LoadEnvironmentMap
@@ -960,9 +962,10 @@ bool mgD3DRenderer::setVertexShaderConstant(std::int32_t reg, const void* data, 
 // --- Render targets and textures --------------------------------------------------------------
 
 // slot 61 MA 0x00034030
-mgTexture* mgD3DRenderer::createRenderTargetTexture(std::int32_t size, bool alpha, std::int32_t a3) {
+mgTexture* mgD3DRenderer::createRenderTargetTexture(std::int32_t width, std::int32_t height, bool linear) {
     mgTexture* texture = nullptr;
-    const bool made = e03pending::textureManagerCreateRenderTarget(m_textures, size, alpha, a3, &texture);
+    const bool made = m_textures != nullptr &&                                         // OpenMA: before Init
+                      m_textures->createRenderTarget(width, height, linear, &texture); // MA 0x0003b3b0
     return made ? texture : nullptr;
 }
 

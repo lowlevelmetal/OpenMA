@@ -2,11 +2,9 @@
 
 // The texture manager (vtable 0x2ea854 under the cache root 0x31a834; 0xc
 // bytes): the renderer's +0x28. It makes the textures (cache type: any), keeps
-// a list of them, which their destructors leave, and dumps statistics.
-//
-// Its Find, CreateTexture, CreateRenderTarget and the before-reset pass (MA
-// 0x0003b0e0, 0x0003b300, 0x0003b3b0, 0x0003b210) sit in unit E05's range
-// and are E05's; the renderer reaches them through its pending stubs.
+// a list of them, which their destructors leave, finds textures by file
+// (renderer slot 16), makes empty ones and render targets (slots 15 and 61),
+// tells them a device reset is coming (slot 2) and dumps statistics.
 
 #include "engine/core/ResourceCache.h"
 
@@ -20,6 +18,7 @@ class Device;
 namespace ma::engine {
 
 class mgD3DTexture;
+class mgTexture;
 
 class TextureManager : public ResourceCache {
 public:
@@ -44,6 +43,30 @@ public:
     // slot 4 MA 0x0003ad90: a new texture of this manager (TextureHeap,
     // 0x4c bytes), as its resource interface.
     CachedResource* createResource(const char* name, std::int32_t type) override;
+
+    // MA 0x0003b0e0 TextureManager::Find(name, out): the texture of the
+    // file with a new reference (FindOrLoadByCrc, slot 2); when there is
+    // none, the same name with .mgp and .tif swapped (either case). True for
+    // an empty name, which leaves `out` alone; false when neither loads.
+    bool find(const char* name, mgTexture** out);
+    // MA 0x0003b300 TextureManager::CreateTexture(width, height, levels,
+    // format index, usage index, out): one level when a side is not a power
+    // of two; a new texture (slot 4) made empty (mgD3DTexture::Create) and
+    // referenced into `out`, or deleted (false). When no texture can be made
+    // the memory is totalled (MA 0x0003b240, dropped) and false returned.
+    bool createTexture(std::int32_t width, std::int32_t height, std::int32_t levels, std::int32_t format,
+                       std::int32_t usage, mgTexture** out);
+    // MA 0x0003b3b0 TextureManager::CreateRenderTarget(width, height,
+    // linear, out): a one-level render target (usage index 1) of the back
+    // buffer's depth: X8R8G8B8 (format index 1, LIN_ 7) for 32-bit colour,
+    // R5G6B5 (3, LIN_ 9) for the 16-bit mode (DisplaySettings +0x08 == 1).
+    bool createRenderTarget(std::int32_t width, std::int32_t height, bool linear, mgTexture** out);
+    // MA 0x0003b210: every texture's slot 11 (before the device is reset),
+    // in list order; true when every one said true.
+    bool beforeReset();
+    // MA 0x0003b240: the bytes of every texture's levels plus 0x20 for each
+    // texture.
+    std::int32_t memoryUsed() const;
 
     // MA 0x0003b420 TextureManager::DumpStats(printer): one line per texture
     // (name, format, size, levels, bytes, references), then the totals, the

@@ -2,7 +2,6 @@
 
 #include "core/Scalar.h"
 #include "core/X87.h"
-#include "engine/render/E04Pending.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/MaterialRenderState.h"
 #include "engine/render/MeshManager.h"
@@ -25,7 +24,7 @@ constexpr std::uint32_t kFvfTextured = 0x1029; // and FVF_UV1
 // and the bits given (MaterialRenderState: mask |= mask, bits = bits & ~2 |
 // bits), through slots 5 and 4.
 void setUnlit(mgMaterialBase* material, std::uint32_t mask, std::uint32_t bits) {
-    if (material == nullptr) // OpenMA: null while unit E05 is pending
+    if (material == nullptr) // OpenMA: no material (none could be made)
         return;
     MaterialRenderState state = *material->renderState(); // slot 5
     state.mask |= mask;

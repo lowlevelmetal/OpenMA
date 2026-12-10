@@ -5,7 +5,7 @@
 // the meshes hold, and its one implementation, VertexData (vtable 0x2eaf9c
 // with the cached-resource interface at +0x04, vtable 0x2eaf7c; 0x50
 // bytes), which keeps the vertices in a buffer of the vertex buffer pool
-// (the static object 0x367918, unit E05) and loads the .geomVert files
+// (the static object 0x367918, VertexBufferPool.h) and loads the .geomVert files
 // (ChunkIO 'VERS', or the text form [vertex info]).
 //
 // Vertex groups belong to the mesh manager (MeshManager, MA 0x00039e30),
@@ -13,6 +13,7 @@
 
 #include "core/Vector.h"
 #include "engine/core/ResourceCache.h"
+#include "engine/render/VertexBufferPool.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -85,7 +86,7 @@ public:
 
     // slot 1 MA 0x00040300
     bool setData(const void* data) override;
-    // slot 2 MA 0x000402a0: the pool's Lock of the buffer (unit E05).
+    // slot 2 MA 0x000402a0: the pool's Lock of the buffer (MA 0x00045ac0).
     void* lock(std::uint32_t flags) override;
     // slot 3 MA 0x000402d0
     bool unlock() override;
@@ -155,22 +156,22 @@ public:
     bool created() const { return m_created; }
     bool locked() const { return m_locked; }
     std::uint32_t d3dFvf() const { return m_d3dFvf; }
-    xgfx::VertexBuffer* buffer() const { return m_buffer; }
+    VertexBufferPool::Buffer* buffer() const { return m_buffer; }
     MeshManager* manager() const;
 
 private:
     friend class MeshManager;
 
-    bool m_created = false;                  // +0x1c
-    bool m_locked = false;                   // +0x1d
-    std::uint32_t m_flags = 0;               // +0x20
-    std::uint32_t m_d3dFvf = 0;              // +0x24
-    std::int32_t m_count = 0;                // +0x28
-    std::int32_t m_stride = 0;               // +0x2c
-    Vec3 m_min;                              // +0x30
-    Vec3 m_max;                              // +0x3c
-    xgfx::VertexBuffer* m_buffer = nullptr;  // +0x48 (the pool's)
-    std::list<VertexData*>::iterator m_node; // +0x4c (the manager's list node)
+    bool m_created = false;                       // +0x1c
+    bool m_locked = false;                        // +0x1d
+    std::uint32_t m_flags = 0;                    // +0x20
+    std::uint32_t m_d3dFvf = 0;                   // +0x24
+    std::int32_t m_count = 0;                     // +0x28
+    std::int32_t m_stride = 0;                    // +0x2c
+    Vec3 m_min;                                   // +0x30
+    Vec3 m_max;                                   // +0x3c
+    VertexBufferPool::Buffer* m_buffer = nullptr; // +0x48 (the pool's D3DVertexBuffer)
+    std::list<VertexData*>::iterator m_node;      // +0x4c (the manager's list node)
 };
 
 } // namespace ma::engine

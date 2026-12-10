@@ -82,7 +82,7 @@ Load, compared field by field, bit for bit, with `fmt::readMaterial`).
 | `BaseMaterial::setupClassPass` | `0x0003fd90` | verified | assembly read: the unlit correct_shading TFACTOR is ftol(a * 255 [* instance alpha for blends 2-4]) << 24 \| r << 16 \| g << 8 \| b, each from the unrounded x87 product; MODULATE then the flag's ALPHAOP; stages after: off/unbound (the cache ignores stages above 3) |
 | `SolidMaterial` (all) | `0x000458d0`, `0x000458f0`, `0x00045940` (nofunc), `0x00045930`, `0x00105c20`, `0x00045910`, `0x00045920`, `0x00045960` | verified | slot 15 reads the block as colour bytes and answers false (assembly read) |
 | `InternalMaterial` (all) | `0x0003a090`, `0x0003a0d0`, `0x0003a220`, `0x0003a1f0`, `0x0003a160`, `0x0003a170`, `0x0003a180`, `0x0021cca0`, `0x00071750`, `0x0003a300`, `0x0003a460`, `0x001fae00` (slot 26) | verified | the counter 0x3678f8 counts up and is cleared by a destructor; the debug dump (0x3678f4, 0 in retail) is kept |
-| `InternalMaterial::setSourceTexture`, `renderSourceToTarget` | `0x0003a4e0`, `0x0003a240` | verified | assembly read: the render target of (width, height != 0, 0); the sprite drawn over a square of the width in 0xff808080 (the sprite batch is G01/E06: pending) |
+| `InternalMaterial::setSourceTexture`, `renderSourceToTarget` | `0x0003a4e0`, `0x0003a240` | fixed | assembly read: the render target (renderer slot 61) of the source's (width, height, 0) (the port passed `height != 0` as the second argument until unit E04 ported CreateRenderTarget, `0x0003b3b0`, after wave 3); the sprite drawn over a square of the width in 0xff808080 (the sprite batch is G01/E06: pending) |
 | `AnimatedMaterial` construction, copy, slots 10, 11, 15, 17 | `0x00042e60`, `0x00042f20`, `0x00043030`, `0x00042f10`, `0x00042360`, `0x00042480`, `0x00042490`, `0x000424c0`, `0x00042980`, `0x00042bc0` | verified | copyFrom does not copy the addressing and redraws the start and period from MTRandom A (0x3679c8); the frames it had are not released (as the original) |
 | `AnimatedMaterial::parseParams` | `0x00043050` | verified | assembly read: animRate's draw `rand(float(max - min)) + min` then animRandomStart's `gameTime + rand(start)` (a double), stream A; frames `"%s %02d%s"` (fmt::MaterialDesc::animFrame) for 1..animMaxFrameNum, those found kept |
 | `AnimatedMaterial::setupClassPass`, `setupStage`, `setupCrossfade` | `0x00042860`, `0x00042510`, `0x00042630` | verified | assembly read: nothing before the start (ordered, NaN passes) or past loops * count; position = (t - start) / period (double, stored float); frame = count * position; the cross-fade TFACTOR is ftol(Math::FMod(frame, 1) * 255) & 0xff in every byte. OpenMA: a negative frame index returns false instead of reading before the array |
@@ -135,20 +135,14 @@ mgMaterial.cpp.
 
 | MA | What | To |
 | --- | --- | --- |
-| `0x0003b0e0`, `0x0003b20d`, `0x0003b210`, `0x0003b240`, `0x0003b300`, `0x0003b3b0` | TextureManager's Find (.mgp/.tif swap), the before-reset pass, the memory sum, CreateTexture, CreateRenderTarget: methods of E04's TextureManager (E03's stubs already list them under E04) | E04 |
-| `0x00045a00`, `0x00045a40`, `0x00045a50`, `0x00045a60`, `0x00045ac0`, `0x00045b50`, `0x00045bc0`, `0x00045c40`, `0x00045cc0`, `0x00045d70`, `0x00045da0`, `0x00045e20`, `0x00045ea0`, `0x00045f10`, `0x00045f60`, `0x00045fd0`, `0x00046040`, `0x00046122`, `0x00046150`, `0x000461d0`, `0x000462b0`, `0x00046330`, `0x00046400`, `0x000464c0`, `0x000465a0`, `0x00046680`, `0x00046780`, `0x000467b0`, `0x000467e0`, `0x00046860`, `0x00046a00`, `0x00046a80` (32 functions) | the vertex buffer pool (the static object 0x367918) that VertexData::CreateBuffer (0x46b90, really the pool's constructor) builds: Alloc 0x46780 (a header from the free-header deque 0x464c0, a block from the power-of-two bucket 0x465a0/0x45a00 or contiguous memory above 0x800 bytes, the header set up 0x45a60), Lock 0x45ac0, Unlock 0x45a40, Free 0x46680 (stream 0 rebound to the 0x60-byte dummy buffer first), the page refill 0x46400, the statistics 0x45bc0/0x45c40, the reset 0x461d0 and destructor 0x46a00, and their STLport deque/vector internals; render map 1 puts 0x45a00-0x47180 with the meshes | E04 (disputed, see below) |
+| `0x0003b0e0`, `0x0003b20d`, `0x0003b210`, `0x0003b240`, `0x0003b300`, `0x0003b3b0` | TextureManager's Find (.mgp/.tif swap), the before-reset pass, the memory sum, CreateTexture, CreateRenderTarget: methods of E04's TextureManager (E03's stubs already list them under E04) | E04 (ported there after wave 3) |
+| `0x00045a00`, `0x00045a40`, `0x00045a50`, `0x00045a60`, `0x00045ac0`, `0x00045b50`, `0x00045bc0`, `0x00045c40`, `0x00045cc0`, `0x00045d70`, `0x00045da0`, `0x00045e20`, `0x00045ea0`, `0x00045f10`, `0x00045f60`, `0x00045fd0`, `0x00046040`, `0x00046122`, `0x00046150`, `0x000461d0`, `0x000462b0`, `0x00046330`, `0x00046400`, `0x000464c0`, `0x000465a0`, `0x00046680`, `0x00046780`, `0x000467b0`, `0x000467e0`, `0x00046860`, `0x00046a00`, `0x00046a80` (32 functions) | the vertex buffer pool (the static object 0x367918) that VertexData::CreateBuffer (0x46b90, really the pool's constructor) builds: Alloc 0x46780 (a header from the free-header deque 0x464c0, a block from the power-of-two bucket 0x465a0/0x45a00 or contiguous memory above 0x800 bytes, the header set up 0x45a60), Lock 0x45ac0, Unlock 0x45a40, Free 0x46680 (stream 0 rebound to the 0x60-byte dummy buffer first), the page refill 0x46400, the statistics 0x45bc0/0x45c40, the reset 0x461d0 and destructor 0x46a00, and their STLport deque/vector internals; render map 1 puts 0x45a00-0x47180 with the meshes | E04 (ported there after wave 3) |
 
-**Not yet owned by any unit.** Unit E04's branch (`worktree-wf_178b1cf5-e46-2`,
-docs/parity/E04-textures-meshes.md, "Reassigned") hands the same functions back
-to E05: the six TextureManager methods above ("in unit E05's range and are
-E05's") and the vertex buffer pool with its constructor `0x00046b90` and static
-initialiser `0x00234520`. Neither branch ports them; E04 calls Alloc, Lock,
-Unlock and Free through its own pending stubs, so until one unit ports the pool
-vertex data has no memory, and E03's stubs for the TextureManager methods stay
-(`E03Pending.cpp`, `MA_PENDING(0x0003b0e0` ... `0x0003b3b0`). The merge has to
-assign them: the TextureManager methods to E04, whose class they belong to, and
-the pool (38 functions with 0x46b90 and 0x234520) to one of the two units, then
-`segments.py` updated to match.
+After wave 3 the plan gives both groups to unit E04 (PLAN.md section 5, E04
+"moved here": segments.py), which ports them with the pool's constructor
+`0x00046b90` and static initialiser `0x00234520`
+(docs/parity/E04-textures-meshes.md, "The vertex buffer pool" and the
+texture manager's rows); E03's and E04's stubs for them are gone.
 
 ## Missing
 
@@ -197,10 +191,10 @@ from the pseudocode.
 
 ## Summary
 
-verified 54, fixed 0, deviation 3, inferred 0, open 0, openma 2 (59 rows;
+verified 53, fixed 1, deviation 3, inferred 0, open 0, openma 2 (59 rows;
 most rows cover several functions). The unit lists 235 functions and 5 bodies
 without a Ghidra function: 196 functions and the 4 nofunc deleting
 destructors are ported and cited (with 0x42370 from E04's list and the
 resource cache's bodies above), 1 nofunc body is padding, 3 are mis-split
-duplicates, and 38 are not ported: reassigned to E04 here, while E04's
-branch hands them back (see Reassigned); the merge has to give them an owner.
+duplicates, and 38 are reassigned to E04, which ports them (see
+Reassigned).

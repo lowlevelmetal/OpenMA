@@ -144,6 +144,9 @@ public:
 
     // --- Geometry ---
     void SetStreamSource(std::uint32_t stream, VertexBuffer* buffer, std::uint32_t stride);
+    // D3DDevice_GetStreamSource: the buffer stream 0 draws from (null for
+    // other streams) and its stride.
+    VertexBuffer* GetStreamSource(std::uint32_t stream, std::uint32_t* stride) const;
     void SetIndices(IndexBuffer* buffer, std::uint32_t baseVertexIndex);
     void DrawVertices(std::uint32_t primitive, std::uint32_t startVertex, std::uint32_t vertexCount);
     void DrawIndexedVertices(std::uint32_t primitive, std::uint32_t indexCount, const std::uint16_t* indices);

@@ -9,6 +9,7 @@
 // callers' calls with the real ones and deletes it; search for
 // "MA_PENDING(0x<address>".
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -20,36 +21,11 @@ struct PicImage;
 
 namespace ma::xgfx {
 class Texture;
-class VertexBuffer;
-} // namespace ma::xgfx
+}
 
 namespace ma::engine {
 
-class CachedResource;
-class ResourceCache;
-class TextureManager;
-class mgD3DRenderer;
-class mgMaterialBase;
-
 namespace e04pending {
-
-// --- E05: the vertex buffer pool (the static object 0x367918) ------------------------------------
-// MA 0x00046780 VertexBufferPool::Alloc(bytes): a vertex buffer of at least
-// that size from the pool's pages (null while pending).
-xgfx::VertexBuffer* vertexPoolAlloc(std::uint32_t bytes);
-// MA 0x00045ac0 VertexBufferPool::Lock(buffer, flags): the buffer's memory
-// (null while pending).
-void* vertexPoolLock(xgfx::VertexBuffer* buffer, std::uint32_t flags);
-// MA 0x00045a40 VertexBufferPool::Unlock(buffer). True.
-bool vertexPoolUnlock(xgfx::VertexBuffer* buffer);
-// MA 0x00046680 VertexBufferPool::Free(buffer, bytes): the buffer back to
-// the pool (or its pages freed).
-void vertexPoolFree(xgfx::VertexBuffer* buffer, std::uint32_t bytes);
-
-// --- E05: the texture manager's functions in E05's range ----------------------------------------
-// MA 0x0003b240: the bytes of every texture's levels plus 0x20 each (the
-// out-of-memory report computes it and drops it). 0 while pending.
-std::int32_t textureManagerMemoryUsed(TextureManager* textures);
 
 // --- F:fmt (missing from the foundation module) -----------------------------------------------
 // MA 0x001ff9c0 TiffReader::Load(stream, &bitmap, description, 0, 0): a

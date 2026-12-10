@@ -1,6 +1,7 @@
 #include "engine/render/MipLevelDebug.h"
 
 #include "engine/render/E03Pending.h"
+#include "engine/render/TextureManager.h"
 #include "engine/render/materials/MaterialManager.h"
 #include "engine/render/materials/mgMaterial.h"
 #include "engine/render/mgD3DRenderer.h"
@@ -55,7 +56,8 @@ X87 MipLevelDebug::lodBias(std::uint32_t a, std::uint32_t b) {
 mgTexture* MipLevelDebug::createTexture(std::int32_t size, std::int32_t levels) {
     mgD3DRenderer* renderer = mgD3DRenderer::instance();
     mgTexture* texture = nullptr;
-    e03pending::textureManagerCreateTexture(renderer->textureManager(), size, size, levels, 3, 0, &texture);
+    if (TextureManager* textures = renderer->textureManager())       // OpenMA: before Init
+        textures->createTexture(size, size, levels, 3, 0, &texture); // MA 0x0003b300
     if (texture == nullptr) // OpenMA: the original fills it unchecked
         return nullptr;
     for (std::int32_t level = 0; level < levels; ++level) {

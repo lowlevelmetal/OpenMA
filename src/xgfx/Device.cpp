@@ -636,6 +636,17 @@ void Device::SetStreamSource(std::uint32_t stream, VertexBuffer* buffer, std::ui
     m_stride = stride;
 }
 
+VertexBuffer* Device::GetStreamSource(std::uint32_t stream, std::uint32_t* stride) const {
+    if (stream != 0) {
+        if (stride != nullptr)
+            *stride = 0;
+        return nullptr;
+    }
+    if (stride != nullptr)
+        *stride = m_stride;
+    return m_stream;
+}
+
 void Device::SetIndices(IndexBuffer* buffer, std::uint32_t baseVertexIndex) {
     m_indices = buffer;
     m_baseVertex = baseVertexIndex;

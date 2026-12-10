@@ -2,10 +2,10 @@
 // index data (MA 0x00040150-0x00041180), the five mesh classes (MA
 // 0x00041190-0x00042354) and the fixed-function shader reference (MA
 // 0x0003b9f0-0x0003bb6b), against the rules read from the listing
-// (docs/parity/E04-textures-meshes.md). The vertex buffer pool (unit E05) is
-// pending, so vertex data has no memory here, and without a device index
-// data has no buffer: the parts' logic is checked through test doubles of
-// the abstract vertex group and index list.
+// (docs/parity/E04-textures-meshes.md). Vertex data keeps its vertices in
+// the vertex buffer pool's blocks (test_vertex_buffer_pool.cpp); without a
+// device index data has no buffer: the parts' logic is checked through test
+// doubles of the abstract vertex group and index list.
 #include "engine/render/FixedFunctionShader.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/MeshManager.h"
@@ -146,7 +146,8 @@ TEST(VertexData, StrideOfEveryFlagCombination) {
 }
 
 // MA 0x00040790 VertexData::Create (once), MA 0x000402a0 / 0x000402d0 (the
-// lock flag), MA 0x00040180 (nothing to read without the pool's memory).
+// lock flag: a second lock gives nothing), MA 0x00040180 (the box of the
+// pool block's zeros).
 TEST(VertexData, CreateOnceAndTheLockFlag) {
     VertexData data(nullptr);
     EXPECT_FALSE(data.created());
@@ -157,7 +158,7 @@ TEST(VertexData, CreateOnceAndTheLockFlag) {
     EXPECT_EQ(data.count(), 4);
     EXPECT_EQ(data.stride(), 32);
     EXPECT_EQ(data.d3dFvf(), 0x112u); // XYZ | NORMAL | TEX1
-    EXPECT_EQ(data.lock(2), nullptr); // the pool is pending
+    EXPECT_NE(data.lock(2), nullptr); // the pool's block
     EXPECT_TRUE(data.locked());
     EXPECT_EQ(data.lock(2), nullptr);
     EXPECT_TRUE(data.unlock());
@@ -200,14 +201,13 @@ TEST(VertexData, BuildBufferKeepsTheComparisonsNaNPolarity) {
 }
 
 // MA 0x00040800 VertexData::LoadBinary: version 3, the box from 'info', the
-// count and flags through Create; the data cannot be read without the
-// pool's memory.
+// count and flags through Create, the data read into the pool's block.
 TEST(VertexData, LoadBinaryTakesTheInfoChunk) {
     const auto file = geomVert(3, 5, 0x2003, {-1.0f, -2.0f, -3.0f, 4.0f, 5.0f, 6.0f}, 5 * 40);
     fmt::ChunkReader reader;
     ASSERT_TRUE(reader.open(file));
     VertexData data(nullptr);
-    EXPECT_FALSE(data.loadBinary(reader, nullptr));
+    EXPECT_TRUE(data.loadBinary(reader, nullptr));
     EXPECT_EQ(data.count(), 5);
     EXPECT_EQ(data.fvf(), 0x2003u);
     EXPECT_EQ(data.stride(), 40);
@@ -215,6 +215,11 @@ TEST(VertexData, LoadBinaryTakesTheInfoChunk) {
     EXPECT_TRUE(data.bounds(&min, &max));
     EXPECT_EQ(min, (Vec3{-1.0f, -2.0f, -3.0f}));
     EXPECT_EQ(max, (Vec3{4.0f, 5.0f, 6.0f}));
+    const auto* vertices = static_cast<const std::byte*>(data.lock(1));
+    ASSERT_NE(vertices, nullptr);
+    for (std::size_t i = 0; i < 5 * 40; ++i)
+        ASSERT_EQ(vertices[i], std::byte{0x11}) << i;
+    data.unlock();
     // Another version is refused before anything is set.
     const auto old = geomVert(2, 5, 0x2003, {}, 5 * 40);
     fmt::ChunkReader reader2;

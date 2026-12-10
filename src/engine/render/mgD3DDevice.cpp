@@ -5,6 +5,7 @@
 #include "engine/render/D3D.h"
 #include "engine/render/RenderStateCache.h"
 #include "engine/render/RenderTargetStack.h"
+#include "engine/render/VertexBufferPool.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "xgfx/Device.h"
@@ -154,6 +155,9 @@ bool mgD3DDevice::release() {
     if (m_device != nullptr) {
         if (d3dDevice() == m_device.get())
             setD3DDevice(nullptr);
+        // OpenMA: the vertex buffer pool's xgfx objects let go of while the
+        // device's RHI exists (the Xbox's buffers are memory the pool owns).
+        VertexBufferPool::releaseDeviceObjects();
         m_device.reset();
     }
     const std::uint32_t osAfter = mem::bytesInUse(mem::osHeap());
