@@ -392,7 +392,7 @@ public:
     bool levelSceneBegun() const { return m_levelSceneBegun; }     // +0x40
     void setFrameByte41(bool on) { m_frameByte41 = on; }           // +0x41 (GameSession::Frame clears it)
     bool frameByte41() const { return m_frameByte41; }
-    void setNetGame(NetGameHook* net) { m_netGame = net; }         // +0x48
+    void setNetGame(NetGameHook* net) { m_netGame = net; } // +0x48
     NetGameHook* netGame() const { return m_netGame; }
     void setHudHook(HudHook* hud) { m_hudHook = hud; }                        // +0x4c
     engine::TextManager* textManager() const { return m_textManager; }        // +0x50

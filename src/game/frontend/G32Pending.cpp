@@ -79,7 +79,8 @@ void Sprite2D_FlushAll() {
 }
 
 void Sprite2D_DrawTexture(engine::mgTexture* /*texture*/, const engine::GoGuiRect& /*source*/,
-                          const engine::GoGuiRect& /*destination*/, const ColourBytes& /*colour*/, int /*flags*/) {
+                          const engine::GoGuiRect& /*destination*/, const ColourBytes& /*colour*/,
+                          int /*flags*/) {
     MA_PENDING(0x00048d00, "Sprite2DMgr draw texture");
 }
 
@@ -337,7 +338,8 @@ void Text_SetFontPath(GoGuiComponent* /*text*/, std::string_view /*path*/) {
     MA_PENDING(0x0008d3d0, "MAComponentDebugText FontPath");
 }
 
-void Text_SetFontColour(GoGuiComponent* /*text*/, int /*state*/, const ColourBytes& /*colour*/, float /*alpha*/) {
+void Text_SetFontColour(GoGuiComponent* /*text*/, int /*state*/, const ColourBytes& /*colour*/,
+                        float /*alpha*/) {
     MA_PENDING(0x0008d3d0, "MAComponentDebugText +0xde (FontColor/FontAlpha)");
 }
 
@@ -437,7 +439,8 @@ std::uintptr_t List_AddRow(GoGuiComponent* /*list*/, std::u16string_view /*text*
     return 0;
 }
 
-void List_SetCell(GoGuiComponent* /*list*/, std::uintptr_t /*row*/, int /*column*/, std::u16string_view /*text*/) {
+void List_SetCell(GoGuiComponent* /*list*/, std::uintptr_t /*row*/, int /*column*/,
+                  std::u16string_view /*text*/) {
     MA_PENDING(0x000abad0, "MAComponentList set cell");
 }
 

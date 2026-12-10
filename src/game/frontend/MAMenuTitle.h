@@ -125,7 +125,7 @@ public:
     bool commonCached() const { return m_commonCached; }
 
 private:
-    engine::GoGuiForm* m_form = nullptr;             // +0x50, owned
+    engine::GoGuiForm* m_form = nullptr;              // +0x50, owned
     engine::GoGuiComponent* m_progressBar = nullptr;  // +0x54 (tab 5, a MAComponentHealth in the data)
     engine::GoGuiComponent* m_loadingLabel = nullptr; // +0x58 (tab 4, a MAComponentColorOverlay in the data)
     vfs::FileCache* m_fileCache = nullptr;            // +0x5c

@@ -19,13 +19,14 @@
 namespace ma::game {
 
 void registerG32(engine::Registry& registry) {
-    registry.setFactory(MASingleHUDScreen::staticClassId(), &MASingleHUDScreen::create);         // id 0x00383858
-    registry.setFactory(MAMenuMain::staticClassId(), &MAMenuMain::create);                       // id 0x00383874
-    registry.setFactory(MAGoGuiDispatch::staticClassId(), &MAGoGuiDispatch::create);             // id 0x003838f0
-    registry.setFactory(MAMenuEndMission::staticClassId(), &MAMenuEndMission::create);           // id 0x00383904
-    registry.setFactory(MAMenuMissionBriefing::staticClassId(), &MAMenuMissionBriefing::create); // id 0x0038390c
-    registry.setFactory(MAMenuTitle2::staticClassId(), &MAMenuTitle2::create);                   // id 0x00383918
-    registry.setFactory(MAMenuTitle::staticClassId(), &MAMenuTitle::create);                     // id 0x00383b44
+    registry.setFactory(MASingleHUDScreen::staticClassId(), &MASingleHUDScreen::create); // id 0x00383858
+    registry.setFactory(MAMenuMain::staticClassId(), &MAMenuMain::create);               // id 0x00383874
+    registry.setFactory(MAGoGuiDispatch::staticClassId(), &MAGoGuiDispatch::create);     // id 0x003838f0
+    registry.setFactory(MAMenuEndMission::staticClassId(), &MAMenuEndMission::create);   // id 0x00383904
+    registry.setFactory(MAMenuMissionBriefing::staticClassId(),
+                        &MAMenuMissionBriefing::create);                       // id 0x0038390c
+    registry.setFactory(MAMenuTitle2::staticClassId(), &MAMenuTitle2::create); // id 0x00383918
+    registry.setFactory(MAMenuTitle::staticClassId(), &MAMenuTitle::create);   // id 0x00383b44
 }
 
 } // namespace ma::game

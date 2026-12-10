@@ -116,42 +116,42 @@ void FrontEndMusic_Slot6(int value);
 // --- G03: options, players ---------------------------------------------------------------------
 // GameOptions (MA 0x000e52d0 GameOptions::GameOptions, the singleton of MA
 // 0x000e5620 GameOptions::Get).
-bool GameOptions_IsMultiplayer();                      // +0x84
-void GameOptions_SetMultiplayer(bool on);              // +0x84
-bool GameOptions_Byte85();                             // +0x85
-void GameOptions_SetByte85(bool on);                   // +0x85
-void GameOptions_SetByte86(bool on);                   // +0x86
-std::uint32_t GameOptions_MissionNumber();             // +0x94
-std::int32_t GameOptions_FeObjectiveCount();           // +0x98
-std::int32_t GameOptions_BriefingTextBase();           // +0xa0
-std::int32_t GameOptions_MissionEndReason();           // +0x11c
+bool GameOptions_IsMultiplayer();            // +0x84
+void GameOptions_SetMultiplayer(bool on);    // +0x84
+bool GameOptions_Byte85();                   // +0x85
+void GameOptions_SetByte85(bool on);         // +0x85
+void GameOptions_SetByte86(bool on);         // +0x86
+std::uint32_t GameOptions_MissionNumber();   // +0x94
+std::int32_t GameOptions_FeObjectiveCount(); // +0x98
+std::int32_t GameOptions_BriefingTextBase(); // +0xa0
+std::int32_t GameOptions_MissionEndReason(); // +0x11c
 // PlayerList (the MAPlayer table 0x00387cf4..0x00387cf8).
-int PlayerList_CountLocal();                           // MA 0x000d2ec0
-MoeEntity* PlayerList_GetLocal(int index);             // MA 0x000d2e70
-MoeEntity* PlayerList_GetPlayer(int index);            // MA 0x000d2770 (index, 0)
-int PlayerList_Size();                                 // (0x00387cf8 - 0x00387cf4) / 4
-bool PlayerList_LocalPadConnected(int index);          // MA 0x000d3460
+int PlayerList_CountLocal();                  // MA 0x000d2ec0
+MoeEntity* PlayerList_GetLocal(int index);    // MA 0x000d2e70
+MoeEntity* PlayerList_GetPlayer(int index);   // MA 0x000d2770 (index, 0)
+int PlayerList_Size();                        // (0x00387cf8 - 0x00387cf4) / 4
+bool PlayerList_LocalPadConnected(int index); // MA 0x000d3460
 // MAPlayer (MA 0x000d3fe0 MAPlayer::MAPlayer).
-int MAPlayer_GetPort(MoeEntity* player);               // MA 0x000d2390
-std::u16string MAPlayer_Name(MoeEntity* player);       // MA 0x000d25d0
-std::int32_t MAPlayer_Nation(MoeEntity* player);       // +0x90
-std::int32_t MAPlayer_ColourIndex(MoeEntity* player);  // +0xa8
+int MAPlayer_GetPort(MoeEntity* player);                 // MA 0x000d2390
+std::u16string MAPlayer_Name(MoeEntity* player);         // MA 0x000d25d0
+std::int32_t MAPlayer_Nation(MoeEntity* player);         // +0x90
+std::int32_t MAPlayer_ColourIndex(MoeEntity* player);    // +0xa8
 std::int32_t MAPlayer_Stat(MoeEntity* player, int stat); // (+0xec)->slot 0
 
 // --- G27: multiplayer game types, nation statistics, objectives ----------------------------------
-std::u16string MPGameType_GetName(int type);           // MA 0x000fdeb0
+std::u16string MPGameType_GetName(int type);             // MA 0x000fdeb0
 std::u16string MPGameType_TeamLabel(int team, int type); // MA 0x000fdfb0
-bool MPGameType_IsScoreLimited(int type);              // MA 0x000fdfe0
-bool MPGameType_IsGrinder(int type);                   // MA 0x000fe020
-bool MPGameType_IsTerritories(int type);               // MA 0x000fe060
-bool MPGameType_IsTeamGame(int type);                  // MA 0x000fe180
-std::int32_t MANationStats_Get(int stat, int nation);  // MA 0x00103200
+bool MPGameType_IsScoreLimited(int type);                // MA 0x000fdfe0
+bool MPGameType_IsGrinder(int type);                     // MA 0x000fe020
+bool MPGameType_IsTerritories(int type);                 // MA 0x000fe060
+bool MPGameType_IsTeamGame(int type);                    // MA 0x000fe180
+std::int32_t MANationStats_Get(int stat, int nation);    // MA 0x00103200
 // The mission objectives (MissionObjectives, the table 0x0038869c with
 // 0x68-byte entries, the current one 0x00387ec8).
-int Objectives_Current();                              // 0x00387ec8
-bool Objectives_IsShown(int index);                    // +0x00 (0x0038869c)
-bool Objectives_IsDone(int index);                     // +0x4c (0x003886e8)
-std::uint32_t Objectives_TextId(int index);            // +0x08 (0x003886a4)
+int Objectives_Current();                   // 0x00387ec8
+bool Objectives_IsShown(int index);         // +0x00 (0x0038869c)
+bool Objectives_IsDone(int index);          // +0x4c (0x003886e8)
+std::uint32_t Objectives_TextId(int index); // +0x08 (0x003886a4)
 // The winning nation or player of a multiplayer game (0x00388b18).
 std::int32_t MissionResult_Winner();
 void MissionResult_SetWinner(std::int32_t winner);
@@ -172,25 +172,25 @@ bool Campaign_Flag383a74();                   // 0x00383a74
 void Campaign_SetFlag383a75(bool on);         // 0x00383a75
 
 // --- G34: MAComponentDebugText (MA 0x0008d3d0) ------------------------------------------------
-void Text_SetTextW(GoGuiComponent* text, std::u16string_view value);      // MA 0x0008ced0
-void Text_SetText(GoGuiComponent* text, std::uint32_t textId);            // slot 22, MA 0x0008d2b0
-void Text_SetFontPath(GoGuiComponent* text, std::string_view path);       // "FontPath"
+void Text_SetTextW(GoGuiComponent* text, std::u16string_view value); // MA 0x0008ced0
+void Text_SetText(GoGuiComponent* text, std::uint32_t textId);       // slot 22, MA 0x0008d2b0
+void Text_SetFontPath(GoGuiComponent* text, std::string_view path);  // "FontPath"
 // "FontColor%d"/"FontAlpha%d" of a state: the bytes (+0xde + 4 * state) and
 // the alpha (+0xf8 + 4 * state), already c[3] * (1/255) as a float.
 void Text_SetFontColour(GoGuiComponent* text, int state, const ColourBytes& colour, float alpha);
 void Text_SetJustification(GoGuiComponent* text, int horizontal, int vertical); // +0xd4, +0xd8
-void Text_SetAllAlphas(GoGuiComponent* text, float alpha);                // the six floats +0xf8..
-void Text_SetTypingStarted(GoGuiComponent* text, bool on);                // +0xc0
-void Text_SetTypingEnabled(GoGuiComponent* text, bool on);                // +0xc1
-bool Text_IsTypingFinished(GoGuiComponent* text);                         // MA 0x0008c840
-bool Text_IsTypingFinishedAndEnabled(GoGuiComponent* text);               // MA 0x0008c860
-void Text_RestartTyping(GoGuiComponent* text);                            // MA 0x0008ce60
+void Text_SetAllAlphas(GoGuiComponent* text, float alpha);                      // the six floats +0xf8..
+void Text_SetTypingStarted(GoGuiComponent* text, bool on);                      // +0xc0
+void Text_SetTypingEnabled(GoGuiComponent* text, bool on);                      // +0xc1
+bool Text_IsTypingFinished(GoGuiComponent* text);                               // MA 0x0008c840
+bool Text_IsTypingFinishedAndEnabled(GoGuiComponent* text);                     // MA 0x0008c860
+void Text_RestartTyping(GoGuiComponent* text);                                  // MA 0x0008ce60
 // --- G34: MAComponentHealth (MA 0x0008b850), legalese.ggf's loading bar ------------------------
-void Health_SetMaximum(GoGuiComponent* bar, std::int32_t maximum);            // +0xb0
-void Health_SetValue(GoGuiComponent* bar, std::int32_t value);                // +0xb4
+void Health_SetMaximum(GoGuiComponent* bar, std::int32_t maximum); // +0xb0
+void Health_SetValue(GoGuiComponent* bar, std::int32_t value);     // +0xb4
 // --- G34: MAComponentImage (MA 0x0008f1a0) -----------------------------------------------------
-void Image_SetTexture(GoGuiComponent* image, std::string_view path);      // MA 0x0008f380
-void Image_SetTextureName(GoGuiComponent* image, std::string_view path);  // "TextureName"
+void Image_SetTexture(GoGuiComponent* image, std::string_view path);     // MA 0x0008f380
+void Image_SetTextureName(GoGuiComponent* image, std::string_view path); // "TextureName"
 // --- G34: MAComponentColorOverlay (MA 0x000a55b0) ----------------------------------------------
 struct OverlaySettings {
     ColourBytes colour{};       // +0x99 "OverlayColor"
@@ -206,25 +206,26 @@ struct OverlaySettings {
 void ColorOverlay_Set(GoGuiComponent* overlay, const OverlaySettings& settings);
 void ColorOverlay_SetColour(GoGuiComponent* overlay, const ColourBytes& colour, float alpha); // +0x99, +0xa0
 // --- G34: the controller monitor (0x1c bytes, MA 0x000c3a90) -------------------------------------
-ControllerMonitor* ControllerMonitor_Create();                              // MA 0x000c3a90
-void ControllerMonitor_ClearForm(ControllerMonitor* monitor);               // MA 0x000119d0
-bool ControllerMonitor_HasForm(ControllerMonitor* monitor);                 // MA 0x000c39f0
-bool ControllerMonitor_PadsBack(ControllerMonitor* monitor);                // MA 0x000c3cb0
+ControllerMonitor* ControllerMonitor_Create();                               // MA 0x000c3a90
+void ControllerMonitor_ClearForm(ControllerMonitor* monitor);                // MA 0x000119d0
+bool ControllerMonitor_HasForm(ControllerMonitor* monitor);                  // MA 0x000c39f0
+bool ControllerMonitor_PadsBack(ControllerMonitor* monitor);                 // MA 0x000c3cb0
 void ControllerMonitor_SetForm(ControllerMonitor* monitor, GoGuiForm* form); // MA 0x000c3d20
 
 // --- G35: MAComponentList (MA 0x000ac070) --------------------------------------------------------
-void List_SetColumnWidth(GoGuiComponent* list, int column, int width);      // MA 0x000aab40
+void List_SetColumnWidth(GoGuiComponent* list, int column, int width);           // MA 0x000aab40
 void List_SetHeader(GoGuiComponent* list, int column, std::u16string_view text); // MA 0x000aba90
-void List_Clear(GoGuiComponent* list);                                       // MA 0x000ac5e0
-std::uintptr_t List_AddRow(GoGuiComponent* list, std::u16string_view text);  // MA 0x000ac500(text, 0, 0)
-void List_SetCell(GoGuiComponent* list, std::uintptr_t row, int column, std::u16string_view text); // MA 0x000abad0
+void List_Clear(GoGuiComponent* list);                                           // MA 0x000ac5e0
+std::uintptr_t List_AddRow(GoGuiComponent* list, std::u16string_view text);      // MA 0x000ac500(text, 0, 0)
+void List_SetCell(GoGuiComponent* list, std::uintptr_t row, int column,
+                  std::u16string_view text);                                           // MA 0x000abad0
 void List_SetRowColour(GoGuiComponent* list, std::uintptr_t row, std::int32_t colour); // MA 0x000aa960
-std::u16string List_GetCell(GoGuiComponent* list, int row, int column);      // MA 0x000aaa00
-void List_SelectRow(GoGuiComponent* list, int row);                          // MA 0x000aaa70
-int List_RowCount(GoGuiComponent* list);                                     // (+0x98 - +0x94) / 0x14
-void List_SetFontPath(GoGuiComponent* list, std::string_view path);          // the font path string
-void List_SetRowHeight(GoGuiComponent* list, int height);                    // +0x13c
-void List_SetByte142(GoGuiComponent* list, bool on);                         // +0x142
+std::u16string List_GetCell(GoGuiComponent* list, int row, int column);                // MA 0x000aaa00
+void List_SelectRow(GoGuiComponent* list, int row);                                    // MA 0x000aaa70
+int List_RowCount(GoGuiComponent* list);                            // (+0x98 - +0x94) / 0x14
+void List_SetFontPath(GoGuiComponent* list, std::string_view path); // the font path string
+void List_SetRowHeight(GoGuiComponent* list, int height);           // +0x13c
+void List_SetByte142(GoGuiComponent* list, bool on);                // +0x142
 
 // --- G36: MAComponentMsnSound (MA 0x000adca0) ----------------------------------------------------
 void MsnSound_SetIndex(GoGuiComponent* sound, int index); // slot 22 (+0x58), MA 0x000adbf0
@@ -232,15 +233,15 @@ std::uint32_t MsnSound_Play(GoGuiComponent* sound);       // slot 24 (+0x60), MA
 void MsnSound_Stop(GoGuiComponent* sound);                // slot 25 (+0x64), MA 0x000adc30
 
 // --- G40 / G41: the network game (CD1Net, MA 0x001b0600 CD1Net::Get) ------------------------------
-int CD1Net_GameType();                 // +0x350
-int CD1Net_Mode();                     // +0x358 (1 Xbox Live, 2 local)
-bool CD1Net_IsHostByte32b();           // +0x32b
-bool CD1Net_ShowLiveIcon();            // +0x701
-std::uint32_t CD1Net_Slot1();          // +0x364
-std::uint32_t CD1Net_Slot2();          // +0x368
+int CD1Net_GameType();        // +0x350
+int CD1Net_Mode();            // +0x358 (1 Xbox Live, 2 local)
+bool CD1Net_IsHostByte32b();  // +0x32b
+bool CD1Net_ShowLiveIcon();   // +0x701
+std::uint32_t CD1Net_Slot1(); // +0x364
+std::uint32_t CD1Net_Slot2(); // +0x368
 // The recent players (+0x0c count, +0x10 0x2c-byte records).
 std::vector<std::vector<std::byte>> CD1Net_RecentPlayers();
-void CD1Net_EndLiveSession();          // MA 0x001b1450
+void CD1Net_EndLiveSession(); // MA 0x001b1450
 // MA 0x001ab570(callback, list, 2): the callback on each network player
 // record; MA 0x001adbe0 the record's player.
 void CD1Net_ForEachPlayer(bool (*callback)(NetPlayerRecord* record, GoGuiComponent* list),
@@ -248,9 +249,9 @@ void CD1Net_ForEachPlayer(bool (*callback)(NetPlayerRecord* record, GoGuiCompone
 bool NetPlayerRecord_IsLeaving(const NetPlayerRecord* record); // +0x2c, +0x26
 bool NetPlayerRecord_IsWaiting(const NetPlayerRecord* record); // MA 0x001adbe0(...)->+0xc3
 std::u16string NetPlayerRecord_Name(const NetPlayerRecord* record);
-bool NetGame_HasTimeLimit();           // MA 0x001a9ce0 (G41)
-X87 NetGame_RemainingSeconds();        // MA 0x001a9d30 (G41)
-std::uint32_t Net_PlayMask();          // 0x0034e19c
-std::uint32_t Net_GuestMask();         // 0x003898e4
+bool NetGame_HasTimeLimit();    // MA 0x001a9ce0 (G41)
+X87 NetGame_RemainingSeconds(); // MA 0x001a9d30 (G41)
+std::uint32_t Net_PlayMask();   // 0x0034e19c
+std::uint32_t Net_GuestMask();  // 0x003898e4
 
 } // namespace ma::game::g32_pending

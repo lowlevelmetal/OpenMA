@@ -1,7 +1,6 @@
 // Unit G32: MAGoGuiDispatch's pad model on synthetic forms and pads (MA
 // 0x000863c0-0x00086ba0).
 #include "FrontEndTestSupport.h"
-
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/gogui/GoGuiManager.h"
@@ -20,8 +19,9 @@ using engine::test::CompSpec;
 namespace {
 
 // Two buttons, one above the other, and a label.
-CompSpec spec(const char* name, std::uint32_t id, std::uint32_t parent, std::uint32_t child, std::uint32_t sibling,
-              std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h, bool button, std::uint32_t tab) {
+CompSpec spec(const char* name, std::uint32_t id, std::uint32_t parent, std::uint32_t child,
+              std::uint32_t sibling, std::int32_t x, std::int32_t y, std::int32_t w, std::int32_t h,
+              bool button, std::uint32_t tab) {
     CompSpec s;
     s.name = name;
     s.id = id;
@@ -143,8 +143,8 @@ TEST_F(DispatchTest, AActivatesTheFocusedButton) {
     EXPECT_EQ(d.activePort(), 2);
     EXPECT_EQ(d.pressed(), nullptr);
     EXPECT_EQ(named("top")->state(), GoGuiComponent::kStateFocused);
-    const std::vector<std::string> expected = {"highlight top on", "activate top", "notify 3 top", "accept top",
-                                               "highlight top off"};
+    const std::vector<std::string> expected = {"highlight top on", "activate top", "notify 3 top",
+                                               "accept top", "highlight top off"};
     EXPECT_EQ(d.log, expected);
     d.removeAllForms();
 }

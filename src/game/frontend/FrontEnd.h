@@ -184,8 +184,8 @@ bool renderModalFrame(std::uint32_t& result, bool controllerRemoved, engine::GoG
 // without buttons. The popup is destroyed before it returns.
 std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::optional<std::u16string>& body,
                                  const std::optional<std::u16string>& heading, std::uint32_t buttons,
-                                 const PopupStyle* style, ModalCallback callback, std::uintptr_t arg, bool dim,
-                                 int port);
+                                 const PopupStyle* style, ModalCallback callback, std::uintptr_t arg,
+                                 bool dim, int port);
 
 // MA 0x000814b0 MAFrontEnd::SaveMenuStateForRelaunch: the launch store's
 // "menu_start" and "menu_queued" for the menus to come back to, the

@@ -86,7 +86,7 @@ std::uint32_t MAMenuMain::onActivate(engine::GoGuiComponent* component) {
     std::uint32_t command = MAGoGuiDispatch::onActivate(component); // MA 0x001a9f80
     if (component != nullptr) {
         if (component->activateCommand() == engine::classId("MAMenuMultiGames")) // 0x003841c0
-            command = engine::classId("MAMenuNetSelect");                         // 0x0038386c
+            command = engine::classId("MAMenuNetSelect");                        // 0x0038386c
         else if (component->tabId() == 1)
             command = engine::classId("MAPlayerProfileCampaignSelect"); // 0x00383b80
         else if (component->tabId() == 3)

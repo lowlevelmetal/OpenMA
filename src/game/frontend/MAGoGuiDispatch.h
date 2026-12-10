@@ -150,9 +150,9 @@ public:
                                         const PopupStyle* style, bool dim);
     // MA 0x000861a0 MAGoGuiDispatch::MessageBox(owner, bodyId, headingId,
     // ...): MAFrontEnd::RunModalMessageBox with the texts of the ids.
-    static std::uint32_t messageBox(engine::GoGuiDispatch* owner, std::uint32_t bodyId, std::uint32_t headingId,
-                                    std::uint32_t buttons, const PopupStyle* style, ModalCallback callback,
-                                    std::uintptr_t callbackArg, bool dim, int port);
+    static std::uint32_t messageBox(engine::GoGuiDispatch* owner, std::uint32_t bodyId,
+                                    std::uint32_t headingId, std::uint32_t buttons, const PopupStyle* style,
+                                    ModalCallback callback, std::uintptr_t callbackArg, bool dim, int port);
 
     // The menu device (0x003838f8): 0 any pad, 1-4 a port.
     static int menuDevice();
@@ -182,22 +182,22 @@ public:
     engine::GoGuiForm* controllerRemovedForm() const { return m_controllerRemovedForm; }
 
 protected:
-    bool m_inputLocked = false;      // +0x20: no buttons or navigation
-    bool m_attractEnabled = false;   // +0x21: the idle timeout starts the attract mode
-    bool m_faceButtons = true;       // +0x22: A and B act as well as Start and Back
-    bool m_watchControllers = false; // +0x23: checkControllers raises the overlay
-    bool m_resetDeviceOnOpen = true; // +0x24: Open makes any pad the menu device
-    bool m_backSound = true;         // +0x25: "FE_Back" on B or Back
-    bool m_controllerRemoved = false; // +0x26: the controller-removed overlay is up
-    const input::ChannelState* m_start; // +0x28 (channel 4)
-    const input::ChannelState* m_back;  // +0x2c (channel 5)
-    const input::ChannelState* m_a;     // +0x30 (channel 8)
-    const input::ChannelState* m_b;     // +0x34 (channel 9)
-    int m_activePort = 0;               // +0x38
-    input::MenuRepeat m_repeatUp;       // +0x3c
-    input::MenuRepeat m_repeatDown;     // +0x40
-    input::MenuRepeat m_repeatLeft;     // +0x44
-    input::MenuRepeat m_repeatRight;    // +0x48
+    bool m_inputLocked = false;                           // +0x20: no buttons or navigation
+    bool m_attractEnabled = false;                        // +0x21: the idle timeout starts the attract mode
+    bool m_faceButtons = true;                            // +0x22: A and B act as well as Start and Back
+    bool m_watchControllers = false;                      // +0x23: checkControllers raises the overlay
+    bool m_resetDeviceOnOpen = true;                      // +0x24: Open makes any pad the menu device
+    bool m_backSound = true;                              // +0x25: "FE_Back" on B or Back
+    bool m_controllerRemoved = false;                     // +0x26: the controller-removed overlay is up
+    const input::ChannelState* m_start;                   // +0x28 (channel 4)
+    const input::ChannelState* m_back;                    // +0x2c (channel 5)
+    const input::ChannelState* m_a;                       // +0x30 (channel 8)
+    const input::ChannelState* m_b;                       // +0x34 (channel 9)
+    int m_activePort = 0;                                 // +0x38
+    input::MenuRepeat m_repeatUp;                         // +0x3c
+    input::MenuRepeat m_repeatDown;                       // +0x40
+    input::MenuRepeat m_repeatLeft;                       // +0x44
+    input::MenuRepeat m_repeatRight;                      // +0x48
     engine::GoGuiForm* m_controllerRemovedForm = nullptr; // +0x4c, owned
 };
 

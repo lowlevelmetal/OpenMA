@@ -6,7 +6,6 @@
 // for. Gated on OPENMA_GAME_DATA.
 #include "FrontEndTestSupport.h"
 #include "TestData.h"
-
 #include "engine/bootstrap/Registry.h"
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
@@ -111,12 +110,12 @@ TEST_F(RetailFrontEnd, TheScreensFormsLoad) {
     MA_REQUIRE_GAME_DATA();
     auto files = bootFiles();
     ASSERT_TRUE(files);
-    for (const char* path : {"menus\\main\\main.ggf", "Movie\\Title\\legalese.ggf",
-                             "menus\\MissionBriefing\\MissionBriefing.ggf", "Menus\\MissionFailed\\failed.ggf",
-                             "Menus\\MissionSuccessful\\success.ggf", "Menus\\HUD\\singlehud.ggf",
-                             "Menus\\HUD\\multihud.ggf", "Menus\\Objectives\\Objectives.ggf",
-                             "menus\\multi\\multi_wait.ggf", "menus\\pause\\p_ControllerRemoved.ggf",
-                             "menus\\FEBackground\\FEBackground.ggf"}) {
+    for (const char* path :
+         {"menus\\main\\main.ggf", "Movie\\Title\\legalese.ggf",
+          "menus\\MissionBriefing\\MissionBriefing.ggf", "Menus\\MissionFailed\\failed.ggf",
+          "Menus\\MissionSuccessful\\success.ggf", "Menus\\HUD\\singlehud.ggf", "Menus\\HUD\\multihud.ggf",
+          "Menus\\Objectives\\Objectives.ggf", "menus\\multi\\multi_wait.ggf",
+          "menus\\pause\\p_ControllerRemoved.ggf", "menus\\FEBackground\\FEBackground.ggf"}) {
         SCOPED_TRACE(path);
         RetailForm form;
         ASSERT_TRUE(load(form, files.get(), path));

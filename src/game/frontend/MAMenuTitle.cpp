@@ -106,7 +106,7 @@ std::uint32_t MAMenuTitle::update() {
     const std::uint32_t next = MAMenuTitle2::staticClassId(); // 0x00383918
     if (m_movie == nullptr)
         return next;
-    pending::Movie_Update(m_movie); // slot 20
+    pending::Movie_Update(m_movie);                                                    // slot 20
     if ((!m_commonCached || !anyButtonPressed()) && pending::Movie_IsPlaying(m_movie)) // slot 11
         return GoGuiDispatch::update();
     pending::Movie_Slot6(m_movie);
@@ -118,7 +118,7 @@ void MAMenuTitle::renderUnderlay() {
     if (m_movie == nullptr)
         return;
     pending::Movie_SetRect(m_movie, 0, 0, 0x280, 0x1e0); // slot 12
-    pending::Movie_Render(m_movie);                       // slot 22
+    pending::Movie_Render(m_movie);                      // slot 22
 }
 
 // --- MAMenuTitle2 ---------------------------------------------------------------------------------
@@ -175,7 +175,7 @@ void MAMenuTitle2::open() {
         if (!m_commonCached) {
             setVisible(m_progressBar, true);
             setVisible(m_loadingLabel, true);
-            pending::Health_SetMaximum(m_progressBar, kProgressMax); // +0xb0
+            pending::Health_SetMaximum(m_progressBar, kProgressMax);          // +0xb0
             pending::Health_SetValue(m_progressBar, progressOf(m_fileCache)); // +0xb4
         } else {
             setVisible(m_progressBar, false);

@@ -117,10 +117,10 @@ bool MAMenuMissionBriefing::objectiveDone() {
     GoGuiComponent* typing = text(m_current + 1); // +0x58 + current * 4
     GoGuiComponent* description = text(6);
     bool counting = false;
-    if (pending::Text_IsTypingFinished(typing)) { // MA 0x0008c840
+    if (pending::Text_IsTypingFinished(typing)) {                    // MA 0x0008c840
         if (pending::Text_IsTypingFinishedAndEnabled(description)) { // MA 0x0008c860
-            pending::Text_SetTypingEnabled(description, false);       // +0xc1
-            pending::Text_RestartTyping(description);                 // MA 0x0008ce60
+            pending::Text_SetTypingEnabled(description, false);      // +0xc1
+            pending::Text_RestartTyping(description);                // MA 0x0008ce60
             setFlag(description, GoGuiComponent::kVisible, true);
         } else if (pending::Text_IsTypingFinished(description)) {
             // FLD double frameDt, FSUBR float hold, FSTP float.
@@ -161,10 +161,11 @@ void MAMenuMissionBriefing::showObjective(int index) {
     const std::uint32_t mission = pending::GameOptions_MissionNumber(); // +0x94
     char path[64];
     if (index == 0)
-        std::snprintf(path, sizeof path, "\\Sprites\\mission\\SelectMission%.2d.tif", static_cast<int>(mission));
+        std::snprintf(path, sizeof path, "\\Sprites\\mission\\SelectMission%.2d.tif",
+                      static_cast<int>(mission));
     else
-        std::snprintf(path, sizeof path, "\\Sprites\\MissionBriefing\\M%.2d_OBJ%.2d.tif", static_cast<int>(mission),
-                      index);
+        std::snprintf(path, sizeof path, "\\Sprites\\MissionBriefing\\M%.2d_OBJ%.2d.tif",
+                      static_cast<int>(mission), index);
     pending::Image_SetTexture(m_image, path); // MA 0x0008f380
 }
 

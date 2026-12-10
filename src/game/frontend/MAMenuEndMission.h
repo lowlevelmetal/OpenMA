@@ -59,9 +59,9 @@ private:
     // scoreboard, added to the screen.
     void buildNetworkPopup();
 
-    engine::GoGuiForm* m_form = nullptr;             // +0x50, owned
-    engine::GoGuiComponent* m_resultText = nullptr;  // +0x54, in the form
-    engine::GoGuiComponent* m_scoreboard = nullptr;  // +0x58, in the form
+    engine::GoGuiForm* m_form = nullptr;            // +0x50, owned
+    engine::GoGuiComponent* m_resultText = nullptr; // +0x54, in the form
+    engine::GoGuiComponent* m_scoreboard = nullptr; // +0x58, in the form
 };
 
 } // namespace ma::game

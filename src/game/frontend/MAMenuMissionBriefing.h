@@ -95,10 +95,11 @@ private:
     // The text of a tab (1-6). OpenMA: null past tab 6, where the original
     // reads on into the following fields.
     engine::GoGuiComponent* text(int tab) const {
-        return tab >= 0 && tab < static_cast<int>(m_texts.size()) ? m_texts[static_cast<std::size_t>(tab)] : nullptr;
+        return tab >= 0 && tab < static_cast<int>(m_texts.size()) ? m_texts[static_cast<std::size_t>(tab)]
+                                                                  : nullptr;
     }
 
-    engine::GoGuiForm* m_form = nullptr;       // +0x50, owned
+    engine::GoGuiForm* m_form = nullptr; // +0x50, owned
     // +0x54: the voice (MAComponentMsnSound); +0x58..+0x6c: the texts of
     // tabs 1-6 (index = tab id; index 0 is the voice's slot).
     engine::GoGuiComponent* m_voice = nullptr;

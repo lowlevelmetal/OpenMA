@@ -34,17 +34,17 @@ int g_pauseRequest = 0; // 0x0038385c
 float g_objectiveHold = 0.0f;
 bool g_objectiveHoldSet = false;
 
-constexpr float kObjectiveHold = 5.0f;        // 0x002f080c
-constexpr float kHoldScaleLong = 0.1f;        // 0x002e8678 (more than 25 queued)
-constexpr float kHoldScaleMedium = 0.25f;     // 0x002eba2c (more than 10)
-constexpr float kHoldScaleShort = 0.5f;       // 0x002e9e64 (more than 5)
-constexpr float kFadeRateLong = 4.0f;         // 0x002e8674
-constexpr float kFadeRateMedium = 1.0f;       // 0x002e8dc0
-constexpr float kFadeRateShort = 0.5f;        // 0x002e9e64
+constexpr float kObjectiveHold = 5.0f;                         // 0x002f080c
+constexpr float kHoldScaleLong = 0.1f;                         // 0x002e8678 (more than 25 queued)
+constexpr float kHoldScaleMedium = 0.25f;                      // 0x002eba2c (more than 10)
+constexpr float kHoldScaleShort = 0.5f;                        // 0x002e9e64 (more than 5)
+constexpr float kFadeRateLong = 4.0f;                          // 0x002e8674
+constexpr float kFadeRateMedium = 1.0f;                        // 0x002e8dc0
+constexpr float kFadeRateShort = 0.5f;                         // 0x002e9e64
 constexpr float kFadeRate = std::bit_cast<float>(0x3ea8f5c3u); // 0.33f
-constexpr float kFiveMinutes = 301.0f;        // 0x002f08ec
-constexpr float kOneMinute = 61.0f;           // 0x002f08d8
-constexpr float kThirtySeconds = 31.0f;       // 0x002f08c4
+constexpr float kFiveMinutes = 301.0f;                         // 0x002f08ec
+constexpr float kOneMinute = 61.0f;                            // 0x002f08d8
+constexpr float kThirtySeconds = 31.0f;                        // 0x002f08c4
 
 // GetTickCount (MA 0x00016876, the kernel's; replaced): milliseconds of the
 // real clock.
@@ -283,7 +283,8 @@ void MASingleHUDScreen::open() {
     if (m_liveIcon == nullptr && renderer != nullptr)
         renderer->findTexture("\\Sprites\\Controls\\LiveIcons\\xlive05.tif", &m_liveIcon); // slot 16
     if (m_hudForm == nullptr) {
-        const char* path = pending::PlayerList_CountLocal() < 2 ? "Menus\\HUD\\singlehud.ggf" : "Menus\\HUD\\multihud.ggf";
+        const char* path =
+            pending::PlayerList_CountLocal() < 2 ? "Menus\\HUD\\singlehud.ggf" : "Menus\\HUD\\multihud.ggf";
         m_hudForm = loadForm(path);
         if (m_hudForm != nullptr) {
             const ColourBytes white{0xff, 0xff, 0xff, 0x80}; // 0x80ffffff
@@ -302,7 +303,8 @@ void MASingleHUDScreen::open() {
             engine::DBNode::initializeTree(root); // MA 0x00022c10
             m_objectivesForm->setFormFlags(m_objectivesForm->formFlags() | GoGuiForm::kEnabled);
             m_objectivesForm->setVisible(true); // MA 0x00068c00
-            for (engine::DBNode* n = root != nullptr ? root->child() : nullptr; n != nullptr; n = n->sibling()) {
+            for (engine::DBNode* n = root != nullptr ? root->child() : nullptr; n != nullptr;
+                 n = n->sibling()) {
                 if (n->classId() == engine::classId("MAComponentDebugText")) { // RuntimeObj::IsClass
                     m_objectiveText = GoGuiComponent::fromNode(n);
                     break;
@@ -316,9 +318,10 @@ void MASingleHUDScreen::open() {
         PopupStyle style;
         style.panelColour = {0, 0, 0, 200};
         style.height = 400;
-        m_scorePopup = frontend::createPopupForm(std::nullopt, pending::MPGameType_GetName(pending::CD1Net_GameType()), 0,
-                                                 &style, false);
-        if (engine::DBNode* node = m_scorePopup->createNode(engine::classId("MAComponentList"))) { // 0x0038455c
+        m_scorePopup = frontend::createPopupForm(
+            std::nullopt, pending::MPGameType_GetName(pending::CD1Net_GameType()), 0, &style, false);
+        if (engine::DBNode* node =
+                m_scorePopup->createNode(engine::classId("MAComponentList"))) { // 0x0038455c
             m_scoreboard = GoGuiComponent::fromNode(node);
             const int type = pending::CD1Net_GameType();
             node->setId(m_scorePopup->nextFreeId());
@@ -331,11 +334,11 @@ void MASingleHUDScreen::open() {
         }
         engine::DBNode::initializeTree(m_scorePopup->root());
         m_waitForm = new GoGuiForm();
-        engine::SerializeObj* first =
-            m_waitForm->loadFile(World::defaultFileManager(), "menus\\multi\\multi_wait.ggf"); // MA 0x00022750
+        engine::SerializeObj* first = m_waitForm->loadFile(World::defaultFileManager(),
+                                                           "menus\\multi\\multi_wait.ggf"); // MA 0x00022750
         m_waitForm->setRoot(static_cast<engine::DBNode*>(first));
         m_waitList = m_waitForm->findComponentByRefId(100); // MA 0x00068c70
-        if (m_waitList != nullptr) {                         // OpenMA: the original faults without one
+        if (m_waitList != nullptr) {                        // OpenMA: the original faults without one
             pending::List_SetByte142(m_waitList, false);
             pending::List_SetFontPath(m_waitList, frontend::listFontPath());
             pending::List_SetRowHeight(m_waitList, frontend::listFontHeight());
@@ -377,7 +380,8 @@ void MASingleHUDScreen::updateObjectiveText() {
         if (pending::GameOptions_IsMultiplayer())
             return;
         const int current = pending::Objectives_Current(); // 0x00387ec8
-        if (m_objectiveShown == current || !pending::Objectives_IsShown(current) || pending::Objectives_IsDone(current))
+        if (m_objectiveShown == current || !pending::Objectives_IsShown(current) ||
+            pending::Objectives_IsDone(current))
             return;
         m_objectiveShown = current;
         setFlag(text, GoGuiComponent::kVisible, true);
@@ -393,7 +397,7 @@ void MASingleHUDScreen::updateObjectiveText() {
         g_objectiveHold = kObjectiveHold;
     }
     const std::size_t queued = m_messages.size(); // MA 0x000831b0
-    if (!pending::Text_IsTypingFinished(text)) { // MA 0x0008c840
+    if (!pending::Text_IsTypingFinished(text)) {  // MA 0x0008c840
         // Still typing: the hold starts again, shorter with a long queue.
         g_objectiveHold = kObjectiveHold;
         if (queued > 25)
@@ -443,8 +447,8 @@ std::uint32_t MASingleHUDScreen::update() {
         const bool objectiveShowing = m_objectiveText != nullptr && m_objectiveText->isVisible();
         setFlag(m_clockText, GoGuiComponent::kVisible, !objectiveShowing);
         if (!multiplayer) {
-            setTimerText(kNoClock); // 0x0034c3e4
-        } else if (pending::NetGame_HasTimeLimit()) { // MA 0x001a9ce0
+            setTimerText(kNoClock);                                                     // 0x0034c3e4
+        } else if (pending::NetGame_HasTimeLimit()) {                                   // MA 0x001a9ce0
             const float left = static_cast<float>(pending::NetGame_RemainingSeconds()); // FSTP float
             setTimerText(left);
             // `test ah, 5 / jp`: below each mark (ordered), once.
@@ -580,7 +584,8 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
             addScoreRow(pending::PlayerList_GetPlayer(i), rows);
         // CRT qsort with MA 0x00083df0; OpenMA sorts stably (rows that
         // compare equal keep their order).
-        std::ranges::stable_sort(rows, [](const ScoreRow& a, const ScoreRow& b) { return compareRows(a, b) < 0; });
+        std::ranges::stable_sort(rows,
+                                 [](const ScoreRow& a, const ScoreRow& b) { return compareRows(a, b) < 0; });
     } else {
         for (int i = 0; i < pending::PlayerList_Size(); ++i) {
             MoeEntity* player = pending::PlayerList_GetPlayer(i);
@@ -590,12 +595,14 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
             if (std::ranges::find(teams, team) == teams.end())
                 teams.push_back(team);
         }
-        std::ranges::stable_sort(teams, [](std::int32_t a, std::int32_t b) { return compareTeams(a, b) < 0; });
+        std::ranges::stable_sort(teams,
+                                 [](std::int32_t a, std::int32_t b) { return compareTeams(a, b) < 0; });
     }
     pending::List_Clear(list);
     if (territories) {
         for (const std::int32_t team : teams) {
-            const std::uintptr_t row = pending::List_AddRow(list, pending::MPGameType_TeamLabel(team, gameType));
+            const std::uintptr_t row =
+                pending::List_AddRow(list, pending::MPGameType_TeamLabel(team, gameType));
             const std::int32_t held = pending::MANationStats_Get(0x18, nation::fromTeamIndex(team));
             pending::List_SetCell(list, row, 1, decimal(held));
             pending::List_SetRowColour(list, row, -1);
@@ -615,7 +622,8 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
         second = 4;
     }
     const auto stat = [](const ScoreRow& r, int which) {
-        return r.player == nullptr ? pending::MANationStats_Get(which, r.team) : pending::MAPlayer_Stat(r.player, which);
+        return r.player == nullptr ? pending::MANationStats_Get(which, r.team)
+                                   : pending::MAPlayer_Stat(r.player, which);
     };
     for (const ScoreRow& r : rows) {
         std::u16string name = r.player != nullptr ? u"  " : u"";
@@ -623,7 +631,8 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
                                                          : pending::MAPlayer_Name(r.player);
         name += label.substr(0, 0x14); // wcsncat, 20 characters
         const std::uintptr_t row = pending::List_AddRow(list, name);
-        pending::List_SetRowColour(list, row, r.player == nullptr ? -1 : pending::MAPlayer_ColourIndex(r.player));
+        pending::List_SetRowColour(list, row,
+                                   r.player == nullptr ? -1 : pending::MAPlayer_ColourIndex(r.player));
         const std::u16string firstText = decimal(stat(r, first));
         pending::List_SetCell(list, row, 1, gameType == 6 ? std::u16string(u" ") : firstText);
         pending::List_SetCell(list, row, 2, decimal(stat(r, second)));

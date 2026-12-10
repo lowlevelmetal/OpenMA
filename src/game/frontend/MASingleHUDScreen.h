@@ -127,33 +127,33 @@ private:
     void updateObjectiveText();
 
 protected:
-    bool m_said5Minutes = false;                    // +0x54
-    bool m_said1Minute = false;                     // +0x55
-    bool m_said30Seconds = false;                   // +0x56
-    engine::GoGuiForm* m_hudForm = nullptr;         // +0x58, owned
-    engine::GoGuiForm* m_messageForm = nullptr;     // +0x5c, owned
-    engine::GoGuiForm* m_objectivesForm = nullptr;  // +0x60, owned
+    bool m_said5Minutes = false;                       // +0x54
+    bool m_said1Minute = false;                        // +0x55
+    bool m_said30Seconds = false;                      // +0x56
+    engine::GoGuiForm* m_hudForm = nullptr;            // +0x58, owned
+    engine::GoGuiForm* m_messageForm = nullptr;        // +0x5c, owned
+    engine::GoGuiForm* m_objectivesForm = nullptr;     // +0x60, owned
     engine::GoGuiComponent* m_objectiveText = nullptr; // +0x64
-    int m_objectiveShown = -1;                      // +0x68
-    float m_objectiveAlpha = 0.0f;                  // +0x6c
-    engine::GoGuiForm* m_waitForm = nullptr;        // +0x70, owned
-    engine::GoGuiForm* m_scorePopup = nullptr;      // +0x74, owned
-    engine::GoGuiComponent* m_scoreboard = nullptr; // +0x78, in the popup
-    engine::GoGuiComponent* m_waitList = nullptr;   // +0x7c, in the wait form
-    engine::GoGuiForm* m_statusPopup = nullptr;     // +0x80, owned
-    engine::GoGuiComponent* m_statusText = nullptr; // +0x84, in the status popup
-    bool m_statusShown = false;                     // +0x88
-    std::uint32_t m_statusHideTick = 0;             // +0x8c (GetTickCount)
-    engine::GoGuiComponent* m_clockText = nullptr;  // +0x90, in the HUD form
-    engine::mgTexture* m_liveIcon = nullptr;        // +0x94, held
-    std::uint32_t m_unknown98 = 0;                  // +0x98, set 0 by the constructor; nothing reads it
-    bool m_unknown9c = true;                        // +0x9c, set 1 by the constructor; nothing reads it
-    const input::ChannelState* m_startAny;          // +0xa0 (START of any pad)
-    const input::ChannelState* m_aAny;              // +0xa4 (A of any pad)
-    bool m_messageAPressed = false;                 // +0xa8
-    bool m_messageStartPressed = false;             // +0xa9
-    std::list<std::u16string> m_messages;           // +0xac
-    bool m_messageModal = false;                    // +0xb0
+    int m_objectiveShown = -1;                         // +0x68
+    float m_objectiveAlpha = 0.0f;                     // +0x6c
+    engine::GoGuiForm* m_waitForm = nullptr;           // +0x70, owned
+    engine::GoGuiForm* m_scorePopup = nullptr;         // +0x74, owned
+    engine::GoGuiComponent* m_scoreboard = nullptr;    // +0x78, in the popup
+    engine::GoGuiComponent* m_waitList = nullptr;      // +0x7c, in the wait form
+    engine::GoGuiForm* m_statusPopup = nullptr;        // +0x80, owned
+    engine::GoGuiComponent* m_statusText = nullptr;    // +0x84, in the status popup
+    bool m_statusShown = false;                        // +0x88
+    std::uint32_t m_statusHideTick = 0;                // +0x8c (GetTickCount)
+    engine::GoGuiComponent* m_clockText = nullptr;     // +0x90, in the HUD form
+    engine::mgTexture* m_liveIcon = nullptr;           // +0x94, held
+    std::uint32_t m_unknown98 = 0;                     // +0x98, set 0 by the constructor; nothing reads it
+    bool m_unknown9c = true;                           // +0x9c, set 1 by the constructor; nothing reads it
+    const input::ChannelState* m_startAny;             // +0xa0 (START of any pad)
+    const input::ChannelState* m_aAny;                 // +0xa4 (A of any pad)
+    bool m_messageAPressed = false;                    // +0xa8
+    bool m_messageStartPressed = false;                // +0xa9
+    std::list<std::u16string> m_messages;              // +0xac
+    bool m_messageModal = false;                       // +0xb0
 };
 
 } // namespace ma::game

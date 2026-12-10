@@ -50,8 +50,8 @@ GoGuiComponent* g_popupPanel = nullptr;
 GoGuiComponent* g_popupHeading = nullptr;
 GoGuiComponent* g_popupBody = nullptr;
 int g_legendLeft = 0;
-ModalFrameHook* g_modalHook = nullptr; // 0x00383880
-bool g_modalOwnFrames = false;         // 0x00383894
+ModalFrameHook* g_modalHook = nullptr;   // 0x00383880
+bool g_modalOwnFrames = false;           // 0x00383894
 GoGuiComponent* g_legendFound = nullptr; // 0x00383898, the legend walk's result
 
 // The legend sprites (0x002f0ba0, 0x002f0b80, 0x002f0b60).
@@ -245,9 +245,9 @@ GoGuiComponent* createTextForm(GoGuiForm* form, std::u16string_view text, const 
 }
 
 // MA 0x00085280 MAFrontEnd::CreateButtonLegend
-int createButtonLegend(const GoGuiRect& row, GoGuiForm* form, engine::TextWriter* writer, std::u16string_view text,
-                       int right, int fontHeight, const char* sprite, std::uint32_t tabId,
-                       const ColourBytes& colour) {
+int createButtonLegend(const GoGuiRect& row, GoGuiForm* form, engine::TextWriter* writer,
+                       std::u16string_view text, int right, int fontHeight, const char* sprite,
+                       std::uint32_t tabId, const ColourBytes& colour) {
     GoGuiComponent* legend = findLegend(form, tabId);
     if (legend == nullptr) {
         DBNode* node = form->createNode(GoGuiComponent::staticClassId()); // 0x003684f8
@@ -283,8 +283,9 @@ int createButtonLegend(const GoGuiRect& row, GoGuiForm* form, engine::TextWriter
 }
 
 // MA 0x000854c0 MAFrontEnd::CreatePopupForm (assembly read)
-GoGuiForm* createPopupForm(const std::optional<std::u16string>& body, const std::optional<std::u16string>& heading,
-                           std::uint32_t buttons, const PopupStyle* style, bool dim) {
+GoGuiForm* createPopupForm(const std::optional<std::u16string>& body,
+                           const std::optional<std::u16string>& heading, std::uint32_t buttons,
+                           const PopupStyle* style, bool dim) {
     PopupStyle s;
     if (style != nullptr)
         s = *style; // MA 0x00091f40
@@ -400,13 +401,13 @@ GoGuiForm* createPopupForm(const std::optional<std::u16string>& body, const std:
 }
 
 // MA 0x00085000 (named maybe_MAFrontEnd::Helper_85000; assembly read)
-bool renderModalFrame(std::uint32_t& result, bool controllerRemoved, engine::GoGuiDispatch* owner, GoGuiForm* form,
-                      ModalCallback callback, std::uintptr_t arg) {
+bool renderModalFrame(std::uint32_t& result, bool controllerRemoved, engine::GoGuiDispatch* owner,
+                      GoGuiForm* form, ModalCallback callback, std::uintptr_t arg) {
     engine::mgD3DRenderer* renderer = nullptr;
     engine::mgD3DRenderer::getChecked(&renderer); // MA 0x00033670
     if (renderer != nullptr) {                    // OpenMA: no renderer, nothing drawn
-        renderer->clear(0x16, 0, 1.0f, 0);         // slot 21
-        renderer->beginScene();                    // slot 19
+        renderer->clear(0x16, 0, 1.0f, 0);        // slot 21
+        renderer->beginScene();                   // slot 19
     }
     if (owner != nullptr)
         owner->renderUnderlay(); // slot 7
@@ -425,7 +426,7 @@ bool renderModalFrame(std::uint32_t& result, bool controllerRemoved, engine::GoG
     };
     if (!ask(1))
         return false;
-    form->render(); // the form's slot 10
+    form->render();                                                            // the form's slot 10
     if (owner != nullptr && owner->isKindOf(MAGoGuiDispatch::staticClassId())) // 0x003838f0
         static_cast<MAGoGuiDispatch*>(owner)->renderControllerRemoved();
     if (!ask(2))
@@ -441,8 +442,8 @@ bool renderModalFrame(std::uint32_t& result, bool controllerRemoved, engine::GoG
 // MA 0x00085d20 MAFrontEnd::RunModalMessageBox
 std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::optional<std::u16string>& body,
                                  const std::optional<std::u16string>& heading, std::uint32_t buttons,
-                                 const PopupStyle* style, ModalCallback callback, std::uintptr_t arg, bool dim,
-                                 int port) {
+                                 const PopupStyle* style, ModalCallback callback, std::uintptr_t arg,
+                                 bool dim, int port) {
     using menu_input::pressed;
     using menu_input::released;
     if ((buttons & 0xff) == 0)
@@ -596,28 +597,93 @@ bool constructAllGuiClasses() {
     // The classes in the original's order (MAPlayerProfileCampaignSelect
     // twice).
     static constexpr std::array<std::string_view, 87> kClasses = {
-        "MAComponent", "MAComponentImage", "MAComponentLink", "MAComponentHealth", "MAComponentDamage",
-        "MAComponentHUDArrow", "MAComponentRadar", "MAComponentCompass", "MAComponentDirecticator",
-        "MAComponentSound", "MAComponentDebugText", "MAComponentCycle", "MAComponentCycleMission",
-        "MAComponentCycleMechs", "MAComponentMechSelectionProfile", "MAComponentStatText",
-        "MAComponentTargetingModeIndicator", "MAComponentWep", "MAComponentFrameRateGraph", "MAComponent3D",
-        "MAComponentRHUD", "MAComponentMovie", "MAComponentSprite", "MAComponentSpriteStat",
-        "MAComponentStatSwipe", "MAComponentMsnImage", "MAComponentMsnMovie", "MAComponentMsnSound",
-        "MAComponentCycleArrow", "MAComponentCheck", "MAComponentList", "MAComponentSlider",
-        "MAComponentSliderArrow", "MAComponentCycleSelectionSprite", "MAComponentCycleSelectionMovie",
-        "MAComponentCycleSelectionText", "MAComponentConditionalImage", "MAComponentColorOverlay",
-        "MAComponentPowerupIcon", "MAMenuMain", "MAMenuNewMission", "MAMenuMechSelect", "MASingleHUDScreen",
-        "MAMenuOptions", "MAMenuMissionBriefing", "MAMenuControllerOptions", "MAMenuControllerConfig",
-        "MAMenuVolume", "MAMenuConfirmMechSelection", "MAMenuMultiGames", "MAMenuEndMission",
-        "MAGenericLoadingScreen", "MAMenuTitle", "MAMenuTitle2", "MAMenuObjectives", "MAMenuPause",
-        "MAMenuNetSelect", "MAMenuNetLan", "MAMenuNetLanList", "MAMenuNetLanLobby", "MAMenuNetNewGame",
-        "MAMenuOnlineLogin", "MAMenuOnlineLobby", "MAMenuOnlineQuickMatch", "MAMenuOnlineStaging",
-        "MAMenuOnlineOptiMatch", "MAMenuOnlineFriends", "MAMenuOnlineFriendAction", "MAMenuOnlineStats",
-        "MAMenuOnlineDownload", "MACampaignMenuMain", "MAPlayerProfileSelect", "MAKeyboardNameEntry",
-        "MAPlayerDifficultySelect", "MAPlayerProfileCampaignSelect", "MAPlayerProfileCampaignSelect",
-        "MAPlayerSetupEdit", "MACampaignManager", "MACampaignMovie", "MAMenuCredits", "MAMenuInGameVolume",
-        "MAMenuInGameControllerOptions", "MAMenuConfirmQuit", "MAMenuConfirmRestart", "MAMenuMechStats",
-        "MAGoGuiDispatch", "MANetDispatch",
+        "MAComponent",
+        "MAComponentImage",
+        "MAComponentLink",
+        "MAComponentHealth",
+        "MAComponentDamage",
+        "MAComponentHUDArrow",
+        "MAComponentRadar",
+        "MAComponentCompass",
+        "MAComponentDirecticator",
+        "MAComponentSound",
+        "MAComponentDebugText",
+        "MAComponentCycle",
+        "MAComponentCycleMission",
+        "MAComponentCycleMechs",
+        "MAComponentMechSelectionProfile",
+        "MAComponentStatText",
+        "MAComponentTargetingModeIndicator",
+        "MAComponentWep",
+        "MAComponentFrameRateGraph",
+        "MAComponent3D",
+        "MAComponentRHUD",
+        "MAComponentMovie",
+        "MAComponentSprite",
+        "MAComponentSpriteStat",
+        "MAComponentStatSwipe",
+        "MAComponentMsnImage",
+        "MAComponentMsnMovie",
+        "MAComponentMsnSound",
+        "MAComponentCycleArrow",
+        "MAComponentCheck",
+        "MAComponentList",
+        "MAComponentSlider",
+        "MAComponentSliderArrow",
+        "MAComponentCycleSelectionSprite",
+        "MAComponentCycleSelectionMovie",
+        "MAComponentCycleSelectionText",
+        "MAComponentConditionalImage",
+        "MAComponentColorOverlay",
+        "MAComponentPowerupIcon",
+        "MAMenuMain",
+        "MAMenuNewMission",
+        "MAMenuMechSelect",
+        "MASingleHUDScreen",
+        "MAMenuOptions",
+        "MAMenuMissionBriefing",
+        "MAMenuControllerOptions",
+        "MAMenuControllerConfig",
+        "MAMenuVolume",
+        "MAMenuConfirmMechSelection",
+        "MAMenuMultiGames",
+        "MAMenuEndMission",
+        "MAGenericLoadingScreen",
+        "MAMenuTitle",
+        "MAMenuTitle2",
+        "MAMenuObjectives",
+        "MAMenuPause",
+        "MAMenuNetSelect",
+        "MAMenuNetLan",
+        "MAMenuNetLanList",
+        "MAMenuNetLanLobby",
+        "MAMenuNetNewGame",
+        "MAMenuOnlineLogin",
+        "MAMenuOnlineLobby",
+        "MAMenuOnlineQuickMatch",
+        "MAMenuOnlineStaging",
+        "MAMenuOnlineOptiMatch",
+        "MAMenuOnlineFriends",
+        "MAMenuOnlineFriendAction",
+        "MAMenuOnlineStats",
+        "MAMenuOnlineDownload",
+        "MACampaignMenuMain",
+        "MAPlayerProfileSelect",
+        "MAKeyboardNameEntry",
+        "MAPlayerDifficultySelect",
+        "MAPlayerProfileCampaignSelect",
+        "MAPlayerProfileCampaignSelect",
+        "MAPlayerSetupEdit",
+        "MACampaignManager",
+        "MACampaignMovie",
+        "MAMenuCredits",
+        "MAMenuInGameVolume",
+        "MAMenuInGameControllerOptions",
+        "MAMenuConfirmQuit",
+        "MAMenuConfirmRestart",
+        "MAMenuMechStats",
+        "MAGoGuiDispatch",
+        "MANetDispatch",
     };
     for (std::string_view name : kClasses) {
         // new and the constructor, then the deleting destructor (slot 3).

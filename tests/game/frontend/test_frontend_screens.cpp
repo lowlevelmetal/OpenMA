@@ -2,7 +2,6 @@
 // main, briefing and end screens and the HUD screen, with the component
 // classes of units G34-G36 still pending.
 #include "FrontEndTestSupport.h"
-
 #include "core/LaunchData.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/gogui/GoGuiComponent.h"

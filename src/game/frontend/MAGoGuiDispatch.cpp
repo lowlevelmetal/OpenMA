@@ -20,9 +20,9 @@ using engine::GoGuiForm;
 
 namespace {
 
-int g_menuDevice = 0;                        // 0x003838f8
-std::uint32_t g_lastInputTime = 0;           // 0x003838f4
-bool g_monitorWatchesPorts = false;          // 0x0038495d
+int g_menuDevice = 0;                             // 0x003838f8
+std::uint32_t g_lastInputTime = 0;                // 0x003838f4
+bool g_monitorWatchesPorts = false;               // 0x0038495d
 ControllerMonitor* g_controllerMonitor = nullptr; // 0x00383900
 
 // The input channels the handles read (input::Channel).
@@ -207,9 +207,8 @@ void MAGoGuiDispatch::handleNavigation() {
         // Input::Menu*Pressed first; *Held only when it neither fired nor
         // reached the repeat time.
         const bool isPressed = table != nullptr && (table->*pressedFn)(device);
-        const bool isHeld =
-            !isPressed && !(input::MenuRepeat::kInterval <= repeat.held) && table != nullptr &&
-            (table->*heldFn)(device);
+        const bool isHeld = !isPressed && !(input::MenuRepeat::kInterval <= repeat.held) &&
+                            table != nullptr && (table->*heldFn)(device);
         return repeat.step(isPressed, isHeld, dt);
     };
     if (step(m_repeatUp, &input::ChannelTable::menuUpPressed, &input::ChannelTable::menuUpHeld))
@@ -223,8 +222,9 @@ void MAGoGuiDispatch::handleNavigation() {
     // x87: ((z*z + x*x) + y*y) stored as the float argument of
     // Math::SqrtClamped (MA 0x001f5c80), compared with 0.0f (0x002e83ac);
     // equal skips, anything else (NaN too) goes on.
-    const X87 sum = (static_cast<X87>(direction.z) * direction.z + static_cast<X87>(direction.x) * direction.x) +
-                    static_cast<X87>(direction.y) * direction.y;
+    const X87 sum =
+        (static_cast<X87>(direction.z) * direction.z + static_cast<X87>(direction.x) * direction.x) +
+        static_cast<X87>(direction.y) * direction.y;
     const X87 length = math::sqrtClamped(static_cast<float>(sum));
     if (length == 0.0)
         return;
@@ -390,11 +390,13 @@ GoGuiForm* MAGoGuiDispatch::showPopup(std::uint32_t bodyId, std::uint32_t headin
 
 // MA 0x000861a0 MAGoGuiDispatch::MessageBox
 std::uint32_t MAGoGuiDispatch::messageBox(engine::GoGuiDispatch* owner, std::uint32_t bodyId,
-                                          std::uint32_t headingId, std::uint32_t buttons, const PopupStyle* style,
-                                          ModalCallback callback, std::uintptr_t callbackArg, bool dim, int port) {
+                                          std::uint32_t headingId, std::uint32_t buttons,
+                                          const PopupStyle* style, ModalCallback callback,
+                                          std::uintptr_t callbackArg, bool dim, int port) {
     const std::optional<std::u16string> heading = textOf(headingId);
     const std::optional<std::u16string> body = textOf(bodyId);
-    return frontend::runModalMessageBox(owner, body, heading, buttons, style, callback, callbackArg, dim, port);
+    return frontend::runModalMessageBox(owner, body, heading, buttons, style, callback, callbackArg, dim,
+                                        port);
 }
 
 } // namespace ma::game
