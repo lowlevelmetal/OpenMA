@@ -18,14 +18,14 @@ MATemplate, MarkerInfo and the art department's ArtTestEntity.
 | `src/game/mission/MissionState.h/.cpp` | 115 / 148 | P | the variables, names and objectives (0x00387ec8-0x00388aa0), Reset, MissionObjectives::Update and AdvanceCurrent, the "it" objective |
 | `src/game/mission/MissionStats.h/.cpp` | 50 / 83 | P | MAGlobalStats (0x00388ad8), MANationStats |
 | `src/game/mission/MPGameType.h/.cpp` | 54 / 176 | P | the game types' names and switch tables |
-| `src/game/mission/ResourceCache.h/.cpp` | 112 / 256 | P | ResourceCache (World +0x58, 0x28 bytes) |
-| `src/game/mission/MARoot.h/.cpp` | 129 / 295 | M | MARoot (0x11c bytes, 24 slots); OpenMA: `MissionHeader`, `headerOf` |
+| `src/game/mission/ResourceCache.h/.cpp` | 112 / 265 | P | ResourceCache (World +0x58, 0x28 bytes) |
+| `src/game/mission/MARoot.h/.cpp` | 129 / 297 | M | MARoot (0x11c bytes, 24 slots); OpenMA: `MissionHeader`, `headerOf` |
 | `src/game/mission/MAGroup.h/.cpp` | 45 / 44 | P | MAGroup (0x98 bytes) |
 | `src/game/mission/MAObjectiveType.h/.cpp` | 78 / 111 | P | MAObjectiveType (0xa0 bytes), its list 0x00389238 |
 | `src/game/mission/MAResourceUpdate.h/.cpp` | 148 / 248 | P | MAResourceUpdate (0xc8 bytes), its list 0x0038924c |
 | `src/game/mission/MALevelStart.h/.cpp` | 81 / 129 | P | MALevelStart (0xb0 bytes, 26 slots), the start points 0x00389270 |
 | `src/game/mission/MALevelChange.h/.cpp` | 75 / 110 | P | MALevelChange (0xb8 bytes, 26 slots) |
-| `src/game/mission/MATemplate.h/.cpp` | 43 / 52 | P | MATemplate (0x98 bytes) |
+| `src/game/mission/MATemplate.h/.cpp` | 43 / 54 | P | MATemplate (0x98 bytes) |
 | `src/game/mission/MarkerInfo.h/.cpp` | 69 / 62 | P | MarkerInfo (0x80 bytes, 21 slots) |
 | `src/game/mission/ArtTestEntity.h/.cpp` | 76 / 76 | P | ArtTestEntity (0x18c bytes, 42 slots), the art test list 0x00388ab0 |
 | `src/game/mission/PropertyHelpers.h` | 21 | P | the loaders' string rule (up to the first NUL) |

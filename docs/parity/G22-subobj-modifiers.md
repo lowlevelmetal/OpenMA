@@ -13,16 +13,16 @@ the shader binding of the Shield and UVAnimate modifiers).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/subobj/MAModSubObject.h/.cpp` | 203 / 412 | M | MAModSubObject (0xe0 bytes, 30 slots, the node listener at +0xc4), StepClamp, PrecacheEffect, BindVertexShaderToMeshes; OpenMA: the shared bodies of the respond labels and the effect-file check, the listener's detach in the destructor |
-| `src/game/subobj/MAModSubObjectEffect.h/.cpp` | 155 / 274 | P | MAModSubObjectEffect (0x130 bytes) |
-| `src/game/subobj/MASubObjRespondEffect.h/.cpp` | 84 / 149 | P | MASubObjRespondEffect (0xf4 bytes) |
+| `src/game/subobj/MAModSubObject.h/.cpp` | 203 / 413 | M | MAModSubObject (0xe0 bytes, 30 slots, the node listener at +0xc4), StepClamp, PrecacheEffect, BindVertexShaderToMeshes; OpenMA: the shared bodies of the respond labels and the effect-file check, the listener's detach in the destructor |
+| `src/game/subobj/MAModSubObjectEffect.h/.cpp` | 155 / 275 | P | MAModSubObjectEffect (0x130 bytes) |
+| `src/game/subobj/MASubObjRespondEffect.h/.cpp` | 84 / 150 | P | MASubObjRespondEffect (0xf4 bytes) |
 | `src/game/subobj/MASubObjRespondSound.h/.cpp` | 99 / 137 | P | MASubObjRespondSound (0x100 bytes) |
 | `src/game/subobj/MASubObjRespondRotate.h/.cpp` | 96 / 178 | P | MASubObjRespondRotate (0x108 bytes) |
 | `src/game/subobj/MASubObjRespondTranslate.h/.cpp` | 92 / 160 | P | MASubObjRespondTranslate (0x108 bytes) |
 | `src/game/subobj/MAModModelReplace.h/.cpp` | 59 / 77 | P | MAModModelReplace (0xa0 bytes, 25 slots) |
 | `src/game/subobj/RegisterG22.cpp`, `G22.regunit` | 32 / 1 | P | the seven classes' factories |
-| `src/game/subobj/G22Pending.h/.cpp` | 160 / 260 | O | the stubs of G22's calls into code not ported yet |
-| `tests/game/subobj/*` | 1137 | O | unit tests; `test_retail_subobj.cpp` is gated on `OPENMA_GAME_DATA` |
+| `src/game/subobj/G22Pending.h/.cpp` | 151 / 244 | O | the stubs of G22's calls into code not ported yet |
+| `tests/game/subobj/*` | 1139 | O | unit tests; `test_retail_subobj.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x120700-0x120795, 0x120940-0x120be0,
 0x120d40-0x12101b, 0x121030-0x121235, 0x121470-0x122242, 0x122430-0x122456,
