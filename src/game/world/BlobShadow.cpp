@@ -2,8 +2,11 @@
 
 #include "core/Transform.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
+#include "engine/scene/CameraNode.h"
+#include "engine/scene/LightNode.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
@@ -112,7 +115,8 @@ SceneNode* BlobShadow::findShadowLight(SceneNode* root) {
     for (SceneNode* node = root->childNext(it, engine::kActiveChildren); node != nullptr;
          node = root->childNext(it, engine::kActiveChildren)) {
         if (node->type() == engine::SceneNodeType::Light &&
-            (node->flags() & engine::node_flags::kVisible) != 0 && pending::LightNode_Kind(node) == 2)
+            (node->flags() & engine::node_flags::kVisible) != 0 &&
+            static_cast<engine::LightNode*>(node)->kind() == engine::LightNode::kDirectional) // slot 47
             return node;
     }
     return nullptr;
@@ -145,7 +149,8 @@ bool BlobShadow::init() {
 
 // MA 0x000cdd60
 bool BlobShadow::collectCasters(SceneNode* node, std::vector<SceneNode*>& out) {
-    if (node->type() == engine::SceneNodeType::Light && pending::LightNode_CastsBlobShadow(node))
+    if (node->type() == engine::SceneNodeType::Light &&
+        static_cast<engine::LightNode*>(node)->castsLightmap()) // +0x174
         out.push_back(node);
     engine::ChildIterator it = 0;
     node->childBegin(it, engine::kActiveChildren);
@@ -169,7 +174,9 @@ bool BlobShadow::gatherCasters(engine::SceneMgr* scene, SceneNode* camera, std::
     float a = 0.0f;
     float b = 0.0f;
     float c = 0.0f;
-    pending::CameraNode_Projection(camera, &a, &b, &c);
+    // The camera node's camera (+0x168), its slot 9.
+    if (engine::mgD3DCamera* d3d = static_cast<engine::CameraNode*>(camera)->camera())
+        d3d->projection(&a, &b, &c);
     g_queryScratch.clear();
     const X87 dx = static_cast<X87>(direction.x) * b;
     const X87 dy = static_cast<X87>(direction.y) * b;
@@ -205,7 +212,8 @@ void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters, std::vecto
         const float hf = static_cast<float>(h);
         if (!(h > 0.0))
             continue;
-        const float maxHeight = pending::BlobCaster_MaxHeight(node);
+        const auto* light = static_cast<const engine::LightNode*>(node);
+        const float maxHeight = light->lightmapMaxHeight(); // +0x17c
         if (!(hf <= maxHeight))
             continue;
         Record record;
@@ -213,20 +221,23 @@ void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters, std::vecto
         record.height = hf;
         record.used = true;
         record.v = static_cast<float>(kOne - static_cast<X87>(world.z) * invZ);
-        const float minHeight = pending::BlobCaster_MinHeight(node);
-        const pending::BlobCasterLook look = pending::BlobCaster_Look(node);
+        const float minHeight = light->lightmapMinHeight();      // +0x178
+        const float nearSize = light->lightmapMinRadius();       // +0x180
+        const float farSize = light->lightmapMaxRadius();        // +0x184
+        const std::uint8_t* nearRgb = light->lightmapMinColor(); // +0x188
+        const std::uint8_t* farRgb = light->lightmapMaxColor();  // +0x18c
         if (hf <= minHeight) {
             // At or below the minimum height (ordered: a NaN height or
             // minimum takes the blend, as the original's test does).
-            record.sizeU = static_cast<float>(static_cast<X87>(invX) * look.nearSize);
-            record.rgba[0] = look.nearRgb[0];
-            record.rgba[1] = look.nearRgb[1];
-            record.rgba[2] = look.nearRgb[2];
+            record.sizeU = static_cast<float>(static_cast<X87>(invX) * nearSize);
+            record.rgba[0] = nearRgb[0];
+            record.rgba[1] = nearRgb[1];
+            record.rgba[2] = nearRgb[2];
             record.rgba[3] = kNearAlpha;
-            record.sizeV = static_cast<float>(static_cast<X87>(invZ) * look.nearSize);
+            record.sizeV = static_cast<float>(static_cast<X87>(invZ) * nearSize);
         } else {
             const X87 t = (static_cast<X87>(hf) - minHeight) / (static_cast<X87>(maxHeight) - minHeight);
-            const X87 size = (static_cast<X87>(look.farSize) - look.nearSize) * t + look.nearSize;
+            const X87 size = (static_cast<X87>(farSize) - nearSize) * t + nearSize;
             record.sizeU = static_cast<float>(static_cast<X87>(invX) * size);
             record.sizeV = static_cast<float>(size * invZ);
             auto blend = [t](std::uint8_t from, std::uint8_t to) {
@@ -234,9 +245,9 @@ void BlobShadow::buildRecords(const std::vector<SceneNode*>& casters, std::vecto
                 return static_cast<std::uint8_t>(
                     ftol32(static_cast<X87>(delta) * t + static_cast<X87>(from)));
             };
-            record.rgba[2] = blend(look.nearRgb[2], look.farRgb[2]);
-            record.rgba[1] = blend(look.nearRgb[1], look.farRgb[1]);
-            record.rgba[0] = blend(look.nearRgb[0], look.farRgb[0]);
+            record.rgba[2] = blend(nearRgb[2], farRgb[2]);
+            record.rgba[1] = blend(nearRgb[1], farRgb[1]);
+            record.rgba[0] = blend(nearRgb[0], farRgb[0]);
             record.rgba[3] = static_cast<std::uint8_t>(ftol32((static_cast<X87>(kOne) - t) * kFarAlpha));
         }
         records.push_back(record);

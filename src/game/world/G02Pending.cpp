@@ -155,35 +155,6 @@ void ParticleEmitters_SetTeardown(bool /*on*/) {
     MA_PENDING(0x00211940, "mgFX::NodeParticleEmitter teardown flag 0x5253e0");
 }
 
-std::int32_t LightNode_Kind(engine::SceneNode* /*light*/) {
-    MA_PENDING(0x00133560, "light node slot 47 (+0xbc)");
-    return {};
-}
-
-bool LightNode_CastsBlobShadow(engine::SceneNode* /*node*/) {
-    MA_PENDING(0x00133560, "light node +0x174");
-    return false;
-}
-
-void CameraNode_Projection(engine::SceneNode* /*camera*/, float* /*a*/, float* /*b*/, float* /*c*/) {
-    MA_PENDING(0x000e0830, "camera node +0x168 slot 9");
-}
-
-float BlobCaster_MinHeight(engine::SceneNode* /*node*/) {
-    MA_PENDING(0x00133560, "blob caster +0x178");
-    return {};
-}
-
-float BlobCaster_MaxHeight(engine::SceneNode* /*node*/) {
-    MA_PENDING(0x00133560, "blob caster +0x17c");
-    return {};
-}
-
-BlobCasterLook BlobCaster_Look(engine::SceneNode* /*node*/) {
-    MA_PENDING(0x00133560, "blob caster +0x180..+0x18e");
-    return {};
-}
-
 X87 Terrain_GetWorldSizeX() {
     MA_PENDING(0x00061280, "Terrain::GetWorldSizeX");
     return {};
