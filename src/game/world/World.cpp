@@ -603,7 +603,10 @@ bool World::preloadShardMesh() {
 bool World::installSceneRendererHelper() {
     if (m_scene == nullptr)
         return false;
-    m_scene->setSceneRendererHelper(new BlobShadowHandler()); // MA 0x00116990 (unit G30)
+    // MA 0x00116990 (unit G30). SceneMgr takes the helper as a void* and reads
+    // it back as the scene renderer's shadow handler: pass the base pointer.
+    engine::SceneShadowHandler* handler = new BlobShadowHandler();
+    m_scene->setSceneRendererHelper(handler);
     return true;
 }
 
