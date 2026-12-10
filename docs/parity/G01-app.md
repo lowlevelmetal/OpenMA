@@ -171,4 +171,18 @@ switches on the application's command line. A short
 window run with the retail disc (`--frames 120`) boots to main's failed-Init picture (the text manager
 is pending) and exits cleanly.
 
+## Review
+
+Read again against the assembly in the unit's review: 0x00011010, 0x00011290, 0x00011380, 0x00011520,
+0x00011720, 0x00011f40 with 0x00012000, 0x00012220, 0x00012540, 0x00012600 with its jump table
+(0x00012814, 0x0001281c), 0x00012830, 0x00012df0, 0x00012f60, 0x00012fe0, 0x00013940, 0x000141f0,
+0x000142a0, 0x000143d0, 0x00014570, 0x000148f0, 0x00014db0, 0x00014e30, 0x00015070, 0x00015140,
+0x00015190, 0x00015420, 0x00015690, 0x000156f0, 0x00015800, 0x000159d0 with 0x00015a10, 0x00015ea0;
+the pseudocode of 0x00011bb0, 0x00011eb0, 0x000122e0, 0x00012aa0, 0x00012ba0, 0x00012ed0, 0x000140e0
+and 0x00015cf0. The float constants (10.0f 0x002e8548, 0.05f 0x002e854c, 255.0f 0x002e8518, 0.0f
+0x002e83ac, 4.0f, 0.1f, 3.0f) and the strings the code looks up were read from the image. Two
+findings: PlayMovieInComponent's declaration named its arguments the wrong way round (the code was
+right), and G02's Game::InitProgressPreHook counted the entity's tree where the original counts its
+library (fixed there, with a test).
+
 Summary: 67 rows: 52 verified, 0 fixed, 10 deviation, 0 inferred, 0 open, 5 openma; 2 missing.
