@@ -84,7 +84,8 @@ bool TerrainSceneNode::intersect(const SceneQuery& query, SceneQueryResult& resu
     float length = query.length;
     if (!m_terrain->rayIntersect(r, &length))
         return false;
-    if (!(length <= query.length))
+    // Only a distance beyond the query's fails (TEST AH,0x41/JZ: a NaN hits).
+    if (length > query.length)
         return false;
     result.type = query.type;
     result.node = this;
