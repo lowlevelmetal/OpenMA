@@ -156,7 +156,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `MAGameState::isCollisionDue` | `0x00181e70 MAGameState::IsCollisionDue` | verified | assembly read: +0x11c zero, bits 13 and 8, the 500 radius, MAMech slot 58, then next <= gameTime ordered. |
 | `MAGameState::shouldProcessCollision` | `0x00181ef0 MAGameState::ShouldProcessCollision` | fixed | assembly read: the stagger (float)(slot * 0.0333f + gameTime) when +0x118 is 0.0f (ordered equality), slot reset at `_ftol2(interval * 30.030029f)` (0x41f03d80; the port had 30.03f, 0x41f03d71, until the review). |
 | `MAGameState::shouldSyncVisual` | `0x00181f80 maybe_MAGameState::ShouldSyncVisual` | verified |  |
-| `MAGameState::forgetEntity` | `0x00181fe0 maybe_MAGameState::ForgetEntity` | verified | the tracked vector (+0x9e4) holds UIDs: 0x107430 (from MAMover::Activate) appends +0x28 and 0x1682d0 (unit G29) forgets by +0x28. Test. |
+| `MAGameState::forgetEntity` | `0x00181fe0 maybe_MAGameState::ForgetEntity` | fixed | Fixed with unit G29: the tracked vector (+0x9e4) holds UIDs, not pointers: 0x107430 (from MAMover::Activate) appends +0x28, 0x1682d0 (unit G29) forgets by +0x28 and MAAIBrain::GatherTargets (0x18c0d0) looks each entry up with FindByUID. Test. |
 | `MACorporal::setFlag12` | `0x000cec00` (unnamed; OpenMA: MACorporal::SetFlag12) | verified | assembly read: bit 12 of the corporal's flags (+0x9c) set to the argument's low bit; called by MAModSubObjectMoeEFX::Update (G23) and MAPowerupDrop::SpawnPowerups (G21). A MACorporal method emitted among the Game's code: ported here (G04's port did not take it), MACorporal's member since G04 landed (defined in `CorporalFlags.cpp`). Added in review. |
 | `registerG02` | (the static initialisers of slots 139 and 140) | openma | G02.regunit. |
 
@@ -181,4 +181,4 @@ readMissionEntryTable; input's InputLayer and Rumble.
 | Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
 | `0x00024590 FileManager::SetContentCacheEnabled`, `0x00025d30 ContentCache::Clear` | vfs (files.md Missing: the content cache) | stubs in G02Pending.cpp until vfs has a content cache. |
 
-Summary: 134 rows: 112 verified, 7 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.
+Summary: 134 rows: 111 verified, 8 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.
