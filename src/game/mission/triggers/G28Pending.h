@@ -37,29 +37,6 @@ class RenderHelper; // G01
 
 namespace pendingG28 {
 
-// --- G27: the mission state and the statistics --------------------------------------------
-// The 30 mission variables (bytes, 0x388670), which MA 0x000fc440
-// MissionState::Reset sets to 1 and MAActionMissionVariableSet writes.
-// Neutral: 1, the reset value.
-std::uint8_t MissionState_variable(std::int32_t index);
-// MA 0x00103100 MAGlobalStats::Get(stat). Neutral: 0.
-std::int32_t MAGlobalStats_get(std::int32_t stat);
-// MA 0x00103200 MANationStats::Get(stat, nation): the sum over the nation's
-// players. Neutral: 0.
-std::int32_t MANationStats_get(std::int32_t stat, std::int32_t nation);
-
-// --- G03: the game options and the players -------------------------------------------------
-// MA 0x000e5620 GameOptions::Get, +0x84: a network game is running.
-// Neutral: false.
-bool GameOptions_isNetworkGame();
-// The player table 0x387cf4 of MA 0x000d2770 PlayerList::GetPlayer: its
-// size. Neutral: 0.
-std::int32_t PlayerList_count();
-// MA 0x000d2770 PlayerList::GetPlayer(index, library). Neutral: none.
-engine::MoeEntity* PlayerList_getPlayer(std::int32_t index, engine::MoeEntityLibrary* library);
-// MA 0x000d2880 MAPlayer::GetVehicle. Neutral: none.
-engine::MoeEntity* MAPlayer_getVehicle(engine::MoeEntity* player);
-
 // --- G05: MAMech ------------------------------------------------------------------------------
 // MAMech +0x8ec (constructor MA 0x000f3cd0): the byte MAGlobalStats counts
 // as "alive" (local/re/maps/mech.md calls it the death wait). Neutral: false.
@@ -68,20 +45,7 @@ bool MAMech_flag8ec(const engine::MoeEntity& mech);
 // (MechArmor). Neutral: none.
 MechArmor* MAMech_armor(const engine::MoeEntity& mech);
 
-// --- G07: MechArmor ---------------------------------------------------------------------------
-// MA 0x00104eb0 MechArmor::GetCurHP(location). Neutral: 0.
-std::int32_t MechArmor_getCurHP(MechArmor* armor, std::int32_t location);
-// MA 0x00104e70 MechArmor::GetMaxHP(location). Neutral: 0.
-std::int32_t MechArmor_getMaxHP(MechArmor* armor, std::int32_t location);
-
-// --- G29: MAAction ----------------------------------------------------------------------------
-// MAAction slot 21 (+0x54) Perform(trigger) (the class's constructor MA
-// 0x0016f220). Neutral: nothing.
-void MAAction_perform(engine::MoeEntity* action, MATrigger* trigger);
-
 // --- G01 / E06: the helper drawing ------------------------------------------------------------
-// MA 0x00011900 RenderHelper::Get. Neutral: none.
-RenderHelper* RenderHelper_get();
 // MA 0x0004aea0 (unnamed, unit E06): a wire sphere of `segments` segments in
 // the colour (the bytes ff 00 00 40 in memory). Neutral: nothing.
 void RenderHelper_drawSphere(RenderHelper* helper, const Vec3& centre, float radius, std::int32_t segments,

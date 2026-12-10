@@ -3,6 +3,11 @@
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
 #include "moe/PropertyBag.h"
+#include "game/mission/MissionStats.h"
+#include "game/mission/actions/MAAction.h"
+#include "game/mission/triggers/MATrigger.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 
 namespace ma::game {
 
@@ -48,10 +53,10 @@ const moe::ClassInfo* MAActionStatInc::classInfo() const {
 // MA 0x00166e80 MAActionStatInc::Execute
 void MAActionStatInc::perform(MoeEntity* source) {
     if (m_stat != -1 && source != nullptr && source->isKindOf(action_ids::MATrigger())) {
-        for (MoeEntity* e = pendingG29::MATrigger_GetTriggeringEntity(source); e != nullptr;
+        for (MoeEntity* e = static_cast<MATrigger*>(source)->triggeringEntity(); e != nullptr;
              e = e->parent()) {
             if (e->isExactly(action_ids::MAPlayer())) {
-                pendingG29::MAPlayer_AddStat(e, m_stat, m_amount); // MA 0x000e5850
+                player_access::addStat(e, m_stat, m_amount); // MA 0x000e5850 // MA 0x000e5850
                 break;
             }
         }
@@ -59,12 +64,12 @@ void MAActionStatInc::perform(MoeEntity* source) {
     if (m_globalStat == -1)
         return;
     const std::int32_t amount = m_amount;
-    const std::int32_t current = pendingG29::MAGlobalStats_Get(m_globalStat); // MA 0x00103100
+    const std::int32_t current = MAGlobalStats::get(m_globalStat); // MA 0x00103100
     // A 32-bit add that wraps, as the original's.
     const auto sum =
         static_cast<std::int32_t>(static_cast<std::uint32_t>(current) + static_cast<std::uint32_t>(amount));
-    pendingG29::MAGlobalStats_Set(m_globalStat, sum); // MA 0x00103150
-    (void)pendingG29::MAGlobalStats_Get(m_globalStat);
+    MAGlobalStats::set(m_globalStat, sum); // MA 0x00103150 // MA 0x00103150
+    (void)MAGlobalStats::get(m_globalStat);
 }
 
 // MA 0x00166ff0 MAActionStatInc::SaveProperties

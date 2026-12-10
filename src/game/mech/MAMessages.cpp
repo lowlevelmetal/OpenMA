@@ -21,7 +21,7 @@ engine::MoeMsgReceiver* receiverOf(engine::MoeEntity* entity) {
 
 // MA 0x00188670 MADamageMsg::MADamageMsg
 MADamageMsg::MADamageMsg(engine::MoeMsgReceiver* receiver, engine::MoeMsgReceiver* sender)
-    : engine::MoeMsg(sender, receiver) {
+    : MAMsg(sender, receiver) {
     impact.initFromBody(nullptr); // MA 0x0021b030
     splash = false;
     direct = true;
@@ -33,11 +33,6 @@ MADamageMsg::MADamageMsg(engine::MoeEntity* receiver, engine::MoeEntity* sender)
 
 // MA 0x001886e0, MA 0x00188740 (scalar deleting)
 MADamageMsg::~MADamageMsg() = default;
-
-// MA 0x00195180 MAMsg::IsValid
-bool MADamageMsg::isValid() const {
-    return pending::MAMsg_isValid(*this);
-}
 
 // MA 0x00188760 MADamageMsg::Send
 void MADamageMsg::post() {
@@ -54,7 +49,7 @@ const MADamageMsg* MADamageMsg::from(const engine::MoeMsg& msg) {
 
 // MA 0x00186ed0 MADestroyedMsg::MADestroyedMsg
 MADestroyedMsg::MADestroyedMsg(engine::MoeMsgReceiver* receiver, engine::MoeMsgReceiver* sender)
-    : engine::MoeMsg(sender, receiver) {
+    : MAMsg(sender, receiver) {
     flag18 = true;
     impact.initFromBody(nullptr); // MA 0x0021b030
     setType(kType);
@@ -66,11 +61,6 @@ MADestroyedMsg::MADestroyedMsg(engine::MoeEntity* receiver, engine::MoeEntity* s
 // MA 0x00186f40 MADestroyedMsg::~MADestroyedMsg, MA 0x00186fa0 (scalar
 // deleting)
 MADestroyedMsg::~MADestroyedMsg() = default;
-
-// MA 0x00195180 MAMsg::IsValid
-bool MADestroyedMsg::isValid() const {
-    return pending::MAMsg_isValid(*this);
-}
 
 // MA 0x00186fc0 MADestroyedMsg::Post
 void MADestroyedMsg::post() {

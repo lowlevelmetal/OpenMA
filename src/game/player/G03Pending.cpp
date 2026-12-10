@@ -134,18 +134,6 @@ void TargetList_destroy(TargetList* /*list*/) {
     MA_PENDING(0x001166d0, "TargetList::~TargetList");
 }
 
-// --- G30 -----------------------------------------------------------------------------------------
-
-std::uint32_t ChatterBox_playEvent(std::string_view /*name*/) {
-    MA_PENDING(0x000d2060, "ChatterBox::PlayEvent");
-    return 0;
-}
-
-bool ChatterBox_isEventPlaying(std::uint32_t /*id*/) {
-    MA_PENDING(0x000d12f0, "ChatterBox::IsEventPlaying");
-    return false;
-}
-
 // --- G07 -----------------------------------------------------------------------------------------
 
 void MAMover_deactivateDefense(MoeEntity* /*mover*/, std::int32_t /*a*/, std::int32_t /*b*/) {

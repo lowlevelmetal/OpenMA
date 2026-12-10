@@ -12,6 +12,10 @@
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
 #include "game/world/World.h"
+#include "game/mech/MAMover.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 
 #include <cstdio>
 
@@ -39,16 +43,16 @@ MusicController::MusicController() = default;
 
 // MA 0x001814e0 MusicController::GatherNearbyObjects
 int MusicController::gatherNearbyObjects(std::vector<void*>& out) const {
-    if (!pending::GameOptions_HasGame() ||
-        pending::GameOptions_IsMultiplayer()) // MA 0x000e5620 +0x124, +0x84
+    if (!(GameOptions::get().game() != nullptr) ||
+        GameOptions::get().isMultiplayer()) // MA 0x000e5620 +0x124, +0x84
         return 0;
     engine::SDS* sds = World::get().sds(); // +0x18 (MA 0x00070b30)
     if (sds == nullptr)
         return 0;
-    engine::MoeEntity* player = pending::PlayerList_GetLocal(0); // MA 0x000d2e70
+    engine::MoeEntity* player = static_cast<engine::MoeEntity*>(PlayerList::local(0)); // MA 0x000d2e70
     if (player == nullptr)
         return 0;
-    engine::MoeEntity* vehicle = pending::MAPlayer_GetVehicle(player); // MA 0x000d2880
+    engine::MoeEntity* vehicle = player_access::vehicle(player); // MA 0x000d2880
     if (vehicle == nullptr)
         return 0;
     // MA 0x000e7700 MACorporal::GetPosition (the vehicle is one).
@@ -115,10 +119,10 @@ bool MusicController::switchTo(std::int32_t level, std::int32_t theme) {
 
 // MA 0x00181730 MusicController::ComputeThreatLevel
 std::int32_t MusicController::computeThreatLevel(const std::vector<void*>& objects) const {
-    engine::MoeEntity* player = pending::PlayerList_GetLocal(0);
+    engine::MoeEntity* player = static_cast<engine::MoeEntity*>(PlayerList::local(0));
     if (player == nullptr)
         return 0;
-    engine::MoeEntity* vehicle = pending::MAPlayer_GetVehicle(player);
+    engine::MoeEntity* vehicle = player_access::vehicle(player);
     if (vehicle == nullptr)
         return 0;
     std::int32_t sum = 0;
@@ -133,7 +137,7 @@ std::int32_t MusicController::computeThreatLevel(const std::vector<void*>& objec
 
 // MA 0x001817c0 MusicController::Update
 void MusicController::update() {
-    if (pending::GameOptions_IsMultiplayer()) // GameOptions +0x84
+    if (GameOptions::get().isMultiplayer()) // GameOptions +0x84
         m_enabled = false;
     if (!m_enabled) {
         if (m_handle != 0) {

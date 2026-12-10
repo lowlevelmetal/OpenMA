@@ -6,28 +6,6 @@
 
 namespace ma::game::pendingG30 {
 
-// --- G03 ---------------------------------------------------------------------------
-
-bool GameOptions_IsMultiplayer() {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x84)");
-    return false;
-}
-
-bool GameOptions_HasGame() {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x124)");
-    return false;
-}
-
-engine::MoeEntity* PlayerList_GetLocal(int /*index*/) {
-    MA_PENDING(0x000d2e70, "PlayerList::GetLocal");
-    return nullptr;
-}
-
-engine::MoeEntity* MAPlayer_GetVehicle(engine::MoeEntity* /*player*/) {
-    MA_PENDING(0x000d2880, "MAPlayer::GetVehicle");
-    return nullptr;
-}
-
 // --- G07 / G11 ---------------------------------------------------------------------
 
 void* MAMover_GetAIBrain(engine::MoeEntity* /*unit*/) {

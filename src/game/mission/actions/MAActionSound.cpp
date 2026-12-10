@@ -3,6 +3,9 @@
 #include "game/mission/actions/G29Pending.h"
 #include "game/world/Game.h"
 #include "moe/PropertyBag.h"
+#include "game/audio/ChatterBox.h"
+#include "game/mission/actions/MAAction.h"
+#include "game/player/GameOptions.h"
 
 namespace ma::game {
 
@@ -36,7 +39,7 @@ bool MAActionSound::validate(void* context, std::string& error) {
         return false;
     if (m_soundEvent.empty())
         return true;
-    if (!pendingG29::ChatterBox_HasEvent(pendingG29::ChatterBox_Get(), m_soundEvent.c_str())) // MA 0x000d1670
+    if (!(ChatterBox::get())->hasEvent((m_soundEvent.c_str()))) // MA 0x000d1670
         return true;
     error = "Sound event not available '";
     error += m_soundEvent;
@@ -74,7 +77,7 @@ const moe::ClassInfo* MAActionSound::classInfo() const {
 // MA 0x0016ce10 MAActionSound::StopInterruptibleSounds
 void MAActionSound::stopInterruptibleSounds() {
     for (const std::uint32_t handle : g_interruptible)
-        pendingG29::ChatterBox_StopEvent(pendingG29::ChatterBox_Get(), handle); // MA 0x000d2220, 0x000d1290
+        ChatterBox::get()->stopEvent(handle); // MA 0x000d2220, 0x000d1290 // MA 0x000d2220, 0x000d1290
     g_interruptible.clear();
 }
 
@@ -92,11 +95,11 @@ void MAActionSound::perform(MoeEntity* /*source*/) {
         // MA 0x000e5620 GameOptions::Get (+0x124 the Game), MA 0x000cbdc0
         // Game's music controller, MA 0x00181570 MusicController::SetEnabled.
         // OpenMA: nothing while the game options (unit G03) are pending.
-        if (Game* game = pendingG29::GameOptions_Game())
-            pendingG29::MusicController_SetEnabled(game->musicController(), false);
+        if (Game* game = GameOptions::get().game())
+            (game->musicController())->setEnabled(false); // MA 0x00181570
     }
     const std::uint32_t handle =
-        pendingG29::ChatterBox_PlayEvent(pendingG29::ChatterBox_Get(), m_soundEvent.c_str(), nullptr, 0);
+        ChatterBox::get()->playEvent((m_soundEvent.c_str()), nullptr, 0);
     if (m_interruptible)
         g_interruptible.push_back(handle);
 }

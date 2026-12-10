@@ -9,29 +9,9 @@ using engine::MoeEntity;
 
 // --- G03 -----------------------------------------------------------------------------------------
 
-bool GameOptions_isNetworkGame() {
-    MA_PENDING(0x000e5620, "GameOptions::Get +0x84 (network game)");
-    return false;
-}
-
-MoeEntity* PlayerList_getPlayer(std::int32_t /*index*/) {
-    MA_PENDING(0x000d2770, "PlayerList::GetPlayer");
-    return nullptr;
-}
-
-MoeEntity* MAPlayer_getVehicle(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d2880, "MAPlayer::GetVehicle");
-    return nullptr;
-}
-
 std::int32_t MAPlayer_getLocalIndex(MoeEntity* /*player*/, std::int32_t /*index*/) {
     MA_PENDING(0x000d2700, "MAPlayer::GetLocalIndex");
     return 0;
-}
-
-std::int32_t MAPlayer_getPort(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d2390, "MAPlayer::GetPort");
-    return -1;
 }
 
 std::int32_t MAPlayer_index(const MoeEntity* /*player*/) {
@@ -253,19 +233,6 @@ void AnimNode_rebindBones(engine::SceneNode* /*node*/) {
 std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {
     MA_PENDING(0x0015d530, "MAModSubObjectState +0xe0 (flags)");
     return 0;
-}
-
-// --- G28 -----------------------------------------------------------------------------------------
-
-bool MAMsg_isValid(const engine::MoeMsg& msg) {
-    MA_PENDING(0x00195180, "MAMsg::IsValid");
-    return msg.engine::MoeMsg::isValid();
-}
-
-// --- G30 -----------------------------------------------------------------------------------------
-
-void ChatterBox_playEvent(std::string_view /*name*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x000d2060, "ChatterBox::PlayEvent");
 }
 
 } // namespace ma::game::g07_pending

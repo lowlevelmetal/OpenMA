@@ -17,6 +17,7 @@
 #include "game/player/PlayerStats.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/World.h"
+#include "game/mech/MAMover.h"
 
 #include <algorithm>
 

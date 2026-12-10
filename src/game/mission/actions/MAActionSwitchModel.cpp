@@ -7,6 +7,8 @@
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
 #include "moe/PropertyBag.h"
+#include "engine/scene/SwitchNode.h"
+#include "game/mission/actions/MAAction.h"
 
 namespace ma::game {
 
@@ -63,7 +65,7 @@ void MAActionSwitchModel::perform(MoeEntity* source) {
     const MACorporal* corporal = asCorporal(target);
     engine::SceneNode* node = corporal != nullptr ? corporal->sceneNode() : nullptr;
     if (node != nullptr && node->type() == engine::SceneNodeType::SwitchBasic)
-        pendingG29::SwitchNode_Select(node, index); // MA 0x00058150
+        static_cast<engine::SwitchNode*>(node)->select(index); // MA 0x00058150 // MA 0x00058150
 }
 
 // MA 0x001660a0 MAActionSwitchModel::SaveProperties

@@ -18,6 +18,15 @@
 #include "game/frontend/MenuInput.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
+#include "engine/text/TextWriter.h"
+#include "engine/text/mgFont.h"
+#include "game/audio/ChatterBox.h"
+#include "game/frontend/MASingleHUDScreen.h"
+#include "game/gui/MAComponentDebugText.h"
+#include "game/gui/MAComponentHealth.h"
+#include "game/gui/MAComponentImage.h"
+#include "game/gui/MAComponentMovie.h"
+#include "game/player/GameOptions.h"
 
 #include <array>
 #include <cstring>
@@ -458,7 +467,7 @@ std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::option
     std::uint32_t result = 0;
     // Frames of its own, unless a game session lends its frame (a network
     // game whose host byte is set, with a hook and without the override).
-    const bool ownFrames = !pending::GameOptions_IsMultiplayer() || !pending::CD1Net_IsHostByte32b() ||
+    const bool ownFrames = !GameOptions::get().isMultiplayer() || !pending::CD1Net_IsHostByte32b() ||
                            g_modalHook == nullptr || g_modalOwnFrames;
     input::InputLayer* input = World::inputLayer();
     if (input != nullptr)
@@ -477,7 +486,7 @@ std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::option
                 engine::mem::newFrame();        // MA 0x0001e860
                 if (input != nullptr)
                     input->update(true);
-                pending::ChatterBox_Update(); // MA 0x000d2220, MA 0x000d13a0
+                ChatterBox::get()->update(); // MA 0x000d2220, 0x000d13a0 // MA 0x000d2220, MA 0x000d13a0
                 if (engine::SoundMgr* sound = World::get().soundMgr())
                     sound->update(); // MA 0x0002e2e0
             } else {
@@ -504,7 +513,7 @@ std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::option
                 if ((buttons & (kPopupOk | kPopupA2 | kPopupA3)) != 0) {
                     if ((faceButtons && pressed(menu_input::bind(input::kChA, port))) ||
                         pressed(menu_input::bind(input::kChStart, port)))
-                        pending::ChatterBox_PlayEvent("FE_Activate");
+                        ChatterBox::get()->playEvent(("FE_Activate"), nullptr, false);
                     if ((faceButtons && released(menu_input::bind(input::kChA, port))) ||
                         released(menu_input::bind(input::kChStart, port)))
                         return finish(1);
@@ -512,20 +521,20 @@ std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::option
                 if ((buttons & (kPopupBack | kPopupB2 | kPopupB3)) != 0) {
                     if ((faceButtons && pressed(menu_input::bind(input::kChB, port))) ||
                         pressed(menu_input::bind(input::kChBack, port)))
-                        pending::ChatterBox_PlayEvent("FE_Back");
+                        ChatterBox::get()->playEvent(("FE_Back"), nullptr, false);
                     if ((faceButtons && released(menu_input::bind(input::kChB, port))) ||
                         released(menu_input::bind(input::kChBack, port)))
                         return finish(2);
                 }
                 if ((buttons & kPopupB4) != 0) {
                     if (pressed(menu_input::bind(input::kChB, port)))
-                        pending::ChatterBox_PlayEvent("FE_Back");
+                        ChatterBox::get()->playEvent(("FE_Back"), nullptr, false);
                     if (released(menu_input::bind(input::kChB, port)))
                         return finish(kPopupB4);
                 }
                 if ((buttons & kPopupX) != 0) {
                     if (pressed(menu_input::bind(input::kChX, port)))
-                        pending::ChatterBox_PlayEvent("FE_Activate");
+                        ChatterBox::get()->playEvent(("FE_Activate"), nullptr, false);
                     if (released(menu_input::bind(input::kChX, port)))
                         return finish(kPopupX);
                 }
@@ -555,7 +564,7 @@ void saveMenuStateForRelaunch() {
             store.set("menu_queued", queuedMenus({"MAPlayerProfileCampaignSelect", "MAMenuMain"}));
     }
     pending::MACampaignManager_PersistProfileNames(); // MA 0x000892b0
-    if (!pending::GameOptions_IsMultiplayer())
+    if (!GameOptions::get().isMultiplayer())
         return;
     std::vector<std::byte> queued;
     std::uint32_t startId = 0;

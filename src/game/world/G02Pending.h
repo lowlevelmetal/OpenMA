@@ -58,11 +58,6 @@ namespace g02_pending {
 
 using engine::MoeEntity;
 
-// --- G01: the sprite batch ------------------------------------------------------------------
-// MA 0x000111d0 SpriteBatch::Get: the Sprite2DMgr singleton, made on first
-// use. While pending: the one that exists (not made).
-engine::Sprite2DMgr* SpriteBatch_Get();
-
 // --- vfs: the content cache (files.md: not in the vfs foundation yet) ------------------
 // MA 0x00024590 FileManager::SetContentCacheEnabled, MA 0x00025d30
 // ContentCache::Clear.
@@ -96,8 +91,6 @@ bool MAMech_Slot58(MoeEntity* mech);
 // pending) and the destroyed-arm bytes (+0x8a4, +0x8a5) cleared.
 MechArmor* MAMech_Armor(MoeEntity* mech);
 void MAMech_ClearArmFlags(MoeEntity* mech);
-// The MATerrain instance 0x387d34 (G17, MA 0x000debc0) and 0x387d38.
-MoeEntity* Terrain_Instance();
 void* Terrain_RenderObject();
 // MATerrain +0x98 is its engine::TerrainSceneNode: the light goes to
 // TerrainSceneNode::setShadowLight (+0x168, unit E13).

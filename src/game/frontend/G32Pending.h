@@ -114,9 +114,6 @@ void Movie_Render(MovieDesc* movie);
 void FrontEndMusic_Slot6(int value);
 
 // --- G03: options, players ---------------------------------------------------------------------
-// GameOptions (MA 0x000e52d0 GameOptions::GameOptions, the singleton of MA
-// 0x000e5620 GameOptions::Get).
-bool GameOptions_IsMultiplayer();            // +0x84
 void GameOptions_SetMultiplayer(bool on);    // +0x84
 bool GameOptions_Byte85();                   // +0x85
 void GameOptions_SetByte85(bool on);         // +0x85
@@ -125,14 +122,7 @@ std::uint32_t GameOptions_MissionNumber();   // +0x94
 std::int32_t GameOptions_FeObjectiveCount(); // +0x98
 std::int32_t GameOptions_BriefingTextBase(); // +0xa0
 std::int32_t GameOptions_MissionEndReason(); // +0x11c
-// PlayerList (the MAPlayer table 0x00387cf4..0x00387cf8).
-int PlayerList_CountLocal();                  // MA 0x000d2ec0
-MoeEntity* PlayerList_GetLocal(int index);    // MA 0x000d2e70
-MoeEntity* PlayerList_GetPlayer(int index);   // MA 0x000d2770 (index, 0)
-int PlayerList_Size();                        // (0x00387cf8 - 0x00387cf4) / 4
 bool PlayerList_LocalPadConnected(int index); // MA 0x000d3460
-// MAPlayer (MA 0x000d3fe0 MAPlayer::MAPlayer).
-int MAPlayer_GetPort(MoeEntity* player);                 // MA 0x000d2390
 std::u16string MAPlayer_Name(MoeEntity* player);         // MA 0x000d25d0
 std::int32_t MAPlayer_Nation(MoeEntity* player);         // +0x90
 std::int32_t MAPlayer_ColourIndex(MoeEntity* player);    // +0xa8
@@ -145,7 +135,6 @@ bool MPGameType_IsScoreLimited(int type);                // MA 0x000fdfe0
 bool MPGameType_IsGrinder(int type);                     // MA 0x000fe020
 bool MPGameType_IsTerritories(int type);                 // MA 0x000fe060
 bool MPGameType_IsTeamGame(int type);                    // MA 0x000fe180
-std::int32_t MANationStats_Get(int stat, int nation);    // MA 0x00103200
 // The mission objectives (MissionObjectives, the table 0x0038869c with
 // 0x68-byte entries, the current one 0x00387ec8).
 int Objectives_Current();                   // 0x00387ec8
@@ -155,15 +144,6 @@ std::uint32_t Objectives_TextId(int index); // +0x08 (0x003886a4)
 // The winning nation or player of a multiplayer game (0x00388b18).
 std::int32_t MissionResult_Winner();
 void MissionResult_SetWinner(std::int32_t winner);
-
-// --- G30: sound events -------------------------------------------------------------------------
-// MA 0x000d2220 ChatterBox::Get, MA 0x000d2060 ChatterBox::PlayEvent(name,
-// 0, 0): the event's handle.
-std::uint32_t ChatterBox_PlayEvent(std::string_view name);
-// MA 0x000d1290 ChatterBox::StopEvent(handle).
-void ChatterBox_StopEvent(std::uint32_t handle);
-// MA 0x000d13a0 ChatterBox::Update.
-void ChatterBox_Update();
 
 // --- G33: the campaign -------------------------------------------------------------------------
 void MACampaignManager_PersistProfileNames(); // MA 0x000892b0

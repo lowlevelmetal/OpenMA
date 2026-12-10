@@ -209,7 +209,7 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
         }
         engine::mgD3DRenderer::getChecked(&renderer);
         renderer->endScene();                                        // slot 20
-        if (engine::Sprite2DMgr* batch = pending::SpriteBatch_Get()) // MA 0x000111d0
+        if (engine::Sprite2DMgr* batch = engine::Sprite2DMgr::get()) // MA 0x000111d0
             batch->flushAll();                                       // MA 0x00048960
         engine::mgD3DRenderer::getChecked(&renderer);
         renderer->present(); // slot 22

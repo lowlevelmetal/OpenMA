@@ -9,44 +9,10 @@ namespace ma::game::g27_pending {
 
 using engine::MoeEntity;
 
-// --- vfs ------------------------------------------------------------------------------------
-
-std::uint32_t File_GetCrc(std::string_view path) {
-    MA_PENDING(0x00026640, "File::GetCrc");
-    if (path.empty() || path.front() == '\0')
-        return 0;
-    const vfs::FileManager* files = World::defaultFileManager();
-    if (files == nullptr || !files->exists(path))
-        return 0;
-    return crc32::hashStringNoCase(files->currentDirectory().makeAbsolute(path));
-}
-
 // --- G03 ------------------------------------------------------------------------------------
-
-int PlayerList_Count() {
-    MA_PENDING(0x00235320, "PlayerList (the players' vector 0x387cf4)");
-    return 0;
-}
-
-MoeEntity* PlayerList_GetPlayer(int /*index*/) {
-    MA_PENDING(0x000d2770, "PlayerList::GetPlayer");
-    return nullptr;
-}
 
 std::int32_t MAPlayer_GetStat(MoeEntity* /*player*/, std::int32_t /*stat*/) {
     MA_PENDING(0x000d3fe0, "MAPlayer +0xec (statistics, slot 0)");
-    return 0;
-}
-
-MoeEntity* MAPlayer_GetVehicle(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d2880, "MAPlayer::GetVehicle");
-    return nullptr;
-}
-
-// --- G28 ------------------------------------------------------------------------------------
-
-std::int32_t CountLivingMechs() {
-    MA_PENDING(0x00103090, "CountLivingMechs");
     return 0;
 }
 

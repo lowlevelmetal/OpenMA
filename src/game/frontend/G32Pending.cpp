@@ -132,11 +132,6 @@ void FrontEndMusic_Slot6(int /*value*/) {
 
 // --- G03 ---------------------------------------------------------------------------------------------
 
-bool GameOptions_IsMultiplayer() {
-    MA_PENDING(0x000e52d0, "GameOptions +0x84");
-    return false;
-}
-
 void GameOptions_SetMultiplayer(bool /*on*/) {
     MA_PENDING(0x000e52d0, "GameOptions +0x84 (set)");
 }
@@ -174,34 +169,9 @@ std::int32_t GameOptions_MissionEndReason() {
     return 0;
 }
 
-int PlayerList_CountLocal() {
-    MA_PENDING(0x000d2ec0, "PlayerList::CountLocal");
-    return 0;
-}
-
-MoeEntity* PlayerList_GetLocal(int /*index*/) {
-    MA_PENDING(0x000d2e70, "PlayerList::GetLocal");
-    return nullptr;
-}
-
-MoeEntity* PlayerList_GetPlayer(int /*index*/) {
-    MA_PENDING(0x000d2770, "PlayerList::GetPlayer");
-    return nullptr;
-}
-
-int PlayerList_Size() {
-    MA_PENDING(0x000d2770, "PlayerList size (0x00387cf4)");
-    return 0;
-}
-
 bool PlayerList_LocalPadConnected(int /*index*/) {
     MA_PENDING(0x000d3460, "PlayerList local pad connected");
     return true;
-}
-
-int MAPlayer_GetPort(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d2390, "MAPlayer::GetPort");
-    return 0;
 }
 
 std::u16string MAPlayer_Name(MoeEntity* /*player*/) {
@@ -256,11 +226,6 @@ bool MPGameType_IsTeamGame(int /*type*/) {
     return false;
 }
 
-std::int32_t MANationStats_Get(int /*stat*/, int /*nation*/) {
-    MA_PENDING(0x00103200, "MANationStats::Get");
-    return 0;
-}
-
 int Objectives_Current() {
     MA_PENDING(0x000fc210, "MissionObjectives current (0x00387ec8)");
     return 0;
@@ -288,21 +253,6 @@ std::int32_t MissionResult_Winner() {
 
 void MissionResult_SetWinner(std::int32_t /*winner*/) {
     MA_PENDING(0x00103200, "the multiplayer winner (0x00388b18, set)");
-}
-
-// --- G30 ---------------------------------------------------------------------------------------------
-
-std::uint32_t ChatterBox_PlayEvent(std::string_view /*name*/) {
-    MA_PENDING(0x000d2060, "ChatterBox::PlayEvent");
-    return 0;
-}
-
-void ChatterBox_StopEvent(std::uint32_t /*handle*/) {
-    MA_PENDING(0x000d1290, "ChatterBox::StopEvent");
-}
-
-void ChatterBox_Update() {
-    MA_PENDING(0x000d13a0, "ChatterBox::Update");
 }
 
 // --- G33 ---------------------------------------------------------------------------------------------

@@ -8,6 +8,9 @@
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
 #include "moe/PropertyBag.h"
+#include "game/mech/MAMover.h"
+#include "game/mission/actions/MAAction.h"
+#include "game/mission/triggers/MATrigger.h"
 
 #include <bit>
 
@@ -108,7 +111,7 @@ void MAActionAttribute::apply(MoeEntity* entity) {
         if (entity->isKindOf(action_ids::MAMover())) {
             const float accuracy = static_cast<float>(static_cast<X87>(pendingG29::MAMover_Accuracy(entity)) +
                                                       static_cast<X87>(m_delta));
-            pendingG29::MAMover_SetAccuracy(entity, accuracy);
+            static_cast<MAMover*>(entity)->setBaseAccuracy(accuracy); // MA 0x00105bd0
         }
         return;
     case 1: // Engage Radius: +0x1a0 = delta
@@ -163,7 +166,7 @@ void MAActionAttribute::perform(MoeEntity* source) {
     } else if (setEntity == nullptr) {
         if (source == nullptr || !source->isKindOf(action_ids::MATrigger()))
             return;
-        MoeEntity* triggering = pendingG29::MATrigger_GetTriggeringEntity(source); // MA 0x00175980
+        MoeEntity* triggering = static_cast<MATrigger*>(source)->triggeringEntity(); // MA 0x00175980
         if (triggering == nullptr)
             return;
         if (triggering->isKindOf(action_ids::MoeEntitySet()))

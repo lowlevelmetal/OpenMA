@@ -6,6 +6,11 @@
 #include "game/mission/actions/G29Pending.h"
 #include "game/world/MAGameState.h"
 #include "moe/PropertyBag.h"
+#include "game/mission/actions/MAAction.h"
+#include "game/mission/triggers/MATrigger.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
+#include "game/mech/MAMover.h"
 
 namespace ma::game {
 
@@ -66,15 +71,15 @@ const moe::ClassInfo* MAActionNation::classInfo() const {
 // MA 0x001682d0 (unnamed; OpenMA: SetEntityNation)
 void MAActionNation::setEntityNation(MoeEntity* entity, std::int32_t nation) {
     MAGameState& state = MAGameState::get(); // MA 0x000cbff0
-    if (entity->isKindOf(action_ids::MAPlayer()) && pendingG29::MAPlayer_GetVehicle(entity) != nullptr)
-        entity = pendingG29::MAPlayer_GetVehicle(entity); // MA 0x000d2880, asked twice
+    if (entity->isKindOf(action_ids::MAPlayer()) && player_access::vehicle(entity) != nullptr)
+        entity = player_access::vehicle(entity); // MA 0x000d2880, asked twice
     // OpenMA: a stand-in of an MAEntity subclass (a vehicle not ported yet) has
     // no nation to change.
     MAEntity* target = asMAEntity(entity);
     if (target == nullptr)
         return;
     if (nation != 5 && nation != 0)
-        pendingG29::MAGameState_Track(state, target->uid()); // MA 0x00107430
+        trackEntityUid(state, (target->uid())); // MA 0x00107430 // MA 0x00107430
     if (target->nation() != 5 && target->nation() != 0)
         state.forgetEntity(target->uid()); // MA 0x00181fe0
     target->setNation(nation);
@@ -84,7 +89,7 @@ void MAActionNation::setEntityNation(MoeEntity* entity, std::int32_t nation) {
 void MAActionNation::perform(MoeEntity* source) {
     std::int32_t nation = m_nation;
     if (m_useTriggerNation && source != nullptr && source->isKindOf(action_ids::MATrigger())) {
-        MoeEntity* triggering = pendingG29::MATrigger_GetTriggeringEntity(source); // MA 0x00175980
+        MoeEntity* triggering = static_cast<MATrigger*>(source)->triggeringEntity(); // MA 0x00175980
         if (triggering != nullptr && triggering->isKindOf(action_ids::MAEntity())) {
             if (const MAEntity* entity = asMAEntity(triggering))
                 nation = entity->nation();

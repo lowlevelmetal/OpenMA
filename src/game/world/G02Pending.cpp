@@ -7,11 +7,6 @@
 
 namespace ma::game::g02_pending {
 
-engine::Sprite2DMgr* SpriteBatch_Get() {
-    MA_PENDING(0x000111d0, "SpriteBatch::Get");
-    return engine::Sprite2DMgr::current();
-}
-
 void FileManager_SetContentCacheEnabled(bool /*on*/) {
     MA_PENDING(0x00024590, "FileManager::SetContentCacheEnabled");
 }
@@ -63,11 +58,6 @@ MechArmor* MAMech_Armor(MoeEntity* /*mech*/) {
 
 void MAMech_ClearArmFlags(MoeEntity* /*mech*/) {
     MA_PENDING(0x000f3cd0, "MAMech +0x8a4/+0x8a5 (the destroyed-arm bytes)");
-}
-
-MoeEntity* Terrain_Instance() {
-    MA_PENDING(0x000debc0, "MATerrain (the instance 0x387d34)");
-    return {};
 }
 
 void* Terrain_RenderObject() {

@@ -17,6 +17,7 @@
 #include "game/audio/ChatterSample.h"
 #include "game/entity/MACorporal.h"
 #include "game/world/World.h"
+#include "game/player/MAPlayer.h"
 
 #include <algorithm>
 

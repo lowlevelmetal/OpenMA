@@ -2,6 +2,7 @@
 
 #include "engine/bootstrap/Registry.h"
 #include "moe/PropertyBag.h"
+#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 

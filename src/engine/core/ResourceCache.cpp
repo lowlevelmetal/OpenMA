@@ -58,11 +58,10 @@ std::size_t size() {
 
 // MA 0x00026640 File::GetCrc
 std::uint32_t fileContentCrc(vfs::FileManager* files, std::string_view path) {
-    if (path.empty())
+    if (path.empty() || files == nullptr)
         return 0;
-    const std::string cwd = files != nullptr ? files->currentDirectory().get() : std::string("\\");
-    const std::string absolute = vfs::path::makeAbsolute(path, cwd);
-    if (files != nullptr && files->packagesEnabled()) {
+    const std::string absolute = files->currentDirectory().makeAbsolute(path);
+    if (files->packagesEnabled()) {
         const vfs::FileManager::Record* record = files->findFile(absolute);
         if (record == nullptr)
             return 0;
@@ -72,8 +71,6 @@ std::uint32_t fileContentCrc(vfs::FileManager* files, std::string_view path) {
             return record->crc;
         return contentCrcOf(files->openRecord(*record));
     }
-    if (files == nullptr)
-        return 0;
     return contentCrcOf(files->openDriveFile(absolute));
 }
 

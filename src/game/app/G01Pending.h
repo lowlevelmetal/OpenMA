@@ -48,13 +48,6 @@ namespace g01_pending {
 using engine::MoeEntity;
 
 // --- E06: the 2D layer and text ---------------------------------------------------------------
-// MA 0x000111d0 SpriteBatch::Get: the Sprite2DMgr singleton (0x35128c, 0x18c bytes, constructor MA
-// 0x00048a20), made on first use. Its address is in G01's range, but the object is E06's and the engine
-// (E07, E08) calls it too, so it belongs with its class (G01's hand-off: reassigned to E06).
-engine::Sprite2DMgr* SpriteBatch_Get();
-// MA 0x00011900 RenderHelper::Get: the debug-shape helper singleton (0x352488, 0x38 bytes, constructor
-// MA 0x00048fa0), made on first use; reassigned to E06 likewise.
-engine::RenderHelper* RenderHelper_Get();
 // MA 0x00048d00: a textured quad, the source rectangle of the texture to the destination rectangle of
 // the 640x480 screen, in a colour, the last argument 1.
 void Sprite2DMgr_DrawTexture(engine::Sprite2DMgr* batch, engine::mgTexture* texture,
@@ -63,8 +56,6 @@ void Sprite2DMgr_DrawTexture(engine::Sprite2DMgr* batch, engine::mgTexture* text
 // MA 0x00047a20 Sprite2DMgr::DrawRect(rect, colour, material): a filled rectangle.
 void Sprite2DMgr_DrawRect(engine::Sprite2DMgr* batch, const std::int32_t (&rect)[4],
                           const std::uint8_t (&color)[4], void* material);
-// MA 0x0007ae00: a narrow string widened (its static buffer).
-std::u16string Text_Widen(std::string_view text);
 
 // --- E13: the terrain ---------------------------------------------------------------------------
 // The terrain 0x387d38 (set with the MATerrain, G17, MA 0x000debc0) and MA 0x00061280
@@ -77,15 +68,6 @@ void* Terrain_Instance();
 void StreamIO_EnableOpenLog(bool on);
 void StreamIO_SetOpenLogCallback(void (*callback)(std::uint32_t mode, const char* path), std::uint32_t arg);
 void ContentCache_Clear();
-
-// --- G03: game options, players --------------------------------------------------------------
-bool GameOptions_IsMultiplayer(); // +0x84
-void GameOptions_SetMultiplayer(bool on);
-std::uint32_t GameOptions_MissionNumber();    // +0x94
-// MA 0x000d2770 PlayerList::GetPlayer(index, library) (the table 0x387cf4) and its size.
-MoeEntity* PlayerList_GetPlayer(int index, engine::MoeEntityLibrary* library);
-std::size_t PlayerList_Count();
-MoeEntity* MAPlayer_GetVehicle(MoeEntity* player);                   // MA 0x000d2880
 
 // --- G05: MAMech ------------------------------------------------------------------------------
 const std::string& MAMech_SkinName(MoeEntity* mech);               // +0x9ac
@@ -117,12 +99,6 @@ bool LoadLog_ShowEntityInitErrors(LoadLog* log);
 // --- G21, G27: mission state -------------------------------------------------------------------
 // MA 0x000cf630 (unnamed): App::Shutdown's.
 void PowerUps_Shutdown();
-
-// --- G30: ChatterBox -----------------------------------------------------------------------------
-// MA 0x000d2220 ChatterBox::Get (0x387c78, made on first use), MA 0x000d13a0 ChatterBox::Update, MA
-// 0x000d15d0 ChatterBox::StopAll, MA 0x000d1200 ChatterBox::DestroyInstance.
-void ChatterBox_Get();
-void ChatterBox_Update();
 
 // --- G32: the front end ----------------------------------------------------------------------------
 // The message box's parameters (0x1c bytes at least: the size at +0x0 and +0x4, a word at +0x8, a colour at

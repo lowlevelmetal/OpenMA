@@ -14,6 +14,13 @@
 #include "game/frontend/G32Pending.h"
 #include "game/frontend/MenuInput.h"
 #include "game/frontend/WideText.h"
+#include "game/audio/ChatterBox.h"
+#include "game/frontend/MAGoGuiDispatch.h"
+#include "game/gui/MAComponentDebugText.h"
+#include "game/mission/MissionStats.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 
 #include <algorithm>
 #include <bit>
@@ -99,8 +106,8 @@ int order(std::int32_t x, std::int32_t y) {
 int compareTeams(std::int32_t a, std::int32_t b) {
     const std::int32_t na = nation::fromTeamIndex(a);
     const std::int32_t nb = nation::fromTeamIndex(b);
-    std::int32_t sa = pending::MANationStats_Get(0x18, na);
-    std::int32_t sb = pending::MANationStats_Get(0x18, nb);
+    std::int32_t sa = MANationStats::get(0x18, na);
+    std::int32_t sb = MANationStats::get(0x18, nb);
     if (sa == sb) {
         sa = na;
         sb = nb;
@@ -116,18 +123,18 @@ int compareRows(const ScoreRow& a, const ScoreRow& b) {
     const int first = scoreLimited ? 0x12 : grinder ? 0x13 : 4;
     if (teamGame) {
         if (a.team != b.team) {
-            std::int32_t x = pending::MANationStats_Get(first, a.team);
-            std::int32_t y = pending::MANationStats_Get(first, b.team);
+            std::int32_t x = MANationStats::get(first, a.team);
+            std::int32_t y = MANationStats::get(first, b.team);
             if (x != y)
                 return order(x, y);
             if (scoreLimited || grinder) {
-                x = pending::MANationStats_Get(4, a.team);
-                y = pending::MANationStats_Get(4, b.team);
+                x = MANationStats::get(4, a.team);
+                y = MANationStats::get(4, b.team);
                 if (x != y)
                     return order(x, y);
             }
-            x = pending::MANationStats_Get(5, a.team);
-            y = pending::MANationStats_Get(5, b.team);
+            x = MANationStats::get(5, a.team);
+            y = MANationStats::get(5, b.team);
             if (x != y)
                 return order(y, x);
             return order(a.team, b.team);
@@ -284,7 +291,7 @@ void MASingleHUDScreen::open() {
         renderer->findTexture("\\Sprites\\Controls\\LiveIcons\\xlive05.tif", &m_liveIcon); // slot 16
     if (m_hudForm == nullptr) {
         const char* path =
-            pending::PlayerList_CountLocal() < 2 ? "Menus\\HUD\\singlehud.ggf" : "Menus\\HUD\\multihud.ggf";
+            PlayerList::countLocal() < 2 ? "Menus\\HUD\\singlehud.ggf" : "Menus\\HUD\\multihud.ggf";
         m_hudForm = loadForm(path);
         if (m_hudForm != nullptr) {
             const ColourBytes white{0xff, 0xff, 0xff, 0x80}; // 0x80ffffff
@@ -314,7 +321,7 @@ void MASingleHUDScreen::open() {
     }
     if (m_objectiveText != nullptr)
         setFlag(m_objectiveText, GoGuiComponent::kVisible, false);
-    if (m_scorePopup == nullptr && pending::GameOptions_IsMultiplayer()) {
+    if (m_scorePopup == nullptr && GameOptions::get().isMultiplayer()) {
         PopupStyle style;
         style.panelColour = {0, 0, 0, 200};
         style.height = 400;
@@ -357,7 +364,7 @@ void MASingleHUDScreen::open() {
     }
     m_messages.clear();
     World::get().setHudHook(this); // +0x4c = this + 0x50
-    if (pending::GameOptions_IsMultiplayer() && pending::CD1Net_Mode() != 2)
+    if (GameOptions::get().isMultiplayer() && pending::CD1Net_Mode() != 2)
         g_pauseRequest = 1; // the start wait
     else
         g_pauseRequest = 0;
@@ -377,7 +384,7 @@ void MASingleHUDScreen::updateObjectiveText() {
             m_messages.pop_front();
             return;
         }
-        if (pending::GameOptions_IsMultiplayer())
+        if (GameOptions::get().isMultiplayer())
             return;
         const int current = pending::Objectives_Current(); // 0x00387ec8
         if (m_objectiveShown == current || !pending::Objectives_IsShown(current) ||
@@ -433,7 +440,7 @@ void MASingleHUDScreen::updateObjectiveText() {
 std::uint32_t MASingleHUDScreen::update() {
     using menu_input::pressed;
     using menu_input::released;
-    const bool multiplayer = pending::GameOptions_IsMultiplayer();
+    const bool multiplayer = GameOptions::get().isMultiplayer();
     if (multiplayer) {
         updateScoreboard(m_scoreboard, pending::CD1Net_GameType());
         if (g_pauseRequest == 1)
@@ -454,15 +461,15 @@ std::uint32_t MASingleHUDScreen::update() {
             // `test ah, 5 / jp`: below each mark (ordered), once.
             if (left < kFiveMinutes && !m_said5Minutes) {
                 m_said5Minutes = true;
-                pending::ChatterBox_PlayEvent("MPVO-5minutes");
+                ChatterBox::get()->playEvent(("MPVO-5minutes"), nullptr, false);
             }
             if (left < kOneMinute && !m_said1Minute) {
                 m_said1Minute = true;
-                pending::ChatterBox_PlayEvent("MPVO-1minute");
+                ChatterBox::get()->playEvent(("MPVO-1minute"), nullptr, false);
             }
             if (left < kThirtySeconds && !m_said30Seconds) {
                 m_said30Seconds = true;
-                pending::ChatterBox_PlayEvent("MPVO-30Seconds");
+                ChatterBox::get()->playEvent(("MPVO-30Seconds"), nullptr, false);
             }
         }
     }
@@ -497,10 +504,10 @@ std::uint32_t MASingleHUDScreen::update() {
     }
     if (port >= 5)
         return command;
-    const int locals = pending::PlayerList_CountLocal();
+    const int locals = PlayerList::countLocal();
     for (int i = 0; i < locals; ++i) {
-        MoeEntity* player = pending::PlayerList_GetLocal(i);
-        if (player == nullptr || pending::MAPlayer_GetPort(player) + 1 != port)
+        MoeEntity* player = static_cast<engine::MoeEntity*>(PlayerList::local(i));
+        if (player == nullptr || player_access::port(player) + 1 != port)
             continue;
         command = engine::classId("MAMenuPause"); // 0x003841a0
         if (m_objectiveText != nullptr && !multiplayer) {
@@ -517,7 +524,7 @@ std::uint32_t MASingleHUDScreen::update() {
 // MA 0x00083020 MASingleHUDScreen::RenderUnderlay
 void MASingleHUDScreen::renderUnderlay() {
     GoGuiDispatch::renderUnderlay();
-    if (m_scorePopup != nullptr && World::get().frameByte41() && pending::GameOptions_IsMultiplayer())
+    if (m_scorePopup != nullptr && World::get().frameByte41() && GameOptions::get().isMultiplayer())
         m_scorePopup->render(); // the form's slot 10
     if (m_statusShown && m_statusPopup != nullptr)
         m_statusPopup->render();
@@ -574,21 +581,21 @@ void MASingleHUDScreen::buildScoreboard(GoGuiComponent* list, int gameType) {
 
 // MA 0x000840e0 MASingleHUDScreen::UpdateScoreboard
 void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
-    if (!pending::GameOptions_IsMultiplayer())
+    if (!GameOptions::get().isMultiplayer())
         return;
     std::vector<ScoreRow> rows;
     std::vector<std::int32_t> teams;
     const bool territories = pending::MPGameType_IsTerritories(gameType);
     if (!territories) {
-        for (int i = 0; i < pending::PlayerList_Size(); ++i)
-            addScoreRow(pending::PlayerList_GetPlayer(i), rows);
+        for (int i = 0; i < static_cast<int>(PlayerList::players().size()); ++i)
+            addScoreRow(PlayerList::getPlayer(i, nullptr), rows);
         // CRT qsort with MA 0x00083df0; OpenMA sorts stably (rows that
         // compare equal keep their order).
         std::ranges::stable_sort(rows,
                                  [](const ScoreRow& a, const ScoreRow& b) { return compareRows(a, b) < 0; });
     } else {
-        for (int i = 0; i < pending::PlayerList_Size(); ++i) {
-            MoeEntity* player = pending::PlayerList_GetPlayer(i);
+        for (int i = 0; i < static_cast<int>(PlayerList::players().size()); ++i) {
+            MoeEntity* player = PlayerList::getPlayer(i, nullptr);
             if (player == nullptr)
                 continue;
             const std::int32_t team = nation::toTeamIndex(pending::MAPlayer_Nation(player));
@@ -603,7 +610,7 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
         for (const std::int32_t team : teams) {
             const std::uintptr_t row =
                 pending::List_AddRow(list, pending::MPGameType_TeamLabel(team, gameType));
-            const std::int32_t held = pending::MANationStats_Get(0x18, nation::fromTeamIndex(team));
+            const std::int32_t held = MANationStats::get(0x18, (nation::fromTeamIndex(team)));
             pending::List_SetCell(list, row, 1, decimal(held));
             pending::List_SetRowColour(list, row, -1);
         }
@@ -622,7 +629,7 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
         second = 4;
     }
     const auto stat = [](const ScoreRow& r, int which) {
-        return r.player == nullptr ? pending::MANationStats_Get(which, r.team)
+        return r.player == nullptr ? MANationStats::get(which, r.team)
                                    : pending::MAPlayer_Stat(r.player, which);
     };
     for (const ScoreRow& r : rows) {
@@ -643,7 +650,7 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
 
 // MA 0x00082fb0 (named maybe_MASingleHUDScreen::UpdateWaitList)
 void MASingleHUDScreen::updateWaitList(GoGuiComponent* list) {
-    if (!pending::GameOptions_IsMultiplayer())
+    if (!GameOptions::get().isMultiplayer())
         return;
     pending::List_Clear(list);
     pending::CD1Net_ForEachPlayer(&addWaitingPlayer, list); // MA 0x001ab570(callback, list, 2)

@@ -104,13 +104,6 @@ void MAPlayerHUD_setWeaponGroupInfo(MAPlayerHUD* hud, std::uint8_t info);
 TargetList* TargetList_create();
 void TargetList_destroy(TargetList* list);
 
-// --- G30: ChatterBox ----------------------------------------------------------------------
-// MA 0x000d2220 ChatterBox::Get, then MA 0x000d2060 ChatterBox::PlayEvent(name, 0, 0): the
-// event instance's id.
-std::uint32_t ChatterBox_playEvent(std::string_view name);
-// MA 0x000d12f0 ChatterBox::IsEventPlaying(id)
-bool ChatterBox_isEventPlaying(std::uint32_t id);
-
 // --- G07: MAMover (MA 0x00105ca0 MAMover::MAMover) and the mech armour -------------------
 // slot 43 (+0xac) MA 0x00107320 MAMover::DeactivateDefense(a, b) (MAMech
 // MA 0x000ef4f0 ActivateSpecial)

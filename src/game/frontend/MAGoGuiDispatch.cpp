@@ -11,6 +11,10 @@
 #include "game/frontend/MenuInput.h"
 #include "game/world/World.h"
 #include "input/Channels.h"
+#include "game/audio/ChatterBox.h"
+#include "game/frontend/FrontEnd.h"
+#include "game/gui/ControllerMonitor.h"
+#include "game/player/MAPlayer.h"
 
 namespace ma::game {
 
@@ -108,11 +112,11 @@ void MAGoGuiDispatch::checkControllers() {
     if (m_controllerRemoved || !m_watchControllers)
         return;
     int i = 0;
-    if (pending::PlayerList_CountLocal() <= 0)
+    if (PlayerList::countLocal() <= 0)
         return;
     while (pending::PlayerList_LocalPadConnected(i)) { // MA 0x000d3460
         ++i;
-        if (pending::PlayerList_CountLocal() <= i)
+        if (PlayerList::countLocal() <= i)
             return;
     }
     g_monitorWatchesPorts = false;
@@ -240,7 +244,7 @@ void MAGoGuiDispatch::handleNavigation() {
         return;
     setFocus(next, 1);
     if (next != focus)
-        pending::ChatterBox_PlayEvent("FE_MoveHighlight");
+        ChatterBox::get()->playEvent(("FE_MoveHighlight"), nullptr, false);
 }
 
 // MA 0x000867a0 MAGoGuiDispatch::LoadForm
@@ -303,7 +307,7 @@ std::uint32_t MAGoGuiDispatch::processButtons() {
     if (pressed(m_start))
         notifyCommand(engine::kCommandAccept, nullptr); // slot 9
     if (m_backSound && ((m_faceButtons && pressed(m_b)) || pressed(m_back)))
-        pending::ChatterBox_PlayEvent("FE_Back");
+        ChatterBox::get()->playEvent(("FE_Back"), nullptr, false);
     if ((m_faceButtons && released(m_b)) || released(m_back)) {
         notifyCommand(engine::kCommandReject, nullptr);
         if (!canGoBack()) // slot 20

@@ -28,16 +28,8 @@ class MAAIBrain;
 namespace ma::game::g07_pending {
 
 // --- G03: game options, the players, the profile -------------------------------------------
-// MA 0x000e5620 GameOptions::Get, +0x84: a network game is running.
-bool GameOptions_isNetworkGame();
-// MA 0x000d2770 PlayerList::GetPlayer(index, 0): null while pending.
-engine::MoeEntity* PlayerList_getPlayer(std::int32_t index);
-// MA 0x000d2880 MAPlayer::GetVehicle: null while pending.
-engine::MoeEntity* MAPlayer_getVehicle(engine::MoeEntity* player);
 // MA 0x000d2700 MAPlayer::GetLocalIndex(index): 0 while pending.
 std::int32_t MAPlayer_getLocalIndex(engine::MoeEntity* player, std::int32_t index);
-// MA 0x000d2390 MAPlayer::GetPort: -1 while pending.
-std::int32_t MAPlayer_getPort(engine::MoeEntity* player);
 // MAPlayer +0xa8 (constructor MA 0x000d3fe0): the player's index; -1 while
 // pending.
 std::int32_t MAPlayer_index(const engine::MoeEntity* player);
@@ -158,15 +150,5 @@ void AnimNode_rebindBones(engine::SceneNode* node);
 // MAModSubObjectState +0xe0 (class of unit G25): its flags (0x800..0x8000
 // name the armour location it shows).
 std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* modifier);
-
-// --- G28: MAMsg -------------------------------------------------------------------------------
-// MA 0x00195180 MAMsg::IsValid, the slot 1 every MA message shares: while
-// pending, MoeMsg's own check, which is all it adds to.
-bool MAMsg_isValid(const engine::MoeMsg& msg);
-
-// --- G30: ChatterBox --------------------------------------------------------------------------
-// MA 0x000d2220 ChatterBox::Get, MA 0x000d2060 ChatterBox::PlayEvent(name,
-// entity, 0)
-void ChatterBox_playEvent(std::string_view name, engine::MoeEntity* entity);
 
 } // namespace ma::game::g07_pending

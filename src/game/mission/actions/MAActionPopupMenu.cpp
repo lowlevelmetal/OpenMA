@@ -2,6 +2,7 @@
 
 #include "engine/moe/AppBase.h"
 #include "moe/PropertyBag.h"
+#include "game/mission/actions/MAAction.h"
 
 namespace ma::game {
 

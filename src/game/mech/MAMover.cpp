@@ -13,6 +13,8 @@
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
+#include "game/audio/ChatterBox.h"
+#include "game/player/GameOptions.h"
 
 #include <format>
 
@@ -267,7 +269,7 @@ bool MAMover::activate() {
         m_engageRadius = pending::MATurret_engageRadius(this);
     if (m_node != nullptr)
         m_shieldRadius = m_node->worldSphere().radius; // node +0xe4
-    if (m_library != nullptr && !MoeEntityLibrary::editorMode() && !pending::GameOptions_isNetworkGame()) {
+    if (m_library != nullptr && !MoeEntityLibrary::editorMode() && !GameOptions::get().isMultiplayer()) {
         (void)MAGameState::get();
         m_fireTime = static_cast<float>(MADifficulty::getScale(2, 4) * m_fireTime);
         m_fireDelay = static_cast<float>(MADifficulty::getScale(1, 4) * m_fireDelay);
@@ -486,7 +488,7 @@ void MAMover::playDefensePowerUpSound() {
     default:
         return;
     }
-    pending::ChatterBox_playEvent(name, this);
+    ChatterBox::get()->playEvent(name, this, false); // MA 0x000d2220, 0x000d2060
     m_moverFlags &= ~mf::PowerDownPlayed;
 }
 
@@ -495,10 +497,10 @@ void MAMover::playDefensePowerDownSound() {
     m_moverFlags |= mf::PowerDownPlayed;
     switch (m_defenseType) {
     case defense_type::NullSignature:
-        pending::ChatterBox_playEvent("Wpn-Def-NullSig-PwrDown", this);
+        ChatterBox::get()->playEvent(("Wpn-Def-NullSig-PwrDown"), this, false); // MA 0x000d2220, 0x000d2060
         return;
     case defense_type::TargetJammer:
-        pending::ChatterBox_playEvent("Wpn-Def-TargetJam-PwrDown", this);
+        ChatterBox::get()->playEvent(("Wpn-Def-TargetJam-PwrDown"), this, false); // MA 0x000d2220, 0x000d2060
         return;
     default:
         return;
@@ -610,10 +612,10 @@ void MAMover::updateDefense() {
 void MAMover::setDefense(bool on, bool remote) {
     if (MoeEntityLibrary::editorMode()) // 0x00368630
         return;
-    if (!remote && pending::GameOptions_isNetworkGame())
+    if (!remote && GameOptions::get().isMultiplayer())
         World::get().netSendDefense(this, on);
     if (m_moverFlags & mf::Recharging) {
-        pending::ChatterBox_playEvent("Wpn-TooFast-Defensive", this); // MA 0x00300778
+        ChatterBox::get()->playEvent(("Wpn-TooFast-Defensive"), this, false); // MA 0x000d2220, 0x000d2060 // MA 0x00300778
         return;
     }
     if (m_hitPoints <= 0)
@@ -623,7 +625,7 @@ void MAMover::setDefense(bool on, bool remote) {
         m_defenseEndTime = static_cast<float>(gameTime() + m_defenseRechargeTime);
     } else {
         if (m_moverFlags & mf::DefenseOn) {
-            pending::ChatterBox_playEvent("Wpn-TooFast-Defensive", this);
+            ChatterBox::get()->playEvent(("Wpn-TooFast-Defensive"), this, false); // MA 0x000d2220, 0x000d2060
             return;
         }
         playDefensePowerUpSound();

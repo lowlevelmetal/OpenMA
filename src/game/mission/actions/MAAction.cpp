@@ -3,6 +3,7 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeEntitySet.h"
 #include "game/mission/actions/ActionClassIds.h"
+#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 

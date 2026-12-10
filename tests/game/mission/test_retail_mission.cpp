@@ -6,6 +6,7 @@
 // out of it (MA 0x000fd290). The reference values are read from the records
 // themselves. Skips without OPENMA_GAME_DATA.
 #include "TestData.h"
+#include "engine/core/ResourceCache.h"
 #include "core/StringUtil.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoeSubObject.h"
@@ -158,12 +159,14 @@ TEST_F(RetailMission, Mission01ModifierTreesFlattenIntoTheCache) {
     ASSERT_TRUE(archive);
     int trees = 0;
     int modifiers = 0;
+    std::set<std::uint32_t> contents; // File::GetCrc: identical files share one cache entry
     for (std::size_t i = 0; i < archive->entries().size(); ++i) {
         const std::string path = archive->entryPath(i);
         if (!str::iendsWith(path, ".mtb"))
             continue;
         SCOPED_TRACE(path);
         ++trees;
+        contents.insert(engine::fileContentCrc(files.get(), path));
 
         // The source tree, loaded as the cache loads it (an MAEntityLibrary
         // remaps CSubObjectNode to MoeSubObject).
@@ -211,7 +214,7 @@ TEST_F(RetailMission, Mission01ModifierTreesFlattenIntoTheCache) {
         EXPECT_EQ(clonedModifiers, inTree);
     }
     EXPECT_EQ(trees, 158);
-    EXPECT_EQ(cache.cachedMtbCount(), 158u);
+    EXPECT_EQ(cache.cachedMtbCount(), contents.size()); // 154: four trees repeat another's bytes
     EXPECT_GT(modifiers, 0);
     std::cout << "  " << trees << " .mtb trees, " << modifiers << " modifiers flattened\n";
     cache.clear();

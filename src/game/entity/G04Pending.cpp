@@ -258,11 +258,6 @@ void RoadDef_parseRoadsSection(std::vector<RoadNode*>& /*nodes*/, std::uint32_t 
 
 // --- E04/E06 -------------------------------------------------------------------------------------
 
-engine::RenderHelper* RenderHelper_Get() {
-    MA_PENDING(0x00011900, "RenderHelper::Get");
-    return engine::RenderHelper::current();
-}
-
 void OBBVolume_corners(const engine::BoundingVolume& /*volume*/, Vec3 (&corners)[8]) {
     MA_PENDING(0x001f71e0, "OBB corner points");
     for (Vec3& c : corners)

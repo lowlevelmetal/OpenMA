@@ -40,6 +40,9 @@
 #include "vfs/FileCache.h"
 #include "vfs/FileManager.h"
 #include "vfs/StreamIO.h"
+#include "game/mech/MAMover.h"
+#include "game/mission/actions/MAAction.h"
+#include "game/mission/triggers/MATrigger.h"
 
 #include <array>
 #include <cstdio>

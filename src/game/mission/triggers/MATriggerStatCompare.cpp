@@ -3,6 +3,8 @@
 #include "engine/bootstrap/Registry.h"
 #include "game/mission/triggers/G28Pending.h"
 #include "moe/PropertyBag.h"
+#include "game/mission/MissionStats.h"
+#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 
@@ -32,13 +34,13 @@ void MATriggerStatCompare::update(std::uint32_t dtMs) {
     MATrigger::update(dtMs); // MA 0x00127c00 (nothing)
     if (isIdle())            // MA 0x00175950
         return;
-    if (m_stat >= 0 && compare(pendingG28::MANationStats_get(m_stat, m_nation), m_value, m_compare)) {
+    if (m_stat >= 0 && compare(MANationStats::get(m_stat, m_nation), m_value, m_compare)) {
         fire(false); // MA 0x00175c10
         return;
     }
     if (m_globalStat < 0)
         return;
-    if (compare(pendingG28::MAGlobalStats_get(m_globalStat), m_value, m_compare))
+    if (compare(MAGlobalStats::get(m_globalStat), m_value, m_compare))
         fire(false);
 }
 

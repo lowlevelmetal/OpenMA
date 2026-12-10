@@ -42,45 +42,18 @@ class MusicController; // G30
 namespace pendingG29 {
 
 // --- G28: the triggers ----------------------------------------------------------------------
-// MA 0x00175980 MATrigger::GetTriggeringEntity: the entity of the UID at
-// +0x84 (FindByUID), the entity that set the trigger off. Neutral: none.
-engine::MoeEntity* MATrigger_GetTriggeringEntity(engine::MoeEntity* trigger);
-// MA 0x001759a0 MATrigger::SetEnabled(enabled): slot 21 when the state
-// changes, then +0x82.
-void MATrigger_SetEnabled(engine::MoeEntity* trigger, bool enabled);
 // MATriggerPoint +0x90 (constructor MA 0x00175150): the point's position.
 // Neutral: the origin.
 Vec3 MATriggerPoint_Position(engine::MoeEntity* trigger);
 
 // --- G03: players and game options ---------------------------------------------------------
-// MA 0x000d2770 PlayerList::GetPlayer(index, library). Neutral: none.
-engine::MoeEntity* PlayerList_GetPlayer(int index, engine::MoeEntityLibrary* library);
-// MA 0x000d2880 MAPlayer::GetVehicle. Neutral: none.
-engine::MoeEntity* MAPlayer_GetVehicle(engine::MoeEntity* player);
-// MA 0x000e5850 MAPlayer::AddStat(stat, amount).
-void MAPlayer_AddStat(engine::MoeEntity* player, std::int32_t stat, std::int32_t amount);
 // GameOptions (MA 0x000e5620 GameOptions::Get, constructor MA 0x000e52d0)
 // +0x11c: the game condition (0 none, 1 failure, 2 success, 3 done), written
 // through MA 0x00216f80 (an ICF "+0x11c" setter named
 // MoePhysicsBody::SetMaxAccel).
 void GameOptions_SetGameCondition(std::int32_t condition);
-// GameOptions +0x124: the Game. Neutral: none.
-Game* GameOptions_Game();
-
-// --- G27: mission state and global statistics ---------------------------------------------
-// MA 0x00103100 MAGlobalStats::Get(stat). Neutral: 0.
-std::int32_t MAGlobalStats_Get(std::int32_t stat);
-// MA 0x00103150 MAGlobalStats::Set(stat, value).
-void MAGlobalStats_Set(std::int32_t stat, std::int32_t value);
-// The mission variables (the byte array 0x388670, 30 entries; MA 0x000fc440
-// MissionState::Reset clears them, MARoot loads and saves them):
-// variable[index] = state.
-void MissionState_SetVariable(std::int32_t index, bool state);
 
 // --- G07: MAMover, MAGameState's tracked list, the destroyed message ------------------------
-// MA 0x00107430 (unnamed): appends a UID to MAGameState's tracked-entity
-// vector (+0x9e4).
-void MAGameState_Track(MAGameState& state, std::uint32_t uid);
 // MAMover slot 42 (+0xa8): the mover's AI object (its +0x84 is "AI
 // Enabled"). Neutral: none.
 void* MAMover_Slot42(engine::MoeEntity* mover);
@@ -88,9 +61,6 @@ bool MAMoverSlot42_AiEnabled(void* object);
 void MAMoverSlot42_SetAiEnabled(void* object, bool enabled);
 // MAMover +0x18c "Base Accuracy" (constructor MA 0x00105ca0). Neutral: 0.
 float MAMover_Accuracy(engine::MoeEntity* mover);
-// MA 0x00105bd0 (unnamed; OpenMA: MAMover::SetAccuracy): +0x18c clamped to
-// 0..100.
-void MAMover_SetAccuracy(engine::MoeEntity* mover, float accuracy);
 // MAMover +0x1a0 "Engagement Radius".
 void MAMover_SetEngageRadius(engine::MoeEntity* mover, float radius);
 // MAMover slot 43 (+0xac) MA 0x00107320: the defensive system on or off
@@ -128,22 +98,9 @@ void MACamera_StartSequenceDelayed(engine::MoeEntity* camera, float delay, std::
 void MASpawner_SetEnabled(engine::MoeEntity* spawner, bool enabled);
 
 // --- G30: sound events and music -----------------------------------------------------------
-// MA 0x000d2220 ChatterBox::Get. Neutral: none.
-ChatterBox* ChatterBox_Get();
 // MA 0x000d2060 ChatterBox::PlayEvent(name, owner, flag). Neutral: handle 0.
 std::uint32_t ChatterBox_PlayEvent(ChatterBox* chatter, const char* name, engine::MoeEntity* owner,
                                    std::int32_t flag);
-// MA 0x000d1290 ChatterBox::StopEvent(handle).
-void ChatterBox_StopEvent(ChatterBox* chatter, std::uint32_t handle);
-// MA 0x000d1670 ChatterBox::HasEvent(name): the event map holds the name's
-// hash. Neutral: false.
-bool ChatterBox_HasEvent(ChatterBox* chatter, const char* name);
-// MA 0x00181570 MusicController::SetEnabled(enabled).
-void MusicController_SetEnabled(MusicController* music, bool enabled);
-
-// --- E10: scene node types -----------------------------------------------------------------
-// MA 0x00058150 SwitchNode::Select(index) on a basic switch node (type 7).
-void SwitchNode_Select(engine::SceneNode* node, std::int32_t index);
 
 } // namespace pendingG29
 } // namespace ma::game

@@ -13,6 +13,9 @@
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 
 #include <string>
 
@@ -251,7 +254,7 @@ void MechArmor::damageRumble(std::int32_t amount) {
     MoeEntity* player = m_owner->parent();
     if (player == nullptr || !player->isKindOf(classId("MAPlayer")) || !pending::MAPlayer_rumbleOn(player))
         return;
-    const std::int32_t port = pending::MAPlayer_getPort(player);
+    const std::int32_t port = player_access::port(player);
     if (port <= -1 || amount <= 0xa0)
         return;
     if (amount > 300)
@@ -383,11 +386,11 @@ void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int
     static constexpr std::int32_t kLimbs[4] = {LeftArm, RightArm, LeftLeg, RightLeg};
     const std::uint32_t draw = GameRandom::get().next() & 3u; // MA 0x000c74a0, 0x001f70d0
     World& world = World::get();
-    if (pending::GameOptions_isNetworkGame() && !world.netIsHost()) // MA 0x000c7260
+    if (GameOptions::get().isMultiplayer() && !world.netIsHost()) // MA 0x000c7260
         return;
     MoeEntity* player = m_owner->parent();
     const bool underPlayer = player != nullptr && player->isKindOf(classId("MAPlayer"));
-    if (pending::GameOptions_isNetworkGame() && underPlayer) {
+    if (GameOptions::get().isMultiplayer() && underPlayer) {
         const X87 since =
             engine::gameTimer().gameTime() - static_cast<X87>(pending::MAPlayer_lastDamageTime(player));
         if (since < kNetDamageCooldown)
@@ -398,17 +401,17 @@ void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int
     if (front != 0)
         (void)m_locations[FrontTorso].damage(amount); // MA 0x00189ef0
     const std::int32_t limb = kLimbs[draw];
-    if (!underPlayer || (pending::GameOptions_isNetworkGame() && draw > 1))
+    if (!underPlayer || (GameOptions::get().isMultiplayer() && draw > 1))
         damageLocation(amount, limb);
     const bool vibration = isVibrationEnabled();
     if (port > -1 && pending::MAMech_playerRumbleOn(m_owner) && vibration && rumbleTag != -1 && amount > 0xa0)
         startDamageRumble(port, amount);
-    if (!pending::GameOptions_isNetworkGame())
+    if (!GameOptions::get().isMultiplayer())
         return;
     MoeEntity* vehicle = nullptr;
     if (attacker >= 0) {
-        if (MoeEntity* attackerPlayer = pending::PlayerList_getPlayer(attacker))
-            vehicle = pending::MAPlayer_getVehicle(attackerPlayer);
+        if (MoeEntity* attackerPlayer = PlayerList::getPlayer(attacker, nullptr))
+            vehicle = player_access::vehicle(attackerPlayer);
     }
     if (frontHadHitPoints) {
         const std::int32_t limbHitPoints =
@@ -439,7 +442,7 @@ void MechArmor::damageFromMessage(const engine::MoeMsg& msg) {
         amount = splash ? pending::MAProjectile_splashDamage(sender) : pending::MAProjectile_damage(sender);
         attacker = pending::MAProjectile_playerIndex(sender);
         if (attacker >= 0) {
-            if (MoeEntity* p = pending::PlayerList_getPlayer(attacker))
+            if (MoeEntity* p = PlayerList::getPlayer(attacker, nullptr))
                 pending::MAPlayer_incrementStat(p, 0x11);
         }
     } else if (sender->isExactly(classId("MABuildingDestroyed"))) {
@@ -461,7 +464,7 @@ void MechArmor::damageFromMessage(const engine::MoeMsg& msg) {
     // A player's mech in single player: the difficulty's row 5 (MA
     // 0x00181b00 MADifficulty::GetScale(5, 4)) times the amount read as
     // unsigned.
-    if (!pending::GameOptions_isNetworkGame()) {
+    if (!GameOptions::get().isMultiplayer()) {
         MoeEntity* receiver = entityOf(msg.receiver());
         MoeEntity* player = receiver ? receiver->parent() : nullptr;
         if (receiver != nullptr && receiver->isKindOf(classId("MAMech")) && player != nullptr &&

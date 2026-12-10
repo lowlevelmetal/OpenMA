@@ -9,6 +9,9 @@
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/frontend/WideText.h"
 #include "game/world/World.h"
+#include "game/frontend/MAGoGuiDispatch.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
 
 namespace ma::game {
 
@@ -68,8 +71,8 @@ void MAMenuEndMission::buildResultText() {
         if (!teamGame) {
             bool found = false;
             if (winner != 0) {
-                for (int i = 0; i < pending::PlayerList_Size(); ++i) {
-                    engine::MoeEntity* player = pending::PlayerList_GetPlayer(i);
+                for (int i = 0; i < static_cast<int>(PlayerList::players().size()); ++i) {
+                    engine::MoeEntity* player = PlayerList::getPlayer(i, nullptr);
                     if (player != nullptr && pending::MAPlayer_Nation(player) == winner) {
                         line = said(0x7db7, pending::MAPlayer_Name(player)); // MA 0x000d25d0
                         found = true;
@@ -99,7 +102,7 @@ void MAMenuEndMission::buildResultText() {
 
 // MA 0x00086f60 (named maybe_MAMenuEndMission::Helper_86f60)
 void MAMenuEndMission::buildScoreboard() {
-    if (m_form == nullptr || !pending::GameOptions_IsMultiplayer())
+    if (m_form == nullptr || !GameOptions::get().isMultiplayer())
         return;
     const int rowHeight = frontend::listFontHeight();
     engine::DBNode* node = m_form->createNode(engine::classId("MAComponentList")); // 0x0038455c
@@ -140,7 +143,7 @@ void MAMenuEndMission::buildNetworkPopup() {
 // MA 0x00087160 MAMenuEndMission::Open
 void MAMenuEndMission::open() {
     if (m_form == nullptr) {
-        if (pending::GameOptions_IsMultiplayer() && pending::CD1Net_Mode() == 1)
+        if (GameOptions::get().isMultiplayer() && pending::CD1Net_Mode() == 1)
             pending::CD1Net_EndLiveSession(); // MA 0x001b1450
         // The original destroys leftover components here; with no form there
         // are none (they live in the form).

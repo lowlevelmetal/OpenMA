@@ -4,6 +4,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/gogui/GoGuiDispatch.h"
 #include "game/frontend/G32Pending.h"
+#include "game/frontend/MASingleHUDScreen.h"
 
 #include <cstring>
 

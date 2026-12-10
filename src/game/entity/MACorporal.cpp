@@ -20,6 +20,9 @@
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "game/mech/MAMover.h"
+#include "game/player/MAPlayer.h"
 
 #include <cstring>
 #include <format>
@@ -834,7 +837,7 @@ void MACorporal::remove() {
 bool MACorporal::buildDisabledMarker() {
     // 0xfffe6be8, handed over as its bytes in memory.
     constexpr engine::ColorBytes kColour = {0xe8, 0x6b, 0xfe, 0xff};
-    engine::RenderHelper* helper = pending::RenderHelper_Get();
+    engine::RenderHelper* helper = engine::RenderHelper::get();
     // MA 0x0004ae30 (a cylinder, without its end discs) and MA 0x0004abb0 (a
     // box) of the render helper. OpenMA: nothing without a helper.
     const bool cone =

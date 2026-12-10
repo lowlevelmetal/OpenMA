@@ -4,6 +4,8 @@
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
 #include "moe/PropertyBag.h"
+#include "game/mission/actions/MAAction.h"
+#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 
@@ -56,7 +58,7 @@ void MAActionNationWin::perform(MoeEntity* source) {
         g_winningNation = m_nation;
         return;
     }
-    MoeEntity* triggering = pendingG29::MATrigger_GetTriggeringEntity(source); // MA 0x00175980
+    MoeEntity* triggering = static_cast<MATrigger*>(source)->triggeringEntity(); // MA 0x00175980
     if (triggering == nullptr || !triggering->isKindOf(action_ids::MAEntity()))
         return;
     // OpenMA: a stand-in of an MAEntity subclass is no MAEntity here.

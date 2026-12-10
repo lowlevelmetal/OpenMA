@@ -7,6 +7,7 @@
 #include "engine/gogui/GoGuiRootComponent.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/G32Pending.h"
+#include "game/frontend/MAGoGuiDispatch.h"
 
 namespace ma::game {
 

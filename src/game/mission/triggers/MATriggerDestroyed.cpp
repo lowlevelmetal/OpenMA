@@ -8,6 +8,8 @@
 #include "game/mission/triggers/G28Pending.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
+#include "game/mech/MechArmor.h"
+#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 
@@ -155,8 +157,8 @@ bool MATriggerDestroyed::isDestroyed(MoeEntity* entity) const {
     X87 health = 0.0;
     if (entity->isExactly(class_ids::MAMech())) { // 0x387e8c
         if (MechArmor* armor = pendingG28::MAMech_armor(*entity)) {
-            const auto current = static_cast<float>(pendingG28::MechArmor_getCurHP(armor, 0));
-            health = static_cast<X87>(current) / static_cast<X87>(pendingG28::MechArmor_getMaxHP(armor, 0));
+            const auto current = static_cast<float>(armor->hitPoints(0));
+            health = static_cast<X87>(current) / static_cast<X87>(armor->maxHitPoints(0));
         }
     } else {
         const auto* e = static_cast<const MAEntity*>(entity);

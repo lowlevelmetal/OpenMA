@@ -28,31 +28,10 @@ class SceneNode;
 
 namespace ma::game::g27_pending {
 
-// --- vfs: File::GetCrc --------------------------------------------------------------------
-// MA 0x00026640 File::GetCrc(path): the content CRC-32 of the file (the
-// package record's, computed on the first request), 0 for an empty path or a
-// file that is not found. The ResourceCache keys its caches by it. Stand-in
-// until the vfs module ports it: 0 for an empty or missing path (the World's
-// file manager decides), otherwise the engine CRC-32 of the lower-cased
-// absolute path. Two files with the same content under different names share
-// one cache entry in the original and two here.
-std::uint32_t File_GetCrc(std::string_view path);
-
 // --- G03: the player list ------------------------------------------------------------------
-// MA 0x00387cf4..0x00387cf8 (the players' vector, StaticInit 0x00235320): its size.
-int PlayerList_Count();
-// MA 0x000d2770 PlayerList::GetPlayer(index, library)
-engine::MoeEntity* PlayerList_GetPlayer(int index);
 // MAPlayer +0xec (constructor MA 0x000d3fe0): the statistics object; its
 // slot 0 reads statistic `stat`.
 std::int32_t MAPlayer_GetStat(engine::MoeEntity* player, std::int32_t stat);
-// MA 0x000d2880 MAPlayer::GetVehicle
-engine::MoeEntity* MAPlayer_GetVehicle(engine::MoeEntity* player);
-
-// --- G28: the living players' mechs --------------------------------------------------------
-// MA 0x00103090 (unnamed; OpenMA: CountLivingMechs): the players whose
-// vehicle is an MAMech with +0x8ec set.
-std::int32_t CountLivingMechs();
 
 // --- G05 / G07: the mech a resource zone serves -----------------------------------------
 // MA 0x000ef030 (named MAMech::AddWeaponHeat; it stores `inside` at +0x4c0 +

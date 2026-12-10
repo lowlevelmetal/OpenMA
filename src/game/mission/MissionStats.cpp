@@ -4,6 +4,8 @@
 #include "game/mission/G27Pending.h"
 #include "game/mission/MAObjectiveType.h"
 #include "game/world/World.h"
+#include "game/player/MAPlayer.h"
+#include "game/mission/triggers/TriggerHelpers.h"
 
 namespace ma::game {
 
@@ -17,10 +19,10 @@ std::int32_t computed(std::int32_t index, std::int32_t stored) {
     if (index == MAGlobalStats::kTimeLeft)
         return World::get().netSlot15(); // MA 0x000c72a0
     if (index == MAGlobalStats::kAlive)
-        return pending::CountLivingMechs();
+        return countAlivePlayerMechs();
     if (index == MAGlobalStats::kDead) {
-        const std::int32_t alive = pending::CountLivingMechs();
-        return pending::PlayerList_Count() - alive;
+        const std::int32_t alive = countAlivePlayerMechs();
+        return static_cast<int>(PlayerList::players().size()) - alive;
     }
     return stored;
 }
@@ -61,9 +63,9 @@ std::int32_t MANationStats::get(std::int32_t stat, std::int32_t nation) {
     std::int32_t total = 0;
     if (stat == kNationObjectives)
         total = MAObjectiveType::countForNation(nation); // MA 0x00177d00
-    const int count = pending::PlayerList_Count();
+    const int count = static_cast<int>(PlayerList::players().size());
     for (int i = 0; i < count; ++i) {
-        engine::MoeEntity* player = pending::PlayerList_GetPlayer(i);
+        engine::MoeEntity* player = PlayerList::getPlayer(i, nullptr);
         if (playerOfNation(player, nation))
             total += pending::MAPlayer_GetStat(player, stat);
     }
@@ -72,9 +74,9 @@ std::int32_t MANationStats::get(std::int32_t stat, std::int32_t nation) {
 
 // MA 0x001031a0 (unnamed; OpenMA: MANationStats::IsNationPresent)
 bool MANationStats::isNationPresent(std::int32_t nation) {
-    const int count = pending::PlayerList_Count();
+    const int count = static_cast<int>(PlayerList::players().size());
     for (int i = 0; i < count; ++i) {
-        if (playerOfNation(pending::PlayerList_GetPlayer(i), nation))
+        if (playerOfNation(PlayerList::getPlayer(i, nullptr), nation))
             return true;
     }
     return false;

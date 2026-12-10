@@ -18,16 +18,6 @@ const std::string& emptyString() {
 
 // --- E06 ---------------------------------------------------------------------------------------
 
-engine::Sprite2DMgr* SpriteBatch_Get() {
-    MA_PENDING(0x000111d0, "SpriteBatch::Get (Sprite2DMgr, E06)");
-    return nullptr;
-}
-
-engine::RenderHelper* RenderHelper_Get() {
-    MA_PENDING(0x00011900, "RenderHelper::Get (E06)");
-    return nullptr;
-}
-
 void Sprite2DMgr_DrawTexture(engine::Sprite2DMgr* /*batch*/, engine::mgTexture* /*texture*/,
                              const std::int32_t (& /*source*/)[4], const std::int32_t (& /*destination*/)[4],
                              const std::uint8_t (& /*color*/)[4], std::int32_t /*flag*/) {
@@ -37,11 +27,6 @@ void Sprite2DMgr_DrawTexture(engine::Sprite2DMgr* /*batch*/, engine::mgTexture* 
 void Sprite2DMgr_DrawRect(engine::Sprite2DMgr* /*batch*/, const std::int32_t (& /*rect*/)[4],
                           const std::uint8_t (& /*color*/)[4], void* /*material*/) {
     MA_PENDING(0x00047a20, "Sprite2DMgr::DrawRect");
-}
-
-std::u16string Text_Widen(std::string_view /*text*/) {
-    MA_PENDING(0x0007ae00, "Text (narrow to wide)");
-    return {};
 }
 
 // --- E13 ----------------------------------------------------------------------------------------
@@ -63,37 +48,6 @@ void StreamIO_SetOpenLogCallback(void (* /*callback*/)(std::uint32_t, const char
 
 void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear (vfs)");
-}
-
-// --- G03 ----------------------------------------------------------------------------------------
-
-bool GameOptions_IsMultiplayer() {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x84)");
-    return false;
-}
-
-void GameOptions_SetMultiplayer(bool /*on*/) {
-    MA_PENDING(0x000e5620, "GameOptions::Get (set +0x84)");
-}
-
-std::uint32_t GameOptions_MissionNumber() {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x94)");
-    return 0;
-}
-
-MoeEntity* PlayerList_GetPlayer(int /*index*/, engine::MoeEntityLibrary* /*library*/) {
-    MA_PENDING(0x000d2770, "PlayerList::GetPlayer");
-    return nullptr;
-}
-
-std::size_t PlayerList_Count() {
-    MA_PENDING(0x000d2770, "PlayerList::GetPlayer (the table 0x387cf4's size)");
-    return 0;
-}
-
-MoeEntity* MAPlayer_GetVehicle(MoeEntity* /*player*/) {
-    MA_PENDING(0x000d2880, "MAPlayer::GetVehicle");
-    return nullptr;
 }
 
 // --- G05 ----------------------------------------------------------------------------------------
@@ -164,16 +118,6 @@ bool LoadLog_ShowEntityInitErrors(LoadLog* /*log*/) {
 
 void PowerUps_Shutdown() {
     MA_PENDING(0x000cf630, "(App::Shutdown's power-ups)");
-}
-
-// --- G30 ------------------------------------------------------------------------------------------
-
-void ChatterBox_Get() {
-    MA_PENDING(0x000d2220, "ChatterBox::Get");
-}
-
-void ChatterBox_Update() {
-    MA_PENDING(0x000d13a0, "ChatterBox::Update");
 }
 
 // --- G32 ------------------------------------------------------------------------------------------

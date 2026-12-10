@@ -30,6 +30,8 @@
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
+#include "game/mech/MAMover.h"
+#include "game/player/MAPlayer.h"
 
 #include <bit>
 #include <cstring>

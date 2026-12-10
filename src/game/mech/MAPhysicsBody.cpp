@@ -14,6 +14,7 @@
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAMover.h"
 #include "game/world/World.h"
+#include "game/player/MAPlayer.h"
 
 namespace ma::game {
 

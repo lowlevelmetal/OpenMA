@@ -8,6 +8,7 @@
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
 #include "game/player/MAPlayer.h"
+#include "game/mech/MAMover.h"
 
 namespace ma::game {
 

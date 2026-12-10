@@ -8,6 +8,7 @@
 #include "game/entity/MAEntity.h"
 #include "game/player/G03Pending.h"
 #include "game/player/MAPlayer.h"
+#include "game/audio/ChatterBox.h"
 
 namespace ma::game {
 
@@ -59,7 +60,7 @@ void MAPlayer::playHeatCritical() {
     std::string_view event = "VO-BB-HeatCritical";
     if (localCount() > 1)
         event = localIndex() == 0 ? "VO-BB-HeatCritical-LeftChannel" : "VO-BB-HeatCritical-RightChannel";
-    m_bettyEvent = pending::ChatterBox_playEvent(event);
+    m_bettyEvent = ChatterBox::get()->playEvent(event, nullptr, false);
 }
 
 // MA 0x000d32a0 Betty::PlayDamageCritical
@@ -68,7 +69,7 @@ void MAPlayer::playDamageCritical() {
     std::string_view event = "VO-BB-DamageCritical";
     if (localCount() > 1)
         event = localIndex() == 0 ? "VO-BB-DamageCritical-LeftChannel" : "VO-BB-DamageCritical-RightChannel";
-    m_bettyEvent = pending::ChatterBox_playEvent(event);
+    m_bettyEvent = ChatterBox::get()->playEvent(event, nullptr, false);
 }
 
 // MA 0x000d3340 Betty::GetHealthFraction
@@ -108,7 +109,7 @@ void MAPlayer::pushBettyRequest(const BettyRequest& request) {
 void MAPlayer::bettyUpdate() {
     if (m_bettyQueue.empty())
         return;
-    if (pending::ChatterBox_isEventPlaying(m_bettyEvent))
+    if (ChatterBox::get()->isEventPlaying(m_bettyEvent))
         return;
     const BettyRequest request = m_bettyQueue.front();
     if (request.kind == kHeatRequest) {

@@ -18,6 +18,7 @@
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
+#include "game/mech/MAMover.h"
 
 #include <cstdio>
 

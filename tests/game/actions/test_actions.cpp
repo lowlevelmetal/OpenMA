@@ -11,6 +11,7 @@
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
+#include "game/mission/triggers/MATriggerTimer.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/actions/MAActionAI.h"
 #include "game/mission/actions/MAActionAttribute.h"
@@ -153,7 +154,7 @@ TEST(Actions, ConstructorDefaults) {
 TEST(Actions, ValidParentIsAGroupOrATrigger) {
     MAActionAI action;
     FakeEntity group("MAGroup");
-    FakeEntity trigger("MATriggerTimer"); // kind of MATrigger
+    MATriggerTimer trigger; // kind of MATrigger
     FakeEntity mover("MAMover");
     MoeEntity plain;
     EXPECT_TRUE(action.isValidParent(&group));
@@ -385,7 +386,6 @@ TEST(Actions, NationWinNamesTheWinner) {
     action.setNation(9);
     action.perform(&trigger);
     EXPECT_EQ(MAActionNationWin::winningNation(), 4) << "no triggering entity: unchanged";
-    EXPECT_TRUE(pending::wasReported(0x00175980));
     MAActionNationWin::setWinningNation(0);
 }
 
@@ -405,7 +405,6 @@ TEST(Actions, SwitchModelNeedsASwitchNode) {
     action.perform(nullptr);
     corporal.setNode(&sw);
     action.perform(nullptr);
-    EXPECT_TRUE(pending::wasReported(0x00058150));
     corporal.setNode(nullptr);
 }
 
@@ -484,7 +483,6 @@ TEST(Actions, NationChangesSetAndEntity) {
     EXPECT_EQ(c->nation(), 2);
     EXPECT_EQ(state.tracked()[0], 0u) << "a left side 1: forgotten";
     EXPECT_EQ(state.tracked()[1], b->uid()) << "b's nation 5 is no side";
-    EXPECT_TRUE(pending::wasReported(0x00107430)) << "the new side is tracked";
     state.tracked().clear();
 }
 
@@ -673,13 +671,13 @@ TEST(Actions, ResponseRequestsRespondStates) {
 }
 
 // MA 0x0016af80 MAActionAI::Execute: spawners, movers' AI objects and
-// triggers, by class (all pending units).
+// triggers, by class (the spawners' and AI objects' units are pending).
 TEST(Actions, AIDispatchesByClass) {
     game::test::g29::registerUnits();
     MoeEntityLibrary lib;
     FakeEntity spawner("MASpawner");
     FakeEntity mover("MAMech"); // kind of MAMover
-    FakeEntity trigger("MATriggerTimer");
+    MATriggerTimer trigger;
     join(lib, spawner);
     join(lib, mover);
     join(lib, trigger);
@@ -692,7 +690,7 @@ TEST(Actions, AIDispatchesByClass) {
     action.perform(nullptr);
     EXPECT_TRUE(pending::wasReported(0x00119280));
     EXPECT_TRUE(pending::wasReported(0x00105ca0));
-    EXPECT_TRUE(pending::wasReported(0x001759a0));
+    EXPECT_TRUE(trigger.enabled());
 }
 
 // MA 0x0016e7a0, modifier 2: float(frameDt * delta + heat) floored at 0 and
@@ -738,7 +736,6 @@ TEST(Actions, AttributeInvulnerable) {
     action->setEntityUid(0);
     FakeEntity trigger("MATriggerRadius");
     action->perform(&trigger);
-    EXPECT_TRUE(pending::wasReported(0x00175980));
 }
 
 // MA 0x0016d010 MAActionSound::Execute and MA 0x0016ce10
@@ -765,7 +762,6 @@ TEST(Actions, SoundKeepsTheInterruptibleList) {
     c.setInterruptible(false);
     c.perform(nullptr);
     EXPECT_EQ(MAActionSound::interruptibleSounds().size(), 1u);
-    EXPECT_TRUE(pending::wasReported(0x000d2060));
     MAActionSound::stopInterruptibleSounds();
     EXPECT_TRUE(MAActionSound::interruptibleSounds().empty());
 }
@@ -799,13 +795,10 @@ TEST(Actions, PendingTargetsAreReached) {
     stat.setGlobalStat(2);
     stat.setAmount(5);
     stat.perform(nullptr);
-    EXPECT_TRUE(pending::wasReported(0x00103100));
-    EXPECT_TRUE(pending::wasReported(0x00103150));
 
     MAActionMissionVariableSet var;
     var.setVariable(29);
     var.perform(nullptr);
-    EXPECT_TRUE(pending::wasReported(0x000fc440));
 
     MAActionGameCondition cond;
     cond.setCondition(2);
@@ -815,7 +808,6 @@ TEST(Actions, PendingTargetsAreReached) {
     MAActionNewZone zone;
     zone.setNextMission("\\Missions\\Mission02.wdf");
     zone.perform(nullptr);
-    EXPECT_TRUE(pending::wasReported(0x000d2770));
 
     FakeEntity flyer("MAFlyer");
     join(lib, flyer);

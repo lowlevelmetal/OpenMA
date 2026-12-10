@@ -30,6 +30,7 @@
 #include "game/world/MAEntityLibrary.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
+#include "game/mission/triggers/MATrigger.h"
 
 #include <array>
 #include <vector>
@@ -474,7 +475,7 @@ bool Game::initProgressPreHook(MoeEntity& entity, int /*phase*/) {
     renderer->beginScene();                       // slot 19
     game->drawInitProgressBar();
     renderer->endScene();                                        // slot 20
-    if (engine::Sprite2DMgr* batch = pending::SpriteBatch_Get()) // MA 0x000111d0
+    if (engine::Sprite2DMgr* batch = engine::Sprite2DMgr::get()) // MA 0x000111d0
         batch->flushAll();                                       // MA 0x00048960
     renderer->present();                                         // slot 22
     return true;
@@ -504,7 +505,7 @@ bool Game::initProgressPostHook(MoeEntity& /*entity*/, int /*phase*/) {
 // MA 0x000cc750 Game::DrawInitProgressBar: the screen red, a green bar of
 // twice the percentage at (220, 240) 16 high, a white 200x16 frame around it.
 void Game::drawInitProgressBar() const {
-    engine::Sprite2DMgr* batch = pending::SpriteBatch_Get(); // MA 0x000111d0
+    engine::Sprite2DMgr* batch = engine::Sprite2DMgr::get(); // MA 0x000111d0
     if (batch == nullptr)
         return;
     const std::int32_t screen[4] = {0, 0, 640, 480};

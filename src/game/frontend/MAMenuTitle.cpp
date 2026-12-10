@@ -10,6 +10,7 @@
 #include "game/frontend/MenuInput.h"
 #include "game/world/World.h"
 #include "vfs/FileCache.h"
+#include "game/frontend/MAGoGuiDispatch.h"
 
 namespace ma::game {
 

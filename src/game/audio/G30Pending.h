@@ -31,18 +31,6 @@ class mgMaterialBase;
 
 namespace ma::game::pendingG30 {
 
-// --- G03: GameOptions, PlayerList, MAPlayer -----------------------------------------------
-// GameOptions (MA 0x000e52d0 GameOptions::GameOptions, the singleton of
-// MA 0x000e5620 GameOptions::Get): +0x84 the multiplayer flag; +0x124 the
-// game (non-null while one is set up).
-bool GameOptions_IsMultiplayer();
-bool GameOptions_HasGame();
-// MA 0x000d2e70 PlayerList::GetLocal(index): the index-th local player
-// (+0xc2) of the player table 0x387cf4. Neutral: none.
-engine::MoeEntity* PlayerList_GetLocal(int index);
-// MA 0x000d2880 MAPlayer::GetVehicle. Neutral: none.
-engine::MoeEntity* MAPlayer_GetVehicle(engine::MoeEntity* player);
-
 // --- G07 / G11: the AI brain ---------------------------------------------------------------
 // MAMover's slot 42 (+0xa8; MA 0x00105c20 "none" in MAMover, overridden by
 // the units with a brain): the unit's MAAIBrain. Neutral: none.

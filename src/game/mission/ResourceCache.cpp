@@ -1,3 +1,4 @@
+#include <cstdio>
 #include "game/mission/ResourceCache.h"
 
 #include "core/StringUtil.h"
@@ -12,6 +13,7 @@
 #include "game/world/GameClassIds.h"
 #include "game/world/MAEntityLibrary.h"
 #include "game/world/World.h"
+#include "engine/core/ResourceCache.h"
 
 #include <string>
 
@@ -116,7 +118,7 @@ SceneNode* ResourceCache::findAndClone(std::uint32_t crc) const {
 
 // MA 0x000fc7e0 ResourceCache::InstantiateNode
 SceneNode* ResourceCache::instantiateNode(std::string_view path) {
-    const std::uint32_t crc = pending::File_GetCrc(path); // MA 0x00026640
+    const std::uint32_t crc = engine::fileContentCrc(World::defaultFileManager(), path); // MA 0x00026640
     if (crc == 0)
         return nullptr;
     SceneNode* node = findAndClone(crc);
@@ -131,7 +133,7 @@ SceneNode* ResourceCache::instantiateNode(std::string_view path) {
 
 // MA 0x000fced0 ResourceCache::PreloadNodeByPath
 bool ResourceCache::preloadNodeByPath(std::string_view path) {
-    return preloadNode(path, pending::File_GetCrc(path), *this);
+    return preloadNode(path, engine::fileContentCrc(World::defaultFileManager(), path), *this);
 }
 
 // MA 0x000fcb90 ResourceCache::PreloadNode
@@ -148,7 +150,7 @@ bool ResourceCache::preloadNode(std::string_view path, std::uint32_t crc, Resour
 
 // MA 0x000fc680 ResourceCache::InstantiateEffect
 SceneNode* ResourceCache::instantiateEffect(std::string_view path) {
-    const std::uint32_t crc = pending::File_GetCrc(path);
+    const std::uint32_t crc = engine::fileContentCrc(World::defaultFileManager(), path);
     if (crc == 0)
         return nullptr;
     if (SceneNode* clone = findAndClone(crc))
@@ -165,7 +167,7 @@ SceneNode* ResourceCache::instantiateEffect(std::string_view path) {
 
 // MA 0x000fcc10 ResourceCache::PreloadEffect
 bool ResourceCache::preloadEffect(std::string_view path) {
-    const std::uint32_t crc = pending::File_GetCrc(path);
+    const std::uint32_t crc = engine::fileContentCrc(World::defaultFileManager(), path);
     if (crc == 0)
         return false;
     if (findCached(m_nodes, crc) != nullptr)
@@ -187,7 +189,7 @@ bool ResourceCache::preloadEffect(std::string_view path) {
 
 // MA 0x000fd190 ResourceCache::LoadMTB
 bool ResourceCache::loadMtb(std::string_view path) {
-    const std::uint32_t crc = pending::File_GetCrc(path);
+    const std::uint32_t crc = engine::fileContentCrc(World::defaultFileManager(), path);
     if (crc == 0)
         return false;
     if (findCached(m_mtbs, crc) != nullptr)
@@ -203,7 +205,7 @@ bool ResourceCache::loadMtb(std::string_view path) {
 
 // MA 0x000fd290 ResourceCache::InstantiateMTB
 MoeEntity* ResourceCache::instantiateMtb(std::string_view path, MoeEntityLibrary* library) {
-    const std::uint32_t crc = pending::File_GetCrc(path);
+    const std::uint32_t crc = engine::fileContentCrc(World::defaultFileManager(), path);
     if (crc == 0)
         return nullptr;
     if (const auto* cached = findCached(m_mtbs, crc)) {

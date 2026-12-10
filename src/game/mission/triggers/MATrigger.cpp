@@ -7,6 +7,9 @@
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
+#include "game/mission/MissionState.h"
+#include "game/mission/actions/MAAction.h"
+#include "game/player/GameOptions.h"
 
 #include <algorithm>
 
@@ -135,7 +138,7 @@ void MATrigger::fire(bool force) {
         if (m_fired)
             return;
         World& world = World::get(); // MA 0x000cb000
-        if (pendingG28::GameOptions_isNetworkGame()) {
+        if (GameOptions::get().isMultiplayer()) {
             if (!world.netIsHost()) // MA 0x000c7260
                 return;
             world.netSendTriggerFired(this); // MA 0x000c7270
@@ -162,7 +165,7 @@ void MATrigger::fire(bool force) {
     static const std::uint32_t actionId = engine::classId("MAAction"); // 0x38919c
     for (MoeEntity* c = child(); c != nullptr; c = c->sibling()) {
         if (c->isKindOf(actionId))
-            pendingG28::MAAction_perform(c, this); // slot 21
+            static_cast<MAAction*>(c)->perform(this); // slot 21 // slot 21
     }
 }
 
@@ -178,7 +181,7 @@ bool MATrigger::hasMissionVariable() const {
 }
 
 bool MATrigger::missionVariableMatches() const {
-    return pendingG28::MissionState_variable(m_missionVariable) == static_cast<std::uint8_t>(m_variableState);
+    return MissionState::get().variable(m_missionVariable) == static_cast<std::uint8_t>(m_variableState);
 }
 
 MoeEntity* MATrigger::findEntity(std::uint32_t uid) const {

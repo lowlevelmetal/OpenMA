@@ -5,6 +5,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "moe/PropertyBag.h"
+#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 

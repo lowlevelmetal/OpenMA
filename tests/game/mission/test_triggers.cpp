@@ -18,6 +18,7 @@
 #include "game/entity/MACorporal.h"
 #include "game/entity/MADummyObj.h"
 #include "game/entity/MAEntity.h"
+#include "game/mission/MissionState.h"
 #include "game/mission/triggers/MAMsg.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/mission/triggers/MATriggerDestroyed.h"
@@ -176,6 +177,7 @@ protected:
         engine::gameTimer().reset(0.0);
         engine::MoeMsgQueue::get().clear();
         MATriggerTimer::setHudTimeLeft(MATriggerTimer::kNoHudTime);
+        MissionState::get().reset(); // MA 0x000fc440: every variable 1
     }
     void TearDown() override {
         setTriggerSpatialDatabaseForTests(nullptr);

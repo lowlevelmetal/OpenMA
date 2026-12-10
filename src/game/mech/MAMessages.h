@@ -14,6 +14,7 @@
 // message shares (unit G28): MoeMsg's magic check.
 
 #include "engine/moe/MoeMsg.h"
+#include "game/mission/triggers/MAMsg.h"
 #include "engine/physics/MoeImpactInfo.h"
 
 #include <cstdint>
@@ -24,7 +25,7 @@ class MoeEntity;
 
 namespace ma::game {
 
-class MADamageMsg final : public engine::MoeMsg {
+class MADamageMsg final : public MAMsg {
 public:
     static constexpr std::int32_t kType = 0x65;
 
@@ -41,8 +42,6 @@ public:
     // slot 0 (+0x00) MA 0x00188740 (scalar deleting), MA 0x001886e0 (the
     // destructor: the impact's no-op destructor, then MoeMsg's).
     ~MADamageMsg() override;
-    // slot 1 (+0x04) MA 0x00195180 MAMsg::IsValid (unit G28).
-    bool isValid() const override;
     // slot 2 (+0x08) MA 0x00188760 MADamageMsg::Send: a copy (0x6c bytes from
     // the "Moe\MoeMsg" pool in the original) with the marker, type, sender,
     // receiver, magic, impact and both flags goes on the queue.
@@ -56,7 +55,7 @@ public:
     bool direct = true;           // +0x69
 };
 
-class MADestroyedMsg final : public engine::MoeMsg {
+class MADestroyedMsg final : public MAMsg {
 public:
     static constexpr std::int32_t kType = 0x66;
 
@@ -70,8 +69,6 @@ public:
     // slot 0 (+0x00) MA 0x00186fa0 MADestroyedMsg::ScalarDeletingDtor, MA
     // 0x00186f40 MADestroyedMsg::~MADestroyedMsg.
     ~MADestroyedMsg() override;
-    // slot 1 (+0x04) MA 0x00195180 MAMsg::IsValid (unit G28).
-    bool isValid() const override;
     // slot 2 (+0x08) MA 0x00186fc0 MADestroyedMsg::Post: a copy with the
     // marker, type, sender, receiver, magic, flag and impact goes on the
     // queue.

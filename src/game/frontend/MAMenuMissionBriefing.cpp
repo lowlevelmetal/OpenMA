@@ -8,6 +8,10 @@
 #include "engine/gogui/GoGuiManager.h"
 #include "game/frontend/G32Pending.h"
 #include "game/frontend/MenuInput.h"
+#include "game/audio/ChatterBox.h"
+#include "game/frontend/MAGoGuiDispatch.h"
+#include "game/gui/MAComponentDebugText.h"
+#include "game/gui/MAComponentImage.h"
 
 #include <cstdio>
 #include <span>
@@ -28,7 +32,7 @@ void setFlag(GoGuiComponent* c, std::uint32_t flag, bool on) {
 
 void stopVoiceEvent() {
     if (g_voice != 0) {
-        pending::ChatterBox_StopEvent(g_voice); // MA 0x000d2220, MA 0x000d1290
+        ChatterBox::get()->stopEvent(g_voice); // MA 0x000d2220, 0x000d1290 // MA 0x000d2220, MA 0x000d1290
         g_voice = 0;
     }
 }
