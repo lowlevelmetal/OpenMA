@@ -235,6 +235,8 @@ std::vector<std::uint32_t> MALevelStart_SpawnPoints();
 // The MATerrain instance 0x387d34 (G17, MA 0x000debc0) and 0x387d38.
 MoeEntity* Terrain_Instance();
 void* Terrain_RenderObject();
+// MATerrain +0x98 is its engine::TerrainSceneNode: the light goes to
+// TerrainSceneNode::setShadowLight (+0x168, unit E13).
 void Terrain_SetShadowLight(engine::SceneNode* light); // (+0x98)->+0x168
 
 // --- G07 damage chassis -------------------------------------------------------------------------
