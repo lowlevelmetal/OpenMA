@@ -177,14 +177,14 @@ Names corrected (for `local/re/names/_merged.tsv`):
 | `drawQuad`, `quadVertices` | `0x00047c00 Sprite2DMgr::DrawQuad` | verified | assembly read: corners less 0.5f (0x002e9e64) |
 | `drawRotatedQuad` | `0x00047dc0` | verified | corners from 0x00046f60 (E04, pending: unturned) |
 | `drawThickLine`, `thickLineVertices` | `0x00047e40` | verified | x87: the x offset enters the corners unrounded, the y offset stored; SqrtClamped of the stored sum |
-| `drawThickFrame` | `0x000480a0` | verified | pseudocode read; integer inputs make every value exact |
+| `drawThickFrame` | `0x000480a0` | fixed | assembly read: the width stays as FILD loaded it, the half width, left, right (FILD size + stored left), top and bottom are stored floats; the first port rounded the width and kept right and bottom unrounded (equal results below 2^24) |
 | `drawTexturedRect`, `texturedRectVertices`, `texturedRectState` | `0x000481e0` | verified | assembly read; the jump table 0x00048460 (modes 1 and 2) |
 | `drawLine` | `0x00048470` | verified | assembly read; rhw 0 |
 | `drawPolyline` | `0x000485b0` | verified | assembly read; a larger vertex group (FVF 0x29) when needed; the first vertex closes it |
 | `drawFrame` | `0x00048780` | verified | returns false |
 | `drawCircleSegments`, `circlePoints` | `0x00048810` | verified | x87 (assembly): step 2pi/segments (unsigned) stored; cos/sin (Math::Cos/Sin) times the radius plus the centre, rounded once; the angle stored each step; results depending on FSIN/FCOS are ulp-level |
 | `drawCircle`, `circleSegments` | `0x00048e00` | verified | ftol((r - 20) * 0.1f) at least 0, plus 20 |
-| `drawImage` | `0x00048c40 Sprite2DMgr::DrawImage` | verified | far edges +1 |
+| `drawImage` | `0x00048c40 Sprite2DMgr::DrawImage` | fixed | assembly read: far edges (size + x) + 1.0f summed from the FILD values and stored once; the first port summed the sizes after rounding them to float (equal results below 2^24) |
 | `drawTexture` | `0x00048d00` | verified | assembly read; texel coordinates for a linear texture; the third argument unused |
 | `0x00048cfe` | | verified | 2 bytes of padding before 0x00048d00 (not code) |
 | (core) `Vec3::operator-`, `Vec3::cross` | `0x00048f40`, `0x00048f60` | verified | the negation and cross product helpers E13 and G05 call are core's Vec3 operations |

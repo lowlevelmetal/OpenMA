@@ -255,19 +255,26 @@ bool Sprite2DMgr::drawThickLine(const Point2& p0, const Point2& p1, const ColorB
 
 // MA 0x000480a0
 bool Sprite2DMgr::drawThickFrame(const std::int32_t* rect, const ColorBytes& color, std::int32_t width) {
-    const X87 widthF = intToFloat(width);
-    const X87 half = widthF * 0.5;
-    const X87 left = intToFloat(rect[0]);
-    const X87 right = static_cast<X87>(intToFloat(rect[2])) + left;
-    const X87 top = intToFloat(rect[1]);
-    const X87 bottom = static_cast<X87>(intToFloat(rect[3])) + top;
+    const auto f = [](X87 v) { return static_cast<float>(v); };
+    // The width stays on the x87 stack as FILD loaded it (exact); its half,
+    // the left, right, top and bottom edges are stored as floats, the right
+    // and bottom ones as FILD of the size plus the stored left or top.
+    const X87 widthF = static_cast<X87>(width);
+    const float half = f(static_cast<X87>(kHalf) * widthF);
+    const float left = intToFloat(rect[0]);
+    const float right = f(static_cast<X87>(rect[2]) + left);
+    const float top = intToFloat(rect[1]);
+    const float bottom = f(static_cast<X87>(rect[3]) + top);
     // The left and right edges run from width below the top to width above
     // the bottom; the top and bottom ones across the whole width.
-    const auto f = [](X87 v) { return static_cast<float>(v); };
-    drawThickLine({f(left + half), f(widthF + top)}, {f(left + half), f(bottom - widthF)}, color, width);
-    drawThickLine({f(right - half), f(widthF + top)}, {f(right - half), f(bottom - widthF)}, color, width);
-    drawThickLine({f(left), f(top + half)}, {f(right), f(top + half)}, color, width);
-    drawThickLine({f(left), f(bottom - half)}, {f(right), f(bottom - half)}, color, width);
+    drawThickLine({f(static_cast<X87>(left) + half), f(widthF + top)},
+                  {f(static_cast<X87>(left) + half), f(static_cast<X87>(bottom) - widthF)}, color, width);
+    drawThickLine({f(static_cast<X87>(right) - half), f(widthF + top)},
+                  {f(static_cast<X87>(right) - half), f(static_cast<X87>(bottom) - widthF)}, color, width);
+    drawThickLine({left, f(static_cast<X87>(top) + half)}, {right, f(static_cast<X87>(top) + half)}, color,
+                  width);
+    drawThickLine({left, f(static_cast<X87>(bottom) - half)}, {right, f(static_cast<X87>(bottom) - half)},
+                  color, width);
     return true;
 }
 
@@ -389,11 +396,13 @@ bool Sprite2DMgr::drawCircle(const Point2& center, std::int32_t radius, const Co
 // MA 0x00048c40 Sprite2DMgr::DrawImage
 bool Sprite2DMgr::drawImage(mgMaterialBase* material, float u0, float v0, float u1, float v1,
                             const std::int32_t* rect, std::uint32_t color) {
+    // FILD of x and y stay on the stack: the far edges are the exact sums
+    // (size + x) + 1.0f (0x002e8dc0), each stored once.
     const float left = intToFloat(rect[0]);
     const float top = intToFloat(rect[1]);
     const auto f = [](X87 v) { return static_cast<float>(v); };
-    const float bottom = f(static_cast<X87>(intToFloat(rect[3])) + top + 1.0);
-    const float right = f(static_cast<X87>(intToFloat(rect[2])) + left + 1.0);
+    const float bottom = f(static_cast<X87>(rect[3]) + static_cast<X87>(rect[1]) + 1.0);
+    const float right = f(static_cast<X87>(rect[2]) + static_cast<X87>(rect[0]) + 1.0);
     return drawQuad(material, u0, v0, u1, v1, {right, top}, {left, top}, {right, bottom}, {left, bottom},
                     color);
 }
