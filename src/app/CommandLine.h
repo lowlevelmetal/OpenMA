@@ -26,6 +26,13 @@ struct CommandLine {
     std::optional<int> frames;             // --frames N: exit after N frames
     std::optional<std::string> screenshot; // --screenshot <png>: capture the last frame
 
+    // The original's own switches (one dash: -m:"Mission01", -timelimit:90,
+    // -vsynch:off, -aa, -loadorder), in order: the game reads them as the
+    // command line of its launch data (boot.md 5).
+    std::vector<std::string> gameArgs;
+    // The game's command line: gameArgs joined by spaces.
+    std::string gameArguments() const;
+
     std::string error; // set when parsing failed
 };
 

@@ -199,15 +199,6 @@ X87 Terrain_GetHeight(const Vec3& /*position*/) {
     return {};
 }
 
-LoadingScreen* LoadingScreen_Create(std::string_view /*path*/, bool /*flag*/) {
-    MA_PENDING(0x00015ea0, "LoadingScreen::LoadingScreen");
-    return {};
-}
-
-void LoadingScreen_Destroy(LoadingScreen* /*screen*/) {
-    MA_PENDING(0x00015ea0, "LoadingScreen (its deleting destructor)");
-}
-
 bool GameOptions_IsMultiplayer() {
     MA_PENDING(0x000e5620, "GameOptions::Get (+0x84)");
     return false;

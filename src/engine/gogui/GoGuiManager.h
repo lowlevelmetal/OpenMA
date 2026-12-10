@@ -87,6 +87,10 @@ public:
     GoGuiDispatch* current() const { return m_current; }
     bool popPending() const { return m_popPending; }
     const std::list<std::uint32_t>& backStack() const { return m_backStack; }
+    // The back stack emptied: MA 0x00013700 (STLport's list::clear) on +0x18,
+    // which App::GameSession (MA 0x00015420, unit G01) runs once the HUD is
+    // open.
+    void clearBackStack() { m_backStack.clear(); }
     std::size_t dispatchCount() const { return m_dispatches.size(); }
     GoGuiDispatch* dispatchAt(std::size_t i) const { return m_dispatches[i].get(); }
 
