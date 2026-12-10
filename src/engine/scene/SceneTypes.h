@@ -40,7 +40,8 @@ class SceneRenderer;
 class SceneCollisionQuery;
 class SceneRayQuery;
 
-// Unit E10 (scene node types and their shaders).
+// Unit E10 (scene node types and their shaders): engine/scene/AnimationMgr.h
+// and SceneShaders.h.
 class AnimationMgr;
 class ShadowVolumeShader; // MA 0x000592b0, 0x28 bytes, the shadow volumes' extrusion
 class LightmapPassShader; // MA 0x00058f40, 0x14 bytes, the roads' lightmap pass

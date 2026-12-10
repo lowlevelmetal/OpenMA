@@ -44,14 +44,15 @@ drawing (E06/G01), the camera and light nodes and the two vertex shaders
 landed (the renderer's own managers are still E03's pending stubs, so it
 draws nothing); the others go through `E08Pending.cpp` (and E07's stubs for
 MaterialRenderState's constructor and the sprite batch) and return neutral
-values. A camera node has no camera until E10 lands: the view then culls
-against a frustum of zero planes (every bounding sphere intersects it), has
-an empty viewport and a zero near plane (OpenMA, `SceneRenderer.cpp`'s
-camera helpers); no light is a directional light, a mesh has no data. What the unit decides itself runs:
+values. Since E10 landed the camera and light nodes and the two shadow
+shaders are called directly; a camera node made without a renderer (tests)
+has no camera: the view then culls against a frustum of zero planes (every
+bounding sphere intersects it), has an empty viewport and a zero near plane
+(OpenMA, `SceneRenderer.cpp`'s camera helpers); a mesh has no data. What the unit decides itself runs:
 the culling, the queue's lists, sorts and order, the shadow techniques and
-their render states, the queries. The scene manager still fails its Init at
-`AnimationMgr::InitGranny` (E10), so `SceneMgr::Render` does not reach the
-scene renderer until E10 lands; the tests drive it directly.
+their render states, the queries. Since E10 landed the scene manager's Init
+gets past `AnimationMgr::InitGranny`; without a renderer it still fails at
+the ambient light, and the tests drive the scene renderer directly.
 
 Frame rate (PLAN 4.11): culling, the queue's classification and the shadow
 choices use the game frame's state. The render items draw the world matrix
@@ -146,8 +147,8 @@ the renderer computes feeds back into a game frame.
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `RenderItem` | `0x000520b0` (slot 0), `0x000520a0` (its body); slots 3 and 5 the ICF bodies `0x00203230`, `0x00011690` | verified | 7 slots: destructor, Render, Prepare, RenderShadowVolume, RenderProjectedShadow, RenderLightmapPass, IsTransparent |
-| `CameraItem` | `0x000566b0` (the destructor's body) | verified | one slot; CameraNode's (E10) |
-| `AnimationControl` | `0x000520e0` (slot 0), `0x000520d0` (its body) | inferred | 15 slots, all but the destructor pure; the parameter types follow AnimNode's implementations as far as read (E10 settles them) |
+| `CameraItem` | `0x000566b0` (the destructor's body) | verified | one slot; CameraNode's (E10, its thunk `0x000566c0`) |
+| `AnimationControl` | `0x000520e0` (slot 0), `0x000520d0` (its body) | verified | 15 slots, all but the destructor pure; the parameter types are AnimNode's (E10 settled them: PlayAnimation takes the loop count, the primary flag and the synch point; the progress is left unrounded) |
 | `RenderItem::drawAlpha`, `setDrawAlpha`, `drawnWorld` | — | openma | the drawn frame's alpha (PLAN 4.11); `drawnWorld` is the world matrix at alpha 1 |
 
 ### The query objects
@@ -175,7 +176,7 @@ the renderer computes feeds back into a game frame.
 | `0x000513f0`, `0x00055700`, `0x00055fe0`, `0x00055fd0` | STLport `vector<RenderQueueItem>` (erase to the end, deallocate, push_back) and the strategy vector's unwinding thunk | replaced by `std::vector` |
 | `0x00051dd0` | STLport `list<SceneQueryResult>` node | replaced by `std::list` |
 | `0x00053e50` | Vector3::LengthSquared (`(x x + y y) + z z` unrounded), called by the game | core: `Vec3::lengthSquared` |
-| `0x0005b040` | CameraController::~CameraController (vtable 0x2eca60; the class, its constructor `0x0005b150` and deleting destructor `0x0005b1a0` are E10's) | reassigned to E10 |
+| `0x0005b040` | CameraController::~CameraController (vtable 0x2eca60; the class, its constructor `0x0005b150` and deleting destructor `0x0005b1a0` are E10's) | reassigned to E10, ported there |
 | the sort helpers in E10's range (see the strategies) | STLport's sort instances for the render queue | ported here by `stlport::sort`; E10 should not port them again |
 | `0x0020e410` | GetInterface (an /OPT:ICF body in E12's range) | written as `Object3D::getInterface` |
 | `0x0021b390` | the +0x20 setter (an /OPT:ICF body E17 ports) | written as `SceneRenderer::setMaxShadowAngle` |
@@ -184,15 +185,14 @@ the renderer computes feeds back into a game frame.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E08Pending.cpp`) | the camera nodes' camera (E10; the camera's own slots are E03's, called directly); meshes, vertex and index data (E04); materials and the render-state reset (E05); DrawRect and the debug drawing (E06/G01); camera and light nodes, the two shadow shaders, LightmapPassShader::SetWorldSize (E10) | the owning units; each replaces its stubs |
-| `AnimationControl`'s slot types | the animation interface's parameters | E10 (AnimNode) |
+| the pending stubs (`E08Pending.cpp`) | meshes, vertex and index data (E04); materials and the render-state reset (E05); DrawRect and the debug drawing (E06/G01) | the owning units; each replaces its stubs (E10's were replaced) |
 | the retail draw-order check against the original | the queue's order is checked between runs and against the original's formulas, not against the running game | a reference dump from the original |
 
 ## Summary
 
-verified 67, fixed 0, deviation 10, inferred 2, open 0, openma 1 (80 rows;
+verified 68, fixed 0, deviation 10, inferred 1, open 0, openma 1 (80 rows;
 several rows cover more than one function); 8 rows owned elsewhere,
-replaced or reassigned; missing 3.
+replaced or reassigned; missing 2.
 
 Review (E08 reviewer): every function of `local/re/port/units/E08.tsv` is
 cited in `src/` except `0x0005b040` (reassigned to E10 above; the check is
