@@ -104,6 +104,18 @@ Names corrected (for `local/re/names/_merged.tsv`):
 | `0x00048fa0` | FUN_00048fa0 | RenderHelper::RenderHelper | sets 0x00352488 |
 | `0x0021ca10` | FUN_0021ca10 | LanguageResourceCache::SetLanguage | shared by both managers |
 
+### Frame rate (PLAN 4.11)
+
+The unit keeps no drawn state between frames that needs a previous value:
+the 2D layer, the text writer and the render helper draw what they are
+given in the frame they are called. A sprite movie steps its frame in
+`update` (slot 20) on the game timer's time (0x00364610), which only moves
+in game frames: called again in a drawn frame between two game frames it
+changes nothing (the time is below the next frame's), so its frames change
+on the original's cadence and nothing drawn feeds back. Its frames are
+discrete images, so there is nothing to blend. Bink movies play on real
+time (BinkWait's clock), as in the original.
+
 ## Functions
 
 ### The resource layer
@@ -275,7 +287,8 @@ Names corrected (for `local/re/names/_merged.tsv`):
 
 The resource layer 10 rows: verified 8, deviation 2. Text tables and managers
 18 rows: verified 17, deviation 1. Fonts and the text writer 15 rows:
-verified 14, deviation 1. The 2D layer 20 rows: verified 20. The render
-helper and the shapes 28 rows: verified 27, deviation 1. Movies 24 rows:
-verified 20, deviation 4. In all 115 rows: verified 106, deviation 9;
-4 not ported (library code), 6 missing (other units' work).
+verified 14, deviation 1. The 2D layer 20 rows: verified 18, fixed 2. The
+render helper and the shapes 28 rows: verified 27, deviation 1. Movies 24
+rows: verified 19, fixed 1, deviation 4. In all 115 rows: verified 103,
+fixed 3, deviation 9; 4 not ported (library code), 6 missing (other units'
+work).
