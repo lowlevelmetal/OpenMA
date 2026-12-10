@@ -27,7 +27,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | --- | --- | --- | --- |
 | `MAGame::MAGame` | `0x000115e0 MAGame::MAGame` | verified | Game's constructor, no transition screen (+0xc8). |
 | `MAGame::~MAGame` | `0x00011600 MAGame::~MAGame`, `0x000116a0 MAGame::scalar deleting destructor` | verified | Game's destructor; the screen is not deleted here (it never outlives EndLevelTransition). |
-| `MAGame::beginLevelTransition` | `0x00011610 MAGame::BeginLevelTransition` | verified | slot 11: a LoadingScreen of `menus\transition\transition.ggf` with flag 1 (G01, pending). |
+| `MAGame::beginLevelTransition` | `0x00011610 MAGame::BeginLevelTransition` | verified | slot 11: a LoadingScreen of `menus\transition\transition.ggf` with flag 1 (G01's, which installs the activation pass's hooks). |
 | `MAGame::endLevelTransition` | `0x00011670 MAGame::EndLevelTransition` | verified | slot 12: the screen's deleting destructor, +0xc8 cleared. |
 | `World::World` | `0x000c8b90 World::World` | verified | every handle null, the "it" player -1, the ResourceCache at +0x58 (G27, pending); then one object of each of the 149 classes of the original's list constructed and destroyed at once, through the registry's factories (classes without a port are skipped). The ChatterBox heap the inlined operator new creates is the ChatterObj classes' (G30). |
 | `World::~World` | `0x000cadc0 World::~World` | deviation | releases in the original's order; the file manager is the app's and is only let go (FileManager::Destroy, MA 0x00026840, has no singleton in vfs); the path solver 0x384984 is deleted through E17's MoeAStar::destroyInstance (the port left it alive until the review); the slip that clears bit 1 instead of bit 6 after the file cache is kept (no effect). |
@@ -178,7 +178,7 @@ readMissionEntryTable; input's InputLayer and Rumble.
 
 | Original | Owner | What porting it needs |
 | --- | --- | --- |
-| Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G01, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
+| Everything behind the pending stubs (`G02Pending.h`) | E04, E06, E10, E11, E12, E13, G03, G05, G07, G08, G09, G13, G15, G18, G21, G27, G30, G40 | the units that port the classes: each stub cites the target's address (or the class constructor for a field), so `MA_PENDING(0x<address>` finds the callers. |
 | `0x00024590 FileManager::SetContentCacheEnabled`, `0x00025d30 ContentCache::Clear` | vfs (files.md Missing: the content cache) | stubs in G02Pending.cpp until vfs has a content cache. |
 
 Summary: 134 rows: 112 verified, 7 fixed, 13 deviation, 0 inferred, 0 open, 2 openma; 2 missing.

@@ -113,6 +113,12 @@ public:
 
     void sleepMs(std::uint32_t ms) override { platform::sleepPrecise(static_cast<double>(ms) / 1000.0); }
 
+    // The relaunch boots a game whose file layer has no archives yet.
+    void processRestarting() override {
+        if (m_files)
+            m_files->unmountAll();
+    }
+
 private:
     Context& m_ctx;
     std::unique_ptr<vfs::FileManager> m_files;

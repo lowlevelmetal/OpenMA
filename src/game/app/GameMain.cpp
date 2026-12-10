@@ -106,6 +106,7 @@ void GameMain::relaunch(std::optional<std::vector<std::byte>> launchData) {
     }
     ++m_relaunches;
     m_initFailed = false;
+    m_host.processRestarting();
     boot();
 }
 

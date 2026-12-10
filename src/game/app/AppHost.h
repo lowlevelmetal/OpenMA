@@ -35,6 +35,11 @@ public:
     // The original's Sleep(ms) (the waits of the boot and the direct mission
     // launch).
     virtual void sleepMs(std::uint32_t ms) = 0;
+
+    // The soft relaunch has torn the game down and boots it again: what the
+    // host keeps for the game's process (the file layer's mounted archives)
+    // starts again as at the first boot.
+    virtual void processRestarting() {}
 };
 
 } // namespace ma::game
