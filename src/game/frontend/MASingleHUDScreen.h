@@ -126,6 +126,7 @@ private:
     // typed (5 s, less with a long queue), then fades it out.
     void updateObjectiveText();
 
+protected:
     bool m_said5Minutes = false;                    // +0x54
     bool m_said1Minute = false;                     // +0x55
     bool m_said30Seconds = false;                   // +0x56
