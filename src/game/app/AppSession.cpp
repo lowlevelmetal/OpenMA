@@ -29,6 +29,20 @@
 #include "input/InputLayer.h"
 #include "vfs/FileCache.h"
 #include "vfs/FileManager.h"
+#include "core/LaunchData.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "game/audio/ChatterBox.h"
+#include "game/frontend/FrontEnd.h"
+#include "game/frontend/MAFrontEndManager.h"
+#include "game/frontend/MAGoGuiDispatch.h"
+#include "game/frontend/MASingleHUDScreen.h"
+#include "game/mission/ArtTestEntity.h"
+#include "game/mission/MARoot.h"
+#include "game/mission/MissionState.h"
+#include "game/mission/ResourceCache.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 
 #include <format>
 #include <string>
@@ -76,35 +90,35 @@ bool App::sessionBegin() {
     pending::CD1Net_Get();
     const std::uint32_t before = engine::mem::heapTotal(engine::mem::currentHeap()); // MA 0x0001ddf0
     if (m_sessionStartHook)
-        pending::MissionState_SessionStart(); // MA 0x000fda40
+        ArtTestEntity::buildArtList(); // MA 0x000fda40 // MA 0x000fda40
     m_sessionSound = World::get().soundMgr(); // +0x10 (MA 0x00071680)
-    if (pending::GameOptions_IsMultiplayer()) {
+    if (GameOptions::get().isMultiplayer()) {
         pending::CLobby_SetLoading(true);
         pending::CD1Net_PreLoad();
     }
     if (!loadLevel())
         return false;
     engine::FrameHashTable::get();
-    if (pending::GameOptions_IsMultiplayer()) {
+    if (GameOptions::get().isMultiplayer()) {
         pending::CD1Net_PlaceStartingMechs();
         pending::CD1Net_SessionStart();
     }
-    pending::MAFrontEndManager_OpenHUD(m_menus.get());
+    static_cast<MAFrontEndManager*>((m_menus.get()))->openHud(); // MA 0x00081330
     if (m_menus != nullptr)
         m_menus->clearBackStack(); // MA 0x00013700 on +0x18
     engine::FrameHashTable::get();
     app_state::setPaused(false);
     const double startSeconds = engine::bootStopwatchSeconds(); // 0x00352418: the boot stopwatch 0x33d8d8
     pending::CameraManager_InitPlayerCameras();                 // MA 0x00011820, 0x000dd6c0
-    pending::GameOptions_Get();
-    pending::GameOptions_ClearMissionEndRequest(); // +0x11c = 0 (MA 0x00216f80)
-    pending::PlayerList_SessionStart();            // MA 0x000d2cd0
+    GameOptions::get(); // MA 0x000e5620
+    GameOptions::get().setMissionEndRequest(0); // +0x11c, MA 0x00216f80 // +0x11c = 0 (MA 0x00216f80)
+    PlayerList::resetLives(); // MA 0x000d2cd0            // MA 0x000d2cd0
     if (input::InputLayer* in = World::inputLayer())
         in->rumble().clearEffects(); // MA 0x0001c680
     m_loadMemory = static_cast<std::int32_t>(engine::mem::heapTotal(engine::mem::currentHeap()) - before);
     pending::StreamIO_EnableOpenLog(true);
     app_state::setSessionStarted(); // 0x00352420 = 1
-    if (pending::GameOptions_IsMultiplayer()) {
+    if (GameOptions::get().isMultiplayer()) {
         pending::CD1Net_SetListener(this); // +0x5f8 = App+0x4
         if (pending::CD1Net_PreloadDone())
             pending::CD1Net_PreloadSync();
@@ -117,27 +131,27 @@ bool App::sessionBegin() {
     if (launch::commandLine().get(false, false, "timelimit:%f", &limit) == 0)
         limit = 0.0f; // 0x002e83ac
     app_state::setSessionTimes(startSeconds, static_cast<float>(engine::gameTimer().gameTime()), limit);
-    pending::MAFrontEnd_SetFrameCallback(this); // MA 0x00084e40(App+0x8)
+    frontend::setModalFrameHook(this); // MA 0x00084e40 // MA 0x00084e40(App+0x8)
     return true;
 }
 
 // MA 0x00015420 App::GameSession, after its loop.
 void App::sessionEnd() {
-    pending::MAFrontEnd_SetFrameCallback(nullptr);
+    frontend::setModalFrameHook(nullptr); // MA 0x00084e40
     if (pending::MACampaignManager_Active()) // 0x00383a74
         pending::MACampaignManager_OnMissionEnd(true);
     if (input::InputLayer* in = World::inputLayer())
         in->rumble().stopAll(); // MA 0x0001c6c0
     pending::StreamIO_EnableOpenLog(false);
-    pending::ChatterBox_Get();
-    pending::ChatterBox_StopAll();
+    ChatterBox::get(); // MA 0x000d2220
+    ChatterBox::get()->stopAll(); // MA 0x000d15d0
     if (m_sessionSound != nullptr)  // OpenMA: the original calls it unchecked
         m_sessionSound->shutdown(); // MA 0x0002f230
     m_sessionSound = nullptr;
-    if (pending::GameOptions_IsMultiplayer())
+    if (GameOptions::get().isMultiplayer())
         pending::CD1Net_KeepAlive(false);
     LaunchData& store = launch::store();
-    if (pending::GameOptions_IsMultiplayer() && pending::CD1Net_Mode() == 1) {
+    if (GameOptions::get().isMultiplayer() && pending::CD1Net_Mode() == 1) {
         const std::vector<std::byte> blob = pending::XOnline_SessionBlob(); // 500 bytes
         store.set("net_xonline", blob);
     } else {
@@ -176,12 +190,12 @@ bool App::loadLevel() {
         World::get().setLoadOrderMode(true); // World+0x00
     }
     LoadLog* log = missionTextFile(); // MA 0x00011890
-    pending::GameOptions_Get();
+    GameOptions::get(); // MA 0x000e5620
     const std::string logPath =
-        "t:\\" + fileNameOf(pending::GameOptions_MissionToLoad()) + ".txt"; // _makepath
+        "t:\\" + fileNameOf(GameOptions::get().string00()) + ".txt"; // _makepath
     mountMissionArchive();
     pending::LoadLog_Open(log, logPath); // MA 0x000dd910
-    pending::PlayerList_DetachVehicles(m_game->library(), false);
+    PlayerList::detachVehicles((m_game->library()), false); // MA 0x000d2ef0
     engine::FrameHashTable::get();
     waitForMissionArchive();
     engine::FrameHashTable::get();
@@ -189,7 +203,7 @@ bool App::loadLevel() {
     engine::FrameHashTable::get();
     if (LoadingScreen::forceLoadFailure())
         loaded = false;
-    pending::PlayerList_DetachVehicles(m_game->library(), true);
+    PlayerList::detachVehicles((m_game->library()), true); // MA 0x000d2ef0
     if (World::get().loadOrderMode())
         preloadAllowableMechs(World::get().levelLibrary());
     else
@@ -215,7 +229,7 @@ void App::mountMissionArchive() {
     World& world = World::get();
     vfs::FileCache* cache = world.fileCache();     // +0x20
     vfs::FileManager* files = world.fileManager(); // +0x24
-    const std::string& mission = pending::GameOptions_MissionToLoad();
+    const std::string& mission = GameOptions::get().string00();
     const std::string archive = std::format("D:\\{}.mgf", fileNameOf(mission));
     if (files == nullptr) // OpenMA: the original has its file manager
         return;
@@ -225,11 +239,11 @@ void App::mountMissionArchive() {
     (void)files->getTime(kAllMissions);
     files->setPackagesEnabled(true);
     if (time == 0) {
-        pending::GameOptions_SetArchivePath(kAllMissions);
+        GameOptions::get().setString0c(kAllMissions); // +0x0c
         files->addPackage(kAllMissions);
         return;
     }
-    pending::GameOptions_SetArchivePath(archive);
+    GameOptions::get().setString0c(archive); // +0x0c
     if (cache != nullptr)
         cache->request(archive, false, false); // MA 0x00021bc0
 }
@@ -240,8 +254,8 @@ void App::mountMissionArchive() {
 // + 1000) while the cache copies it, the progress (ftol(percent * 10)) drawn
 // every 80 ms; then it is mounted.
 void App::waitForMissionArchive() {
-    pending::GameOptions_Get();
-    const std::string& archive = pending::GameOptions_ArchivePath();
+    GameOptions::get(); // MA 0x000e5620
+    const std::string& archive = GameOptions::get().string0c();
     if (str::iequals(archive, "d:\\allmissions.mgf"))
         return;
     World& world = World::get();
@@ -288,10 +302,10 @@ void App::preloadMechTemplate(engine::MoeEntityLibrary* library, std::uint32_t t
 void App::loadSinglePlayerLoadouts() {
     engine::MoeEntityLibrary* library = m_game->library();
     for (int i = 0; i < Game::kMaxPlayers; ++i) {
-        engine::MoeEntity* player = pending::PlayerList_GetPlayer(i, library);
+        engine::MoeEntity* player = PlayerList::getPlayer(i, library);
         if (player == nullptr)
             break;
-        const std::uint32_t vehicleUid = pending::MAPlayer_GetVehicleUid(player);
+        const std::uint32_t vehicleUid = static_cast<MAPlayer*>(player)->vehicleUid();
         engine::MoeEntity* vehicle = library->findInUidMap(vehicleUid);
         if (vehicle == nullptr || !vehicle->isKindOf(engine::classId("MAMech")))
             continue;
@@ -303,7 +317,7 @@ void App::loadSinglePlayerLoadouts() {
             pending::MAMech_SetSkinName(spawned, skin);
             engine::traversePreOrder(*spawned, [](engine::MoeEntity& e) { return activateEntityCB(e); });
         }
-        pending::MAPlayer_DestroyCameraController(player); // MA 0x000d24e0
+        player_access::destroyHUD(player); // MA 0x000d24e0 MAPlayer::DestroyHUD // MA 0x000d24e0
     }
 }
 
@@ -316,17 +330,19 @@ void App::preloadAllowableMechs(engine::MoeEntityLibrary* library) {
         return;
     engine::MoeEntity* root = library->root(); // +0x08 (MA 0x00071640)
     std::string skin;
-    if (!pending::GameOptions_IsMultiplayer()) {
-        engine::MoeEntity* player = pending::PlayerList_GetPlayer(0, library);
+    if (!GameOptions::get().isMultiplayer()) {
+        engine::MoeEntity* player = PlayerList::getPlayer(0, library);
         engine::MoeEntity* vehicle =
-            player != nullptr ? library->findInUidMap(pending::MAPlayer_GetVehicleUid(player)) : nullptr;
+            player != nullptr ? library->findInUidMap(static_cast<MAPlayer*>(player)->vehicleUid()) : nullptr;
         if (vehicle != nullptr && vehicle->isKindOf(engine::classId("MAMech")))
             skin = pending::MAMech_SkinName(vehicle);
     }
     World& world = World::get();
-    for (std::uint32_t templateUid : pending::MARoot_AllowedMechs(root)) {
-        pending::ResourceCache_Clear(world.resourceCache()); // MA 0x000fcb10
-        if (!pending::GameOptions_IsMultiplayer()) {
+    const std::vector<std::uint32_t> allowed = MARoot::headerOf(root).allowedMechs; // MARoot +0x98
+    for (std::uint32_t templateUid : allowed) {
+        if (world.resourceCache() != nullptr) // OpenMA: a World without one (tests)
+            world.resourceCache()->clear();   // MA 0x000fcb10
+        if (!GameOptions::get().isMultiplayer()) {
             preloadMechTemplate(library, templateUid, -1, skin);
         } else {
             for (int i = 0; i < Game::kMaxPlayers; ++i)
@@ -337,21 +353,21 @@ void App::preloadAllowableMechs(engine::MoeEntityLibrary* library) {
 
 // MA 0x00013940 (named App::GetPlayerLoadoutName)
 std::uint32_t App::playerMechTemplate(int player) {
-    pending::GameOptions_Get();
-    std::uint32_t uid = pending::GameOptions_GetPlayerMechUid(player);
+    GameOptions::get(); // MA 0x000e5620
+    std::uint32_t uid = GameOptions::get().playerMechUid(player);
     if (uid != 0)
         return uid;
     engine::MoeEntityLibrary* library = m_game->library();
-    if (!pending::GameOptions_IsMultiplayer()) {
-        const std::vector<std::uint32_t> allowed = pending::MARoot_AllowedMechs(library->root());
+    if (!GameOptions::get().isMultiplayer()) {
+        const std::vector<std::uint32_t> allowed = MARoot::headerOf(library->root()).allowedMechs; // +0x98
         if (!allowed.empty()) {
             uid = allowed.front();
-            pending::GameOptions_SetPlayerMechUid(player, uid);
+            GameOptions::get().setPlayerMechUid(player, uid); // MA 0x000e57c0
             return uid;
         }
     }
-    engine::MoeEntity* entity = pending::PlayerList_GetPlayer(player, library);
-    const std::uint32_t vehicleUid = entity != nullptr ? pending::MAPlayer_GetVehicleUid(entity) : 0;
+    engine::MoeEntity* entity = PlayerList::getPlayer(player, library);
+    const std::uint32_t vehicleUid = entity != nullptr ? static_cast<MAPlayer*>(entity)->vehicleUid() : 0;
     engine::MoeEntity* vehicle = library->findInUidMap(vehicleUid);
     return vehicle != nullptr ? vehicle->templateId() : 0; // MA 0x0006d530 (+0x2c); OpenMA: null checked
 }
@@ -363,14 +379,14 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
     bool end = false;
     pending::CD1Net_Get();
     World& world = World::get();
-    pending::ChatterBox_Get();
+    ChatterBox::get(); // MA 0x000d2220
     engine::SoundMgr* sound = world.soundMgr(); // +0x10
-    pending::GameOptions_Get();
+    GameOptions::get(); // MA 0x000e5620
     updateDebugCameraToggle();
     app_trace::note("PauseRequest");
-    switch (pending::MASingleHUDScreen_PauseRequest()) { // 0x0038385c
+    switch (MASingleHUDScreen::pauseRequest()) { // 0x0038385c
     case 0:
-        if (pending::GameOptions_IsMultiplayer())
+        if (GameOptions::get().isMultiplayer())
             pending::CD1Net_KeepAlive(true); // MA 0x001ad0d0(1)
         break;
     case 1:
@@ -378,8 +394,8 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
         break;
     case 2:
         app_state::setPaused(false);
-        pending::MASingleHUDScreen_SetPauseRequest(0);
-        if (pending::GameOptions_IsMultiplayer())
+        MASingleHUDScreen::setPauseRequest(0); // 0x0038385c
+        if (GameOptions::get().isMultiplayer())
             pending::CD1Net_KeepAlive(true);
         break;
     default:
@@ -409,7 +425,7 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
     engine::FrameHashTable::get();
     if ((game_state::passMask() & Game::kPassSkipChatter) == 0) {
         app_trace::note("ChatterBox::Update");
-        pending::ChatterBox_Update();
+        ChatterBox::get()->update(); // MA 0x000d13a0
     }
     engine::FrameHashTable::get();
     engine::MoeProfiler::get(); // MA 0x0006ef70; its marker MA 0x000117e0 is a no-op
@@ -457,17 +473,17 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
         if (drawOverlayAndUpdatePause(form, draw) == kCommandEndSession)
             end = true;
         if (draw) {
-            pending::Sprite2DMgr_FlushAll(pending::SpriteBatch_Get());
+            engine::Sprite2DMgr::get()->flushAll(); // MA 0x00048960
             present();
         }
     }
     engine::FrameHashTable::get();
     engine::MoeProfiler::get();
     engine::MoeEntity* player =
-        pending::PlayerList_GetPlayer(0, m_game != nullptr ? m_game->library() : nullptr);
+        PlayerList::getPlayer(0, (m_game != nullptr ? m_game->library() : nullptr));
     bool rumblePaused = app_state::paused();
-    if ((player == nullptr || pending::MAPlayer_CameraUid(player) == 0) &&
-        !pending::GameOptions_IsMultiplayer())
+    if ((player == nullptr || player_access::cameraUid(player) == 0) &&
+        !GameOptions::get().isMultiplayer())
         rumblePaused = true; // OpenMA: no player counts as none
     app_trace::note("Rumble::Update");
     if (input::InputLayer* in = World::inputLayer())
@@ -476,8 +492,8 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
     if (sound != nullptr)
         sound->endFrameStats(); // MA 0x0002d880
     app_trace::note("MissionObjectives::Update");
-    pending::MissionObjectives_Update(); // MA 0x000fc210
-    if (pending::GameOptions_IsMultiplayer()) {
+    MissionState::get().updateObjectives(); // MA 0x000fc210 // MA 0x000fc210
+    if (GameOptions::get().isMultiplayer()) {
         app_trace::note("Network");
         pending::CD1Net_NetGameSlot13();
         pending::CD1Net_Pump1b2380();
@@ -485,34 +501,30 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
         pending::CD1Net_Update();
         const std::int32_t status = pending::CD1Net_PollStatus();
         pending::MANetGame_CheckWinConditions();
-        pending::MessageBoxParams box;
-        pending::MessageBoxParams_Init(box);
+        PopupStyle box; // MA 0x00084f00
         box.width = 0x140;
         box.height = 0xf0;
-        box.color[0] = 0;
-        box.color[1] = 0;
-        box.color[2] = 0;
-        box.color[3] = 0xc8;
+        box.panelColour = {0, 0, 0, 0xc8};
         bool fail = false;
         if (status < 0) {
             if (!app_state::sessionEnding()) {
-                pending::MAFrontEnd_SetFrameCallback(nullptr);
+                frontend::setModalFrameHook(nullptr); // MA 0x00084e40
                 app_state::setSessionEnding(true);
-                pending::MAFrontEnd_Helper84e50(1);
+                frontend::setModalOwnFrames(1 != 0); // MA 0x00084e50
                 const std::u16string text = pending::CD1Net_ErrorText(status);
                 const std::u16string title = u"ERROR"; // 0x002e862c
-                pending::MAFrontEnd_RunModalMessageBox(&text, &title, 1, &box, &App::errorDialogCallback,
-                                                       this, 0);
+                frontend::runModalMessageBox(nullptr, text, title, kPopupOk, &box, &App::errorDialogCallback,
+                                             reinterpret_cast<std::uintptr_t>(this), false, 0); // MA 0x00085d20
             }
             fail = true;
         } else if (!pending::CD1Net_SessionAlive()) {
             if (!app_state::sessionEnding()) {
-                pending::MAFrontEnd_SetFrameCallback(nullptr);
+                frontend::setModalFrameHook(nullptr); // MA 0x00084e40
                 app_state::setSessionEnding(true);
-                pending::MAFrontEnd_Helper84e50(1);
+                frontend::setModalOwnFrames(1 != 0); // MA 0x00084e50
                 const std::u16string text = world.getText(0x7d1e);
-                pending::MAFrontEnd_RunModalMessageBox(&text, nullptr, 1, &box, &App::errorDialogCallback,
-                                                       this, 0);
+                frontend::runModalMessageBox(nullptr, text, std::nullopt, kPopupOk, &box, &App::errorDialogCallback,
+                                             reinterpret_cast<std::uintptr_t>(this), false, 0); // MA 0x00085d20
             }
             fail = true;
         }
@@ -520,12 +532,12 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
             end = true;
     }
     app_trace::note("MissionEnd");
-    if (pending::GameOptions_MissionEndRequest() != 0) { // +0x11c
+    if (GameOptions::get().missionEndRequest() != 0) { // +0x11c
         if (!launch::store().has("mretry")) {
             if (m_menus == nullptr || !m_menus->handleCommand(engine::classId("MAMenuEndMission")))
                 return SessionResult::EndNow;
             app_state::setSessionEnding(true);
-            pending::MAFrontEnd_SetFrameCallback(nullptr);
+            frontend::setModalFrameHook(nullptr); // MA 0x00084e40
         }
         end = true;
     }
@@ -538,7 +550,7 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
         while (m_menus != nullptr && m_menus->popBackStack()) {
         }
     }
-    pending::MAFrontEnd_SetFrameCallback(nullptr);
+    frontend::setModalFrameHook(nullptr); // MA 0x00084e40
     app_trace::note("EndOfGameLoop");
     endOfGameBegin();
     m_phase = Phase::EndOfGame;
@@ -549,10 +561,10 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
 
 // MA 0x00012fe0 App::EndOfGameLoop, before its loop.
 void App::endOfGameBegin() {
-    pending::MAFrontEnd_SetFrameCallback(nullptr);
+    frontend::setModalFrameHook(nullptr); // MA 0x00084e40
     app_state::setSessionEnding(true);
-    pending::ChatterBox_Get();
-    pending::ChatterBox_StopAll();
+    ChatterBox::get(); // MA 0x000d2220
+    ChatterBox::get()->stopAll(); // MA 0x000d15d0
     if (input::InputLayer* in = World::inputLayer())
         in->rumble().stopAll();
     m_endFade = 0;
@@ -567,13 +579,13 @@ App::Pass App::endOfGamePass(bool draw) {
     engine::mem::newFrame();
     if (input::InputLayer* in = World::inputLayer())
         in->update(true);
-    pending::ChatterBox_Get();
-    pending::ChatterBox_Update();
+    ChatterBox::get(); // MA 0x000d2220
+    ChatterBox::get()->update(); // MA 0x000d13a0
     if (engine::SoundMgr* sound = World::get().soundMgr()) {
         sound->update();
         sound->endFrameStats();
     }
-    if (pending::GameOptions_IsMultiplayer()) {
+    if (GameOptions::get().isMultiplayer()) {
         pending::CD1Net_Get();
         pending::CD1Net_Update();
         pending::CD1Net_PollStatus();
@@ -587,7 +599,7 @@ App::Pass App::endOfGamePass(bool draw) {
     const std::uint32_t result = drawOverlayAndUpdatePause(nullptr, draw);
     if (isClass(screen, "MAMenuEndMission") && result != 0 &&
         (!screen->isKindOf(engine::classId("MAGoGuiDispatch")) ||
-         !pending::MAGoGuiDispatch_KeepsEndMission(screen))) {
+         !static_cast<MAGoGuiDispatch*>(screen)->controllerRemovedShown())) { // MA 0x00086320
         m_menus->popBackStack();
         m_endFadeStarted = true;
     }
@@ -608,7 +620,7 @@ App::Pass App::endOfGamePass(bool draw) {
             m_endFadeDone = true;
     }
     if (draw) {
-        pending::Sprite2DMgr_FlushAll(pending::SpriteBatch_Get());
+        engine::Sprite2DMgr::get()->flushAll(); // MA 0x00048960
         present();
     }
     m_menus->processPendingPop(); // MA 0x00068750
@@ -622,9 +634,9 @@ void App::drawEndOfGameFade() {
         return;
     const X87 alpha = static_cast<X87>(static_cast<std::int32_t>(m_drawFade)) * static_cast<X87>(0.05f) *
                       static_cast<X87>(255.0f);
-    const std::uint8_t color[4] = {0, 0, 0, static_cast<std::uint8_t>(ma::ftol(alpha))};
+    const engine::ColorBytes color = {0, 0, 0, static_cast<std::uint8_t>(ma::ftol(alpha))};
     const std::int32_t rect[4] = {0, 0, 640, 480};
-    pending::Sprite2DMgr_DrawRect(pending::SpriteBatch_Get(), rect, color, nullptr); // MA 0x00047a20
+    engine::Sprite2DMgr::get()->drawRect(rect, color, nullptr); // MA 0x00047a20
 }
 
 // MA 0x00012fe0 App::EndOfGameLoop, after its loop.

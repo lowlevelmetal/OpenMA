@@ -4,7 +4,9 @@
 #include "engine/render/mgTexture.h"
 #include "game/app/G01Pending.h"
 #include "game/world/World.h"
+#include "engine/sprite/Sprite2DMgr.h"
 
+#include <cstring>
 #include <string>
 
 namespace ma::game {
@@ -51,11 +53,13 @@ bool ControllerPicture::load(std::string_view path) {
 
 // MA 0x00011330 (unnamed; OpenMA: ControllerPicture::Draw)
 bool ControllerPicture::draw(const void* /*unused*/) {
-    engine::Sprite2DMgr* batch = pending::SpriteBatch_Get();
+    engine::Sprite2DMgr* batch = engine::Sprite2DMgr::get();
     if (m_texture != nullptr) {
         // The colour is the four bytes +0x1..+0x4 in order (MA 0x00011240 copies
         // one such colour; here the copy is the array's).
-        pending::Sprite2DMgr_DrawTexture(batch, m_texture, m_source, m_destination, m_color, 1);
+        std::uint32_t color = 0;
+        std::memcpy(&color, m_color, sizeof color);
+        batch->drawTexture(m_texture, m_source, m_destination, color, 1); // MA 0x00048d00
     }
     return true;
 }

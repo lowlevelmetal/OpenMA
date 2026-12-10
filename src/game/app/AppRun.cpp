@@ -11,6 +11,9 @@
 #include "game/app/Launch.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "game/frontend/FrontEnd.h"
+#include "game/mission/MissionState.h"
 
 namespace ma::game {
 
@@ -45,7 +48,7 @@ void App::gameFrame(double frameClock, bool draw) {
         case Phase::Finished:
             return;
         case Phase::Start:
-            pending::MissionState_Reset();                     // MA 0x000fc440
+            MissionState::get().reset(); // MA 0x000fc440                     // MA 0x000fc440
             pending::MACampaignManager_CreateDefaultProfile(); // MA 0x00089ac0
             m_phase = frontEndBegin() ? Phase::FrontEnd : Phase::FrontEndDone;
             continue;
@@ -111,7 +114,7 @@ void App::gameFrame(double frameClock, bool draw) {
 // store serialised (OpenMA: the soft relaunch at the end of the game frame).
 void App::finishRun() {
     engine::mgD3DRenderer::get()->persistDisplay();
-    pending::MAFrontEnd_RelaunchXbe("");
+    frontend::relaunchXbe(("")); // MA 0x00081810
     launch::requestRelaunch(launch::store().serialize());
     m_phase = Phase::Finished;
 }
@@ -159,7 +162,7 @@ void App::drawFrontEnd(engine::GoGuiDispatch* screen) {
     versionOverlay(false, true);
     fpsOverlay(false, true);
     renderer->endScene();
-    pending::Sprite2DMgr_FlushAll(pending::SpriteBatch_Get());
+    engine::Sprite2DMgr::get()->flushAll(); // MA 0x00048960
     present();
 }
 
@@ -171,7 +174,7 @@ void App::drawSession(engine::GoGuiForm* form) {
     renderScene(false);
     overlayDrawBegin(m_drawScreen);
     overlayDrawEnd(form);
-    pending::Sprite2DMgr_FlushAll(pending::SpriteBatch_Get());
+    engine::Sprite2DMgr::get()->flushAll(); // MA 0x00048960
     present();
 }
 
@@ -181,7 +184,7 @@ void App::drawEndOfGame(engine::GoGuiDispatch* screen) {
     overlayDrawBegin(screen);
     overlayDrawEnd(nullptr);
     drawEndOfGameFade();
-    pending::Sprite2DMgr_FlushAll(pending::SpriteBatch_Get());
+    engine::Sprite2DMgr::get()->flushAll(); // MA 0x00048960
     present();
 }
 

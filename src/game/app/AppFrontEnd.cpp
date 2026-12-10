@@ -16,6 +16,13 @@
 #include "input/InputLayer.h"
 #include "vfs/FileCache.h"
 #include "vfs/FileManager.h"
+#include "core/LaunchData.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "game/audio/ChatterBox.h"
+#include "game/frontend/MAGoGuiDispatch.h"
+#include "game/frontend/MAMenuMissionBriefing.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
 
 #include <cstring>
 #include <string>
@@ -92,9 +99,9 @@ bool App::tryDirectMissionLaunch() {
         path = "\\Multiplay\\" + name + ".wdf";
         if (files == nullptr || !files->exists(path))
             return false;
-        pending::GameOptions_SetMultiplayer(true);
+        GameOptions::get().setMultiplayer(true); // +0x84
     }
-    pending::GameOptions_SetMissionToLoad(path);
+    GameOptions::get().setString00(path); // +0x00
     return true;
 }
 
@@ -134,8 +141,8 @@ App::Pass App::frontEndPass(bool draw) {
     if (input::InputLayer* in = World::inputLayer())
         in->update(true);
     app_trace::note("ChatterBox::Update");
-    pending::ChatterBox_Get();
-    pending::ChatterBox_Update();
+    ChatterBox::get(); // MA 0x000d2220
+    ChatterBox::get()->update(); // MA 0x000d13a0
     app_trace::note("SoundMgr::Update");
     if (engine::SoundMgr* sound = World::get().soundMgr())
         sound->update(); // MA 0x0002e2e0
@@ -159,7 +166,7 @@ App::Pass App::frontEndPass(bool draw) {
         versionOverlay(true, true);
         fpsOverlay(true, true);
         renderer->endScene();
-        pending::Sprite2DMgr_FlushAll(pending::SpriteBatch_Get());
+        engine::Sprite2DMgr::get()->flushAll(); // MA 0x00048960
         present();
     } else {
         versionOverlay(true, false);
@@ -168,9 +175,9 @@ App::Pass App::frontEndPass(bool draw) {
     app_trace::note("Command");
     bool started = false;
     if (command == kCommandStartGame) {
-        const std::int32_t port = pending::MAGoGuiDispatch_CampaignPort(screen); // +0x38
+        const std::int32_t port = static_cast<MAGoGuiDispatch*>(screen)->activePort(); // +0x38
         started = true;
-        if (port != 0 && !pending::GameOptions_IsMultiplayer()) {
+        if (port != 0 && !GameOptions::get().isMultiplayer()) {
             LaunchData& store = launch::store();
             if (store.has("CampaignPortNumber"))
                 store.remove("CampaignPortNumber");
@@ -178,7 +185,7 @@ App::Pass App::frontEndPass(bool draw) {
             const std::byte bytes[4] = {bytesOf(v, 0), bytesOf(v, 1), bytesOf(v, 2), bytesOf(v, 3)};
             store.set("CampaignPortNumber", bytes);
         }
-        pending::MAMenuMissionBriefing_OnGameStart(); // MA 0x000872c0
+        MAMenuMissionBriefing::onGameStart(); // MA 0x000872c0 // MA 0x000872c0
     } else if (command == kCommandReject || command == kCommandCloseForm) {
         m_menus->popBackStack(); // MA 0x00068690
     } else {
@@ -199,22 +206,22 @@ bool App::frontEndEnd() {
         m_menus->destroyAllDispatches(); // MA 0x00068210
     m_drawScreen = nullptr;
     m_drawKind = DrawKind::None;
-    pending::GameOptions_Get();
+    GameOptions::get(); // MA 0x000e5620
     // The players' mech choices (+0xa8, MA 0x000e57e0) are kept across the
     // level file's load, and the multiplayer flag (+0x84) with them.
     std::uint32_t mechs[4] = {};
     for (int i = 0; i < 4; ++i)
-        mechs[i] = pending::GameOptions_GetPlayerMechUid(i);
-    const bool multiplayer = pending::GameOptions_IsMultiplayer();
+        mechs[i] = GameOptions::get().playerMechUid(i);
+    const bool multiplayer = GameOptions::get().isMultiplayer();
     char path[0x104] = {};
-    std::strncpy(path, pending::GameOptions_MissionToLoad().c_str(), sizeof path);
+    std::strncpy(path, GameOptions::get().string00().c_str(), sizeof path);
     path[sizeof path - 1] = '\0'; // OpenMA: strncpy leaves a 260-character path unterminated
     if (m_game == nullptr || !m_game->loadLevelFile(path)) // MA 0x000ce460
         return false;
     for (int i = 0; i < 4; ++i)
-        pending::GameOptions_SetPlayerMechUid(i, mechs[i]); // MA 0x000e57c0
-    pending::GameOptions_SetMultiplayer(multiplayer);
-    if (!pending::GameOptions_IsMultiplayer()) {
+        GameOptions::get().setPlayerMechUid(i, mechs[i]); // MA 0x000e57c0 // MA 0x000e57c0
+    GameOptions::get().setMultiplayer(multiplayer); // +0x84
+    if (!GameOptions::get().isMultiplayer()) {
         std::int32_t port = 1;
         LaunchData& store = launch::store();
         if (store.has("CampaignPortNumber")) {
@@ -224,8 +231,8 @@ bool App::frontEndEnd() {
                     static_cast<std::uint32_t>(data[0]) | static_cast<std::uint32_t>(data[1]) << 8 |
                     static_cast<std::uint32_t>(data[2]) << 16 | static_cast<std::uint32_t>(data[3]) << 24);
         }
-        if (engine::MoeEntity* player = pending::PlayerList_GetPlayer(0, World::get().levelLibrary()))
-            pending::MAPlayer_SetCampaignPort(player, port - 1); // +0xcc
+        if (engine::MoeEntity* player = PlayerList::getPlayer(0, (World::get().levelLibrary())))
+            static_cast<MAPlayer*>(player)->setPort((port - 1)); // +0xcc // +0xcc
     }
     return true;
 }

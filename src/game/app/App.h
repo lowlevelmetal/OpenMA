@@ -23,6 +23,7 @@
 // A drawn frame draws what the last pass drew. Nothing drawn feeds back.
 
 #include "engine/moe/AppBase.h"
+#include "game/frontend/FrontEnd.h"
 #include "game/app/AppHost.h"
 #include "input/Channels.h"
 
@@ -73,21 +74,10 @@ protected:
     ~AppNetListener() = default;
 };
 
-// The frame callback (vtable 0x002e8458 at App+0x8, base 0x002e8394 with two
-// pure slots): modal dialogs shown during a session (MA 0x00085d20, unit G32)
-// keep the game running through it, registered with MA 0x00084e40.
-class AppFrameCallback {
-public:
-    // slot 0: MA 0x000117e0 (a no-op).
-    virtual void slot0() {}
-    // slot 1: a game frame; `form` is the dialog's form, drawn over the rest.
-    // False ends the session.
-    virtual bool frame(engine::GoGuiForm* form) = 0;
-
-protected:
-    AppFrameCallback() = default;
-    ~AppFrameCallback() = default;
-};
+// The frame callback (vtable 0x002e8458 at App+0x8) is unit G32's modal
+// frame hook (game/frontend/FrontEnd.h, base 0x002e8394 with two pure
+// slots): modal dialogs shown during a session (MA 0x00085d20) keep the game
+// running through it, registered with MA 0x00084e40.
 
 // The front end's network listener (0x0033d064, vtable 0x002e83c0): slots 0
 // and 1 are the shared no-ops MA 0x00011b30 and 0x00011b40; a fatal error
@@ -116,7 +106,7 @@ struct AppInputBindings {
     void init();
 };
 
-class App : public engine::AppBase, public AppNetListener, public AppFrameCallback {
+class App : public engine::AppBase, public AppNetListener, public ModalFrameHook {
 public:
     // Results of a screen's command (GoGuiDispatch::process) the loops act on.
     static constexpr std::uint32_t kCommandReject = 2;
@@ -221,11 +211,17 @@ public:
     // slot 1 MA 0x00014da0 App::FrameCallbackThunk: GameSession::Frame with
     // the dialog's form. OpenMA: a whole original frame, drawn and presented
     // outside the application's drawn frames, on the real clock.
-    bool frame(engine::GoGuiForm* form) override;
+    // ModalFrameHook slot 0: MA 0x000117e0 (a no-op).
+    void runFrame() override {}
+    // ModalFrameHook slot 1: MA 0x00014da0 App::FrameCallbackThunk, a session
+    // frame with the dialog's form drawn over the rest.
+    void renderFrame(engine::GoGuiForm* form) override { frame(form); }
+    // The session frame the hook runs; false ends the session.
+    bool frame(engine::GoGuiForm* form);
 
     // MA 0x00012ed0 (named App::ErrorDialogCallback): the network error box's
     // callback (context, phase, the App).
-    static std::uint32_t errorDialogCallback(void* context, int phase, void* app);
+    static std::uint32_t errorDialogCallback(engine::GoGuiForm* form, int phase, std::uintptr_t app);
 
     // --- OpenMA: the frames ---------------------------------------------------------------
     // One game frame: `frameClock` is the GameClock's reading, which the

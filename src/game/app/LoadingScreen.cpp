@@ -14,6 +14,11 @@
 #include "game/app/AppSingletons.h"
 #include "game/app/G01Pending.h"
 #include "game/world/World.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "game/gui/MAComponentDebugText.h"
+#include "game/gui/MAComponentHealth.h"
+#include "game/gui/MAComponentImage.h"
+#include "game/player/GameOptions.h"
 
 #include <format>
 #include <string>
@@ -45,7 +50,7 @@ bool isClass(const engine::GoGuiComponent* c, const char* name) {
 // MAComponentHealth of kind 7 becomes the bar (+0x20); false stops the walk.
 bool findProgressBarCB(engine::DBNode* node, std::uintptr_t screen) {
     engine::GoGuiComponent* c = engine::GoGuiComponent::fromNode(node);
-    if (c == nullptr || !c->isKindOf(classOf("MAComponentHealth")) || pending::MAComponentHealth_Kind(c) != 7)
+    if (c == nullptr || !c->isKindOf(classOf("MAComponentHealth")) || static_cast<MAComponentHealth*>(c)->indicator() != 7)
         return true;
     *reinterpret_cast<engine::GoGuiComponent**>(screen) = c;
     return false;
@@ -139,7 +144,7 @@ bool LoadingScreen::drawHook(engine::MoeEntity& entity, int /*phase*/) {
         return true;
     if (s->m_total == 0)
         s->m_total = countLibraryTree(entity.library());
-    if (pending::GameOptions_IsMultiplayer()) {
+    if (GameOptions::get().isMultiplayer()) {
         pending::CD1Net_Get();
         pending::CD1Net_Update();
         pending::CD1Net_PollStatus();
@@ -164,14 +169,14 @@ void LoadingScreen::render() {
     if (s->m_form != nullptr) {
         if (s->m_bar != nullptr) {
             // The original asks MAComponentHealth's IsKindOf and ignores the answer.
-            pending::MAComponentHealth_SetValues(s->m_bar, s->m_total, s->m_done);
+            static_cast<MAComponentHealth*>(s->m_bar)->setCustom(s->m_done, static_cast<std::uint32_t>(s->m_total)); // +0xb4, +0xb0
         }
         s->m_form->update(); // slot 9
         s->m_form->render(); // slot 10
     }
     engine::mgD3DRenderer::getChecked(&renderer);
     renderer->endScene(); // slot 20
-    pending::Sprite2DMgr_FlushAll(pending::SpriteBatch_Get());
+    engine::Sprite2DMgr::get()->flushAll(); // MA 0x00048960
     renderer->present(); // slot 22
     if (AppHost* host = App::host())
         host->pictureOutsideDrawFrame();
@@ -198,7 +203,7 @@ void LoadingScreen::setStaggered(bool on) {
 
 // MA 0x00015800 (unnamed; OpenMA: RevealImages)
 void LoadingScreen::revealImages() {
-    const std::int32_t count = pending::GameOptions_ObjectiveCount();
+    const std::int32_t count = static_cast<std::int32_t>(GameOptions::get().feObjectiveCount());
     if (m_staggered) {
         const X87 elapsed = m_stopwatch.elapsedSeconds();
         if (m_revealIndex < 0)
@@ -250,33 +255,33 @@ void LoadingScreen::loadBackground(engine::GoGuiComponent* component) {
         if (!isClass(component, "MAComponentImage"))
             return;
         std::string path;
-        if (!pending::GameOptions_IsMultiplayer())
-            path = std::format("\\Sprites\\Load\\LoadingM{:02d}.tif", pending::GameOptions_MissionNumber());
+        if (!GameOptions::get().isMultiplayer())
+            path = std::format("\\Sprites\\Load\\LoadingM{:02d}.tif", GameOptions::get().missionNumber());
         else
             path = "\\Sprites\\Title\\mp_load.tif";
-        pending::MAComponentImage_SetTexture(component, path);
+        static_cast<MAComponentImage*>(component)->setTexture(path); // MA 0x0008f380
         return;
     }
     if (tab <= 0 || tab >= 7 || !isClass(component, "MAComponentDebugText"))
         return;
-    if (pending::GameOptions_IsMultiplayer()) {
+    if (GameOptions::get().isMultiplayer()) {
         component->setComponentFlags(component->componentFlags() & ~engine::GoGuiComponent::kVisible);
         return;
     }
-    const std::int32_t base = pending::GameOptions_LoadTextBase();
+    const std::int32_t base = static_cast<std::int32_t>(GameOptions::get().titleText());
     if (tab == 1) {
-        pending::MAComponentDebugText_SetTextId(component, base);
+        static_cast<MAComponentDebugText*>(component)->setText(static_cast<std::uint32_t>(base)); // slot 22
         return;
     }
     if (tab == 6) {
-        pending::MAComponentDebugText_SetTextId(component, base + 1);
+        static_cast<MAComponentDebugText*>(component)->setText(static_cast<std::uint32_t>(base + 1)); // slot 22
         return;
     }
     component->setComponentFlags(component->componentFlags() & ~engine::GoGuiComponent::kVisible);
-    if (pending::GameOptions_ObjectiveCount() < tab - 1)
+    if (static_cast<std::int32_t>(GameOptions::get().feObjectiveCount()) < tab - 1)
         return;
     m_images.push_back(component); // MA 0x00015c90
-    pending::MAComponentDebugText_SetTextId(component, base - 2 + tab * 2);
+    static_cast<MAComponentDebugText*>(component)->setText(static_cast<std::uint32_t>(base - 2 + tab * 2)); // slot 22
 }
 
 // MA 0x00015e70 (unnamed; OpenMA: LoadBackgrounds)

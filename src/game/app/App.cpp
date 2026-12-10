@@ -32,6 +32,20 @@
 #include "input/InputLayer.h"
 #include "vfs/FileCache.h"
 #include "vfs/FileManager.h"
+#include "core/LaunchData.h"
+#include "engine/sprite/RenderHelper.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "engine/terrain/Terrain.h"
+#include "engine/text/TextWriter.h"
+#include "game/audio/ChatterBox.h"
+#include "game/frontend/FrontEnd.h"
+#include "game/frontend/MAFrontEndManager.h"
+#include "game/frontend/MAGoGuiDispatch.h"
+#include "game/frontend/MASingleHUDScreen.h"
+#include "game/gui/MAComponentMovie.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 
 #include <chrono>
 #include <cstdarg>
@@ -90,7 +104,7 @@ input::InputLayer* inputLayer() {
 // exception handler MA 0x000115b0): PersistDisplay, then the relaunch.
 void verifyFailed(const char* /*message*/, const char* /*file*/, int /*line*/) {
     engine::mgD3DRenderer::get()->persistDisplay(); // slot 23 (+0x5c)
-    pending::MAFrontEnd_RelaunchXbe("");
+    frontend::relaunchXbe(("")); // MA 0x00081810
     launch::requestRelaunch(launch::store().serialize());
 }
 
@@ -228,8 +242,8 @@ FrontEndNetListener& FrontEndNetListener::instance() {
 App::App() {
     m_bindings.init();
     m_game = std::make_unique<MAGame>(); // 0xcc bytes, MA 0x000115e0
-    pending::GameOptions_Get();
-    pending::GameOptions_SetGame(m_game.get()); // GameOptions+0x124
+    GameOptions::get(); // MA 0x000e5620
+    GameOptions::get().setGame((m_game.get())); // +0x124 // GameOptions+0x124
 }
 
 // MA 0x00011eb0 App::~App, MA 0x00012b80 (scalar deleting)
@@ -284,8 +298,8 @@ bool App::init() {
     state().relaunchPath = "d:\\default.xbe";
     // The debugger wait (`while 0x00352431: Sleep(50)`): nothing sets the
     // byte; not ported.
-    pending::GameOptions_Get();
-    pending::GameOptions_LoadGameOptIni();
+    GameOptions::get(); // MA 0x000e5620
+    GameOptions::get().loadGameOptIni(); // MA 0x000e5100
     // A local stopwatch times each step; the readings are discarded.
     Stopwatch timer(false, engine::statics::stopwatchTicks());
     timer.start(false);
@@ -306,9 +320,9 @@ bool App::init() {
         return false;
     timer.stop();
     (void)timer.lastSeconds();
-    pending::ChatterBox_Get();
-    pending::MAFrontEnd_Startup();
-    m_menus.reset(pending::MAFrontEndManager_Create());
+    ChatterBox::get(); // MA 0x000d2220
+    frontend::constructAllGuiClasses(); // MA 0x000818e0
+    m_menus.reset(new MAFrontEndManager());
     LaunchData& store = launch::store();
     if (store.has("menu_queued")) {
         // The blob: a count, then that many class ids (ReturnToMenusAndRelaunch's).
@@ -361,8 +375,8 @@ bool App::initRenderer() {
     settings.refreshRate = 60;
     if (!renderer->init(window, settings)) // slot 0
         return false;
-    pending::RenderHelper_AttachRenderer(pending::RenderHelper_Get(), renderer);
-    pending::Sprite2DMgr_AttachRenderer(pending::SpriteBatch_Get(), renderer);
+    (engine::RenderHelper::get())->attach(renderer); // MA 0x0004ae80
+    engine::Sprite2DMgr::get()->attach(renderer); // MA 0x00048bf0
     return renderer->createCamera(&m_camera); // slot 34 (+0x88)
 }
 
@@ -380,7 +394,7 @@ bool App::shutdown() {
         return false;
     m_menus.reset();
     // MA 0x000117e0 on +0x24: a no-op.
-    pending::ChatterBox_DestroyInstance();
+    ChatterBox::destroyInstance(); // MA 0x000d1200
     pending::PowerUps_Shutdown();
     return m_game == nullptr || m_game->shutdown(); // slot 4
 }
@@ -413,7 +427,7 @@ void App::reportStatus(std::int32_t status) {
     std::string text;
     pending::CD1Net_FormatStatus(status, &text);
     forwardEvent(reinterpret_cast<std::uintptr_t>(text.c_str()), 10);
-    pending::PlayerList_ReportNetStatus(status);
+    PlayerList::removeNetPlayer(status); // MA 0x000d3030
 }
 
 // MA 0x000124e0 (named App::ForwardToHudScreen)
@@ -450,12 +464,12 @@ std::uint32_t App::handleMessage2(const void* message) {
     if (!isClass(hud, "MASingleHUDScreen"))
         return 1;
     bool pause = false;
-    if (popup->pause && !state().paused && !pending::GameOptions_IsMultiplayer())
+    if (popup->pause && !state().paused && !GameOptions::get().isMultiplayer())
         pause = true;
-    engine::GoGuiForm* form = pending::MAGoGuiDispatch_ShowPopup(popup->textId, popup->id);
+    engine::GoGuiForm* form = MAGoGuiDispatch::showPopup(popup->textId, popup->id, 1, nullptr, false); // MA 0x00086150
     if (form != nullptr)                                   // OpenMA: no popup while its screen is pending
         engine::DBNode::initializeTree(form->root());      // MA 0x00022c10 on +0x2c
-    pending::MASingleHUDScreen_AddPopup(hud, form, pause); // slot 27 (+0x6c)
+    static_cast<MASingleHUDScreen*>(hud)->setMessageForm(form, pause); // slot 27 (+0x6c)
     return 1;
 }
 
@@ -475,9 +489,10 @@ bool playMovieInComponentCB(engine::DBNode* node, std::uintptr_t context) {
     engine::GoGuiComponent* c = engine::GoGuiComponent::fromNode(node);
     if (c == nullptr || !c->isKindOf(engine::classId("MAComponentMovie")))
         return true;
-    if (!str::iequals(pending::MAComponentMovie_Name(c), request->name)) // _stricmp(+0xa4, name)
+    auto* movie = static_cast<MAComponentMovie*>(c);
+    if (!str::iequals(movie->target(), request->name)) // _stricmp(+0xa4, name)
         return true;
-    pending::MAComponentMovie_SetPath(c, request->path); // +0x98
+    movie->setMoviePath(request->path); // +0x98
     c->release();                                        // slot 7 (+0x1c)
     c->initialize();                                     // slot 6 (+0x18)
     request->played = true;
@@ -578,8 +593,8 @@ bool App::renderScene(bool skipBegin) {
     app_trace::note("RenderScene");
     engine::SceneMgr* scene = World::get().sceneMgr(); // +0x14 (MA 0x0002fba0)
     if (void* terrain = pending::Terrain_Instance()) {
-        const auto sizeX = static_cast<float>(pending::Terrain_GetWorldSizeX(terrain));
-        const auto sizeZ = static_cast<float>(pending::Terrain_GetWorldSizeZ(terrain));
+        const auto sizeX = static_cast<float>(static_cast<engine::Terrain*>(terrain)->worldSizeX());
+        const auto sizeZ = static_cast<float>(static_cast<engine::Terrain*>(terrain)->worldSizeZ());
         engine::SceneMgr::setGlobalParams(sizeX, sizeZ); // MA 0x0004b7f0
     }
     if (state().blobShadows)
@@ -600,13 +615,13 @@ bool App::renderScene(bool skipBegin) {
 // MA 0x00012ed0 (named App::ErrorDialogCallback): while the network error box
 // is up (phase 1), the scene is drawn behind it (RenderScene without its
 // Clear, BeginScene and EndScene, which the box's loop does). 0.
-std::uint32_t App::errorDialogCallback(void* /*context*/, int phase, void* app) {
+std::uint32_t App::errorDialogCallback(engine::GoGuiForm* /*form*/, int phase, std::uintptr_t app) {
     if (phase != 1)
         return 0;
     engine::SceneMgr* scene = World::get().sceneMgr();
     if (void* terrain = pending::Terrain_Instance()) {
-        const auto sizeX = static_cast<float>(pending::Terrain_GetWorldSizeX(terrain));
-        const auto sizeZ = static_cast<float>(pending::Terrain_GetWorldSizeZ(terrain));
+        const auto sizeX = static_cast<float>(static_cast<engine::Terrain*>(terrain)->worldSizeX());
+        const auto sizeZ = static_cast<float>(static_cast<engine::Terrain*>(terrain)->worldSizeZ());
         engine::SceneMgr::setGlobalParams(sizeX, sizeZ);
     }
     if (state().blobShadows)
@@ -614,7 +629,7 @@ std::uint32_t App::errorDialogCallback(void* /*context*/, int phase, void* app) 
     engine::mgD3DRenderer* renderer = checkedRenderer();
     if (scene != nullptr)
         scene->render();
-    renderer->setActiveCamera(app != nullptr ? static_cast<App*>(app)->m_camera : nullptr);
+    renderer->setActiveCamera(app != 0 ? reinterpret_cast<App*>(app)->m_camera : nullptr);
     return 0;
 }
 
@@ -667,8 +682,8 @@ std::uint32_t App::drawOverlayAndUpdatePause(engine::GoGuiForm* form, bool draw)
     engine::GoGuiDispatch* screen = m_menus != nullptr ? m_menus->current() : nullptr;
     if (screen != nullptr)
         result = screen->process(); // slot 4 (+0x10)
-    if (pending::GameOptions_IsMultiplayer())
-        pending::PlayerHud_SetMenuOpen(screen != nullptr && !isClass(screen, "MASingleHUDScreen"));
+    if (GameOptions::get().isMultiplayer())
+        PlayerList::setInputBlocked((screen != nullptr && !isClass(screen, "MASingleHUDScreen"))); // MA 0x000d2d10
     m_drawScreen = screen;
     if (draw)
         overlayDrawBegin(screen);
@@ -699,8 +714,8 @@ std::uint32_t App::drawOverlayAndUpdatePause(engine::GoGuiForm* form, bool draw)
         return result;
     State& s = state();
     const bool menu =
-        !isClass(current, "MASingleHUDScreen") || pending::MASingleHUDScreen_IsMenuShown(current);
-    if (menu && !pending::GameOptions_IsMultiplayer()) {
+        !isClass(current, "MASingleHUDScreen") || static_cast<MASingleHUDScreen*>(current)->holdsPause() /* MA 0x00082e20 */;
+    if (menu && !GameOptions::get().isMultiplayer()) {
         s.paused = true;
         if (!s.previousPaused && sound != nullptr) // OpenMA: the original calls it unchecked
             sound->pauseAll(true, 3);              // MA 0x0002e420
@@ -721,7 +736,7 @@ void App::drawDebugText(int x, int y, std::uint32_t /*color*/, const char* forma
     std::vsnprintf(text, 0x1ff, format, args); // _vsnprintf(text, 0x1ff, ...)
     va_end(args);
     engine::TextWriter* writer = World::get().textWriter(); // +0x54
-    pending::TextWriter_DrawLine(x, y, writer, pending::Text_Widen(text));
+    engine::drawTextAt(x, y, *writer, std::u16string(engine::widenAscii(std::string(text).c_str())));
 }
 
 // MA 0x00011bb0 App::DrawDebugCameraInfo
@@ -781,11 +796,11 @@ void App::versionOverlay(bool toggle, bool draw) {
     engine::TextWriter* writer = World::get().textWriter();
     if (writer == nullptr)
         return;
-    pending::TextWriter_DrawLine(0x30, 0x24, writer, u"Version ");
+    engine::drawTextAt(0x30, 0x24, *writer, u"Version ");
     int x = 0;
     int y = 0;
-    pending::TextWriter_GetCursor(&x, &y);
-    pending::TextWriter_DrawLine(x, y, writer, pending::Text_Widen(kVersionString));
+    engine::lastTextPosition(&x, &y); // MA 0x0007abd0
+    engine::drawTextAt(x, y, *writer, std::u16string(engine::widenAscii(std::string(kVersionString).c_str())));
 }
 
 // MA 0x00012220 App::DrawFpsOverlay: the toggle (Black pressed this frame:
@@ -821,7 +836,7 @@ void App::fpsOverlay(bool toggle, bool draw) {
 // MA 0x00012f60 App::UpdateDebugCameraToggle
 void App::updateDebugCameraToggle() {
     app_trace::note("UpdateDebugCameraToggle");
-    if (state().paused || pending::PlayerList_Count() > 1) {
+    if (state().paused || PlayerList::players().size() > 1) {
         m_debugCamera = false;
         return;
     }
@@ -843,8 +858,8 @@ void App::updateDebugCameraToggle() {
 // MA 0x00012520 (unnamed)
 bool App::playerHasCamera() const {
     engine::MoeEntity* player =
-        pending::PlayerList_GetPlayer(0, m_game != nullptr ? m_game->library() : nullptr);
-    return player != nullptr && pending::MAPlayer_CameraUid(player) != 0; // OpenMA: no player, none
+        PlayerList::getPlayer(0, (m_game != nullptr ? m_game->library() : nullptr));
+    return player != nullptr && player_access::cameraUid(player) != 0; // OpenMA: no player, none
 }
 
 // --- the relaunch after a network error ---------------------------------------------------------
@@ -856,39 +871,28 @@ void App::returnToMenusAndRelaunch(std::int32_t hr) {
         return;
     pending::CD1Net_Get();
     if (!pending::CD1Net_IsFatal(hr)) {
-        pending::MessageBoxParams box;
-        pending::MessageBoxParams_Init(box); // MA 0x00084f00
-        box.word8 = 1;
-        box.color[0] = 0;
-        box.color[1] = 0;
-        box.color[2] = 0;
-        box.color[3] = 0xff;
+        PopupStyle box; // MA 0x00084f00
+        box.blending = 1;
+        box.panelColour = {0, 0, 0, 0xff};
         box.width = 0x1e0;
         box.height = 0xf0;
-        const int buttons = hr == static_cast<std::int32_t>(0x80151001u) ? 9 : 1;
-        pending::MAFrontEnd_Helper84e50(1);
+        const std::uint32_t buttons = hr == static_cast<std::int32_t>(0x80151001u) ? 9 : 1;
+        frontend::setModalOwnFrames(1 != 0); // MA 0x00084e50
         const std::u16string title = World::get().getText(0x7ce0); // MA 0x000cb1e0
         pending::CD1Net_Get();
         const std::u16string error = pending::CD1Net_ErrorText(hr);
-        const std::int32_t chosen =
-            pending::MAFrontEnd_RunModalMessageBox(&error, &title, buttons, &box, nullptr, nullptr, 1);
+        const std::uint32_t chosen =
+            frontend::runModalMessageBox(nullptr, error, title, buttons, &box, nullptr, 0, true, 0); // MA 0x00085d20
         if (chosen == 1 && hr == static_cast<std::int32_t>(0x80151001u)) {
             // XLaunchNewImage(NULL, {6}): the dashboard's network settings.
             // OpenMA has no dashboard (deviation): the relaunch below follows.
         }
     }
-    MenuClassList* list = pending::MenuClassList_Init(10);
-    pending::MenuClassList_Push(list, engine::classId("MAMenuMain"));
-    std::vector<std::uint32_t> words = pending::MenuClassList_Data(list);
-    const std::uint32_t count = pending::MenuClassList_Count(list);
-    if (words.empty())
-        words.push_back(count); // OpenMA: the list's data while it is pending (the count alone)
-    std::vector<std::byte> blob;
-    for (std::uint32_t i = 0; i < count + 1 && i < words.size(); ++i)
-        for (int b = 0; b < 4; ++b)
-            blob.push_back(static_cast<std::byte>((words[i] >> (8 * b)) & 0xff));
+    MenuClassList list;
+    list.init(10);                            // MA 0x00081340
+    list.push(engine::classId("MAMenuMain")); // MA 0x000813b0
     LaunchData& store = launch::store();
-    store.set("menu_queued", blob);
+    store.set("menu_queued", list.bytes()); // the count, then the ids
     const std::uint32_t start = engine::classId("MAMenuNetSelect");
     std::byte startBytes[4];
     for (int b = 0; b < 4; ++b)
@@ -897,7 +901,7 @@ void App::returnToMenusAndRelaunch(std::int32_t hr) {
     // Serialised into the LAUNCH_DATA (without bytes: no launch data), then
     // XLaunchNewImage(0x00352308, data).
     launch::requestRelaunch(store.serialize());
-    pending::MenuClassList_Free(list);
+    list.free(); // MA 0x00081380
 }
 
 } // namespace ma::game

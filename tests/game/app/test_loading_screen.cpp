@@ -5,6 +5,8 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/moe/MoeSystem.h"
 #include "game/app/LoadingScreen.h"
+#include "game/gui/MAComponentDebugText.h"
+#include "game/gui/MAComponentImage.h"
 
 using namespace ma;
 using namespace ma::game;
@@ -86,15 +88,15 @@ TEST_F(LoadingScreenTest, DrawHookTakesTheTotalOnce) {
 }
 
 // LoadBackground: the objectives' lines (MAComponentDebugText with tab ids
-// 2-5) are hidden and listed while within the objectives' count (0 while
-// GameOptions is pending: none listed); tab 1 keeps its flags.
+// 2-5) are hidden and listed while within the objectives' count (0 for a
+// new GameOptions: none listed); tab 1 keeps its flags.
 TEST_F(LoadingScreenTest, BackgroundHidesTheObjectiveLines) {
     LoadingScreen screen("none.ggf", false);
-    FakeComponent title("MAComponentDebugText");
+    MAComponentDebugText title;
     title.setTabId(1);
-    FakeComponent line("MAComponentDebugText");
+    MAComponentDebugText line;
     line.setTabId(3);
-    FakeComponent other("MAComponentImage");
+    MAComponentImage other;
     other.setTabId(3);
     const std::uint32_t flags = line.componentFlags();
     screen.loadBackground(&title);
