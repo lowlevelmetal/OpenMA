@@ -401,6 +401,7 @@ public:
     void setNetGame(NetGameHook* net) { m_netGame = net; } // +0x48
     NetGameHook* netGame() const { return m_netGame; }
     void setHudHook(HudHook* hud) { m_hudHook = hud; }                        // +0x4c
+    engine::FontManager* fontManager() const { return m_fontManager; }        // +0x30
     engine::TextManager* textManager() const { return m_textManager; }        // +0x50
     engine::TextWriter* textWriter() const { return m_textWriter; }           // +0x54
     ResourceCache* resourceCache() const { return m_resourceCache; }          // +0x58

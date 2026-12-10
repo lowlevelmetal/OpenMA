@@ -107,10 +107,6 @@ MAEnvironment* MAEnvironment_Get();
 // MA 0x000d4e00 MAEnvironment::GetDirectionalColor: its four floats (+0xa8).
 std::array<float, 4> MAEnvironment_GetDirectionalColor(MAEnvironment* environment);
 
-// --- G34 ---------------------------------------------------------------------------
-// MA 0x000d4ef0 (named ColorF::ToPackedARGB): the colour as A8R8G8B8.
-std::uint32_t ColorF_ToPackedARGB(const std::array<float, 4>& colour);
-
 // --- G13: the Variant conversions of a Transform ------------------------------------
 // MA 0x0011d640 (unnamed): a type-14 Variant holding the transform.
 // Neutral: a None Variant.
