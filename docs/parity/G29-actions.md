@@ -206,7 +206,7 @@ it.
 | `MAActionSound::stopInterruptibleSounds` | `0x0016ce10 MAActionSound::StopInterruptibleSounds` | verified | each handle stopped (ChatterBox::Get per handle), the list emptied (G30, pending) |
 | `MAActionSound::perform` | `0x0016d010 MAActionSound::Execute` | deviation | assembly read: with a name: interrupting stops the list; stopping the music disables GameOptions +0x124 (the Game)'s music controller (+0x88); PlayEvent(name, null, 0); an interruptible handle is appended. OpenMA: the music step waits for the game options (G03): nothing until then |
 | `MAActionSound::interruptibleSounds` | the static vector 0x389168 | openma | accessor |
-| `MAActionSound::saveProperties`, `loadProperties` | `0x0016d2e0`, `0x0016d570` | verified | SoundEvent (string of the characters, 0x2bb70; loaded up to the first NUL), InterruptableSound, InterruptsOtherSound, StopsMusic (int32) |
+| `MAActionSound::saveProperties`, `loadProperties` | `0x0016d2e0`, `0x0016d570` | fixed | SoundEvent (string of the characters, 0x2bb70; loaded up to the first NUL), InterruptableSound, InterruptsOtherSound, StopsMusic (int32). Review (assembly read): unlike every other action, the three flags load with the constant defaults 1, 1 and 0, not the members' values; the port used the members and now uses the constants |
 | `MAActionMovie::MAActionMovie`, `create`, `~` | `0x0016d950`, `0x0016da40 Create`, `0x0016daf0`, `0x0016d9d0` | verified | two empty strings, flag 0x8 |
 | `MAActionMovie::typeName`, `classInfo` | `0x0016d840`, `0x0016d830` | verified | "Action Movie" |
 | `MAActionMovie::copyFrom` | `0x0016db10` | deviation | both strings whatever keepIdentity says; guard |

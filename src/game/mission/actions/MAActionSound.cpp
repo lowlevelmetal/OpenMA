@@ -111,13 +111,14 @@ bool MAActionSound::saveProperties(moe::PropertyBag& bag) {
     return MAAction::saveProperties(bag); // MA 0x00070d30
 }
 
-// MA 0x0016d570 MAActionSound::LoadProperties
+// MA 0x0016d570 MAActionSound::LoadProperties. Unlike the other actions, the
+// three flags' defaults are constants (1, 1 and 0, the constructor's values),
+// not the members' current values: a missing key resets the flag.
 bool MAActionSound::loadProperties(const moe::PropertyBag& bag) {
     m_soundEvent = upToNul(bag.get("SoundEvent", Variant::makeString(m_soundEvent.c_str())).asString());
-    m_interruptible =
-        bag.get("InterruptableSound", Variant::makeInt32(m_interruptible ? 1 : 0)).asInt32() != 0;
-    m_interrupts = bag.get("InterruptsOtherSound", Variant::makeInt32(m_interrupts ? 1 : 0)).asInt32() != 0;
-    m_stopsMusic = bag.get("StopsMusic", Variant::makeInt32(m_stopsMusic ? 1 : 0)).asInt32() != 0;
+    m_interruptible = bag.get("InterruptableSound", Variant::makeInt32(1)).asInt32() != 0;
+    m_interrupts = bag.get("InterruptsOtherSound", Variant::makeInt32(1)).asInt32() != 0;
+    m_stopsMusic = bag.get("StopsMusic", Variant::makeInt32(0)).asInt32() != 0;
     return MAAction::loadProperties(bag); // MA 0x00070d30
 }
 

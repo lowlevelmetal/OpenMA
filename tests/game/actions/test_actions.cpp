@@ -220,6 +220,15 @@ TEST(Actions, PropertiesRoundTrip) {
     EXPECT_FALSE(action.interruptible());
     EXPECT_TRUE(action.interrupts());
     EXPECT_TRUE(action.stopsMusic());
+    // MA 0x0016d570: the sound's flags default to the constants 1, 1 and 0,
+    // not to their current values, so a bag without them resets them.
+    moe::PropertyBag soundNameOnly;
+    soundNameOnly.set("SoundEvent", Variant::makeString("Other"));
+    action.setInterrupts(false);
+    EXPECT_TRUE(action.loadProperties(soundNameOnly));
+    EXPECT_TRUE(action.interruptible());
+    EXPECT_TRUE(action.interrupts());
+    EXPECT_FALSE(action.stopsMusic());
 
     moe::PropertyBag movie;
     movie.set("Movie", Variant::makeString("Movie\\Clip.mgv"));
