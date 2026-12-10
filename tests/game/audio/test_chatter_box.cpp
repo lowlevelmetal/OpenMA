@@ -589,4 +589,16 @@ TEST(BlobShadowHandler, ShadowOrigin) {
     EXPECT_EQ(o.x, 12.0f);
     EXPECT_EQ(o.y, 2.0f);
     EXPECT_EQ(o.z, -3.0f);
+
+    // Inputs where each rounding point shows (worked in double and float by
+    // hand from the listing's order): x adds the unrounded h * dx (rounding
+    // it first gives 67.36799621582031); y adds the float h * dy to the
+    // unrounded h + y (all unrounded, or h + y rounded first, gives
+    // 71.82599639892578); z adds the float h * dz (unrounded gives
+    // 43.29600143432617).
+    const Vec3 p =
+        BlobShadowHandler::shadowOrigin(Vec3{73.5f, 60.0f, 57.75f}, 18.25f, Vec3{-0.42f, -0.19f, -0.99f});
+    EXPECT_EQ(p.x, 67.36800384521484f);
+    EXPECT_EQ(p.y, 71.82600402832031f);
+    EXPECT_EQ(p.z, 43.295997619628906f);
 }
