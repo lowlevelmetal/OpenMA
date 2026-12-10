@@ -2,6 +2,7 @@
 #include "engine/sprite/E06Pending.h"
 
 #include "core/Pending.h"
+#include "engine/render/MaterialRenderState.h"
 #include "engine/sprite/Sprite2DMgr.h"
 
 namespace ma::engine::e06pending {
@@ -145,6 +146,72 @@ std::int32_t vertexGroupCount(VertexGroup* vertices) {
 void vertexGroupRelease(VertexGroup* vertices) {
     (void)vertices;
     MA_PENDING(0x0003c500, "VertexGroup slot +0x24 (release)");
+}
+
+bool meshGetIndexList(mgMesh* mesh, IndexList** out) {
+    (void)mesh;
+    *out = nullptr;
+    MA_PENDING(0x00041390, "mgMesh slot +0x24 (GetIndexList)");
+    return false;
+}
+
+std::uint16_t* indexListLock(IndexList* indices) {
+    (void)indices;
+    MA_PENDING(0x00040c60, "IndexList::Lock");
+    return nullptr;
+}
+
+void indexListUnlock(IndexList* indices) {
+    (void)indices;
+    MA_PENDING(0x00040c80, "IndexList::Unlock");
+}
+
+void indexListRelease(IndexList* indices) {
+    (void)indices;
+    MA_PENDING(0x0003c500, "IndexList slot +0x1c (release)");
+}
+
+// --- E04: the mesh manager --------------------------------------------------------------------
+
+bool meshManagerCreateMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices,
+                           mgMaterialBase* material, mgMesh** out) {
+    (void)type;
+    (void)vertices;
+    (void)indices;
+    (void)material;
+    *out = nullptr;
+    MA_PENDING(0x00039d10, "MeshManager::CreateMesh (by type)");
+    return false;
+}
+
+bool meshManagerCreateVertexGroupFrom(std::uint32_t fvf, std::int32_t count, const void* data,
+                                      VertexGroup** out) {
+    (void)fvf;
+    (void)count;
+    (void)data;
+    *out = nullptr;
+    MA_PENDING(0x000398f0, "MeshManager::CreateVertexGroup (with data)");
+    return false;
+}
+
+// --- E05 ----------------------------------------------------------------------------------------
+
+void materialRenderStateConstruct(MaterialRenderState& state) {
+    state = MaterialRenderState{};
+    MA_PENDING(0x0003d530, "MaterialRenderState::MaterialRenderState");
+}
+
+void materialRenderStateReset(MaterialRenderState& state) {
+    state = MaterialRenderState{};
+    MA_PENDING(0x0003d550, "MaterialRenderState reset");
+}
+
+// --- core -----------------------------------------------------------------------------------------
+
+void obbCorners(const Obb& box, Vec3 (&corners)[8]) {
+    MA_PENDING(0x001f71e0, "OBB corner points (core)");
+    for (Vec3& c : corners)
+        c = box.center;
 }
 
 } // namespace ma::engine::e06pending

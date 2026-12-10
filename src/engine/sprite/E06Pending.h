@@ -17,9 +17,13 @@
 // filled with, the layers' fill, acquire and release, the rotated corners).
 // Sprite2DLayer (engine/sprite/Sprite2DMgr.h) holds the state they work on.
 
+#include "core/Geometry.h"
+
 #include <cstdint>
 
 namespace ma::engine {
+
+struct MaterialRenderState;
 
 class IndexList;
 class Sprite2DLayer;
@@ -82,6 +86,38 @@ void* vertexGroupLock(VertexGroup* vertices, std::uint32_t flags);
 void vertexGroupUnlock(VertexGroup* vertices);
 std::int32_t vertexGroupCount(VertexGroup* vertices);
 void vertexGroupRelease(VertexGroup* vertices);
+
+// mgMesh +0x24 MA 0x00041390 GetIndexList (a new reference); IndexList
+// (IndexData, vtable 0x2eb090): +0x0c MA 0x00040c60 Lock, +0x10 MA
+// 0x00040c80 Unlock, +0x1c MA 0x0003c500 (the release).
+bool meshGetIndexList(mgMesh* mesh, IndexList** out);
+std::uint16_t* indexListLock(IndexList* indices);
+void indexListUnlock(IndexList* indices);
+void indexListRelease(IndexList* indices);
+
+// --- E04: the mesh manager, where the renderer's wrapper cannot carry the call -------------
+// MA 0x00039d10 MeshManager::CreateMesh(type, vertices, indices, material,
+// out), behind the renderer's slot 8 (MA 0x00033980): its first argument is
+// the mesh class (0 indexed triangles, 2 lines, 3 points, ...), which
+// unit E03's slot 8 types as a name. Null while pending.
+bool meshManagerCreateMesh(std::int32_t type, VertexGroup* vertices, IndexList* indices,
+                           mgMaterialBase* material, mgMesh** out);
+// MA 0x000398f0, behind the renderer's slot 11: a vertex group made from
+// `data` (its third argument, which unit E03's slot 11 types as an int).
+// Null while pending.
+bool meshManagerCreateVertexGroupFrom(std::uint32_t fvf, std::int32_t count, const void* data,
+                                      VertexGroup** out);
+
+// --- E05: the render state of a material ---------------------------------------------------
+// MA 0x0003d530 MaterialRenderState::MaterialRenderState and MA 0x0003d550
+// (its reset): while pending, all four words 0.
+void materialRenderStateConstruct(MaterialRenderState& state);
+void materialRenderStateReset(MaterialRenderState& state);
+
+// --- core: missing from the foundation module ---------------------------------------------------
+// MA 0x001f71e0 (the OBB's slot 0, vtable 0x2eba14): its eight corners.
+// While pending: all at the centre.
+void obbCorners(const Obb& box, Vec3 (&corners)[8]);
 
 } // namespace e06pending
 } // namespace ma::engine
