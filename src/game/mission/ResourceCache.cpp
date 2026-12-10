@@ -1,8 +1,8 @@
-#include <cstdio>
 #include "game/mission/ResourceCache.h"
 
 #include "core/StringUtil.h"
 #include "engine/core/FrameHashTable.h"
+#include "engine/core/ResourceCache.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoeSubObject.h"
@@ -13,8 +13,8 @@
 #include "game/world/GameClassIds.h"
 #include "game/world/MAEntityLibrary.h"
 #include "game/world/World.h"
-#include "engine/core/ResourceCache.h"
 
+#include <cstdio>
 #include <string>
 
 namespace ma::game {

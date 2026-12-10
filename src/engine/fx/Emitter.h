@@ -22,8 +22,8 @@
 #include "core/Math.h"
 #include "core/X87.h"
 #include "engine/fx/ParameterInterface.h"
-#include "engine/fx/Sequencer.h"
 #include "engine/fx/Particle.h"
+#include "engine/fx/Sequencer.h"
 
 #include <cstddef>
 #include <cstdint>

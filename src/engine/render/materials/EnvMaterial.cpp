@@ -4,7 +4,6 @@
 #include "core/StringUtil.h"
 #include "core/X87.h"
 #include "engine/render/RenderStateCache.h"
-#include "engine/render/mgTexture.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "fmt/IniFile.h"

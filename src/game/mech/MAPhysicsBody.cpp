@@ -13,8 +13,8 @@
 #include "game/entity/MACorporal.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAMover.h"
-#include "game/world/World.h"
 #include "game/player/MAPlayer.h"
+#include "game/world/World.h"
 
 namespace ma::game {
 

@@ -1,9 +1,9 @@
 #include "game/mission/triggers/MATriggerGameTime.h"
 
 #include "engine/bootstrap/Registry.h"
+#include "game/mission/triggers/MATrigger.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
-#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 

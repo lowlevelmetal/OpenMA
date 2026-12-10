@@ -26,7 +26,6 @@
 // no state between frames but the pools.
 
 #include "engine/render/MaterialRenderState.h"
-
 #include "engine/render/SpriteMeshes.h"
 
 #include <array>
@@ -170,8 +169,8 @@ public:
     // MA 0x00048d00: drawTexturedRect over `rect` of the texels of `source`
     // (texture coordinates over the texture's size, or the texels themselves
     // for a linear texture).
-    bool drawTexture(mgTexture* texture, const std::int32_t* source, const std::int32_t* rect, std::uint32_t color,
-                     std::int32_t blend);
+    bool drawTexture(mgTexture* texture, const std::int32_t* source, const std::int32_t* rect,
+                     std::uint32_t color, std::int32_t blend);
 
     // +0x188: the z every vertex gets.
     float z() const { return m_z; }

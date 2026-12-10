@@ -1,9 +1,9 @@
 #include "game/mission/actions/MAActionMissionVariableSet.h"
 
-#include "game/mission/actions/G29Pending.h"
-#include "moe/PropertyBag.h"
 #include "game/mission/MissionState.h"
+#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 
@@ -49,7 +49,8 @@ const moe::ClassInfo* MAActionMissionVariableSet::classInfo() const {
 // MA 0x001692d0 MAActionMissionVariableSet::Execute
 void MAActionMissionVariableSet::perform(MoeEntity* /*source*/) {
     if (m_variable >= 0 && m_variable < 30)
-        MissionState::get().setVariable(m_variable, static_cast<std::uint8_t>(m_state)); // 0x388670 // the byte array 0x388670
+        MissionState::get().setVariable(
+            m_variable, static_cast<std::uint8_t>(m_state)); // 0x388670 // the byte array 0x388670
 }
 
 // MA 0x001694e0 MAActionMissionVariableSet::SaveProperties

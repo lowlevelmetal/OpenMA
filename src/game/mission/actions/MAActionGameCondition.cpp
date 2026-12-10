@@ -1,8 +1,8 @@
 #include "game/mission/actions/MAActionGameCondition.h"
 
 #include "game/mission/actions/G29Pending.h"
-#include "moe/PropertyBag.h"
 #include "game/mission/actions/MAAction.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 

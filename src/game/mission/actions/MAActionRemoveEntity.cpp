@@ -3,8 +3,8 @@
 #include "engine/moe/MoeEntitySet.h"
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
-#include "moe/PropertyBag.h"
 #include "game/mission/actions/MAAction.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 

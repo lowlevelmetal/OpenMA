@@ -34,7 +34,6 @@ namespace e03pending {
 // material's mip LOD bias.
 void materialSetFloatA0(mgMaterialBase* material, float value);
 
-
 // --- F:fmt (missing from the foundation module) ----------------------------------------------
 // MA 0x001fe2a0 (mgBitmap MA 0x001fb900 allocated with MA 0x001fcf90, then
 // WinBMP::SaveBMP to a new file): a 32-bit image saved as a BMP. The fmt

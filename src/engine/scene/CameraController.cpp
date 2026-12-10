@@ -3,8 +3,8 @@
 #include "core/X87.h"
 #include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgTexture.h"
-#include "engine/sprite/Sprite2DMgr.h"
 #include "engine/scene/E07Pending.h"
+#include "engine/sprite/Sprite2DMgr.h"
 
 namespace ma::engine {
 
@@ -114,7 +114,7 @@ bool CameraController::apply(mgCamera* camera) {
     }
     if (!visible)
         return false;
-    if (batch != nullptr)                    // OpenMA: see above
+    if (batch != nullptr)                     // OpenMA: see above
         batch->drawRect(rect, bgra, nullptr); // MA 0x00047a20
     return true;
 }

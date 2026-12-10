@@ -80,7 +80,8 @@ CachedResource* AnimationMgr::createResource(const char* name, std::int32_t type
 bool AnimationMgr::getAnimation(std::string_view name, float version, GrannyAnimationResource** out) {
     (void)version;
     bool cached = false;
-    GrannyResource* resource = static_cast<GrannyResource*>(findOrLoad(std::string(name).c_str(), &cached, kAnimation)); // slot 2
+    GrannyResource* resource =
+        static_cast<GrannyResource*>(findOrLoad(std::string(name).c_str(), &cached, kAnimation)); // slot 2
     if (resource == nullptr)
         return false;
     *out = static_cast<GrannyAnimationResource*>(resource);
@@ -91,7 +92,8 @@ bool AnimationMgr::getAnimation(std::string_view name, float version, GrannyAnim
 bool AnimationMgr::getSkeleton(std::string_view name, float version, GrannyModelResource** out) {
     (void)version;
     bool cached = false;
-    GrannyResource* resource = static_cast<GrannyResource*>(findOrLoad(std::string(name).c_str(), &cached, kModel)); // slot 2
+    GrannyResource* resource =
+        static_cast<GrannyResource*>(findOrLoad(std::string(name).c_str(), &cached, kModel)); // slot 2
     if (resource == nullptr)
         return false;
     *out = static_cast<GrannyModelResource*>(resource);

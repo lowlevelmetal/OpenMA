@@ -23,15 +23,15 @@
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMessages.h"
+#include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
-#include "game/player/GameOptions.h"
-#include "game/player/PlayerAccess.h"
 #include "game/mission/MAResourceUpdate.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
-#include "game/mech/MAMover.h"
-#include "game/player/MAPlayer.h"
 
 #include <bit>
 #include <cstring>

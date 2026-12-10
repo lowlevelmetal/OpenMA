@@ -1,13 +1,13 @@
 #include "game/mission/triggers/TriggerHelpers.h"
 
 #include "engine/moe/MoeEntity.h"
-#include "game/mission/triggers/G28Pending.h"
-#include "game/world/GameClassIds.h"
-#include "game/world/World.h"
 #include "engine/sprite/RenderHelper.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "game/mission/triggers/G28Pending.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
-#include "engine/sprite/Sprite2DMgr.h"
+#include "game/world/GameClassIds.h"
+#include "game/world/World.h"
 
 #include <bit>
 
@@ -39,7 +39,8 @@ void setTriggerSpatialDatabaseForTests(engine::SDS* sds) {
 void drawTriggerSphere(const Vec3& centre, float radius) {
     engine::RenderHelper* helper = engine::RenderHelper::get(); // MA 0x00011900
     // The colour's bytes in memory order (ff 00 00 40).
-    helper->drawSphere(centre, radius, kSphereSegments, std::bit_cast<engine::ColorBytes>(kSphereColour)); // MA 0x0004aea0
+    helper->drawSphere(centre, radius, kSphereSegments,
+                       std::bit_cast<engine::ColorBytes>(kSphereColour)); // MA 0x0004aea0
 }
 
 // MA 0x00103070 (unnamed)
@@ -62,7 +63,7 @@ std::int32_t countAlivePlayerMechs() {
     std::int32_t count = 0;
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(PlayerList::players().size()); ++i) {
         engine::MoeEntity* player = PlayerList::getPlayer(i, nullptr); // MA 0x000d2770
-        engine::MoeEntity* vehicle = player_access::vehicle(player);     // MA 0x000d2880
+        engine::MoeEntity* vehicle = player_access::vehicle(player);   // MA 0x000d2880
         if (vehicle != nullptr && vehicle->isKindOf(class_ids::MAMech()) &&
             pendingG28::MAMech_flag8ec(*vehicle))
             ++count;

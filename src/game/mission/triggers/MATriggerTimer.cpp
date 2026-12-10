@@ -4,8 +4,8 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
-#include "moe/PropertyBag.h"
 #include "game/mission/triggers/MATrigger.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 

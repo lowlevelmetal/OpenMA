@@ -1,11 +1,11 @@
 #include "game/mission/actions/MAActionNewZone.h"
 
 #include "game/mission/actions/G29Pending.h"
-#include "game/world/Game.h"
-#include "moe/PropertyBag.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "game/world/Game.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 
@@ -46,10 +46,10 @@ const moe::ClassInfo* MAActionNewZone::classInfo() const {
 
 // MA 0x0016e080 MAActionNewZone::Execute
 void MAActionNewZone::perform(MoeEntity* /*source*/) {
-    MoeEntity* player = PlayerList::getPlayer(0, nullptr);            // MA 0x000d2770
+    MoeEntity* player = PlayerList::getPlayer(0, nullptr);              // MA 0x000d2770
     if (player == nullptr || player_access::vehicle(player) == nullptr) // MA 0x000d2880
         return;
-    const std::string path(m_nextMission.c_str()); // a std::string of the characters
+    const std::string path(m_nextMission.c_str());                  // a std::string of the characters
     Game::requestLevelChange(path, player_access::vehicle(player)); // MA 0x000ce8f0
 }
 

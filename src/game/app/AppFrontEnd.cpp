@@ -1,5 +1,6 @@
 // The front end (MA 0x00014570 App::FrontEnd, MA 0x000143d0
 // App::TryDirectMissionLaunch; local/re/maps/boot.md 4.1, files.md 7).
+#include "core/LaunchData.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/core/Memory.h"
@@ -8,21 +9,20 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/sound/SoundMgr.h"
 #include "engine/sound/SoundStream.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/App.h"
 #include "game/app/G01Pending.h"
 #include "game/app/Launch.h"
-#include "game/world/MAGame.h"
-#include "game/world/World.h"
-#include "input/InputLayer.h"
-#include "vfs/FileCache.h"
-#include "vfs/FileManager.h"
-#include "core/LaunchData.h"
-#include "engine/sprite/Sprite2DMgr.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MAMenuMissionBriefing.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/world/MAGame.h"
+#include "game/world/World.h"
+#include "input/InputLayer.h"
+#include "vfs/FileCache.h"
+#include "vfs/FileManager.h"
 
 #include <cstring>
 #include <string>
@@ -141,7 +141,7 @@ App::Pass App::frontEndPass(bool draw) {
     if (input::InputLayer* in = World::inputLayer())
         in->update(true);
     app_trace::note("ChatterBox::Update");
-    ChatterBox::get(); // MA 0x000d2220
+    ChatterBox::get();           // MA 0x000d2220
     ChatterBox::get()->update(); // MA 0x000d13a0
     app_trace::note("SoundMgr::Update");
     if (engine::SoundMgr* sound = World::get().soundMgr())
@@ -220,7 +220,7 @@ bool App::frontEndEnd() {
         return false;
     for (int i = 0; i < 4; ++i)
         GameOptions::get().setPlayerMechUid(i, mechs[i]); // MA 0x000e57c0 // MA 0x000e57c0
-    GameOptions::get().setMultiplayer(multiplayer); // +0x84
+    GameOptions::get().setMultiplayer(multiplayer);       // +0x84
     if (!GameOptions::get().isMultiplayer()) {
         std::int32_t port = 1;
         LaunchData& store = launch::store();

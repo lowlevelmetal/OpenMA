@@ -117,17 +117,17 @@ public:
     static bool flag389398();
 
 private:
-    float m_cameraRadius = 500.0f;      // +0x04 (0x43fa0000)
-    MTRandom m_random;                  // +0x08
-    std::int32_t m_aiUpdates = 0;       // +0x9dc
-    std::int32_t m_aiSlot = 0;          // +0x9e0
+    float m_cameraRadius = 500.0f;        // +0x04 (0x43fa0000)
+    MTRandom m_random;                    // +0x08
+    std::int32_t m_aiUpdates = 0;         // +0x9dc
+    std::int32_t m_aiSlot = 0;            // +0x9e0
     std::vector<std::uint32_t> m_tracked; // +0x9e4 (UIDs)
-    float m_unknown9f0 = 10000.0f;      // +0x9f0 (0x461c4000; no reader found)
-    std::uint32_t m_unknown9f4 = 0;     // +0x9f4
-    std::uint32_t m_unknown9f8 = 0;     // +0x9f8
-    std::int32_t m_collisionChecks = 0; // +0x9fc
-    std::int32_t m_collisionSlot = 0;   // +0xa00
-    std::int32_t m_visualSyncs = 0;     // +0xa04
+    float m_unknown9f0 = 10000.0f;        // +0x9f0 (0x461c4000; no reader found)
+    std::uint32_t m_unknown9f4 = 0;       // +0x9f4
+    std::uint32_t m_unknown9f8 = 0;       // +0x9f8
+    std::int32_t m_collisionChecks = 0;   // +0x9fc
+    std::int32_t m_collisionSlot = 0;     // +0xa00
+    std::int32_t m_visualSyncs = 0;       // +0xa04
 };
 
 // The difficulty table (0x389328, 7 rows by 4 difficulties).

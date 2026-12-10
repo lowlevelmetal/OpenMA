@@ -18,10 +18,11 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/LoadingScreen.h"
+#include "game/mission/ResourceCache.h"
+#include "game/mission/triggers/MATrigger.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
-#include "game/mission/ResourceCache.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -30,7 +31,6 @@
 #include "game/world/MAEntityLibrary.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
-#include "game/mission/triggers/MATrigger.h"
 
 #include <array>
 #include <vector>

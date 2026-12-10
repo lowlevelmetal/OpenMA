@@ -2,15 +2,15 @@
 
 #include "engine/moe/MoeEntitySet.h"
 #include "game/entity/MAEntity.h"
+#include "game/mech/MAMover.h"
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
-#include "game/world/MAGameState.h"
-#include "moe/PropertyBag.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
-#include "game/mech/MAMover.h"
+#include "game/world/MAGameState.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 

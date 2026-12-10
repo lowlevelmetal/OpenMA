@@ -3,7 +3,6 @@
 #include "core/Scalar.h"
 #include "core/X87.h"
 #include "engine/render/E04Pending.h"
-#include "engine/sprite/Sprite2DMgr.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/MaterialRenderState.h"
 #include "engine/render/MeshManager.h"
@@ -11,6 +10,7 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgMesh.h"
+#include "engine/sprite/Sprite2DMgr.h"
 
 #include <cstring>
 

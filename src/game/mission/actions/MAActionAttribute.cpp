@@ -5,12 +5,12 @@
 #include "engine/moe/MoeEntitySet.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
+#include "game/mech/MAMover.h"
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
-#include "moe/PropertyBag.h"
-#include "game/mech/MAMover.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/triggers/MATrigger.h"
+#include "moe/PropertyBag.h"
 
 #include <bit>
 

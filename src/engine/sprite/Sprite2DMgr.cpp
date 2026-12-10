@@ -2,9 +2,9 @@
 
 #include "core/Scalar.h"
 #include "core/X87.h"
-#include "engine/render/mgD3DRenderer.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/VertexData.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgMesh.h"
 #include "engine/render/mgTexture.h"
@@ -56,9 +56,9 @@ constexpr float kHalf = 0.5f;
 // MA 0x00048a20 Sprite2DMgr::Sprite2DMgr
 Sprite2DMgr::Sprite2DMgr()
     : m_layers{Sprite2DLayer(0x10, &createSolidQuadForPool), // MA 0x00047470
-               Sprite2DLayer(500, &createSpriteQuadForPool),   // MA 0x00047480
-               Sprite2DLayer(0x10, &createLineLoopForPool),    // MA 0x00047490
-               Sprite2DLayer(0x10, &createLineForPool)} {      // MA 0x000474a0
+               Sprite2DLayer(500, &createSpriteQuadForPool), // MA 0x00047480
+               Sprite2DLayer(0x10, &createLineLoopForPool),  // MA 0x00047490
+               Sprite2DLayer(0x10, &createLineForPool)} {    // MA 0x000474a0
     g_instance = this;
 }
 
@@ -98,11 +98,11 @@ bool Sprite2DMgr::attach(mgD3DRenderer* renderer) {
     const std::int32_t count = m_attachCount++;
     if (count + 1 < 2) {
         m_renderer = renderer;
-        m_layers[0].fill(); // MA 0x00047690
-        m_layers[1].fill(); // MA 0x00047690
+        m_layers[0].fill();                           // MA 0x00047690
+        m_layers[1].fill();                           // MA 0x00047690
         m_lineMesh = makeSpritePointMesh(m_renderer); // MA 0x00047180
-        m_layers[2].fill(); // MA 0x00047690
-        m_layers[3].fill(); // MA 0x00047690
+        m_layers[2].fill();                           // MA 0x00047690
+        m_layers[3].fill();                           // MA 0x00047690
     }
     return true;
 }
@@ -156,7 +156,7 @@ bool Sprite2DMgr::drawWithColorBlend(mgMesh* mesh, std::uint8_t alpha, bool rele
 // MA 0x00047a20 Sprite2DMgr::DrawRect
 bool Sprite2DMgr::drawRect(const std::int32_t* rect, const ColorBytes& color, mgMaterialBase* material) {
     m_rectMesh = m_layers[0].acquire(); // MA 0x000476e0
-    if (m_rectMesh == nullptr) // OpenMA: the pools are pending
+    if (m_rectMesh == nullptr)          // OpenMA: the pools are pending
         return false;
     VertexGroup* vertices = nullptr;
     if (m_rectMesh != nullptr)

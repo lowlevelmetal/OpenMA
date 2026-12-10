@@ -14,8 +14,8 @@
 // message shares (unit G28): MoeMsg's magic check.
 
 #include "engine/moe/MoeMsg.h"
-#include "game/mission/triggers/MAMsg.h"
 #include "engine/physics/MoeImpactInfo.h"
+#include "game/mission/triggers/MAMsg.h"
 
 #include <cstdint>
 

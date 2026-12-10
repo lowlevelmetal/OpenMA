@@ -2,9 +2,9 @@
 
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/G01Pending.h"
 #include "game/world/World.h"
-#include "engine/sprite/Sprite2DMgr.h"
 
 #include <cstring>
 #include <string>

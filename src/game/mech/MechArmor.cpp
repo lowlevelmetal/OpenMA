@@ -8,14 +8,14 @@
 #include "game/entity/MACorporal.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAMessages.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/GameRandom.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
-#include "game/player/GameOptions.h"
-#include "game/player/MAPlayer.h"
-#include "game/player/PlayerAccess.h"
 
 #include <string>
 

@@ -6,12 +6,12 @@
 #include "game/entity/Nation.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/G32Pending.h"
+#include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/frontend/WideText.h"
-#include "game/world/World.h"
-#include "game/frontend/MAGoGuiDispatch.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/world/World.h"
 
 namespace ma::game {
 

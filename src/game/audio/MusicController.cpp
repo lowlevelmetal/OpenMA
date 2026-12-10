@@ -11,11 +11,11 @@
 #include "game/audio/G30Pending.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
-#include "game/world/World.h"
 #include "game/mech/MAMover.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "game/world/World.h"
 
 #include <cstdio>
 

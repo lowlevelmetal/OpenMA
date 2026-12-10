@@ -4,11 +4,11 @@
 #include "core/Scalar.h"
 #include "core/X87.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/scene/LightNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneQuery.h"
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/Sphere.h"
-#include "engine/scene/LightNode.h"
 #include "engine/terrain/Terrain.h"
 
 #include <array>
@@ -106,7 +106,7 @@ bool TerrainSceneNode::render() {
     std::uint32_t saved = 0;
     if (m_shadowLight != nullptr && m_terrain->materialMode() == kDetailBlendedMode) {
         static_cast<LightNode*>(m_shadowLight)->setOn(false); // slot 48
-        m_shadowLight->updateTransforms(true);            // slot 29
+        m_shadowLight->updateTransforms(true);                // slot 29
         std::uint32_t current = 0;
         saved = *m_scene->getGlobalLightColor(&current);
         const std::uint32_t black = std::bit_cast<std::uint32_t>(std::array<std::uint8_t, 4>{0, 0, 0, 0xff});

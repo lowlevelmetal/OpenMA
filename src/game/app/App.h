@@ -23,8 +23,8 @@
 // A drawn frame draws what the last pass drew. Nothing drawn feeds back.
 
 #include "engine/moe/AppBase.h"
-#include "game/frontend/FrontEnd.h"
 #include "game/app/AppHost.h"
+#include "game/frontend/FrontEnd.h"
 #include "input/Channels.h"
 
 #include <cstdint>

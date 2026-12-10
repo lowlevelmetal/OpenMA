@@ -148,14 +148,14 @@ void LightNode::setOn(bool on) {
 
 // MA 0x0005b540 LightNode::SetColor (a jump to the light's slot 4)
 bool LightNode::setColor(const std::uint32_t* color) {
-    if (m_light != nullptr) // OpenMA: see pointLight
+    if (m_light != nullptr)                                              // OpenMA: see pointLight
         m_light->setColor(reinterpret_cast<const std::uint8_t*>(color)); // the light's slot 4
     return true;
 }
 
 // MA 0x0005b550 LightNode::GetColor
 std::uint32_t* LightNode::color(std::uint32_t* out) {
-    if (m_light != nullptr)                                     // OpenMA: see pointLight
+    if (m_light != nullptr)                                      // OpenMA: see pointLight
         m_light->getColor(reinterpret_cast<std::uint8_t*>(out)); // the light's slot 5
     return out;
 }
@@ -297,7 +297,7 @@ bool DirectionalLightNode::createLight() {
 // MA 0x00056f10 DirectionalLightNode::ApplyTransform
 bool DirectionalLightNode::applyTransform() {
     LightNode::applyTransform();
-    if (m_light != nullptr)                              // OpenMA: the original has a light here
+    if (m_light != nullptr) // OpenMA: the original has a light here
         static_cast<mgD3DDirectionalLight*>(m_light)->setTransform(m_rotation); // the light's slot 9
     return true;
 }
@@ -327,7 +327,7 @@ SceneNode* PointLightNode::clone() {
 bool PointLightNode::copyFrom(const SceneNode& other) {
     LightNode::copyFrom(other);
     const auto& light = static_cast<const PointLightNode&>(other);
-    if (m_light != nullptr && light.m_light != nullptr)                     // OpenMA: see pointLight
+    if (m_light != nullptr && light.m_light != nullptr)                    // OpenMA: see pointLight
         pointLight(m_light)->setRange(pointLight(light.m_light)->range()); // slots 9, 12
     return true;
 }
@@ -338,7 +338,7 @@ bool PointLightNode::loadExtra(fmt::IniFile& ini, float version) {
         return false;
     float radius = 0.0f;
     if (ini.scan("light_radius", " %f", &radius) == 0)
-        return false;                             // reported (MA 0x00011a10, compiled out)
+        return false;                          // reported (MA 0x00011a10, compiled out)
     if (m_light != nullptr)                    // OpenMA: see pointLight
         pointLight(m_light)->setRange(radius); // the light's slot 9
     return true;
@@ -365,7 +365,7 @@ bool PointLightNode::applyTransform() {
 
 // MA 0x000571b0
 void PointLightNode::setRange(float range) {
-    if (m_light != nullptr) // OpenMA: see pointLight
+    if (m_light != nullptr)                   // OpenMA: see pointLight
         pointLight(m_light)->setRange(range); // slot 9
 }
 
@@ -413,11 +413,13 @@ bool SpotLightNode::loadExtra(fmt::IniFile& ini, float version) {
     if (ini.scan("light_innerangle", " %f", &value) == 0)
         return false;
     if (m_light != nullptr)
-        spotLight(m_light)->setTheta(static_cast<float>(static_cast<X87>(value) * kDegreesToRadians)); // slot 15
+        spotLight(m_light)->setTheta(
+            static_cast<float>(static_cast<X87>(value) * kDegreesToRadians)); // slot 15
     if (ini.scan("light_outerangle", " %f", &value) == 0)
         return false;
     if (m_light != nullptr)
-        spotLight(m_light)->setPhi(static_cast<float>(static_cast<X87>(value) * kDegreesToRadians)); // slot 17
+        spotLight(m_light)->setPhi(
+            static_cast<float>(static_cast<X87>(value) * kDegreesToRadians)); // slot 17
     return true;
 }
 

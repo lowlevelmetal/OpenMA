@@ -1,8 +1,8 @@
 #include "game/mission/actions/MAActionPopupMenu.h"
 
 #include "engine/moe/AppBase.h"
-#include "moe/PropertyBag.h"
 #include "game/mission/actions/MAAction.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 

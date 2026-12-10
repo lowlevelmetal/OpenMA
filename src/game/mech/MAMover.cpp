@@ -8,13 +8,13 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/MaterialRenderState.h"
 #include "engine/scene/SceneNode.h"
+#include "game/audio/ChatterBox.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAPhysicsBody.h"
+#include "game/player/GameOptions.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
-#include "game/audio/ChatterBox.h"
-#include "game/player/GameOptions.h"
 
 #include <format>
 
@@ -615,7 +615,8 @@ void MAMover::setDefense(bool on, bool remote) {
     if (!remote && GameOptions::get().isMultiplayer())
         World::get().netSendDefense(this, on);
     if (m_moverFlags & mf::Recharging) {
-        ChatterBox::get()->playEvent(("Wpn-TooFast-Defensive"), this, false); // MA 0x000d2220, 0x000d2060 // MA 0x00300778
+        ChatterBox::get()->playEvent(("Wpn-TooFast-Defensive"), this,
+                                     false); // MA 0x000d2220, 0x000d2060 // MA 0x00300778
         return;
     }
     if (m_hitPoints <= 0)

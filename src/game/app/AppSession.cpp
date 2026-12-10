@@ -2,6 +2,7 @@
 // App::LoadLevel, MA 0x000148f0 GameSession::Frame, MA 0x00012fe0
 // App::EndOfGameLoop; local/re/maps/boot.md 4.2-4.5, gameobj.md 5, 11, 12;
 // files.md 7).
+#include "core/LaunchData.h"
 #include "core/StringUtil.h"
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
@@ -17,20 +18,12 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/sound/SoundMgr.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/App.h"
 #include "game/app/AppSingletons.h"
 #include "game/app/G01Pending.h"
 #include "game/app/Launch.h"
 #include "game/app/LoadingScreen.h"
-#include "game/world/EntityAccess.h"
-#include "game/world/Game.h"
-#include "game/world/MAGame.h"
-#include "game/world/World.h"
-#include "input/InputLayer.h"
-#include "vfs/FileCache.h"
-#include "vfs/FileManager.h"
-#include "core/LaunchData.h"
-#include "engine/sprite/Sprite2DMgr.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/MAFrontEndManager.h"
@@ -43,6 +36,13 @@
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "game/world/EntityAccess.h"
+#include "game/world/Game.h"
+#include "game/world/MAGame.h"
+#include "game/world/World.h"
+#include "input/InputLayer.h"
+#include "vfs/FileCache.h"
+#include "vfs/FileManager.h"
 
 #include <format>
 #include <string>
@@ -90,7 +90,7 @@ bool App::sessionBegin() {
     pending::CD1Net_Get();
     const std::uint32_t before = engine::mem::heapTotal(engine::mem::currentHeap()); // MA 0x0001ddf0
     if (m_sessionStartHook)
-        ArtTestEntity::buildArtList(); // MA 0x000fda40 // MA 0x000fda40
+        ArtTestEntity::buildArtList();        // MA 0x000fda40 // MA 0x000fda40
     m_sessionSound = World::get().soundMgr(); // +0x10 (MA 0x00071680)
     if (GameOptions::get().isMultiplayer()) {
         pending::CLobby_SetLoading(true);
@@ -110,9 +110,9 @@ bool App::sessionBegin() {
     app_state::setPaused(false);
     const double startSeconds = engine::bootStopwatchSeconds(); // 0x00352418: the boot stopwatch 0x33d8d8
     pending::CameraManager_InitPlayerCameras();                 // MA 0x00011820, 0x000dd6c0
-    GameOptions::get(); // MA 0x000e5620
+    GameOptions::get();                                         // MA 0x000e5620
     GameOptions::get().setMissionEndRequest(0); // +0x11c, MA 0x00216f80 // +0x11c = 0 (MA 0x00216f80)
-    PlayerList::resetLives(); // MA 0x000d2cd0            // MA 0x000d2cd0
+    PlayerList::resetLives();                   // MA 0x000d2cd0            // MA 0x000d2cd0
     if (input::InputLayer* in = World::inputLayer())
         in->rumble().clearEffects(); // MA 0x0001c680
     m_loadMemory = static_cast<std::int32_t>(engine::mem::heapTotal(engine::mem::currentHeap()) - before);
@@ -137,14 +137,14 @@ bool App::sessionBegin() {
 
 // MA 0x00015420 App::GameSession, after its loop.
 void App::sessionEnd() {
-    frontend::setModalFrameHook(nullptr); // MA 0x00084e40
+    frontend::setModalFrameHook(nullptr);    // MA 0x00084e40
     if (pending::MACampaignManager_Active()) // 0x00383a74
         pending::MACampaignManager_OnMissionEnd(true);
     if (input::InputLayer* in = World::inputLayer())
         in->rumble().stopAll(); // MA 0x0001c6c0
     pending::StreamIO_EnableOpenLog(false);
-    ChatterBox::get(); // MA 0x000d2220
-    ChatterBox::get()->stopAll(); // MA 0x000d15d0
+    ChatterBox::get();              // MA 0x000d2220
+    ChatterBox::get()->stopAll();   // MA 0x000d15d0
     if (m_sessionSound != nullptr)  // OpenMA: the original calls it unchecked
         m_sessionSound->shutdown(); // MA 0x0002f230
     m_sessionSound = nullptr;
@@ -189,12 +189,11 @@ bool App::loadLevel() {
         pending::StreamIO_EnableOpenLog(true);
         World::get().setLoadOrderMode(true); // World+0x00
     }
-    LoadLog* log = missionTextFile(); // MA 0x00011890
-    GameOptions::get(); // MA 0x000e5620
-    const std::string logPath =
-        "t:\\" + fileNameOf(GameOptions::get().string00()) + ".txt"; // _makepath
+    LoadLog* log = missionTextFile();                                                        // MA 0x00011890
+    GameOptions::get();                                                                      // MA 0x000e5620
+    const std::string logPath = "t:\\" + fileNameOf(GameOptions::get().string00()) + ".txt"; // _makepath
     mountMissionArchive();
-    pending::LoadLog_Open(log, logPath); // MA 0x000dd910
+    pending::LoadLog_Open(log, logPath);                    // MA 0x000dd910
     PlayerList::detachVehicles((m_game->library()), false); // MA 0x000d2ef0
     engine::FrameHashTable::get();
     waitForMissionArchive();
@@ -379,9 +378,9 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
     bool end = false;
     pending::CD1Net_Get();
     World& world = World::get();
-    ChatterBox::get(); // MA 0x000d2220
+    ChatterBox::get();                          // MA 0x000d2220
     engine::SoundMgr* sound = world.soundMgr(); // +0x10
-    GameOptions::get(); // MA 0x000e5620
+    GameOptions::get();                         // MA 0x000e5620
     updateDebugCameraToggle();
     app_trace::note("PauseRequest");
     switch (MASingleHUDScreen::pauseRequest()) { // 0x0038385c
@@ -479,11 +478,9 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
     }
     engine::FrameHashTable::get();
     engine::MoeProfiler::get();
-    engine::MoeEntity* player =
-        PlayerList::getPlayer(0, (m_game != nullptr ? m_game->library() : nullptr));
+    engine::MoeEntity* player = PlayerList::getPlayer(0, (m_game != nullptr ? m_game->library() : nullptr));
     bool rumblePaused = app_state::paused();
-    if ((player == nullptr || player_access::cameraUid(player) == 0) &&
-        !GameOptions::get().isMultiplayer())
+    if ((player == nullptr || player_access::cameraUid(player) == 0) && !GameOptions::get().isMultiplayer())
         rumblePaused = true; // OpenMA: no player counts as none
     app_trace::note("Rumble::Update");
     if (input::InputLayer* in = World::inputLayer())
@@ -514,7 +511,8 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
                 const std::u16string text = pending::CD1Net_ErrorText(status);
                 const std::u16string title = u"ERROR"; // 0x002e862c
                 frontend::runModalMessageBox(nullptr, text, title, kPopupOk, &box, &App::errorDialogCallback,
-                                             reinterpret_cast<std::uintptr_t>(this), false, 0); // MA 0x00085d20
+                                             reinterpret_cast<std::uintptr_t>(this), false,
+                                             0); // MA 0x00085d20
             }
             fail = true;
         } else if (!pending::CD1Net_SessionAlive()) {
@@ -523,8 +521,9 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
                 app_state::setSessionEnding(true);
                 frontend::setModalOwnFrames(1 != 0); // MA 0x00084e50
                 const std::u16string text = world.getText(0x7d1e);
-                frontend::runModalMessageBox(nullptr, text, std::nullopt, kPopupOk, &box, &App::errorDialogCallback,
-                                             reinterpret_cast<std::uintptr_t>(this), false, 0); // MA 0x00085d20
+                frontend::runModalMessageBox(
+                    nullptr, text, std::nullopt, kPopupOk, &box, &App::errorDialogCallback,
+                    reinterpret_cast<std::uintptr_t>(this), false, 0); // MA 0x00085d20
             }
             fail = true;
         }
@@ -563,7 +562,7 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
 void App::endOfGameBegin() {
     frontend::setModalFrameHook(nullptr); // MA 0x00084e40
     app_state::setSessionEnding(true);
-    ChatterBox::get(); // MA 0x000d2220
+    ChatterBox::get();            // MA 0x000d2220
     ChatterBox::get()->stopAll(); // MA 0x000d15d0
     if (input::InputLayer* in = World::inputLayer())
         in->rumble().stopAll();
@@ -579,7 +578,7 @@ App::Pass App::endOfGamePass(bool draw) {
     engine::mem::newFrame();
     if (input::InputLayer* in = World::inputLayer())
         in->update(true);
-    ChatterBox::get(); // MA 0x000d2220
+    ChatterBox::get();           // MA 0x000d2220
     ChatterBox::get()->update(); // MA 0x000d13a0
     if (engine::SoundMgr* sound = World::get().soundMgr()) {
         sound->update();

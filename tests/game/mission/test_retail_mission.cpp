@@ -6,8 +6,8 @@
 // out of it (MA 0x000fd290). The reference values are read from the records
 // themselves. Skips without OPENMA_GAME_DATA.
 #include "TestData.h"
-#include "engine/core/ResourceCache.h"
 #include "core/StringUtil.h"
+#include "engine/core/ResourceCache.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoeSubObject.h"
 #include "game/mission/MARoot.h"

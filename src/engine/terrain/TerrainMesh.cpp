@@ -7,9 +7,9 @@
 // compute are still the original's.
 #include "core/Scalar.h"
 #include "core/X87.h"
-#include "engine/render/mgD3DRenderer.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/VertexData.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMesh.h"
 #include "engine/terrain/Terrain.h"
 #include "engine/terrain/TerrainStats.h"
@@ -68,7 +68,8 @@ float getFloat(const std::byte* p) {
 // The vertex memory of a locked group, or scratch memory of `bytes` when the
 // lock gave none (OpenMA: unit E04 pending).
 std::byte* lockOrScratch(VertexGroup* vertices, std::size_t bytes, std::vector<std::byte>& scratch) {
-    auto* locked = static_cast<std::byte*>((vertices != nullptr ? vertices->lock(kLockWrite) : nullptr)); // slot 2
+    auto* locked =
+        static_cast<std::byte*>((vertices != nullptr ? vertices->lock(kLockWrite) : nullptr)); // slot 2
     if (locked != nullptr)
         return locked;
     scratch.assign(bytes, std::byte{0});
@@ -176,7 +177,8 @@ bool Terrain::buildCellIndexBuffer(IndexList** out) {
         m_renderer->createIndexList(count, nullptr, out); // slot 12
     // OpenMA: unit E04 pending, the renderer makes no list.
     if (*out != nullptr) {
-        if (std::uint16_t* indices = (*out != nullptr ? (*out)->lock() : nullptr); indices != nullptr) { // slot 3
+        if (std::uint16_t* indices = (*out != nullptr ? (*out)->lock() : nullptr);
+            indices != nullptr) { // slot 3
             std::fill_n(indices, count, std::uint16_t{0});
             writeCellIndices(m_cellVerts, indices);
         }
@@ -574,7 +576,7 @@ void Terrain::writePatchIndices(std::int32_t width, std::int32_t depth, std::uin
 
 // MA 0x00060100 Terrain::BuildPatchIndexStrip
 bool Terrain::buildPatchIndexStrip(std::int32_t width, std::int32_t depth, IndexList** indices) {
-    if (*indices != nullptr)                                         // slot 1
+    if (*indices != nullptr) // slot 1
         (*indices)->count();
     if (std::uint16_t* out = (*indices != nullptr ? (*indices)->lock() : nullptr); out != nullptr) // slot 3
         writePatchIndices(width, depth, out);
@@ -629,10 +631,11 @@ bool Terrain::fillPatchVertices(const Vec3& origin, const Vec3& min, std::int32_
                                 float yOffset, VertexGroup** vertices) {
     const std::int32_t columns = width + 1;
     const std::int32_t rows = depth + 1;
-    if (*vertices != nullptr)                              // slot 5 (its result is not used)
+    if (*vertices != nullptr) // slot 5 (its result is not used)
         (*vertices)->count();
     const std::int32_t stride = (*vertices != nullptr ? (*vertices)->stride() : 0); // slot 6
-    auto* p = static_cast<std::byte*>((*vertices != nullptr ? (*vertices)->lock(kLockWrite) : nullptr)); // slot 2
+    auto* p =
+        static_cast<std::byte*>((*vertices != nullptr ? (*vertices)->lock(kLockWrite) : nullptr)); // slot 2
     const SampleIndex start = sampleIndexAt(min);
     // OpenMA: while unit E04 is pending there is no vertex memory (and the
     // patch keeps nothing it computes), so nothing is written.
@@ -654,7 +657,7 @@ bool Terrain::buildPatchMesh(const Vec3& origin, const Vec3& min, const Vec3& ma
     patchExtent(min, max, &width, &depth);
     VertexGroup* vertices = vertexGroupOf(*mesh); // slot 8
     fillPatchVertices(origin, min, width, depth, yOffset, &vertices);
-    if (vertices != nullptr)              // slot 9
+    if (vertices != nullptr) // slot 9
         vertices->release();
     IndexList* indices = indexListOf(*mesh); // slot 9
     buildPatchIndexStrip(width, depth, &indices);

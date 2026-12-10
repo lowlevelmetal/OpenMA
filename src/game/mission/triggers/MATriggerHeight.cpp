@@ -4,9 +4,9 @@
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeEntitySet.h"
 #include "game/entity/MACorporal.h"
+#include "game/mission/triggers/MATrigger.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
-#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 

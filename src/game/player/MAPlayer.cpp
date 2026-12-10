@@ -6,6 +6,7 @@
 #include "engine/moe/MoeMsg.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMover.h"
 #include "game/player/CorporalController.h"
 #include "game/player/G03Pending.h"
 #include "game/player/GameOptions.h"
@@ -17,7 +18,6 @@
 #include "game/player/PlayerStats.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/World.h"
-#include "game/mech/MAMover.h"
 
 #include <algorithm>
 

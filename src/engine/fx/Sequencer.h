@@ -309,15 +309,15 @@ private:
     std::vector<TimedEventRecord> m_timedEventRecords;    // +0x84
     std::string m_directory;                              // +0x90 char[256]
     std::vector<std::string> m_strings;                   // +0x190 (the table at +0x19c, its size +0x1a0)
-    std::vector<engine::SceneNode*> m_models;                     // +0x1a4
+    std::vector<engine::SceneNode*> m_models;             // +0x1a4
     std::vector<mgMaterialBase*> m_materials;             // +0x1b0
     bool m_stopping = false;                              // +0x1bc
     bool m_finished = false;                              // +0x1bd
     std::vector<float> m_slots;                           // +0x1c0, count +0x1c4
     Vec3 m_position;                                      // +0x1c8
     Transform m_transform;                                // +0x1e0 (its matrix at +0x200)
-    engine::SceneNode* m_owner = nullptr;                         // +0x240
-    engine::SceneNode* m_holder = nullptr;                        // +0x244
+    engine::SceneNode* m_owner = nullptr;                 // +0x240
+    engine::SceneNode* m_holder = nullptr;                // +0x244
     Clock m_clock;                                        // +0x248
     Manager* m_manager = nullptr;                         // +0x264
 

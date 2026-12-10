@@ -275,7 +275,7 @@ bool Sequencer::update() {
     for (Emitter* emitter : m_emitters) {
         if (emitter == nullptr) // OpenMA: see ~Sequencer
             continue;
-        emitter->update(elapsed);                // slot 10
+        emitter->update(elapsed);              // slot 10
         if (m_stopping && !emitter->isEmpty()) // slot 4
             finished = false;
     }
@@ -322,7 +322,8 @@ void Sequencer::updateControllers() {
         // in X87), then rounded to the float argument.
         const auto t = static_cast<float>(static_cast<X87>(m_clock.elapsedMs()));
         // OpenMA: a slot without a controller (see ~Sequencer) gives 0.
-        value = slot.controller != nullptr ? static_cast<float>(slot.controller->evaluate(t)) : 0.0f; // slot 5
+        value =
+            slot.controller != nullptr ? static_cast<float>(slot.controller->evaluate(t)) : 0.0f; // slot 5
         for (const ControllerSlot::Binding& binding : slot.bindings)
             binding.target->setParameter(binding.parameter, &value); // slot 2
     }

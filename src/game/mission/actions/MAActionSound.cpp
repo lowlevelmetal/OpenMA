@@ -1,11 +1,11 @@
 #include "game/mission/actions/MAActionSound.h"
 
-#include "game/mission/actions/G29Pending.h"
-#include "game/world/Game.h"
-#include "moe/PropertyBag.h"
 #include "game/audio/ChatterBox.h"
+#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/player/GameOptions.h"
+#include "game/world/Game.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 
@@ -98,8 +98,7 @@ void MAActionSound::perform(MoeEntity* /*source*/) {
         if (Game* game = GameOptions::get().game())
             (game->musicController())->setEnabled(false); // MA 0x00181570
     }
-    const std::uint32_t handle =
-        ChatterBox::get()->playEvent((m_soundEvent.c_str()), nullptr, 0);
+    const std::uint32_t handle = ChatterBox::get()->playEvent((m_soundEvent.c_str()), nullptr, 0);
     if (m_interruptible)
         g_interruptible.push_back(handle);
 }

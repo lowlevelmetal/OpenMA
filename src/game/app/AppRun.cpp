@@ -6,14 +6,14 @@
 #include "engine/gogui/GoGuiManager.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/RenderItem.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/App.h"
 #include "game/app/G01Pending.h"
 #include "game/app/Launch.h"
-#include "game/world/World.h"
-#include "input/InputLayer.h"
-#include "engine/sprite/Sprite2DMgr.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/mission/MissionState.h"
+#include "game/world/World.h"
+#include "input/InputLayer.h"
 
 namespace ma::game {
 

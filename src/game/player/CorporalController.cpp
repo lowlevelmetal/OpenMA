@@ -5,10 +5,10 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMover.h"
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
 #include "game/player/MAPlayer.h"
-#include "game/mech/MAMover.h"
 
 namespace ma::game {
 

@@ -5,11 +5,11 @@
 #include "game/mission/MAObjectiveType.h"
 #include "game/mission/MissionState.h"
 #include "game/mission/PropertyHelpers.h"
+#include "game/player/MAPlayer.h"
 #include "game/world/World.h"
 #include "moe/ClassTables.h"
 #include "moe/PropertyBag.h"
 #include "vfs/FileManager.h"
-#include "game/player/MAPlayer.h"
 
 #include <algorithm>
 #include <format>

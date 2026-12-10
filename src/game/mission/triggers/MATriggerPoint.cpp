@@ -1,8 +1,8 @@
 #include "game/mission/triggers/MATriggerPoint.h"
 
 #include "engine/bootstrap/Registry.h"
-#include "moe/PropertyBag.h"
 #include "game/mission/triggers/MATrigger.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 

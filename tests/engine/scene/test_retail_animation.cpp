@@ -115,8 +115,8 @@ TEST(RetailAnimation, CougarAnimationsPoseTheBonesAsTheModelSamplesThem) {
         ASSERT_TRUE(ini.findSection("[animation" + std::to_string(i) + "]"));
         std::string file;
         ASSERT_NE(ini.scan("animation", " \"%[^\"]", &file), 0);
-        auto* animation =
-            static_cast<GrannyAnimationResource*>(manager.createResource(file.c_str(), AnimationMgr::kAnimation));
+        auto* animation = static_cast<GrannyAnimationResource*>(
+            manager.createResource(file.c_str(), AnimationMgr::kAnimation));
         animation->addRef();
         ASSERT_TRUE(animation->loadResource(file.c_str())) << file;
         animations.push_back(animation);

@@ -2,9 +2,9 @@
 
 #include "core/Transform.h"
 #include "core/X87.h"
-#include "engine/render/mgD3DRenderer.h"
 #include "engine/render/IndexData.h"
 #include "engine/render/VertexData.h"
+#include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgMesh.h"
 #include "engine/sprite/E06Pending.h"
@@ -41,7 +41,7 @@ mgMaterialBase* newMaterial(mgD3DRenderer* renderer, std::int32_t type,
     if (renderer != nullptr)
         renderer->createMaterial(type, &material);
     MaterialRenderState state;
-    state.construct(); // MA 0x0003d530
+    state.construct();   // MA 0x0003d530
     state.setDefaults(); // MA 0x0003d550
     setState(state);
     if (material != nullptr)
@@ -123,7 +123,8 @@ mgMesh* RenderHelper::createMesh(std::int32_t vertexCount, std::int32_t indexCou
         m_renderer->createIndexList(indexCount, nullptr, &indices);
     }
     mgMesh* mesh = nullptr;
-    const bool made = m_renderer != nullptr && m_renderer->createMesh(0, vertices, indices, material, &mesh); // slot 8
+    const bool made =
+        m_renderer != nullptr && m_renderer->createMesh(0, vertices, indices, material, &mesh); // slot 8
     if (vertices != nullptr)
         vertices->release(); // slot 9
     if (indices != nullptr)
@@ -138,7 +139,7 @@ bool RenderHelper::makeWireCube(float size, std::int32_t /*unused*/, mgMesh** ou
     if (m_renderer != nullptr)
         m_renderer->createMaterial(0, &material);
     MaterialRenderState state;
-    state.construct(); // MA 0x0003d530
+    state.construct();   // MA 0x0003d530
     state.setDefaults(); // MA 0x0003d550
     state.bits |= 0x3;
     state.mask |= 0x1;
@@ -150,7 +151,8 @@ bool RenderHelper::makeWireCube(float size, std::int32_t /*unused*/, mgMesh** ou
     VertexGroup* vertices = nullptr;
     if (m_renderer != nullptr)
         m_renderer->createVertexGroup(3, 8, data.data(), &vertices); // slot 11, MA 0x000398f0
-    const bool made = m_renderer != nullptr && m_renderer->createMesh(2, vertices, indices, material, out); // slot 8
+    const bool made =
+        m_renderer != nullptr && m_renderer->createMesh(2, vertices, indices, material, out); // slot 8
     if (vertices != nullptr)
         vertices->release(); // slot 9
     if (indices != nullptr)
@@ -243,7 +245,7 @@ void RenderHelper::fillShapeGrid(const ProcShape& shape, std::int32_t cols, std:
                                  std::int32_t firstVertex, bool flip) {
     VertexGroup* vertices = nullptr;
     if (mesh != nullptr)
-        mesh->vertexData((&vertices)); // slot 8
+        mesh->vertexData((&vertices));             // slot 8
     (vertices != nullptr ? vertices->count() : 0); // slot +0x14, not used
     auto* locked = static_cast<ShapeVertex*>((vertices != nullptr ? vertices->lock(2) : nullptr));
     if (locked != nullptr) {
@@ -295,7 +297,7 @@ bool RenderHelper::fillBox(const Obb& box, mgMesh** mesh) {
         std::memcpy(locked, v.data(), sizeof(v));
     }
     if (vertices != nullptr)
-        vertices->unlock(); // slot 3
+        vertices->unlock();                    // slot 3
     const bool unlocked = vertices != nullptr; // OpenMA: Unlock's answer while it is pending
     if (vertices != nullptr)
         vertices->release(); // slot 9

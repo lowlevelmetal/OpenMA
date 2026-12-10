@@ -5,11 +5,11 @@
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeEntitySet.h"
 #include "game/entity/MAEntity.h"
+#include "game/mech/MechArmor.h"
 #include "game/mission/triggers/G28Pending.h"
+#include "game/mission/triggers/MATrigger.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
-#include "game/mech/MechArmor.h"
-#include "game/mission/triggers/MATrigger.h"
 
 namespace ma::game {
 

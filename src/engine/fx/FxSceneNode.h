@@ -36,7 +36,6 @@ namespace ma::engine::mgfx {
 class Manager;
 class Sequencer;
 
-
 class SceneNode final : public engine::SceneNode, public RenderItem, public SequencerListener {
 public:
     // MA 0x0020ea10 mgFX::SceneNode::SceneNode(renderer, scene, manager)

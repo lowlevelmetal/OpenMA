@@ -7,14 +7,14 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/gogui/GoGuiManager.h"
-#include "game/frontend/G32Pending.h"
-#include "game/frontend/MenuInput.h"
-#include "game/world/World.h"
-#include "input/Channels.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/FrontEnd.h"
+#include "game/frontend/G32Pending.h"
+#include "game/frontend/MenuInput.h"
 #include "game/gui/ControllerMonitor.h"
 #include "game/player/MAPlayer.h"
+#include "game/world/World.h"
+#include "input/Channels.h"
 
 namespace ma::game {
 

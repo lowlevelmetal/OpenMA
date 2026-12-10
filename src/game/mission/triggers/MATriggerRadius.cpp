@@ -11,11 +11,11 @@
 #include "engine/spatial/SDS.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
+#include "game/mission/triggers/MATrigger.h"
 #include "game/mission/triggers/TriggerHelpers.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/GameRandom.h"
 #include "moe/PropertyBag.h"
-#include "game/mission/triggers/MATrigger.h"
 
 #include <vector>
 

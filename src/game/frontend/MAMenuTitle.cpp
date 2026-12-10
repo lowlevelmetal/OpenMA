@@ -7,10 +7,10 @@
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/gogui/GoGuiRootComponent.h"
 #include "game/frontend/G32Pending.h"
+#include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MenuInput.h"
 #include "game/world/World.h"
 #include "vfs/FileCache.h"
-#include "game/frontend/MAGoGuiDispatch.h"
 
 namespace ma::game {
 

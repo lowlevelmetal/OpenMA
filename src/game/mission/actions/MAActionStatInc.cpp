@@ -1,13 +1,13 @@
 #include "game/mission/actions/MAActionStatInc.h"
 
+#include "game/mission/MissionStats.h"
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
-#include "moe/PropertyBag.h"
-#include "game/mission/MissionStats.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 

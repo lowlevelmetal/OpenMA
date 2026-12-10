@@ -61,7 +61,7 @@ protected:
 
 private:
     std::list<CachedResource*> m_resources; // +0x04
-    std::int32_t m_language = 1;      // +0x08
+    std::int32_t m_language = 1;            // +0x08
 };
 
 class TextManager : public LanguageResourceCache {

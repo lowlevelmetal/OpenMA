@@ -107,9 +107,9 @@ bool TextureManager::dumpStats(Printer printer) {
         ++classCount[bucket];
         total += size;
         const std::string formatName(d3dFormatName(static_cast<std::int32_t>(format))); // MA 0x0003ae00
-        const char* name = texture->name();                             // slot 6
-        printer("%s, %s, %dx%d, %d, %d, %d\n", name != nullptr ? name : "", formatName.c_str(), width, height, levels,
-                size, refs);
+        const char* name = texture->name();                                             // slot 6
+        printer("%s, %s, %dx%d, %d, %d, %d\n", name != nullptr ? name : "", formatName.c_str(), width, height,
+                levels, size, refs);
     }
     printer("Summary:\n");
     const std::string totalKb = std::to_string(total / 1024);

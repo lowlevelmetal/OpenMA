@@ -3,9 +3,9 @@
 #include "game/entity/MAEntity.h"
 #include "game/mission/G27Pending.h"
 #include "game/mission/MAObjectiveType.h"
-#include "game/world/World.h"
-#include "game/player/MAPlayer.h"
 #include "game/mission/triggers/TriggerHelpers.h"
+#include "game/player/MAPlayer.h"
+#include "game/world/World.h"
 
 namespace ma::game {
 

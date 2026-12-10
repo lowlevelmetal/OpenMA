@@ -14,15 +14,15 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/sound/SoundVoice.h"
 #include "engine/sprite/RenderHelper.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/entity/G04Pending.h"
+#include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/mission/ResourceCache.h"
+#include "game/player/MAPlayer.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
-#include "engine/sprite/Sprite2DMgr.h"
-#include "game/mech/MAMover.h"
-#include "game/player/MAPlayer.h"
 
 #include <cstring>
 #include <format>

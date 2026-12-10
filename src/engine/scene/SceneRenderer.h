@@ -209,7 +209,7 @@ private:
     std::uint8_t m_shadowColor[4] = {10, 10, 10, 255};          // +0x1c
     float m_maxShadowAngle = std::bit_cast<float>(0x3f060a92u); // +0x20 (0.5235988, 30 degrees)
     Vec3 m_lightDir;                                            // +0x24
-    mgMaterialBase* m_shadowMaterial = nullptr;                     // +0x30
+    mgMaterialBase* m_shadowMaterial = nullptr;                 // +0x30
     std::vector<SceneNode*> m_visible;                          // +0x34
     std::vector<void*> m_sdsResults;                            // +0x40
     bool m_debugPass = false;                                   // +0x4c

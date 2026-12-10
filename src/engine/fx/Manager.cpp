@@ -30,14 +30,14 @@ std::int32_t Manager::registerModule(Module* module, std::uint8_t slot) {
 // MA 0x0005ca50 Manager::CreateController
 std::int32_t Manager::createController(Sequencer* owner, std::uint8_t slot, std::uint16_t type,
                                        Controller** out) {
-    if (Module* module = m_modules[slot])                              // OpenMA: the original has no test
+    if (Module* module = m_modules[slot]) // OpenMA: the original has no test
         module->createController(owner, static_cast<std::int16_t>(type), out); // slot 8
     return 0;
 }
 
 // MA 0x0005ca80 Manager::CreateEmitter
 std::int32_t Manager::createEmitter(Sequencer* owner, std::uint8_t slot, std::uint16_t type, Emitter** out) {
-    if (Module* module = m_modules[slot])                           // OpenMA: the original has no test
+    if (Module* module = m_modules[slot]) // OpenMA: the original has no test
         module->createEmitter(owner, static_cast<std::int16_t>(type), out); // slot 9
     return 0;
 }

@@ -114,15 +114,15 @@ void Movie_Render(MovieDesc* movie);
 void FrontEndMusic_Slot6(int value);
 
 // --- G03: options, players ---------------------------------------------------------------------
-void GameOptions_SetMultiplayer(bool on);    // +0x84
-bool GameOptions_Byte85();                   // +0x85
-void GameOptions_SetByte85(bool on);         // +0x85
-void GameOptions_SetByte86(bool on);         // +0x86
-std::uint32_t GameOptions_MissionNumber();   // +0x94
-std::int32_t GameOptions_FeObjectiveCount(); // +0x98
-std::int32_t GameOptions_BriefingTextBase(); // +0xa0
-std::int32_t GameOptions_MissionEndReason(); // +0x11c
-bool PlayerList_LocalPadConnected(int index); // MA 0x000d3460
+void GameOptions_SetMultiplayer(bool on);                // +0x84
+bool GameOptions_Byte85();                               // +0x85
+void GameOptions_SetByte85(bool on);                     // +0x85
+void GameOptions_SetByte86(bool on);                     // +0x86
+std::uint32_t GameOptions_MissionNumber();               // +0x94
+std::int32_t GameOptions_FeObjectiveCount();             // +0x98
+std::int32_t GameOptions_BriefingTextBase();             // +0xa0
+std::int32_t GameOptions_MissionEndReason();             // +0x11c
+bool PlayerList_LocalPadConnected(int index);            // MA 0x000d3460
 std::u16string MAPlayer_Name(MoeEntity* player);         // MA 0x000d25d0
 std::int32_t MAPlayer_Nation(MoeEntity* player);         // +0x90
 std::int32_t MAPlayer_ColourIndex(MoeEntity* player);    // +0xa8

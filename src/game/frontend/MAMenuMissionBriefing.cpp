@@ -6,10 +6,10 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/gogui/GoGuiManager.h"
-#include "game/frontend/G32Pending.h"
-#include "game/frontend/MenuInput.h"
 #include "game/audio/ChatterBox.h"
+#include "game/frontend/G32Pending.h"
 #include "game/frontend/MAGoGuiDispatch.h"
+#include "game/frontend/MenuInput.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentImage.h"
 

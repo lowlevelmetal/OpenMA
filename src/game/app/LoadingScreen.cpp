@@ -10,15 +10,15 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeSystem.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/App.h"
 #include "game/app/AppSingletons.h"
 #include "game/app/G01Pending.h"
-#include "game/world/World.h"
-#include "engine/sprite/Sprite2DMgr.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentHealth.h"
 #include "game/gui/MAComponentImage.h"
 #include "game/player/GameOptions.h"
+#include "game/world/World.h"
 
 #include <format>
 #include <string>
@@ -50,7 +50,8 @@ bool isClass(const engine::GoGuiComponent* c, const char* name) {
 // MAComponentHealth of kind 7 becomes the bar (+0x20); false stops the walk.
 bool findProgressBarCB(engine::DBNode* node, std::uintptr_t screen) {
     engine::GoGuiComponent* c = engine::GoGuiComponent::fromNode(node);
-    if (c == nullptr || !c->isKindOf(classOf("MAComponentHealth")) || static_cast<MAComponentHealth*>(c)->indicator() != 7)
+    if (c == nullptr || !c->isKindOf(classOf("MAComponentHealth")) ||
+        static_cast<MAComponentHealth*>(c)->indicator() != 7)
         return true;
     *reinterpret_cast<engine::GoGuiComponent**>(screen) = c;
     return false;
@@ -169,15 +170,16 @@ void LoadingScreen::render() {
     if (s->m_form != nullptr) {
         if (s->m_bar != nullptr) {
             // The original asks MAComponentHealth's IsKindOf and ignores the answer.
-            static_cast<MAComponentHealth*>(s->m_bar)->setCustom(s->m_done, static_cast<std::uint32_t>(s->m_total)); // +0xb4, +0xb0
+            static_cast<MAComponentHealth*>(s->m_bar)->setCustom(
+                s->m_done, static_cast<std::uint32_t>(s->m_total)); // +0xb4, +0xb0
         }
         s->m_form->update(); // slot 9
         s->m_form->render(); // slot 10
     }
     engine::mgD3DRenderer::getChecked(&renderer);
-    renderer->endScene(); // slot 20
+    renderer->endScene();                   // slot 20
     engine::Sprite2DMgr::get()->flushAll(); // MA 0x00048960
-    renderer->present(); // slot 22
+    renderer->present();                    // slot 22
     if (AppHost* host = App::host())
         host->pictureOutsideDrawFrame();
 }
@@ -274,14 +276,16 @@ void LoadingScreen::loadBackground(engine::GoGuiComponent* component) {
         return;
     }
     if (tab == 6) {
-        static_cast<MAComponentDebugText*>(component)->setText(static_cast<std::uint32_t>(base + 1)); // slot 22
+        static_cast<MAComponentDebugText*>(component)->setText(
+            static_cast<std::uint32_t>(base + 1)); // slot 22
         return;
     }
     component->setComponentFlags(component->componentFlags() & ~engine::GoGuiComponent::kVisible);
     if (static_cast<std::int32_t>(GameOptions::get().feObjectiveCount()) < tab - 1)
         return;
     m_images.push_back(component); // MA 0x00015c90
-    static_cast<MAComponentDebugText*>(component)->setText(static_cast<std::uint32_t>(base - 2 + tab * 2)); // slot 22
+    static_cast<MAComponentDebugText*>(component)->setText(
+        static_cast<std::uint32_t>(base - 2 + tab * 2)); // slot 22
 }
 
 // MA 0x00015e70 (unnamed; OpenMA: LoadBackgrounds)

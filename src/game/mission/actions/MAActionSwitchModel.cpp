@@ -1,14 +1,14 @@
 #include "game/mission/actions/MAActionSwitchModel.h"
 
 #include "engine/scene/SceneNode.h"
+#include "engine/scene/SwitchNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
 #include "game/entity/Nation.h"
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
-#include "moe/PropertyBag.h"
-#include "engine/scene/SwitchNode.h"
 #include "game/mission/actions/MAAction.h"
+#include "moe/PropertyBag.h"
 
 namespace ma::game {
 

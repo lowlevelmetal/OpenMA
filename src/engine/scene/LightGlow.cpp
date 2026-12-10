@@ -4,10 +4,10 @@
 #include "core/Transform.h"
 #include "core/X87.h"
 #include "engine/render/EmbeddedPrograms.h"
-#include "engine/render/MaterialRenderState.h"
-#include "engine/render/mgD3DCamera.h"
 #include "engine/render/IndexData.h"
+#include "engine/render/MaterialRenderState.h"
 #include "engine/render/VertexData.h"
+#include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgMesh.h"
@@ -138,8 +138,8 @@ mgMesh* glowQuadMesh(float width, float height, mgD3DRenderer* renderer) {
     if (list != nullptr)
         list->release(); // slot 7
     g_glowQuad = mesh;
-    if (mesh != nullptr) { // OpenMA: the original uses the mesh unchecked
-        mesh->addRef();                     // mesh slot 28
+    if (mesh != nullptr) {                   // OpenMA: the original uses the mesh unchecked
+        mesh->addRef();                      // mesh slot 28
         mesh->setVertexShader(g_glowShader); // mesh slot 7
     }
     return mesh;
@@ -219,8 +219,8 @@ bool LightGlow::load(fmt::IniFile& ini, float version, mgD3DRenderer* renderer) 
     mgMaterialBase* material = nullptr;
     mgTexture* texture = nullptr;
     MaterialRenderState state;
-    state.construct(); // MA 0x0003d530
-    MaterialTextureBinding binding;               // MA 0x00033720: no texture, the flag set
+    state.construct();              // MA 0x0003d530
+    MaterialTextureBinding binding; // MA 0x00033720: no texture, the flag set
     m_renderer = renderer;
     ini.getBool("light_glow_facing", m_facing);
     ini.getBool("light_glow_dynamic", m_dynamic);
@@ -242,8 +242,8 @@ bool LightGlow::load(fmt::IniFile& ini, float version, mgD3DRenderer* renderer) 
         if (renderer != nullptr && renderer->findTexture(map.c_str(), &texture) && // slot 16
             renderer->createMaterial(1, &material)) {                              // slot 13, BASE
             binding.texture = texture;
-            material->setTexture(binding);            // slot 15
-            state.setDefaults(); // MA 0x0003d550
+            material->setTexture(binding); // slot 15
+            state.setDefaults();           // MA 0x0003d550
             // Additive blending (bits 4:2 = 3), no z writes, the shading
             // field 1, two-sided; the mask gets those four fields.
             state.bits = ((((state.bits & ~0x10u) | 0xcu) & ~0x400u) & ~0x2u) | 0x1u | 0x200u;

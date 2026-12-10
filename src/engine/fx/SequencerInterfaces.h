@@ -15,8 +15,6 @@
 
 namespace ma::engine::mgfx {
 
-
-
 // The sequencer's listener, vtable 0x31fba8 (one pure slot): told about
 // every event the sequencer fires (MA 0x0005e3d0 Sequencer::TriggerEvent)
 // and about the clone's event 0 (MA 0x0005f1d0 Sequencer::CloneFrom). The

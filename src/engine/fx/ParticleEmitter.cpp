@@ -3,14 +3,14 @@
 #include "core/Scalar.h"
 #include "core/Transform.h"
 #include "engine/fx/Manager.h"
-#include "engine/fx/Sequencer.h"
-#include "engine/render/VertexData.h"
-#include "engine/render/mgMesh.h"
 #include "engine/fx/ParticleShaders.h"
+#include "engine/fx/Sequencer.h"
 #include "engine/render/MaterialRenderState.h"
+#include "engine/render/VertexData.h"
 #include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/RootNode.h"
@@ -206,7 +206,8 @@ void ParticleEmitter::renderSprites() {
         addStat(SequencerStat::SpritesDrawn, 1);
     }
     buffer->unlock();
-    m_batch->setVertexRange(static_cast<std::int32_t>(0), static_cast<std::int32_t>(written <= m_capacity ? written : m_capacity));
+    m_batch->setVertexRange(static_cast<std::int32_t>(0),
+                            static_cast<std::int32_t>(written <= m_capacity ? written : m_capacity));
     m_renderer->drawMesh(m_batch); // slot 32
 }
 
@@ -330,7 +331,8 @@ void ParticleEmitter::renderMeshes() {
     buffer->unlock();
     if (sprites != 0) {
         m_batch->setMaterial(material);
-        m_batch->setVertexRange(static_cast<std::int32_t>(0), static_cast<std::int32_t>(sprites < m_capacity ? sprites : m_capacity));
+        m_batch->setVertexRange(static_cast<std::int32_t>(0),
+                                static_cast<std::int32_t>(sprites < m_capacity ? sprites : m_capacity));
         m_renderer->drawMesh(m_batch); // slot 32
         m_batch->setMaterial(nullptr);
     }

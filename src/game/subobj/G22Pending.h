@@ -73,7 +73,6 @@ namespace pendingG22 {
 // port passes file managers explicitly). Neutral: none.
 vfs::FileManager* FileManager_Get();
 
-
 // --- G05: MAMech --------------------------------------------------------------------
 // MA 0x000ef020 (unnamed): whether the resource (1..7) is in use this frame
 // (the byte MAMech +0x4c0 + type).
@@ -114,8 +113,6 @@ moe::Variant Variant_fromTransform(const Transform& transform);
 // MA 0x0011eff0 (unnamed): the type-14 Variant's transform (converting other
 // types first). Neutral: the identity Euler form.
 Transform Variant_asTransform(const moe::Variant& value);
-
-
 
 } // namespace pendingG22
 } // namespace ma::game

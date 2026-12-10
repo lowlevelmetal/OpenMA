@@ -5,10 +5,10 @@
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
+#include "game/audio/ChatterBox.h"
 #include "game/entity/MAEntity.h"
 #include "game/player/G03Pending.h"
 #include "game/player/MAPlayer.h"
-#include "game/audio/ChatterBox.h"
 
 namespace ma::game {
 

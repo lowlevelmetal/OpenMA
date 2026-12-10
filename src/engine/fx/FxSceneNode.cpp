@@ -2,13 +2,13 @@
 
 #include "core/Transform.h"
 #include "engine/core/Memory.h"
+#include "engine/fx/Emitter.h"
 #include "engine/fx/Manager.h"
 #include "engine/fx/Sequencer.h"
 #include "engine/render/VertexData.h"
-#include "engine/render/mgMesh.h"
-#include "engine/fx/Emitter.h"
 #include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgD3DRenderer.h"
+#include "engine/render/mgMesh.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/Sphere.h"
@@ -136,7 +136,7 @@ bool SceneNode::getInterface(std::int32_t id, void** out) {
 bool SceneNode::destroyTree() {
     if (m_stopped)
         return engine::SceneNode::destroyTree(); // MA 0x0004e090
-    if (m_sequencer != nullptr) // OpenMA: see computeWorldMatrix
+    if (m_sequencer != nullptr)                  // OpenMA: see computeWorldMatrix
         m_sequencer->stop();
     m_stopped = true;
     // A placeholder at this node's world position (its parent's, when it has
