@@ -76,6 +76,9 @@ TEST_F(FrontEndTest, PopupLayoutIsCentred) {
     EXPECT_TRUE(sameRect(frontend::popupRect(2), 74, 84, 492, 32));
     EXPECT_TRUE(sameRect(frontend::popupRect(3), 74, 116, 492, 248));
     EXPECT_TRUE(sameRect(frontend::popupRect(4), 74, 377, 492, 32));
+    // OpenMA: past the five rectangles an empty one, not a throw.
+    EXPECT_TRUE(sameRect(frontend::popupRect(5), 0, 0, 0, 0));
+    EXPECT_TRUE(sameRect(frontend::popupRect(-1), 0, 0, 0, 0));
     EXPECT_EQ(frontend::legendLeft(), 555);
 
     PopupStyle odd;

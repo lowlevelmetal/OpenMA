@@ -148,7 +148,12 @@ int legendLeft() {
 
 // MA 0x00084e00
 const GoGuiRect& popupRect(int index) {
-    return g_popupRects.at(static_cast<std::size_t>(index));
+    // OpenMA: an index past the five rectangles gives an empty one (the
+    // original reads on past its table; every caller asks for 3).
+    static const GoGuiRect kNone{};
+    if (index < 0 || index >= static_cast<int>(g_popupRects.size()))
+        return kNone;
+    return g_popupRects[static_cast<std::size_t>(index)];
 }
 
 // MA 0x00084e10

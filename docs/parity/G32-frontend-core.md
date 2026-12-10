@@ -178,6 +178,7 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `PopupStyle::PopupStyle` | `0x00084f00` | verified | the copy is the compiler's (MA 0x00091f40, filed under unit G38) |
 | `menuFontPath`, `listFontPath` | `0x00084dd0`, `0x00084de0` | verified | |
 | `legendLeft`, `popupRect`, `popupPanel`, `popupHeading`, `popupBody`, `setModalFrameHook`, `setModalOwnFrames` | `0x00084df0`-`0x00084e50` | verified | |
+| `popupRect` | `0x00084e00` | deviation | an index past the five rectangles gives an empty one (the original reads on past its table; every caller asks for 3) |
 | `listFontHeight`, `menuFont` | `0x00084f60` (named GetListFont), `0x00084fc0 MAFrontEnd::GetMenuFont` | verified | fonts pending (unit E06) |
 | `findLegend` | `0x00085150`, `0x00085100` | verified | exact class GoGuiComponent, `_stricmp` "legend", the tab id; the result through the global 0x00383898 |
 | `createTextForm` | `0x000851a0 MAFrontEnd::CreateTextForm` | verified | a MAComponentDebugText appended to the root; text, font (menu font for null), colour of state 1 with its alpha (byte * 1/255 rounded once) |
@@ -300,4 +301,4 @@ replacements).
 
 ## Summary
 
-Rows: 91. Verified 76, deviation 11, open 1, openma 3.
+Rows: 92. Verified 76, deviation 12, open 1, openma 3.
