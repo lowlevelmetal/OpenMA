@@ -380,6 +380,14 @@ public:
     const std::string& modelPath() const { return m_modelPath; }
     const std::string& mtbPath() const { return m_mtbPath; }
     const std::string& soundEvent() const { return m_soundEvent; }
+    // +0xc4: the 3D mix voice the corporal's sound events are routed into
+    // (unit G30's EventInstance::PlayWav allocates it; released on Deactivate).
+    SoundVoice* mixVoice() const { return m_voice; }
+    void setMixVoice(SoundVoice* voice) { m_voice = voice; }
+    // +0x184: the blob shadow's decal (unit G30's BlobShadowHandler::
+    // HandleShadow stamps it; a decal of unit G09).
+    void* shadowDecal() const { return m_shadowDecal; }
+    void setShadowDecal(void* decal) { m_shadowDecal = decal; }
     std::uint32_t spawnerUid() const { return m_spawnerUid; }
     void setSpawnerUid(std::uint32_t uid) { m_spawnerUid = uid; }
     std::int32_t shadowType() const { return m_shadowType; }
@@ -442,7 +450,7 @@ protected:
     std::int32_t m_respondActivating = 0; // +0x178
     std::int32_t m_respondRequested = 0;  // +0x17c
     std::int32_t m_respondCount = 0;      // +0x180
-    std::uint32_t m_unknown184 = 0;       // +0x184 (an owned object; no writer found)
+    void* m_shadowDecal = nullptr;        // +0x184 the blob shadow's decal (owned; unit G09's class)
 };
 
 // The entity as an MACorporal: null when it is none (OpenMA: a stand-in of

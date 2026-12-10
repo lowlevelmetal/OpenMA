@@ -195,10 +195,6 @@ void* MAEnvironment_get();
 void MAEnvironment_spawnBuildingFire(void* environment, std::string_view path, const Vec3& local,
                                      engine::SceneNode* node);
 
-// --- G30: ChatterBox -------------------------------------------------------------------------
-// MA 0x000d2220 ChatterBox::Get, MA 0x000d2060 ChatterBox::PlayEvent(name, entity, 0)
-void ChatterBox_playEvent(std::string_view name, engine::MoeEntity* entity);
-
 // --- G11/G13: path graphs and roads ----------------------------------------------------------
 // MA 0x00387ae8: the path database (MAPathDB, unit G11); null while pending.
 void* MAPathDB_instance();

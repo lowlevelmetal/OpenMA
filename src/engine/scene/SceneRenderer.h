@@ -39,12 +39,17 @@ struct Frustum;
 // The handler a game can give the scene renderer (+0xc; SceneMgr::
 // SetSceneRendererHelper, MA 0x0004b830): asked first for every shadow
 // caster; true means it drew the shadow itself (the blob shadows).
+//
+// Its vtable is 0x3025a4 (2 slots; constructor MA 0x00116910, deleting
+// destructor MA 0x00116920, slot 1 pure); the game's handler is unit G30's
+// BlobShadowHandler (vtable 0x3025ac).
 class SceneShadowHandler {
 public:
+    // MA 0x00116910 (unnamed)
     SceneShadowHandler() = default;
     SceneShadowHandler(const SceneShadowHandler&) = delete;
     SceneShadowHandler& operator=(const SceneShadowHandler&) = delete;
-    // slot 0 (called with 1: the scalar deleting destructor)
+    // slot 0 (called with 1: the scalar deleting destructor) MA 0x00116920
     virtual ~SceneShadowHandler() = default;
     // slot 1: `technique` 1 none, 2 projected, 3 volume.
     virtual bool handleShadow(SceneNode* node, const Vec3& lightDir, std::int32_t technique) = 0;

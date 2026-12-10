@@ -184,7 +184,7 @@ Game* Game::instance() {
 
 // MA 0x000cc0d0 Game::Game
 Game::Game() {
-    m_music = pending::MusicController_Create();
+    // The music controller (+0x88) is constructed with the members (MA 0x00181480).
     Game::createLibrary();
     g_passMask |= 0x3f;
     g_divisorB = 0;
@@ -202,8 +202,6 @@ Game::~Game() {
         g_shadowTexture->release(); // slot 10 (MA 0x0003c500, E04's mgD3DTexture)
     g_shadowTexture = nullptr;
     g_blobShadows = false;
-    pending::MusicController_Destroy(m_music);
-    m_music = nullptr;
     if (g_game == this)
         g_game = nullptr; // OpenMA: the original leaves 0x387ad4 dangling
 }
@@ -294,7 +292,7 @@ bool Game::execute(std::uint32_t dtMs, std::uint32_t timeMs, EntityFilter /*unus
     MoeEntity* root = library()->root();
     if (root == nullptr)
         return false;
-    pending::MusicController_Update(m_music);
+    m_music.update(); // MA 0x001817c0
     MAGameState::get().beginFrame();
     ++g_frameCounter;
     g_staggerB = g_divisorB != 0 && g_frameCounter % g_divisorB != 0;

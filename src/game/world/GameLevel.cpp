@@ -10,6 +10,7 @@
 #include "engine/moe/MoeMsg.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
+#include "game/audio/ChatterBox.h"
 #include "game/entity/Nation.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
@@ -175,7 +176,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
         g_carry->unlink();
         engine::traversePostOrder(*g_carry, &Game::preserveEntityCB);
     }
-    pending::ChatterBox_StopAll(pending::ChatterBox_Get());
+    ChatterBox::get()->stopAll(); // MA 0x000d2220, 0x000d15d0
     pending::CameraManager_Reset();
     setUnloadContinue(true);
     if (MoeEntity* root = library()->root())

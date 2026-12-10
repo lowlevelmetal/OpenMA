@@ -16,6 +16,8 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/spatial/LQTSDS.h"
 #include "fmt/MissionTables.h"
+#include "game/audio/BlobShadowHandler.h"
+#include "game/audio/ChatterBox.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
@@ -601,7 +603,7 @@ bool World::preloadShardMesh() {
 bool World::installSceneRendererHelper() {
     if (m_scene == nullptr)
         return false;
-    m_scene->setSceneRendererHelper(pending::SceneRendererHelper_Create());
+    m_scene->setSceneRendererHelper(new BlobShadowHandler()); // MA 0x00116990 (unit G30)
     return true;
 }
 
@@ -670,10 +672,10 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
     if (entity == nullptr)
         return;
     if (pending::MAPlayer_IsLocal(entity)) {
-        ChatterBox* chatter = pending::ChatterBox_Get();
-        if (!pending::ChatterBox_IsEventPlaying(chatter, g_itVoiceHandle))
-            g_itVoiceHandle =
-                pending::ChatterBox_PlayEvent(pending::ChatterBox_Get(), "MPVO-youareit", nullptr, 0);
+        // MA 0x000d2220 ChatterBox::Get, 0x000d12f0 IsEventPlaying, 0x000d2060 PlayEvent
+        ChatterBox* chatter = ChatterBox::get();
+        if (!chatter->isEventPlaying(g_itVoiceHandle))
+            g_itVoiceHandle = ChatterBox::get()->playEvent("MPVO-youareit", nullptr, false);
     }
     if (!refill)
         return;

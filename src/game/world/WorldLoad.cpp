@@ -11,6 +11,7 @@
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/sound/SoundMgr.h"
+#include "game/audio/ChatterBox.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/subobj/MAModSubObjectEffect.h"
 #include "game/world/EntityAccess.h"
@@ -55,8 +56,9 @@ bool World::loadGlobalLibraries() {
 
     // The sound events: \Sound\SFX.cbx becomes the root of the ChatterBox's
     // database and the music databases are appended under it.
-    ChatterBox* chatter = pending::ChatterBox_Get();
-    if (engine::DBNodeDB* db = pending::ChatterBox_Database(chatter)) {
+    // MA 0x000d2220 ChatterBox::Get
+    if (ChatterBox* chatter = ChatterBox::get()) {
+        engine::DBNodeDB* db = &chatter->database(); // +0x24
         db->destroyTree(false);
         if (auto* sfx = static_cast<engine::DBNode*>(db->loadFile(m_files, "\\Sound\\SFX.cbx"))) {
             db->setRoot(sfx);
@@ -65,8 +67,8 @@ bool World::loadGlobalLibraries() {
                     music->attachTo(db->root(), true);
             }
             const int language = gameLanguageCode();
-            pending::ChatterBox_LocalizeWavPaths(pending::ChatterBox_Get(), language);
-            pending::ChatterBox_BuildEventMap(pending::ChatterBox_Get());
+            ChatterBox::get()->localizeWavPaths(language); // MA 0x000d2310
+            ChatterBox::get()->buildEventMap();            // MA 0x000d2140
         }
     }
 
