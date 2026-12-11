@@ -15,16 +15,16 @@ offset), MAModSubObjectTreeRustle (the wind sway vertex shader).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/subobj/MAModSubObjectTreeRustle.h/.cpp` | 98 / 167 | P | MAModSubObjectTreeRustle (0x108 bytes) |
-| `src/game/subobj/MAModSubObjectTerrainHit.h/.cpp` | 116 / 206 | P | MAModSubObjectTerrainHit (0x124 bytes) |
-| `src/game/subobj/MAModSubObjectPosition.h/.cpp` | 89 / 127 | P | MAModSubObjectPosition (0x11c bytes) |
-| `src/game/subobj/MAModSubObjectKillEntity.h/.cpp` | 92 / 133 | P | MAModSubObjectKillEntity (0xec bytes) and its two editor helpers |
-| `src/game/subobj/MAModSubObjectBlend.h/.cpp` | 112 / 175 | P | MAModSubObjectBlend (0x110 bytes) |
-| `src/game/subobj/MAModSubObjectState.h/.cpp` | 89 / 91 | P | MAModSubObjectState (0xe4 bytes), WeaponBayBit |
-| `src/game/subobj/MAModSubObjectScale.h/.cpp` | 110 / 162 | P | MAModSubObjectScale (0x144 bytes) |
-| `src/game/subobj/RegisterG25.cpp`, `G25.regunit` | 31 / 1 | P | the seven classes' factories |
-| `src/game/subobj/G25Pending.h/.cpp` | 58 / 64 | O | the stubs of G25's calls into code not ported yet |
-| `tests/game/subobj/test_g25_modifiers.cpp`, `test_retail_g25.cpp` | | O | unit tests; the retail one is gated on `OPENMA_GAME_DATA` |
+| `src/game/subobj/MAModSubObjectTreeRustle.h/.cpp` | 92 / 162 | P | MAModSubObjectTreeRustle (0x108 bytes) |
+| `src/game/subobj/MAModSubObjectTerrainHit.h/.cpp` | 110 / 199 | P | MAModSubObjectTerrainHit (0x124 bytes) |
+| `src/game/subobj/MAModSubObjectPosition.h/.cpp` | 83 / 122 | P | MAModSubObjectPosition (0x11c bytes) |
+| `src/game/subobj/MAModSubObjectKillEntity.h/.cpp` | 85 / 130 | P | MAModSubObjectKillEntity (0xec bytes) and its two editor helpers |
+| `src/game/subobj/MAModSubObjectBlend.h/.cpp` | 102 / 173 | P | MAModSubObjectBlend (0x110 bytes) |
+| `src/game/subobj/MAModSubObjectState.h/.cpp` | 83 / 87 | P | MAModSubObjectState (0xe4 bytes), WeaponBayBit |
+| `src/game/subobj/MAModSubObjectScale.h/.cpp` | 100 / 162 | P | MAModSubObjectScale (0x144 bytes) |
+| `src/game/subobj/RegisterG25.cpp`, `G25.regunit` | 30 / 1 | P | the seven classes' factories |
+| `src/game/subobj/G25Pending.h/.cpp` | 56 / 62 | O | the stubs of G25's calls into code not ported yet |
+| `tests/game/subobj/test_g25_modifiers.cpp`, `test_retail_g25.cpp` | 860 / 315 | O | unit tests; the retail one is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x158060-0x158181, 0x1582c0-0x158503,
 0x158780-0x1593b6, 0x1594c0-0x1595f6, 0x1596a0-0x159a95, 0x159b80-0x15a189,

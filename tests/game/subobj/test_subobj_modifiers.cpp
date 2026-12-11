@@ -6,6 +6,7 @@
 #include "core/Pending.h"
 #include "engine/core/GameTimer.h"
 #include "engine/core/Memory.h"
+#include "engine/fx/FxSceneNode.h"
 #include "engine/moe/MoeEntityModifier.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "game/subobj/MAModModelReplace.h"
@@ -516,8 +517,8 @@ TEST(SubObjModifiers, EffectResetAndUpdateWithoutAnEffect) {
 }
 
 // MA 0x00120a20 AttachEffect, MA 0x00120ae0 StartEffect, MA 0x00120d40
-// UpdateLoop and MA 0x00120b70 OnRemove, with a plain scene node standing in
-// for the mgFX node (its own calls are pending).
+// UpdateLoop and MA 0x00120b70 OnRemove, with an mgFX node without a
+// sequencer (its calls do nothing then).
 TEST(SubObjModifiers, EffectAttachesStartsLoopsAndReleases) {
     game::test::registerUnits();
     setGameTime(2000);
@@ -531,7 +532,7 @@ TEST(SubObjModifiers, EffectAttachesStartsLoopsAndReleases) {
     m.loadProperties(bag);
     SceneNode bound;
     m.bindTo(&bound);
-    auto* fx = new SceneNode();
+    auto* fx = new mgfx::SceneNode();
     m.setEffect(fx);
     EXPECT_TRUE(m.activate());
 
@@ -575,7 +576,7 @@ TEST(SubObjModifiers, EffectWithoutANodeIsDestroyed) {
     MoeEntityLibrary lib;
     m.join(lib);
     m.setTarget(makeTarget(lib, true));
-    m.setEffect(new SceneNode());
+    m.setEffect(new mgfx::SceneNode());
     m.attachEffect();
     EXPECT_EQ(m.effect(), nullptr);
     EXPECT_FALSE(m.enabled()) << "the failed bind disabled it";
