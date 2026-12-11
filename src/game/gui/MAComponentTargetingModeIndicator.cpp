@@ -4,7 +4,6 @@
 #include "engine/movie/Movie.h"
 #include "engine/movie/MovieManager.h"
 #include "engine/sprite/Sprite2DMgr.h"
-#include "game/gui/G37Pending.h"
 #include "game/gui/MAComponentMovie.h"
 #include "game/hud/MAPlayerHUD.h"
 #include "game/player/GameOptions.h"

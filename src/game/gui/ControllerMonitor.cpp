@@ -3,9 +3,9 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/text/TextManager.h"
-#include "game/gui/G34Pending.h"
 #include "game/gui/MAComponentColorOverlay.h"
 #include "game/gui/MAComponentDebugText.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/World.h"
@@ -14,8 +14,6 @@
 #include <string>
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 namespace {
 
@@ -183,7 +181,7 @@ void ControllerMonitor::findLostPort() {
 // MA 0x000c3ab0 Controllers::CheckActivePorts
 bool ControllerMonitor::checkActivePorts() {
     bool all = true;
-    const std::uint32_t active = pending::ActivePortMask();
+    const std::uint32_t active = CD1Net::playMask();
     for (unsigned i = 0; i < 4; ++i) {
         if ((active & (1u << i)) == 0)
             continue;

@@ -24,8 +24,8 @@ controller is unplugged.
 | `src/game/gui/ComponentColor.h/.cpp` | 71 / 58 | P | 0x00087fd0, 0x00088460 (moe's), 0x0008c8c0, 0x0008f3e0, 0x000d4ef0 |
 | `src/game/gui/ControllerMonitor.h/.cpp` | 138 / 286 | P | 0x000c39f0-0x000c3d79 (but 0x000c3a60) |
 | `src/game/gui/RegisterG34.cpp`, `G34.regunit` | 46 / 1 | P | 0x00234780-0x00234813, 0x00234d20-0x00234d73, 0x00234f20-0x00234f33, 0x002351a0-0x002351d3 |
-| `src/game/gui/G34Pending.h/.cpp` | 32 / 16 | O | the pending stub (PLAN 4.7) of the active port mask (G41) |
-| `tests/game/gui/test_gui_components.cpp`, `GuiTestSupport.h` | 536 / 63 | O | unit tests |
+| `src/game/gui/G34Pending.h/.cpp` | | O | removed: its last stub, the active port mask, is G40's `CD1Net::playMask` |
+| `tests/game/gui/test_gui_components.cpp`, `GuiTestSupport.h` | 547 / 63 | O | unit tests (the controller monitor's network check over the play mask, port 0 alone as the image has it) |
 | `tests/game/gui/test_retail_gui.cpp` | 201 | O | every retail `.ggf` component of these classes, gated on `OPENMA_GAME_DATA` |
 
 Original address ranges (units.json): 0x87cd0-0x87d66, 0x87f00-0x8832e,
@@ -245,7 +245,7 @@ FSIN/FCOS/FPATAN.
 | (same) | | deviation | a form without a root walks nothing (the original reads through it) |
 | `update` | `0x000c3cb0` | verified | |
 | `findLostPort` | `0x000c3a00` | verified | |
-| `checkActivePorts` | `0x000c3ab0 Controllers::CheckActivePorts` | verified | the mask 0x0034e19c; Input::IsDeviceConnected(i + 1) |
+| `checkActivePorts` | `0x000c3ab0 Controllers::CheckActivePorts` | verified | the mask 0x0034e19c (G40's play mask, port 0 alone in the image); Input::IsDeviceConnected(i + 1) |
 | `checkLocalPlayers` | `0x000c3b70 Controllers::CheckLocalPlayers` | verified | single player: START (channel 4) released after the previous stamp (0x0035662c) marks it back |
 | (same) | | deviation | without an input layer nothing is connected; a device the table lacks counts as START not released |
 | `updateText`, `formatWithInt` | `0x000c3b00` (assembly), `0x001d10ba swprintf` (replaced) | verified | text 0x7d65 in multiplayer or for a network check, else 0x7d64, formatted with the port |
@@ -310,7 +310,8 @@ FSIN/FCOS/FPATAN.
 
 ## Pending calls (unit G34Pending)
 
-G41 (the active port mask). The component classes of units G35, G36 and
+None left: the active port mask (0x0034e19c, 1 in the image) is G40's
+`CD1Net::playMask` since the local game's session was ported. The component classes of units G35, G36 and
 G37 had stand-in factories here (each class made as its nearest ancestor
 ported here, so that a form holding it still loaded) until those units
 landed; since wave 4 each is made as its own class, and the stand-ins and

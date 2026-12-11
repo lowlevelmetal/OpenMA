@@ -13,6 +13,7 @@
 #include "game/gui/MAComponentList.h"
 #include "game/mission/MPGameType.h"
 #include "game/mission/actions/MAActionNationWin.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
@@ -62,7 +63,7 @@ void MAMenuEndMission::onAccept(GoGuiComponent* /*component*/) {
 
 // MA 0x00086dc0 MAMenuEndMission::BuildResultText
 void MAMenuEndMission::buildResultText() {
-    const int type = pending::CD1Net_GameType();
+    const int type = CD1Net::get().gameType();
     const std::int32_t winner = MAActionNationWin::winningNation(); // 0x00388b18
     const std::int32_t winningTeam = nation::toTeamIndex(winner);
     const bool teamGame = mp_game_type::isTeamGame(type); // MA 0x000fe180
@@ -126,7 +127,7 @@ void MAMenuEndMission::buildScoreboard() {
     m_scoreboard->setViewport({body.x, body.y + rowHeight, body.width, body.height - rowHeight});
     board->setRowHeight(frontend::listFontHeight()); // +0x13c
     board->setSelectedInRowColour(false);            // +0x142
-    const int type = pending::CD1Net_GameType();
+    const int type = CD1Net::get().gameType();
     MASingleHUDScreen::buildScoreboard(m_scoreboard, type);
     const engine::GoGuiRect top = frontend::popupRect(3);
     if (type == 2 && nation::toTeamIndex(MAActionNationWin::winningNation()) < 0) // 0x00388b18
@@ -153,7 +154,7 @@ void MAMenuEndMission::buildNetworkPopup() {
 // MA 0x00087160 MAMenuEndMission::Open
 void MAMenuEndMission::open() {
     if (m_form == nullptr) {
-        if (GameOptions::get().isMultiplayer() && pending::CD1Net_Mode() == 1)
+        if (GameOptions::get().isMultiplayer() && CD1Net::get().mode() == 1)
             pending::CD1Net_EndLiveSession(); // MA 0x001b1450
         // The original destroys leftover components here; with no form there
         // are none (they live in the form).
@@ -168,7 +169,7 @@ void MAMenuEndMission::open() {
             buildNetworkPopup();
     }
     MAGoGuiDispatch::open();
-    MASingleHUDScreen::updateScoreboard(m_scoreboard, pending::CD1Net_GameType());
+    MASingleHUDScreen::updateScoreboard(m_scoreboard, CD1Net::get().gameType());
     if (GameOptions::get().missionEndRequest() == 3) // +0x11c
         buildResultText();
     focusFirstComponent();

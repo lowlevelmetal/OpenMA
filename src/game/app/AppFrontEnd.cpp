@@ -16,6 +16,7 @@
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MAMenuMissionBriefing.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/MAGame.h"
@@ -100,6 +101,7 @@ bool App::tryDirectMissionLaunch() {
         if (files == nullptr || !files->exists(path))
             return false;
         GameOptions::get().setMultiplayer(true); // +0x84
+        m_directMultiplayer = true;              // OpenMA (sessionBegin's development aid)
     }
     GameOptions::get().setString00(path); // +0x00
     return true;
@@ -126,8 +128,7 @@ bool App::frontEndBegin() {
     }
     m_menus->start(); // slot 1
     app_state::setPaused(false);
-    pending::CD1Net_Get();
-    pending::CD1Net_SetListener(&FrontEndNetListener::instance()); // +0x5f8 = 0x0033d064
+    CD1Net::get().setListener(&FrontEndNetListener::instance()); // +0x5f8 = 0x0033d064
     return true;
 }
 

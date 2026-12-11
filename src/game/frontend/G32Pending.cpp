@@ -27,16 +27,6 @@ bool Drive_FreeBytes(std::string_view /*drive*/, std::uint64_t* /*freeBytes*/) {
 
 // --- G40 / G41 ---------------------------------------------------------------------------------------
 
-int CD1Net_GameType() {
-    MA_PENDING(0x001b0240, "CD1Net +0x350");
-    return 0;
-}
-
-int CD1Net_Mode() {
-    MA_PENDING(0x001b0240, "CD1Net +0x358");
-    return 0;
-}
-
 bool CD1Net_IsHostByte32b() {
     MA_PENDING(0x001b0240, "CD1Net +0x32b");
     return false;
@@ -47,16 +37,6 @@ bool CD1Net_ShowLiveIcon() {
     return false;
 }
 
-std::uint32_t CD1Net_Slot1() {
-    MA_PENDING(0x001b0240, "CD1Net +0x364");
-    return 0;
-}
-
-std::uint32_t CD1Net_Slot2() {
-    MA_PENDING(0x001b0240, "CD1Net +0x368");
-    return 0;
-}
-
 std::vector<std::vector<std::byte>> CD1Net_RecentPlayers() {
     MA_PENDING(0x001b0240, "CD1Net +0x0c recent players");
     return {};
@@ -64,41 +44,6 @@ std::vector<std::vector<std::byte>> CD1Net_RecentPlayers() {
 
 void CD1Net_EndLiveSession() {
     MA_PENDING(0x001b1450, "CD1Net end of the Live session");
-}
-
-void CD1Net_ForEachPlayer(bool (* /*callback*/)(NetPlayerRecord* record, GoGuiComponent* list),
-                          GoGuiComponent* /*list*/) {
-    MA_PENDING(0x001ab570, "CD1Net for each player");
-}
-
-bool NetPlayerRecord_IsLeaving(const NetPlayerRecord* /*record*/) {
-    MA_PENDING(0x001ab570, "network player record +0x2c / +0x26");
-    return true;
-}
-
-bool NetPlayerRecord_IsWaiting(const NetPlayerRecord* /*record*/) {
-    MA_PENDING(0x001adbe0, "network player +0xc3");
-    return false;
-}
-
-std::u16string NetPlayerRecord_Name(const NetPlayerRecord* /*record*/) {
-    MA_PENDING(0x001ab570, "network player record name");
-    return {};
-}
-
-bool NetGame_HasTimeLimit() {
-    MA_PENDING(0x001a9ce0, "the network game's time limit");
-    return false;
-}
-
-X87 NetGame_RemainingSeconds() {
-    MA_PENDING(0x001a9d30, "the network game's time left");
-    return 0.0;
-}
-
-std::uint32_t Net_PlayMask() {
-    MA_PENDING(0x001b0240, "the play mask (0x0034e19c)");
-    return 0;
 }
 
 std::uint32_t Net_GuestMask() {

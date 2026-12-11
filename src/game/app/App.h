@@ -452,6 +452,7 @@ private:
     engine::GoGuiForm* m_drawForm = nullptr;    // the dialog's form the last session pass drew
     bool m_drawnSinceDraw = false;              // a game frame drew the picture since the last drawFrame
     engine::SoundMgr* m_sessionSound = nullptr; // GameSession's sound manager (read before the load)
+    bool m_directMultiplayer = false; // the direct launch chose a multiplayer level (OPENMA_DEBUG_NET_LOCAL)
 };
 
 // OpenMA (tests): the steps of the App's frames as they run, in order, given

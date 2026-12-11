@@ -30,6 +30,7 @@
 #include "game/gui/MAComponentImage.h"
 #include "game/gui/MAComponentList.h"
 #include "game/gui/MAComponentMovie.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
@@ -591,7 +592,7 @@ void saveMenuStateForRelaunch() {
         return;
     std::vector<std::byte> queued;
     std::uint32_t startId = 0;
-    if (pending::CD1Net_Mode() == 1) {
+    if (CD1Net::get().mode() == 1) {
         // Xbox Live: the recent players kept for the lobby.
         const std::vector<std::vector<std::byte>> recent = pending::CD1Net_RecentPlayers();
         store.set("recent_count", u32Bytes(static_cast<std::uint32_t>(recent.size())));
@@ -608,11 +609,11 @@ void saveMenuStateForRelaunch() {
     }
     store.set("menu_queued", queued);
     store.set("menu_start", u32Bytes(startId));
-    store.set("net_playmask", u32Bytes(pending::Net_PlayMask()));
+    store.set("net_playmask", u32Bytes(CD1Net::playMask()));
     store.set("net_guestmask", u32Bytes(pending::Net_GuestMask()));
-    store.set("net_mode", u32Bytes(static_cast<std::uint32_t>(pending::CD1Net_Mode())));
-    store.set("net_slot1", u32Bytes(pending::CD1Net_Slot1()));
-    store.set("net_slot2", u32Bytes(pending::CD1Net_Slot2()));
+    store.set("net_mode", u32Bytes(static_cast<std::uint32_t>(CD1Net::get().mode())));
+    store.set("net_slot1", u32Bytes(static_cast<std::uint32_t>(CD1Net::get().slot(0))));
+    store.set("net_slot2", u32Bytes(static_cast<std::uint32_t>(CD1Net::get().slot(1))));
 }
 
 // MA 0x00081810 MAFrontEnd::RelaunchXbe

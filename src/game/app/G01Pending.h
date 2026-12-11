@@ -49,9 +49,9 @@ void StreamIO_SetOpenLogCallback(void (*callback)(std::uint32_t mode, const char
 void ContentCache_Clear();
 
 // --- G40, G41, N03: the network ------------------------------------------------------------------
-// CD1Net (MA 0x001b0600 CD1Net::Get, the singleton 0x389830).
-void CD1Net_Get();
-void CD1Net_SetListener(AppNetListener* listener);    // +0x5f8
+// CD1Net (MA 0x001b0600 CD1Net::Get, the singleton 0x389830; game/net/CD1Net.h
+// ports its object and the local game's session): what it does each frame
+// and in the network modes.
 void CD1Net_Update();                                 // MA 0x001b0f90
 std::int32_t CD1Net_PollStatus();                     // MA 0x001abf50(&status)
 void CD1Net_KeepAlive(bool on);                       // MA 0x001ad0d0
@@ -64,15 +64,6 @@ bool CD1Net_IsFatal(std::int32_t status);             // MA 0x001b21a0
 std::u16string CD1Net_ErrorText(std::int32_t status); // MA 0x001b21d0(status, 0)
 void CD1Net_FormatStatus(std::int32_t status, std::u16string* out); // MA 0x001ac330 (wide, 4 KiB)
 void CD1Net_EndOfGame(bool flag);                                   // MA 0x001aa6a0
-void CD1Net_PlaceStartingMechs();                                   // MA 0x001b2a90
-void CD1Net_SessionStart();                                         // MA 0x001b27b0
-bool CD1Net_PreloadDone();                                          // MA 0x001a9ce0
-void CD1Net_PreloadSync();                                          // MA 0x001aaca0
-void CD1Net_StartMatch1ac2b0();                                     // MA 0x001ac2b0
-void CD1Net_StartMatch1ac290();                                     // MA 0x001ac290
-void CD1Net_StartMatch1af190();                                     // MA 0x001af190
-void CD1Net_PreLoad();                                              // MA 0x001b3090
-std::int32_t CD1Net_Mode();                                         // +0x358 (1: Xbox Live)
 void CD1Net_Shutdown();                                             // MA 0x001afe60
 void CLobby_SetLoading(bool on);                                    // MA 0x001aa380 CLobby::Get, +0xfac2
 std::vector<std::byte> XOnline_SessionBlob();                       // MA 0x002384b1 (500 bytes)

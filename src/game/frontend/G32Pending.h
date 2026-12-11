@@ -32,10 +32,6 @@ class GoGuiForm;
 class MoeEntity;
 } // namespace ma::engine
 
-namespace ma::game {
-class NetPlayerRecord;
-} // namespace ma::game
-
 namespace ma::game::g32_pending {
 
 using engine::GoGuiComponent;
@@ -61,25 +57,11 @@ void App_LaunchDashboardMemory();
 bool Drive_FreeBytes(std::string_view drive, std::uint64_t* freeBytes);
 
 // --- G40 / G41: the network game (CD1Net, MA 0x001b0600 CD1Net::Get) ------------------------------
-int CD1Net_GameType();        // +0x350
-int CD1Net_Mode();            // +0x358 (1 Xbox Live, 2 local)
-bool CD1Net_IsHostByte32b();  // +0x32b
-bool CD1Net_ShowLiveIcon();   // +0x701
-std::uint32_t CD1Net_Slot1(); // +0x364
-std::uint32_t CD1Net_Slot2(); // +0x368
+bool CD1Net_IsHostByte32b(); // +0x32b
+bool CD1Net_ShowLiveIcon();  // +0x701
 // The recent players (+0x0c count, +0x10 0x2c-byte records).
 std::vector<std::vector<std::byte>> CD1Net_RecentPlayers();
-void CD1Net_EndLiveSession(); // MA 0x001b1450
-// MA 0x001ab570(callback, list, 2): the callback on each network player
-// record; MA 0x001adbe0 the record's player.
-void CD1Net_ForEachPlayer(bool (*callback)(NetPlayerRecord* record, GoGuiComponent* list),
-                          GoGuiComponent* list);
-bool NetPlayerRecord_IsLeaving(const NetPlayerRecord* record); // +0x2c, +0x26
-bool NetPlayerRecord_IsWaiting(const NetPlayerRecord* record); // MA 0x001adbe0(...)->+0xc3
-std::u16string NetPlayerRecord_Name(const NetPlayerRecord* record);
-bool NetGame_HasTimeLimit();    // MA 0x001a9ce0 (G41)
-X87 NetGame_RemainingSeconds(); // MA 0x001a9d30 (G41)
-std::uint32_t Net_PlayMask();   // 0x0034e19c
-std::uint32_t Net_GuestMask();  // 0x003898e4
+void CD1Net_EndLiveSession();  // MA 0x001b1450
+std::uint32_t Net_GuestMask(); // 0x003898e4
 
 } // namespace ma::game::g32_pending

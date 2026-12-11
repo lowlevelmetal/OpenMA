@@ -18,6 +18,7 @@
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentHealth.h"
 #include "game/gui/MAComponentImage.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/world/World.h"
 
@@ -147,7 +148,7 @@ bool LoadingScreen::drawHook(engine::MoeEntity& entity, int /*phase*/) {
     if (s->m_total == 0)
         s->m_total = countLibraryTree(entity.library());
     if (GameOptions::get().isMultiplayer()) {
-        pending::CD1Net_Get();
+        CD1Net::get();
         pending::CD1Net_Update();
         pending::CD1Net_PollStatus();
     }

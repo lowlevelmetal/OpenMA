@@ -41,6 +41,7 @@
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/gui/MAComponentMovie.h"
+#include "game/net/CD1Net.h"
 #include "game/pickups/MAPowerUp.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
@@ -569,9 +570,9 @@ bool App::enterFrontEnd() {
     if (!m_game->loadCommonData()) // slot 9
         return false;
     engine::FrameHashTable::get();
-    // The World's network game hook (+0x48): CD1Net+4, null without a CD1Net
-    // (OpenMA: none until unit G40 lands).
-    pending::CD1Net_Get();
+    // The World's network game hook (+0x48): CD1Net+4 (OpenMA: none until
+    // unit G40 ports CD1Net's network game interface).
+    CD1Net::get();
     world.setNetGame(nullptr);
     engine::FrameHashTable::get();
     world.loadMpMissionTable(); // MA 0x000cb830
@@ -895,7 +896,7 @@ void App::returnToMenusAndRelaunch(std::int32_t hr) {
     State& s = state();
     if (s.sessionEnding)
         return;
-    pending::CD1Net_Get();
+    CD1Net::get();
     if (!pending::CD1Net_IsFatal(hr)) {
         PopupStyle box; // MA 0x00084f00
         box.blending = 1;
@@ -905,7 +906,7 @@ void App::returnToMenusAndRelaunch(std::int32_t hr) {
         const std::uint32_t buttons = hr == static_cast<std::int32_t>(0x80151001u) ? 9 : 1;
         frontend::setModalOwnFrames(1 != 0);                       // MA 0x00084e50
         const std::u16string title = World::get().getText(0x7ce0); // MA 0x000cb1e0
-        pending::CD1Net_Get();
+        CD1Net::get();
         const std::u16string error = pending::CD1Net_ErrorText(hr);
         const std::uint32_t chosen = frontend::runModalMessageBox(nullptr, error, title, buttons, &box,
                                                                   nullptr, 0, true, 0); // MA 0x00085d20

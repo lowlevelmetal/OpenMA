@@ -302,7 +302,11 @@ text, fonts, writers, 2D layer and movies (E06), the front-end music and the
 launch store and relaunch (G01), GameOptions and the players (G03), the game
 types and objectives (G27), the winning nation (G29's MAActionNationWin
 0x00388b18), the components and controller monitor (G34) and the briefing
-voice (G36's MAComponentMsnSound slots 22, 24 and 25) are called directly.
+voice (G36's MAComponentMsnSound slots 22, 24 and 25) are called directly;
+so, since G40 ported CD1Net's object and the local game's session, are the
+network game's type, mode, slots, play mask and time limit and the wait
+list's player iteration (MA 0x001ab570 with AddWaitingPlayer as its
+callback, the records' fields and MA 0x001adbe0's player by network key).
 
 ## Summary
 

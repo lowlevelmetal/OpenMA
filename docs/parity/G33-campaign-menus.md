@@ -234,7 +234,8 @@ Unit G35's MAComponentCycle (GetSelectedIndex 0x000b90f0, Clear 0x000bc4a0,
 AddItem 0x000bc360, SetSelected 0x000b8440, 0x000b8340, GetSelectedText
 0x000b86a0, 0x000b8630) and MAComponentSlider (GetValue 0x000a8980,
 0x000a8990); G05's 'Mech type (+0x4bc); the network game of G40 (CD1Net
-+0x358, +0x701, +0x702, the play mask, 0x001aba60, 0x001a9cd0, 0x001aedd0)
++0x701, +0x702, 0x001aba60, 0x001a9cd0, 0x001aedd0; the mode +0x358 and the
+play mask are read from G40's `CD1Net`)
 and G39's friends request; StreamIO::EnableOpenLog (vfs). The stubs that
 units G01, G02, G03, G07 and G32 had for this unit's functions and data
 (CreateDefaultProfile, OnMissionEnd, PersistProfileNames, the campaign's

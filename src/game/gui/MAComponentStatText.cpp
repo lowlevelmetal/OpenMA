@@ -4,7 +4,6 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "game/entity/MACorporal.h"
-#include "game/gui/G37Pending.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/weapons/MAWeaponLoadout.h"

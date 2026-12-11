@@ -80,7 +80,8 @@ Missing table, original functions or areas nothing ports yet.
 | The HUD's instruments: radar, compass, directicator, statistic text, targeting mode indicator; the weapon text, objective arrow, damage paper doll and linking component no form uses | [G37](G37-gogui-components-d.md) | game | 92 | 76 | 0 | 15 | 1 | 0 | 0 | 0 |
 | AI states part 2: the flyers', turrets', tanks' and vehicles' states, the shared patrol, defend and follow bodies | [G42](G42-ai-states-2.md) | game | 69 | 59 | 2 | 6 | 0 | 0 | 2 | 0 |
 | Weapon groups and target lists: MAWpnGrp with its aim and targeting helpers (leads, line of fire, arcs, the AI's obstacle probes), MAWpnGrpRef, TargetList | [G43](G43-weapon-groups.md) | game | 63 | 53 | 4 | 6 | 0 | 0 | 0 | 1 |
-| All | | | 5464 | 4489 | 90 | 609 | 83 | 15 | 178 | 167 |
+| d1Net, in part: CD1Net's object, the local game's set-up, the session's players and their start placement, the time limit's start | [G40](G40-d1net.md) | game | 18 | 15 | 0 | 1 | 0 | 0 | 2 | 2 |
+| All | | | 5482 | 4504 | 90 | 610 | 83 | 15 | 180 | 169 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
@@ -109,7 +110,9 @@ the weapon groups and target lists; at its merge every stub between the
 game's units was replaced by the real call, leaving only the calls into the
 network game and the online menus (G39-G41, N03), the file layer's open log
 and content cache, the format writers and a few platform calls still to
-come. The other records cover the engine services,
+come. G40 has since ported CD1Net's object and the local game's session
+(the players a multiplayer level gets and their start places), ahead of the
+network units it otherwise waits for. The other records cover the engine services,
 
 ## What a record cites
 

@@ -13,6 +13,7 @@
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentImage.h"
 #include "game/mission/MissionState.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/World.h"
@@ -57,7 +58,7 @@ std::int32_t pausingPort() {
 }
 
 bool onXboxLive() {
-    return GameOptions::get().isMultiplayer() && pending::CD1Net_Mode() == 1; // +0x84, CD1Net +0x358
+    return GameOptions::get().isMultiplayer() && CD1Net::get().mode() == 1; // +0x84, CD1Net +0x358
 }
 
 } // namespace
@@ -134,7 +135,7 @@ void MAMenuPause::open() {
         pending::StreamIO_EnableOpenLog(false);
         if (!GameOptions::get().isMultiplayer()) {
             m_form = loadForm("Menus\\pause\\pause.ggf");
-        } else if (pending::CD1Net_Mode() != 1) {
+        } else if (CD1Net::get().mode() != 1) {
             m_form = loadForm("Menus\\pause\\pause_localxbox.ggf");
         } else {
             m_form = loadForm("Menus\\pause\\pause_xboxlive.ggf");
@@ -223,7 +224,7 @@ std::uint32_t MAMenuPause::onActivate(GoGuiComponent* component) {
     if (component == nullptr || component->activateCommand() != engine::classId("MAMenuOnlineFriends"))
         return engine::kCommandNone;
     const std::int32_t port = m_activePort - 1; // +0x38
-    if ((pending::Net_PlayMask() & (1u << (static_cast<std::uint32_t>(port) & 0x1f))) == 0 ||
+    if ((CD1Net::playMask() & (1u << (static_cast<std::uint32_t>(port) & 0x1f))) == 0 ||
         pending::CD1Net_Fn1aba60(port))
         return kActivateHandled;
     pending::OnlineFriends_Request(port); // 0x00384138 = 1, 0x00384139 = 1, 0x00384160 = port
