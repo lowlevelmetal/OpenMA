@@ -6,6 +6,7 @@
 #include "TerrainTestSupport.h"
 #include "core/Geometry.h"
 #include "core/Math.h"
+#include "engine/render/VertexData.h"
 #include "engine/scene/SceneQuery.h"
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/Frustum.h"
@@ -104,6 +105,34 @@ std::multiset<Triangle> listTriangles(const std::vector<std::uint16_t>& list) {
     }
     return out;
 }
+
+// A vertex group over plain memory, for the cell fills to write into (the
+// renderer's are unit E04's).
+class MemoryVertices final : public VertexGroup {
+public:
+    explicit MemoryVertices(std::size_t bytes) : m_bytes(bytes) {}
+    bool setData(const void*) override { return false; }
+    void* lock(std::uint32_t) override { return m_bytes.data(); }
+    bool unlock() override { return true; }
+    std::uint32_t fvf() const override { return 0; }
+    std::int32_t count() const override { return 0; }
+    std::int32_t stride() const override { return static_cast<std::int32_t>(Terrain::kLitStride); }
+    int refCount() const override { return 1; }
+    void addRef() override {}
+    int release() override { return 1; }
+
+    // The float at `offset` of vertex (row, column) of a (side x side) cell.
+    float at(std::int32_t side, std::int32_t row, std::int32_t column, std::size_t offset) const {
+        float v = 0.0f;
+        std::memcpy(
+            &v, m_bytes.data() + static_cast<std::size_t>(row * side + column) * Terrain::kLitStride + offset,
+            sizeof v);
+        return v;
+    }
+
+private:
+    std::vector<std::byte> m_bytes;
+};
 
 } // namespace
 
@@ -344,6 +373,53 @@ TEST(TerrainNormals, FlatAndSloped) {
     EXPECT_NEAR(n[0], -rise / len, 1e-5);
     EXPECT_NEAR(n[1], 8.0 / len, 1e-5);
     EXPECT_NEAR(n[2], 0.0, 1e-5);
+}
+
+// MA 0x000636d0 Terrain::FillCellVerticesLit: the base UV runs across the
+// whole terrain, but the detail UV (+0x20) is the base UV times the detail
+// multiplier less the cell's start times the multiplier (MA 0x00061060,
+// 0x00061080, 0x00061040), so it starts at 0 in every cell. Where a cell's
+// width in detail tiles, cellVerts * mult / N, is not a whole number, the
+// detail textures' pattern breaks along every cell edge: Mission01's
+// TerrainDetailMult of 65 with 16-quad cells over 256 quads makes a cell
+// 4.0625 tiles wide, so the two detail textures jump by 1/16 of a tile (16
+// texels of the 256x256 maps) at each edge, the vertical and horizontal
+// seams on its ravine cliff. That is the original's picture (no texture
+// transform per cell either, MA 0x000673c0 Terrain::Render), not a port
+// error.
+TEST(TerrainCells, DetailUvStartsAgainInEveryCell) {
+    constexpr std::int32_t kQuads = 256;
+    Terrain terrain;
+    terrain_test::setUpTerrain(
+        terrain, terrain_test::makeHeightBitmap(kQuads, [](int, int) { return kFlatIndex; }), 4.0f, 16);
+    ASSERT_EQ(terrain.quadsX(), kQuads);
+    terrain.setDetailParams(65.0f, 0.9f, true);
+    constexpr std::int32_t kSide = 17;
+    const auto fill = [&](std::int32_t cell) {
+        auto vertices = std::make_unique<MemoryVertices>(std::size_t{kSide} * kSide * Terrain::kLitStride);
+        VertexGroup* group = vertices.get();
+        EXPECT_TRUE(terrain.fillCellVerticesLit(cell, &group, false));
+        return vertices;
+    };
+    const auto first = fill(0);
+    const auto right = fill(1);
+    const auto below = fill(terrain.cellsX());
+    // The shared column: the same base u in both cells (16 / 256), detail u
+    // 4.0625 at cell 0's last column and 0 at cell 1's first.
+    for (std::int32_t row = 0; row < kSide; ++row) {
+        EXPECT_EQ(first->at(kSide, row, 16, 0x18), 0.0625f);
+        EXPECT_EQ(right->at(kSide, row, 0, 0x18), 0.0625f);
+        EXPECT_EQ(first->at(kSide, row, 16, 0x20), 4.0625f);
+        EXPECT_EQ(right->at(kSide, row, 0, 0x20), 0.0f);
+    }
+    // The shared row (v runs from 1 down): base v 1 - 16 / 256 in both,
+    // detail v -4.0625 at cell 0's last row and 0 at the next row's first.
+    for (std::int32_t column = 0; column < kSide; ++column) {
+        EXPECT_EQ(first->at(kSide, 16, column, 0x1c), 0.9375f);
+        EXPECT_EQ(below->at(kSide, 0, column, 0x1c), 0.9375f);
+        EXPECT_EQ(first->at(kSide, 16, column, 0x24), -4.0625f);
+        EXPECT_EQ(below->at(kSide, 0, column, 0x24), 0.0f);
+    }
 }
 
 // MA 0x002136b0 TerrainSceneNode::TerrainSceneNode and its slots 10, 19, 25,
