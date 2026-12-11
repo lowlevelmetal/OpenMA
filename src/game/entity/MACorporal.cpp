@@ -16,13 +16,13 @@
 #include "engine/sprite/RenderHelper.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "fmt/IniFile.h"
-#include "game/entity/G04Pending.h"
 #include "game/fx/Decal.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/mission/ResourceCache.h"
 #include "game/player/MAPlayer.h"
 #include "game/subobj/MAModSubObject.h"
+#include "game/subobj/MAModSubObjectState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
 #include "vfs/FileManager.h"
@@ -36,7 +36,6 @@ using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;
 using moe::Variant;
-namespace pending = g04_pending;
 namespace cf = corporal_flag;
 
 namespace {
@@ -725,7 +724,7 @@ bool MACorporal::loadRoadNodes() {
 // MAModSubObjectState with flag 0x200000 (+0xe0).
 bool MACorporal::findTargetNodeCallback(MoeEntity& e) {
     if (!e.isExactly(classId("MAModSubObjectState")) ||
-        (pending::MAModSubObjectState_flags(&e) & 0x200000) == 0)
+        (static_cast<const MAModSubObjectState&>(e).subObjState() & MAModSubObjectState::kTargetNode) == 0)
         return true;
     s_targetModifier = &e;
     return false;

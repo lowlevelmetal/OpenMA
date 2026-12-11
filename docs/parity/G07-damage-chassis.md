@@ -152,11 +152,12 @@ and not in the unit.
 | MAProjectile +0x1f0/+0x218/+0x228/+0x258 (`0x00128ee0`) | G09 | the damage readers | 0, -1 |
 | MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | replaced by unit G11 (the brain's fields and NotifyAttacker) |
 | MABuildingDestroyed +0x194 (`0x00126fd0`), MAEffect +0x190/+0x220/+0x22c (`0x001309f0`), MAEffectShield +0x230 (`0x00130180`), MARubble +0x230 (`0x0012faa0`), MACorporalDestroyed +0x190 (`0x0017aca0`) | G20/G21 | the damage readers, SpawnShield | 0, -1 |
-| MAModSubObjectState +0xe0 (`0x0015d530`) | G25 | the armour's callbacks | 0 |
 | `0x00195180 MAMsg::IsValid` | G28 | the messages' slot 1 | MoeMsg's check |
 
 Called directly: MATurret's TurretRadius (+0x890) and MATank's IsBoat
-(+0x8a5) (unit G10, since it landed), GameOptions, the player list and MAPlayer's members (G03,
+(+0x8a5) (unit G10, since it landed), MAModSubObjectState's flags (+0xe0,
+G25's `subObjState`, since G25 landed: the arm and leg locations find their
+state modifiers), GameOptions, the player list and MAPlayer's members (G03,
 through `PlayerAccess.h`), ChatterBox (G30), MATerrain's samplers and globals
 and MATerrainInfo's zones (G17), Terrain::GetHeight and
 GetHeightAndNormal (E13), MACorporal (G04: Update, Activate, Preload, CopyFromTemplate,
@@ -194,7 +195,6 @@ an MAPhysicsBody when it activates (MACorporal::CreatePhysicsBody).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the arm limbs | no MAModSubObjectState is ported, so no arm location finds its modifier | units G25, G05 |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 
 ## Tests
@@ -227,5 +227,5 @@ and without gravity, GetGroundHeight's resting rule, the probe filter.
 
 85 rows (covering the 87 functions of the unit and ArmorLocation's two,
 0x189ed0 and 0x189ef0, moved from G11 at review): verified 77, fixed 1,
-deviation 4, inferred 0, open 0, openma 3; not ported 0; missing 2 (the terrain
-row went when G17 landed).
+deviation 4, inferred 0, open 0, openma 3; not ported 0; missing 1 (the terrain
+row went when G17 landed, the arm limbs' when G25 landed).

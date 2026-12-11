@@ -21,7 +21,6 @@
 #include "engine/terrain/Terrain.h"
 #include "game/ai/MAPathDB.h"
 #include "game/audio/ChatterBox.h"
-#include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMech.h"
 #include "game/hud/PlayerTargeting.h"
@@ -55,7 +54,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;
-namespace pending = g04_pending;
 namespace cf = corporal_flag;
 
 namespace {

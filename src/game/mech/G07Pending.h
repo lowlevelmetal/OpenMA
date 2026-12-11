@@ -33,9 +33,4 @@ namespace ma::game::g07_pending {
 bool Profile_vibrationP1();
 bool Profile_vibrationP2();
 
-// --- G25: MAModSubObjectState -----------------------------------------------------------------
-// MAModSubObjectState +0xe0 (class of unit G25): its flags (0x800..0x8000
-// name the armour location it shows).
-std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* modifier);
-
 } // namespace ma::game::g07_pending

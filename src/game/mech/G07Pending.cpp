@@ -19,11 +19,4 @@ bool Profile_vibrationP2() {
     return false;
 }
 
-// --- G25 -----------------------------------------------------------------------------------------
-
-std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {
-    MA_PENDING(0x0015d530, "MAModSubObjectState +0xe0 (flags)");
-    return 0;
-}
-
 } // namespace ma::game::g07_pending

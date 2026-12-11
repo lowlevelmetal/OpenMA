@@ -31,7 +31,6 @@ three class registrations 0x235400, 0x2354f0, 0x2364f0.
 | `src/game/entity/Nation.h/.cpp` | 39 / 51 | P | the team table and the nations' names |
 | `src/game/entity/RegisterG04.cpp`, `G04.regunit` | 20 / 1 | P | the factories |
 | `src/game/entity/G04Types.h` | 54 | O | forward declarations and the data stand-ins of other units' records |
-| `src/game/entity/G04Pending.h/.cpp` | 156 / 267 | O | the unit's `MA_PENDING` stubs |
 | `tests/game/entity/test_entity.cpp` | 327 | O | unit tests (no data) |
 | `tests/game/entity/test_retail_corporal.cpp` | 167 | O | Mission01's corporals against their records |
 
@@ -39,9 +38,11 @@ Class layout: members in the original's offset order with the offsets in
 comments (PLAN.md 4.5). The scene-node observer at +0x98 is the
 `engine::SceneObserver` base (E07); the property interface and the message
 receiver are MoeEntity's. Pointers to objects of units not ported yet (the
-physics body, the sound voice, the loadout, the modifier tree) are kept as
-pointers and reached through `G04Pending.h`; so are the fields of other
-classes the code reads (the projectile's damage at +0x218 and so on). The
+physics body, the sound voice, the loadout, the modifier tree) were kept as
+pointers and reached through the unit's stub list, `G04Pending.h`, as were
+the fields of other classes the code reads (the projectile's damage at
++0x218 and so on); since wave 4 landed every one is called directly and the
+stub list is gone. The
 damage and destroyed messages are unit G07's MADamageMsg and MADestroyedMsg
 (read and posted directly since G07 landed) and the impact info E16's.
 
@@ -207,15 +208,12 @@ the power-up drops since G21 landed. OpenMA: before its activation a corporal ha
 its physics info, which answers its position and heading; the code that
 reads or moves the body skips it (or reads the corporal's own position and
 heading, `bodyPosition`/`bodyAngles`), and a modifier that
-stands in for a class not ported yet has no node. Every call into a unit not
-landed goes through `G04Pending.h` (one stub per target, `MA_PENDING` with
-the target's address): G03
-(GameOptions, MAPlayer), G25
-(MAModSubObjectState's flags), G20 (the
-damage sources' fields),
-G18 (the environment), G11 (the
-path database; G13's road parser is called directly), E06 (the marker shapes; their meshes are E04's, called directly). The OBB corner
-points (0x001f71e0) are core's `Obb::corners`, called directly. File::Exists (0x00024920, vfs's
+stands in for a class not ported yet has no node. Since wave 4 landed no
+call goes through a stub any more: G03 (GameOptions, MAPlayer), G05, G08,
+G09, G10, G11, G13, G14, G17, G18, G20, G21 and G25 are called directly, and
+the marker shapes are E06's (their meshes E04's). The OBB corner
+points (0x001f71e0) are core's `Obb::corners`, called directly. MAModSubObjectState's flags (+0xe0) are unit G25's
+`MAModSubObjectState::subObjState`, read directly since G25 landed. File::Exists (0x00024920, vfs's
 `FileManager::exists`) asks the game's file manager, the World's default
 one (`World::defaultFileManager`, which the application sets, as G27's
 MARoot does), since the stub sweep after wave 3; nothing exists without

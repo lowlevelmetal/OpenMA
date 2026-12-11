@@ -1,12 +1,9 @@
 #pragma once
 
 // What unit G04 (MAEntity, MACorporal, MADummyObj) holds of other units'
-// classes while they are ported in parallel or later (local/re/port/PLAN.md
-// 4.7): forward declarations of the classes it keeps pointers to, and plain
-// data stand-ins of the few records it builds or reads by value. Every
-// access goes through game/entity/G04Pending.h until their units land; the
-// unit that ports a class replaces the declaration or the stand-in here with
-// its header.
+// classes: forward declarations of the classes it keeps pointers to, so that
+// MACorporal.h need not include their headers. (Its stub list,
+// G04Pending.h, went when the last of its targets landed with wave 4.)
 
 #include "core/Math.h"
 

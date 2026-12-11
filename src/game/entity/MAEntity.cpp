@@ -2,7 +2,6 @@
 
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"
-#include "game/entity/G04Pending.h"
 #include "game/player/GameOptions.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"

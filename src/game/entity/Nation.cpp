@@ -1,6 +1,5 @@
 #include "game/entity/Nation.h"
 
-#include "game/entity/G04Pending.h"
 #include "game/world/World.h"
 
 namespace ma::game::nation {

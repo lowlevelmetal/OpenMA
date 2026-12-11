@@ -19,6 +19,7 @@
 #include "game/subobj/MAModSubObject.h"
 #include "game/weapons/MAWeaponLoadout.h"
 #include "game/weapons/MAProjectile.h"
+#include "game/subobj/MAModSubObjectState.h"
 #include "game/world/GameRandom.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
@@ -134,7 +135,7 @@ std::uint32_t MechArmor::foundHitMask() {
 bool MechArmor::findLocationStateCallback(MoeEntity& entity, std::int32_t location) {
     if (!entity.isKindOf(classId("MAModSubObjectState")))
         return true;
-    if (carriesLocation(pending::MAModSubObjectState_flags(&entity), location)) {
+    if (carriesLocation(static_cast<const MAModSubObjectState&>(entity).subObjState(), location)) {
         s_foundState = &entity;
         return false;
     }
@@ -151,7 +152,7 @@ bool MechArmor::applyTemplateCB(MoeEntity& entity) {
 bool MechArmor::findStateForHitNodeCallback(MoeEntity& entity, SceneNode* node) {
     if (!entity.isKindOf(classId("MAModSubObjectState")))
         return true;
-    const std::uint32_t flags = pending::MAModSubObjectState_flags(&entity);
+    const std::uint32_t flags = static_cast<const MAModSubObjectState&>(entity).subObjState(); // +0xe0
     if ((flags & 0xf800u) == 0)
         return true;
     // Slot 29 (GetNode) of the state modifier, an MAModSubObject.
