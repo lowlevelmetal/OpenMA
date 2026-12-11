@@ -69,7 +69,7 @@ void MAWeaponLoadout_c6110(MoeEntity* /*loadout*/) {
     MA_PENDING(0x000c6110, "MAWeaponLoadout (weapon groups after a lost limb)");
 }
 
-// --- G09/G10/G20/G21 -----------------------------------------------------------------------------
+// --- G09/G10/G20 ---------------------------------------------------------------------------------
 
 std::uint32_t MAProjectile_splashDamage(const MoeEntity* /*p*/) {
     MA_PENDING(0x00128ee0, "MAProjectile +0x1f0 (splash damage)");
@@ -91,37 +91,8 @@ std::int32_t MAProjectile_playerIndex(const MoeEntity* /*p*/) {
     return -1;
 }
 
-std::uint32_t MAEffect_splashDamage(const MoeEntity* /*e*/) {
-    MA_PENDING(0x001309f0, "MAEffect +0x190 (splash damage)");
-    return 0;
-}
-
-std::uint32_t MAEffect_damage(const MoeEntity* /*e*/) {
-    MA_PENDING(0x001309f0, "MAEffect +0x220 (damage)");
-    return 0;
-}
-
-std::int32_t MAEffect_playerIndex(const MoeEntity* /*e*/) {
-    MA_PENDING(0x001309f0, "MAEffect +0x22c (player index)");
-    return -1;
-}
-
-void MAEffectShield_setRadius(MoeEntity* /*shield*/, float /*radius*/) {
-    MA_PENDING(0x00130180, "MAEffectShield +0x230 (radius)");
-}
-
-std::uint32_t MARubble_damage(const MoeEntity* /*rubble*/) {
-    MA_PENDING(0x0012faa0, "MARubble +0x230 (contact damage)");
-    return 0;
-}
-
 float MABuildingDestroyed_damageRate(const MoeEntity* /*e*/) {
     MA_PENDING(0x00126fd0, "MABuildingDestroyed +0x194 (damage rate)");
-    return 0.0f;
-}
-
-float MACorporalDestroyed_damageRate(const MoeEntity* /*e*/) {
-    MA_PENDING(0x0017aca0, "MACorporalDestroyed +0x190 (damage rate)");
     return 0.0f;
 }
 

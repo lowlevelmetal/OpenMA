@@ -153,7 +153,10 @@ public:
                                 std::int32_t) override {
         return 0;
     }
-    std::uint32_t sendSpawnEffect() override { return 0; }
+    std::uint32_t sendSpawnEffect(std::int32_t, std::int32_t, const Vec3&, std::uint32_t,
+                                  std::uint32_t) override {
+        return 0;
+    }
     std::uint32_t slot9(std::uint32_t, std::int32_t) override { return 0; }
     std::uint32_t sendKill(MoeEntity*, std::uint16_t, MoeEntity*, std::uint16_t) override { return 0; }
     std::uint32_t announceIt(MoeEntity*, std::uint8_t) override { return 0; }

@@ -813,8 +813,9 @@ std::uint32_t World::netSendDefense(MoeEntity* mover, std::uint8_t on) { // MA 0
 std::uint32_t World::netSlot9(std::uint32_t a, std::int32_t b) { // MA 0x000c72f0
     return m_netGame != nullptr ? m_netGame->slot9(a, b) : 0;
 }
-std::uint32_t World::netSendSpawnEffect() { // MA 0x000c7310
-    return m_netGame != nullptr ? m_netGame->sendSpawnEffect() : 0;
+std::uint32_t World::netSendSpawnEffect(std::int32_t count, std::int32_t index, const Vec3& position,
+                                        std::uint32_t templateUid, std::uint32_t number) { // MA 0x000c7310
+    return m_netGame != nullptr ? m_netGame->sendSpawnEffect(count, index, position, templateUid, number) : 0;
 }
 std::uint32_t World::netSendDestroyed(MoeEntity* entity, std::int32_t a, std::int32_t b, std::int32_t c,
                                       std::int32_t d, std::int32_t e) { // MA 0x000c7330

@@ -19,6 +19,7 @@
 // land, as the original fails when a subsystem cannot be created.
 
 #include "core/GameSettings.h"
+#include "core/Vector.h"
 #include "engine/moe/MoeEntity.h"
 
 #include <cstdint>
@@ -96,8 +97,11 @@ public:
     // MAMech::Update, MABuilding::OnDamage).
     virtual std::uint32_t sendDestroyed(engine::MoeEntity* entity, std::int32_t a, std::int32_t b,
                                         std::int32_t c, std::int32_t d, std::int32_t e) = 0;
-    // slot 8 (+0x20) MA 0x001ad520 CD1Net::SendSpawnEffect (MAPowerupDrop).
-    virtual std::uint32_t sendSpawnEffect() = 0;
+    // slot 8 (+0x20) MA 0x001ad520 CD1Net::SendSpawnEffect(count, index,
+    // position, template, number): a drop's power-ups for the peers
+    // (MAPowerupDrop::SpawnPowerups; the message carries the counts as bytes).
+    virtual std::uint32_t sendSpawnEffect(std::int32_t count, std::int32_t index, const Vec3& position,
+                                          std::uint32_t templateUid, std::uint32_t number) = 0;
     // slot 9 (+0x24) MA 0x001abe10 (MAMech::PostDamage).
     virtual std::uint32_t slot9(std::uint32_t a, std::int32_t b) = 0;
     // slot 10 (+0x28) MA 0x001af4f0 MANetGame::OnKillMessage (MechArmor::ApplyDamage
@@ -360,7 +364,8 @@ public:
                               std::uint16_t d);                              // MA 0x000c72b0
     std::uint32_t netSendDefense(engine::MoeEntity* mover, std::uint8_t on); // MA 0x000c72d0
     std::uint32_t netSlot9(std::uint32_t a, std::int32_t b);                 // MA 0x000c72f0
-    std::uint32_t netSendSpawnEffect();                                      // MA 0x000c7310
+    std::uint32_t netSendSpawnEffect(std::int32_t count, std::int32_t index, const Vec3& position,
+                                     std::uint32_t templateUid, std::uint32_t number); // MA 0x000c7310
     std::uint32_t netSendDestroyed(engine::MoeEntity* entity, std::int32_t a, std::int32_t b, std::int32_t c,
                                    std::int32_t d, std::int32_t e); // MA 0x000c7330
     std::uint32_t netSendDamage(engine::MoeEntity* source, engine::MoeEntity* target, std::int32_t hitPoints,

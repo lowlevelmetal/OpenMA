@@ -18,8 +18,10 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/LoadingScreen.h"
+#include "game/fx/MACorporalDestroyed.h"
 #include "game/mission/ResourceCache.h"
 #include "game/mission/triggers/MATrigger.h"
+#include "game/pickups/MAPowerUp.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
@@ -350,8 +352,8 @@ bool Game::postUpdate(std::uint32_t dtMs, std::uint32_t /*timeMs*/, bool paused,
         engine::MoeProfiler::get().markPass(1);
     }
     engine::MoeMsgQueue::get().dispatchAll();
-    pending::MAPowerUp_EnforceActiveLimit();
-    pending::MACorporalDestroyed_EnforceWreckLimit();
+    MAPowerUp::enforceActiveLimit();          // MA 0x000cf780
+    MACorporalDestroyed::enforceWreckLimit(); // MA 0x0017b1c0
     if (!paused) {
         library()->flushPendingDeletes();
         if (g_levelChange)

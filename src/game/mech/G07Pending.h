@@ -67,7 +67,7 @@ void MAMech_prepareLimb(engine::MoeEntity* mech, engine::MoeEntity* limb);
 // limb was lost.
 void MAWeaponLoadout_c6110(engine::MoeEntity* loadout);
 
-// --- G09/G10/G20/G21: fields of the damage sources and other classes ---------------------
+// --- G09/G10/G20: fields of the damage sources and other classes -------------------------
 // MAProjectile (constructor MA 0x00128ee0): +0x1f0 splash damage, +0x218
 // direct damage, +0x228 (handed to MAAIBrain::NotifyAttacker), +0x258 the
 // player index of its shooter.
@@ -75,19 +75,8 @@ std::uint32_t MAProjectile_splashDamage(const engine::MoeEntity* p);
 std::uint32_t MAProjectile_damage(const engine::MoeEntity* p);
 std::uint32_t MAProjectile_field228(const engine::MoeEntity* p);
 std::int32_t MAProjectile_playerIndex(const engine::MoeEntity* p);
-// MAEffect (constructor MA 0x001309f0): +0x190 splash damage, +0x220 direct
-// damage, +0x22c the player index of its source.
-std::uint32_t MAEffect_splashDamage(const engine::MoeEntity* e);
-std::uint32_t MAEffect_damage(const engine::MoeEntity* e);
-std::int32_t MAEffect_playerIndex(const engine::MoeEntity* e);
-// MAEffectShield +0x230 (class of unit G21): the shield's radius.
-void MAEffectShield_setRadius(engine::MoeEntity* shield, float radius);
-// MARubble +0x230 (class of unit G21): the damage its contact does.
-std::uint32_t MARubble_damage(const engine::MoeEntity* rubble);
-// MABuildingDestroyed (constructor MA 0x00126fd0) +0x194 and
-// MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
+// MABuildingDestroyed (constructor MA 0x00126fd0) +0x194: damage per second.
 float MABuildingDestroyed_damageRate(const engine::MoeEntity* e);
-float MACorporalDestroyed_damageRate(const engine::MoeEntity* e);
 // MATurret +0x890 (constructor MA 0x001381b0): the turret's engagement
 // radius.
 float MATurret_engageRadius(const engine::MoeEntity* turret);

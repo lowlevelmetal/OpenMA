@@ -101,12 +101,6 @@ bool LoadLog_ShowEntityInitErrors(LoadLog* /*log*/) {
     return true;
 }
 
-// --- G21, G27 -------------------------------------------------------------------------------------
-
-void PowerUps_Shutdown() {
-    MA_PENDING(0x000cf630, "(App::Shutdown's power-ups)");
-}
-
 // --- G33 ------------------------------------------------------------------------------------------
 
 void MACampaignManager_CreateDefaultProfile() {

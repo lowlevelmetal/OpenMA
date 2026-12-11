@@ -37,6 +37,7 @@
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/gui/MAComponentMovie.h"
+#include "game/pickups/MAPowerUp.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
@@ -395,8 +396,8 @@ bool App::shutdown() {
         return false;
     m_menus.reset();
     // MA 0x000117e0 on +0x24: a no-op.
-    ChatterBox::destroyInstance(); // MA 0x000d1200
-    pending::PowerUps_Shutdown();
+    ChatterBox::destroyInstance();                  // MA 0x000d1200
+    MAPowerUp::releaseHudIcons();                   // MA 0x000cf630
     return m_game == nullptr || m_game->shutdown(); // slot 4
 }
 

@@ -181,12 +181,4 @@ bool MAEnvironment_EffectsFlag() {
     return false;
 }
 
-void MAPowerUp_EnforceActiveLimit() {
-    MA_PENDING(0x000cf780, "MAPowerUp::EnforceActiveLimit");
-}
-
-void MACorporalDestroyed_EnforceWreckLimit() {
-    MA_PENDING(0x0017b1c0, "MACorporalDestroyed::EnforceWreckLimit");
-}
-
 } // namespace ma::game::g02_pending
