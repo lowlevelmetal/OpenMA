@@ -264,9 +264,14 @@ Direct mouse aim (the default since; docs/controls.md) needs no speed at
 all: a game frame's aim is the sum of the mouse's counts over the same
 window, latched by its `Input::Update` and recorded with the channels, so
 the same hand motion asks the same angles of each game frame at any display
-rate (`MouseKeyboard.DirectAimIsPerGameFrameAtAnyDisplayRate`), and
-Mission01's game frames are the same whether a game frame's counts arrive
-in one drawn frame or spread over the drawn frames of 144 a second
+rate (`MouseKeyboard.DirectAimIsPerGameFrameAtAnyDisplayRate`). The
+update takes what it latches: where several game frames run after one drawn
+frame (a display below 30 Hz, the catch-up after a hitch) the first gets the
+motion and the others none, instead of each turning it again
+(`MouseKeyboard.DirectAimSumsToTheMotionBelowTheGameRate`); the pointer's
+clicks for the menus likewise. Mission01's game frames are the same
+whether a game frame's counts arrive in one drawn frame or spread over the
+drawn frames of 144 a second
 (`RetailMouseAim.Mission01DirectAimTurnsTheAimAlikeAtEveryDisplayRate`).
 `tools/framerate/mkplay.py --mouse` writes the harness's scenario with the
 torso sweep and the pitch as mouse aim.

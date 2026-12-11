@@ -89,18 +89,32 @@ void DirectAim::reachedPitchLimit(int direction) {
         m_pitch = 0.0f;
 }
 
-bool gameTakesPointer(int port) {
+namespace {
+
+const MASingleHUDScreen* hudScreen() {
     const App* app = App::instance();
-    if (app == nullptr || app->phase() != App::Phase::Session || app_state::paused())
-        return false;
+    if (app == nullptr || app->phase() != App::Phase::Session)
+        return nullptr;
     const engine::GoGuiManager* menus = app->menus();
     engine::GoGuiDispatch* screen = menus != nullptr ? menus->current() : nullptr;
     if (screen == nullptr || screen->classId() != engine::classId("MASingleHUDScreen"))
+        return nullptr;
+    return static_cast<const MASingleHUDScreen*>(screen);
+}
+
+} // namespace
+
+bool menuHasScreen() {
+    return hudScreen() == nullptr;
+}
+
+bool gameTakesPointer(int port) {
+    const MASingleHUDScreen* screen = hudScreen();
+    if (screen == nullptr || app_state::paused())
         return false;
     // MA 0x00082e20 (a menu or message the HUD holds the pause for), the
     // start-of-match wait (0x0038385c = 1), input blocked (0x00387cf0).
-    if (static_cast<const MASingleHUDScreen*>(screen)->holdsPause() ||
-        MASingleHUDScreen::pauseRequest() == 1 || PlayerList::inputBlocked())
+    if (screen->holdsPause() || MASingleHUDScreen::pauseRequest() == 1 || PlayerList::inputBlocked())
         return false;
     for (std::int32_t i = 0; i < PlayerList::countLocal(); ++i) {
         const MAPlayer* player = PlayerList::local(i);

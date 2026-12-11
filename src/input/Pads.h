@@ -88,10 +88,11 @@ public:
     // aim is direct (the motion since the last game frame as the angles of
     // aim(), MouseAim.h) or the right stick ([Controls] MouseAim). While the
     // mouse is free the menus read it as the input layer's pointer(). While
-    // a menu has the screen (PointerLock::gameplay false) the keys bound to
-    // Start press B instead, so Escape leaves a menu as on a PC (it pauses
-    // the game as Start does); a key keeps the meaning it had when it went
-    // down until it is released.
+    // a menu has the screen (PointerLock::menu: the front end's or the
+    // pause's, not the HUD) the keys bound to Start press B instead, so
+    // Escape leaves a menu as on a PC (over the HUD it pauses the game and
+    // answers its messages as Start does); a key keeps the meaning it had
+    // when it went down until it is released.
     void sample(const platform::Input& in, double dt, InputFocus focus = {});
     // The same from a keyboard and mouse sample and a list of gamepads (for
     // tests and tools).
@@ -111,14 +112,16 @@ public:
     // The virtual controllers as the last sample left them.
     const PortStates& ports() const { return m_ports; }
     // OpenMA: what each port's mouse asks of the aim, as the last sample left
-    // it (the motion since the last game frame; MouseAim.h).
+    // it (the motion since the last game frame; MouseAim.h), until an
+    // Input::Update takes it (InputLayer::setAimSource).
     const AimStates& aims() const { return m_aims; }
     // OpenMA: when the game has the mouse (app::GameScreen updates it).
     PointerLock& pointerLock() { return m_pointer; }
     const PointerLock& pointerLock() const { return m_pointer; }
     // OpenMA: the window's drawable size in pixels, for PointerState::area.
     void setPointerArea(Vec2 pixels) { m_pointerArea = pixels; }
-    // The pointer as the last sample left it (InputLayer::pointer latches it).
+    // The pointer as the last sample left it (InputLayer::pointer latches it
+    // and takes its presses, releases and wheel).
     const PointerState& pointer() const { return m_pointerState; }
     const XInputPort& port(int p) const;
     // The port each of the last sample's gamepads feeds (in the order of

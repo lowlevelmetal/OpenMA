@@ -73,15 +73,20 @@ move jump jets, weapon cycling and the special weapon.
 | Back | Tab |
 | D-pad | the arrow keys |
 
-During a mission Escape is Start: it pauses (and frees the mouse, below),
-and like Start on the Xbox it confirms the "Press Start" messages. While a
-menu has the screen (the front end, the pause menu, a message box: whenever
-the mouse is not captured for the game) Escape presses B instead, so it
-backs out of a menu as on a PC instead of accepting the highlighted item
-as Start would; Enter (A) accepts, Backspace (B) and Tab (Back) go back,
-the arrows move the highlight. A key keeps the meaning it had when it went
-down until it is released, so the Escape that closes the pause menu does
-not pause again. F10, F11 and F12 stay OpenMA's (frame counter, full
+Over the HUD Escape is Start: in play it pauses (and frees the mouse,
+below), and like Start on the Xbox it answers the HUD's messages (the
+tutorial's "BASIC CONTROLS" and the like, MASingleHUDScreen's Start or A)
+and pauses during a cut-scene. While a menu has the screen (the front
+end's menus, the pause menu and its pages: any screen but the HUD,
+`game::menuHasScreen`) Escape presses B instead, so it backs out of a menu
+as on a PC instead of accepting the highlighted item as Start would (B
+closes the pause menu: "B Cancel"); Enter (A) accepts, Backspace (B) and
+Tab (Back) go back, the arrows move the highlight. A key keeps the meaning
+it had when it went down until it is released, so the Escape that closes
+the pause menu does not pause again. In the menus the keyboard has no
+Start of its own: A does all Start does there, but for the load log's
+entity-error screen (MA 0x000ddca0, a development screen that only Start
+continues) and a pad's reconnection (Start on the removed pad's port). F10, F11 and F12 stay OpenMA's (frame counter, full
 screen, screenshot) and cannot be bound.
 
 Movement keys have no ramp: a key deflects its stick axis fully at once.
@@ -153,7 +158,10 @@ pitch = -counts.y x 0.05 x sensitivity x scaleY           degrees, + up ("Mouse 
 
 `counts` is all the relative motion since the last game frame read the
 pads (`Pads::sample` adds up the drawn frames' motion until a game frame's
-`Input::Update` latches it: the same angles at any display rate). At the
+`Input::Update` takes it: the same angles at any display rate). Taking it
+empties it, so when several game frames run between two drawn frames (a
+display below 30 Hz, the catch-up after a hitch) the first of them gets the
+motion and the others none, rather than each turning it again. At the
 default sensitivity 360 degrees take 7200 counts (4.5 inches at 1600
 counts per inch). "Mouse forward" can look up (the default, as PC games
 do), look down, or act as the right stick pushed up, so that the game's own
@@ -237,7 +245,9 @@ channels are) gives `free` (not captured), `inside` (over the window), the
 `position` in the window's pixels from the top left, the window's drawable
 size (`area`), the `buttons` held and the `pressed` and `released` buttons
 and the `wheel` notches since the last `Input::Update`, so that a click
-between two game frames is seen once. While the game has the mouse it is
+between two game frames is seen once (and only by the first of several
+game frames that run after one drawn frame: the update takes the presses,
+releases and wheel it latches). While the game has the mouse it is
 not free and its buttons are the game's. A recording playing back has no
 pointer.
 

@@ -38,6 +38,10 @@ public:
         bool focused = false;
         // OpenMA's own interface is up (the game stands still for it).
         bool overlay = false;
+        // A menu has the screen: the front end's or the pause's (not the
+        // HUD, whatever it shows). The keyboard's Start presses B there
+        // (Pads.h).
+        bool menu = true;
         // The mouse buttons held now (bit n = platform::MouseButton n).
         std::uint32_t buttons = 0;
         // Seconds since the last update.
@@ -50,9 +54,11 @@ public:
 
     // The game has the mouse: relative mode on, the cursor hidden.
     bool captured() const { return m_captured; }
-    // The last update's `gameplay`: false while a menu has the screen (the
-    // keyboard's Escape then presses B, Pads.h).
+    // The last update's `gameplay`.
     bool gameplay() const { return m_gameplay; }
+    // The last update's `menu`: a menu has the screen (the keyboard's Escape
+    // then presses B, Pads.h). True before the first update.
+    bool menu() const { return m_menu; }
 
     // Per drawn frame (Pads::sample): the buttons held now, less those the
     // game must not see: held when the mouse was captured, or pressed within
@@ -67,6 +73,7 @@ public:
 private:
     bool m_captured = false;
     bool m_gameplay = false;
+    bool m_menu = true;
     bool m_focused = false;
     double m_grace = 0.0; // seconds of the focus grace left
     std::uint32_t m_suppressed = 0;

@@ -1,5 +1,7 @@
 #include "input/InputLayer.h"
 
+#include <utility>
+
 namespace ma::input {
 
 void InputLayer::update(bool allowRecord) {
@@ -7,9 +9,18 @@ void InputLayer::update(bool allowRecord) {
     m_channels.advanceStamp(m_recorder.frameTime());
     if (!(allowRecord && m_recorder.isPlayback())) {
         m_pad.update(m_channels);
-        // OpenMA: the mouse's aim and pointer, read with the pads.
-        m_aims = m_aimSource != nullptr ? *m_aimSource : AimStates{};
-        m_pointer = m_pointerSource != nullptr ? *m_pointerSource : PointerState{};
+        // OpenMA: the mouse's aim and pointer, read with the pads and taken
+        // from their source (an aim is turned and a click seen once).
+        m_aims = {};
+        if (m_aimSource != nullptr)
+            m_aims = std::exchange(*m_aimSource, AimStates{});
+        m_pointer = {};
+        if (m_pointerSource != nullptr) {
+            m_pointer = *m_pointerSource;
+            m_pointerSource->pressed = 0;
+            m_pointerSource->released = 0;
+            m_pointerSource->wheel = 0.0f;
+        }
     } else {
         m_aims = {};
         m_pointer = {};

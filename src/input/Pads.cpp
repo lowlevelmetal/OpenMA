@@ -137,10 +137,11 @@ void Pads::sample(const KeyboardMouseSample& keyboardMouse,
             m_aims[static_cast<std::size_t>(kb)] = aimDeltaFor(m_windowCounts, m_settings.mouse);
         // OpenMA: in the menus the keyboard's Start is B (Escape backs out of
         // a menu instead of accepting its highlight), decided as its keys go
-        // down and kept until they are all up.
+        // down and kept until they are all up. Over the HUD it stays Start
+        // (it pauses, and answers the HUD's messages as Start does).
         const bool start = (p.gamepad.buttons & xbutton::kStart) != 0;
         if (start && !m_keyStartHeld)
-            m_keyStartAsB = !m_pointer.gameplay();
+            m_keyStartAsB = m_pointer.menu();
         m_keyStartHeld = start;
         if (start && m_keyStartAsB) {
             p.gamepad.buttons = static_cast<std::uint16_t>(p.gamepad.buttons & ~xbutton::kStart);

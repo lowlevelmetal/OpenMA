@@ -199,7 +199,8 @@ public:
             if (!m_clock.lockstep() && timing::playbackLockstep(recorder, scheduled))
                 m_clock.setLockstep(true);
         }
-        updatePointer(ctx, dt, !m_blocked && game::gameTakesPointer(ctx.pads.settings().keyboardPort));
+        updatePointer(ctx, dt, !m_blocked && game::gameTakesPointer(ctx.pads.settings().keyboardPort),
+                      game::menuHasScreen());
     }
 
     bool usesScene() const override { return true; }
@@ -240,7 +241,7 @@ public:
         // The loading screen and a modal dialog's own frames have the screen:
         // the mouse is free.
         if (m_ctx.pads.pointerLock().captured())
-            updatePointer(m_ctx, 0.0, false);
+            updatePointer(m_ctx, 0.0, false, m_ctx.pads.pointerLock().menu());
         render::Device& dev = m_ctx.device();
         dev.beginOverlay({0, 0, 0, 1});
         dev.endOverlay();
@@ -274,10 +275,11 @@ public:
 
 private:
     // OpenMA's pointer lock: the policy's state for this frame (`gameplay`:
-    // the game wants the mouse), applied to the window. Relative mode is set
-    // again whenever SDL's state differs from the policy's; ImGui leaves the
+    // the game wants the mouse; `menu`: a menu has the screen, for the
+    // keyboard's Escape), applied to the window. Relative mode is set again
+    // whenever SDL's state differs from the policy's; ImGui leaves the
     // hidden cursor alone meanwhile.
-    void updatePointer(Context& ctx, double dt, bool gameplay) {
+    void updatePointer(Context& ctx, double dt, bool gameplay, bool menu) {
         input::Pads& pads = ctx.pads;
         platform::Window& window = ctx.window();
         const input::MouseSettings& mouse = pads.settings().mouse;
@@ -290,6 +292,7 @@ private:
         in.enabled = pads.settings().keyboardPort >= 0 && !pads.layer().recorder().playbackActive() &&
                      pointerLockAllowed();
         in.gameplay = gameplay;
+        in.menu = menu;
         in.focused = window.focused();
         in.overlay = ctx.gamePaused;
         for (int b = 1; b <= 5; ++b)

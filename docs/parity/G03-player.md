@@ -52,7 +52,7 @@ static initialiser 0x236670.
 | `src/game/player/GameOptions.h/.cpp` | 184 / 174 | P | GameOptions |
 | `src/game/player/MechAssaultSettings.h/.cpp` | 73 / 74 | P | MechAssaultSettings |
 | `src/game/player/DebugDrive.h/.cpp` | 23 / 73 | P | the debug drive |
-| `src/game/player/MouseAim.h/.cpp` | 84 / 114 | O | OpenMA's direct mouse aim (game side) and the pointer-lock query |
+| `src/game/player/MouseAim.h/.cpp` | 91 / 128 | O | OpenMA's direct mouse aim (game side) and the pointer-lock query |
 | `src/game/player/PlayerAccess.h` | 90 | P | MAPlayer's members for code that holds a player as a MoeEntity |
 | `src/game/player/RegisterG03.cpp`, `G03.regunit` | 24 / 1 | P | the factories, the static initialiser |
 | `tests/game/player/PlayerTestSupport.h` | 68 | O | the tests' fixture |
@@ -60,7 +60,7 @@ static initialiser 0x236670.
 | `tests/game/player/test_player_controllers.cpp` | 294 | O | the controllers and the input pipeline (no data) |
 | `tests/game/player/test_player.cpp` | 303 | O | MAPlayer, the list, Betty, statistics, GameOptions, settings (no data) |
 | `tests/game/player/test_retail_player.cpp` | 142 | O | Mission01's players and pads, the global settings |
-| `tests/game/player/test_mouse_aim.cpp` | 220 | O | OpenMA's direct mouse aim through the controllers (no data) |
+| `tests/game/player/test_mouse_aim.cpp` | 242 | O | OpenMA's direct mouse aim through the controllers (no data) |
 | `tests/game/player/test_retail_mouse_aim.cpp` | 349 | O | direct mouse aim turning Mission01's 'Mech and view, alike at two display rates (retail, a hidden window) |
 
 Class layout: members in the original's offset order with the offsets in
@@ -327,6 +327,7 @@ nothing sets them.
 | --- | --- |
 | `game::DirectAim` (`MouseAim.h`) | the game side of direct mouse aim (docs/controls.md): each game frame's angles from the input layer (`input::InputLayer::aim` of the owner's port), taken once per input stamp; handed out as the stick's unit, a share of a full deflection at the place's rate (the yaw over the frame's whole milliseconds, as MA 0x00219d60 MoePhysics::Step integrates; the pitch over frameDt, as MA 0x000e2f80 MACameraThird::AddUserPitch does), within [-1, 1] with the stick's value; the rest waits at most a quarter second of the full rate; what a frame does not use is dropped. The pitch "as the stick" goes through the controller's invert (+0x39c) as OnLookPitch's value does; the slow-down flag scales by the HUD's input scale (MA 0x00185350) |
 | `game::gameTakesPointer` (`MouseAim.h`) | whether the game wants the mouse captured: a session (App::phase), not paused (0x00352411), the HUD screen current and holding no pause (MA 0x00082e20), the start wait over (0x0038385c), input not blocked (0x00387cf0), a local player on the port unfrozen with its camera and controller (MA 0x000d2600's conditions) |
+| `game::menuHasScreen` (`MouseAim.h`) | whether a menu has the screen, for the keyboard's Escape (B there, Start over the HUD): anything but a session (App::phase) with the HUD as the current screen |
 | `MAMech::torsoMaxSpeed` (unit G05's header) | the accessor of +0x4b4 the twist's rate needs (SetBodyTurn's torso rate, MA 0x000f06d0) |
 
 ## Calls into other units
@@ -442,7 +443,8 @@ a frame does not use dropped, a request taken once, another port's mouse
 not this player's; the pitch's direction (look up, as the stick through
 the invert flag) and the slow-down; OnLookPitch moving the camera's user
 pitch by the degrees asked, at most its rate, stopping at its limit; the
-pointer query outside a session.
+pointer and menu queries on the App the static initialiser makes for a host
+(the front end, a session without a screen, the HUD, the pause menu).
 
 `tests/game/player/test_retail_mouse_aim.cpp` (retail, a hidden window,
 OpenMA): Mission01 with OpenMA's virtual controllers as the World's input

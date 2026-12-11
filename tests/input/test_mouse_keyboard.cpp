@@ -33,8 +33,13 @@ std::uint32_t bit(MouseButton b) {
 }
 
 PointerLock::Inputs playing(std::uint32_t buttons = 0, double dt = 1.0 / 60.0) {
-    return {
-        .enabled = true, .gameplay = true, .focused = true, .overlay = false, .buttons = buttons, .dt = dt};
+    return {.enabled = true,
+            .gameplay = true,
+            .focused = true,
+            .overlay = false,
+            .menu = false,
+            .buttons = buttons,
+            .dt = dt};
 }
 
 // The game has had the mouse for a while (past the focus grace).
@@ -255,6 +260,34 @@ TEST(MouseKeyboard, DirectAimIsPerGameFrameAtAnyDisplayRate) {
     pads.sample({}, {}, kGameFrame);
     pads.layer().update(true);
     EXPECT_TRUE(pads.layer().aim(1).empty());
+    // Two game frames between two drawn frames (a display below 30 Hz, the
+    // catch-up after a hitch): the first gets the motion, the second none.
+    pads.sample(counts(50.0f, 0.0f), {}, 2.0 * kGameFrame);
+    pads.layer().update(true);
+    EXPECT_FLOAT_EQ(pads.layer().aim(1).yaw, 2.5f);
+    pads.layer().update(true);
+    EXPECT_TRUE(pads.layer().aim(1).empty()) << "the motion is not turned twice";
+}
+
+// The same below the game's rate: every count reaches the game once, at
+// 20 Hz and 12 Hz as at 60 Hz.
+TEST(MouseKeyboard, DirectAimSumsToTheMotionBelowTheGameRate) {
+    for (const double rate : {12.0, 20.0, 60.0}) {
+        Pads pads;
+        pads.layer().frameClock(1.0);
+        pads.pointerLock().update(playing());
+        double t = 0.0, next = kGameFrame, yaw = 0.0;
+        for (int drawn = 0; drawn < 120; ++drawn) {
+            t += 1.0 / rate;
+            pads.sample(counts(20.0f, 0.0f), {}, 1.0 / rate);
+            while (t >= next) {
+                pads.layer().update(true);
+                yaw += pads.layer().aim(1).yaw;
+                next += kGameFrame;
+            }
+        }
+        EXPECT_NEAR(yaw, 120.0 * 20.0 * kDegreesPerCount, 1.0 + 1e-3) << "rate " << rate;
+    }
 }
 
 // A playback (OPENMA_DEBUG_INPUT_PLAYBACK) keeps the live mouse out: the
@@ -384,6 +417,28 @@ TEST(MouseKeyboard, EscapeIsStartInPlayAndBInMenus) {
     pads.sample(keys({Key::Escape}), {}, kGameFrame);
     EXPECT_EQ(pads.port(0).gamepad.buttons & xbutton::kStart, xbutton::kStart) << "pauses";
     EXPECT_EQ(pads.port(0).gamepad.at(AnalogButton::B), 0);
+    pads.layer().update(true);
+    pads.sample({}, {}, kGameFrame);
+    pads.layer().update(true);
+    // The pause menu: B, which closes it.
+    PointerLock::Inputs pause = playing();
+    pause.gameplay = false;
+    pause.menu = true;
+    pads.pointerLock().update(pause);
+    pads.sample(keys({Key::Escape}), {}, kGameFrame);
+    EXPECT_EQ(pads.port(0).gamepad.buttons & xbutton::kStart, 0) << "the pause menu's B";
+    EXPECT_EQ(pads.port(0).gamepad.at(AnalogButton::B), 255);
+    pads.layer().update(true);
+    pads.sample({}, {}, kGameFrame);
+    pads.layer().update(true);
+    // A message over the HUD (the game does not want the mouse, no menu has
+    // the screen): Start, which answers it as on the console.
+    PointerLock::Inputs message = playing();
+    message.gameplay = false;
+    pads.pointerLock().update(message);
+    pads.sample(keys({Key::Escape}), {}, kGameFrame);
+    EXPECT_EQ(pads.port(0).gamepad.buttons & xbutton::kStart, xbutton::kStart) << "the HUD's Start";
+    EXPECT_EQ(pads.port(0).gamepad.at(AnalogButton::B), 0);
     // Enter is A, Backspace B, the arrows the D-pad: the menus' keys.
     pads.layer().update(true);
     pads.sample(keys({Key::Return, Key::Backspace, Key::Up}), {}, kGameFrame);
@@ -419,6 +474,21 @@ TEST(MouseKeyboard, PointerForTheMenus) {
     pads.sample(s, {}, 1.0 / 240.0);
     pads.layer().update(true);
     EXPECT_EQ(pads.layer().pointer().pressed, 0u) << "once";
+    // Two game frames after one drawn frame: the click is the first's only.
+    s.mouseButtons = bit(MouseButton::Left);
+    s.wheel = 1.0f;
+    pads.sample(s, {}, 1.0 / 20.0);
+    pads.layer().update(true);
+    EXPECT_EQ(pads.layer().pointer().pressed, bit(MouseButton::Left));
+    EXPECT_EQ(pads.layer().pointer().wheel, 1.0f);
+    pads.layer().update(true);
+    EXPECT_EQ(pads.layer().pointer().pressed, 0u) << "not pressed again";
+    EXPECT_EQ(pads.layer().pointer().wheel, 0.0f);
+    EXPECT_EQ(pads.layer().pointer().buttons, bit(MouseButton::Left)) << "still held";
+    s.mouseButtons = 0;
+    s.wheel = 0.0f;
+    pads.sample(s, {}, 1.0 / 240.0);
+    pads.layer().update(true);
     pads.pointerLock().update(playing());
     s.mouseButtons = bit(MouseButton::Left);
     pads.sample(s, {}, 1.0 / 240.0);

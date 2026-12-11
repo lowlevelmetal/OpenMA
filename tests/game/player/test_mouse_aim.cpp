@@ -199,22 +199,43 @@ TEST_F(MouseAimTest, LookPitchMovesTheUserPitch) {
 }
 
 // The game wants the mouse only while a session runs with the HUD on top
-// and the player taking input (MouseAim.h gameTakesPointer); the policy's
-// other inputs are input::PointerLock's (tests/input).
+// and the player taking input (MouseAim.h gameTakesPointer), and a menu has
+// the screen anywhere but over the HUD (menuHasScreen); the policy's other
+// inputs are input::PointerLock's (tests/input). The App is the one the
+// static initialiser makes for a host (App::instance).
 TEST(MouseAimPointer, OnlyASessionWithTheHudTakesThePointer) {
-    registerAll(engine::registry());
+    class Host final : public AppHost {
+    public:
+        render::Device* rhi() override { return nullptr; }
+        double frameClockNow() override { return 0.0; }
+        void pictureOutsideDrawFrame() override {}
+        void sleepMs(std::uint32_t) override {}
+    } host;
     EXPECT_FALSE(gameTakesPointer(0)) << "no App";
-    {
-        App app;
-        app.setMenus(std::make_unique<engine::GoGuiManager>());
-        EXPECT_FALSE(gameTakesPointer(0)) << "not started";
-        app.setPhase(App::Phase::FrontEnd);
-        EXPECT_FALSE(gameTakesPointer(0)) << "the front end";
-        app.setPhase(App::Phase::Session);
-        EXPECT_FALSE(gameTakesPointer(0)) << "no screen";
-        app.setPhase(App::Phase::EndOfGame);
-        EXPECT_FALSE(gameTakesPointer(0));
-    }
+    EXPECT_TRUE(menuHasScreen()) << "no App";
+    App::setHost(&host);
+    registerAll(engine::registry());
+    App* app = App::instance();
+    ASSERT_NE(app, nullptr);
+    app->setMenus(std::make_unique<engine::GoGuiManager>());
+    EXPECT_FALSE(gameTakesPointer(0)) << "not started";
+    app->setPhase(App::Phase::FrontEnd);
+    EXPECT_FALSE(gameTakesPointer(0)) << "the front end";
+    EXPECT_TRUE(menuHasScreen()) << "the front end";
+    app->setPhase(App::Phase::Session);
+    EXPECT_FALSE(gameTakesPointer(0)) << "no screen";
+    EXPECT_TRUE(menuHasScreen()) << "no screen";
+    ASSERT_TRUE(app->menus()->switchTo(engine::classId("MASingleHUDScreen")));
+    EXPECT_FALSE(menuHasScreen()) << "the HUD";
+    EXPECT_FALSE(gameTakesPointer(0)) << "the HUD without a local player";
+    ASSERT_TRUE(app->menus()->switchTo(engine::classId("MAMenuPause")));
+    EXPECT_TRUE(menuHasScreen()) << "the pause menu";
+    EXPECT_FALSE(gameTakesPointer(0)) << "the pause menu";
+    app->setPhase(App::Phase::EndOfGame);
+    EXPECT_FALSE(gameTakesPointer(0));
+    EXPECT_TRUE(menuHasScreen());
+    App::destroyInstance();
+    App::setHost(nullptr);
     World::destroy();
     game_state::reset();
     app_state::reset();

@@ -14,6 +14,7 @@ bool PointerLock::update(const Inputs& in) {
         m_grace = std::max(0.0, m_grace - std::max(0.0, in.dt));
     m_focused = in.focused;
     m_gameplay = in.gameplay;
+    m_menu = in.menu;
     const bool want = in.enabled && in.gameplay && in.focused && !in.overlay;
     if (want == m_captured)
         return false;

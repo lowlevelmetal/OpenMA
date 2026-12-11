@@ -81,4 +81,11 @@ private:
 // as a cut-scene freezes the players, and with its camera).
 bool gameTakesPointer(int port);
 
+// Whether a menu has the screen (input::PointerLock's `menu`): anything but a
+// game session with the HUD as the current screen, whatever the HUD shows
+// (play, a message, the controller-removed form, a cut-scene). The
+// keyboard's Escape presses B there and Start over the HUD, where the
+// console's Start pauses and answers the messages.
+bool menuHasScreen();
+
 } // namespace ma::game
