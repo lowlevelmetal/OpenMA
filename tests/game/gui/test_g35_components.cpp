@@ -4,6 +4,8 @@
 // function whose rule it checks.
 #include "../frontend/FrontEndTestSupport.h"
 #include "GuiTestSupport.h"
+#include "TestData.h"
+#include "core/File.h"
 #include "core/X87.h"
 #include "engine/core/GameTimer.h"
 #include "engine/gogui/GoGuiForm.h"
@@ -15,11 +17,17 @@
 #include "game/gui/MAComponentCycleSelection.h"
 #include "game/gui/MAComponentList.h"
 #include "game/gui/MAComponentSlider.h"
+#include "game/world/World.h"
 #include "input/Channels.h"
+#include "vfs/FileManager.h"
+#include "vfs/XdvdfsImage.h"
 
 #include <gtest/gtest.h>
 
+#include <memory>
 #include <string>
+#include <string_view>
+#include <vector>
 
 using namespace ma;
 using namespace ma::game;
@@ -54,7 +62,7 @@ void addItems(MAComponentCycle& barrel, int count) {
 // MA 0x00234d80 ... 0x00235080 (the StaticInit_Register stubs) and the
 // classes' Create functions.
 TEST(G35Components, FactoriesMakeEveryClass) {
-    test::registerUnits();
+    game::test::registerUnits();
     const std::pair<const char*, const char*> classes[] = {
         {"MAComponentCycle", "MAComponent"},
         {"MAComponentCycleMechs", "MAComponentCycle"},
@@ -199,6 +207,151 @@ TEST(G35Components, VerticalBarrelScrolls) {
     EXPECT_EQ(barrel.selectedIndex(), 0);
 }
 
+namespace {
+
+// A font in the INI form without pages (so that it loads without a
+// renderer), 12 high: OpenMA's own test data, as tests/engine/text's.
+constexpr std::string_view kTestFont = "[fileinfo]\r\n"
+                                       "file_version = 1.20\r\n"
+                                       "[mgFont]\r\n"
+                                       "FontName  = Test\r\n"
+                                       "PointSize = 12\r\n"
+                                       "Flags     = 0x00000001\r\n"
+                                       "Width     = 10\r\n"
+                                       "Height    = 12\r\n"
+                                       "Ascent    = 10\r\n"
+                                       "FirstChar = 0x001f\r\n"
+                                       "LastChar  = 0x0020\r\n"
+                                       "BreakChar = 0x0020\r\n"
+                                       "DefaultChar = 0x001f\r\n"
+                                       "GlobalSpacing = 1\r\n"
+                                       "NumCodes  = 2\r\n"
+                                       "Ranges    = 1\r\n"
+                                       "NumPages  = 0\r\n"
+                                       "[GlyphRangeData]\r\n"
+                                       "range     = 31, 33, 2\r\n"
+                                       "[GlyphData]\r\n"
+                                       "glyph     = 0x001f, 0x0002, 0, 8, 0, 8, 0, 0, 8, 12, 0.0, 0.0, 0.1, 0.1, 0\r\n"
+                                       "glyph     = 0x0020, 0x0008, 0, 4, 0, 4, 0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0\r\n";
+
+// A file manager with D:\test.mgf holding \Fonts\English\Test.mgFont.
+std::unique_ptr<vfs::FileManager> fontFiles() {
+    auto manager = std::make_unique<vfs::FileManager>();
+    const std::vector<std::byte> mgf =
+        ma::test::makeMgfArchive({{"\\Fonts\\English\\Test.mgFont", ma::test::bytesOf(kTestFont)}});
+    auto image = vfs::XdvdfsImage::openImage(
+        std::make_shared<MemoryFile>(ma::test::makeXdvdfsImage({{"test.mgf", mgf}})), "test");
+    EXPECT_TRUE(image);
+    manager->mapDrive('D', image);
+    EXPECT_TRUE(manager->addPackage("D:\\test.mgf"));
+    return manager;
+}
+
+// A clean World with a font manager on fontFiles().
+class G35BarrelWithFont : public game::test::FrontEndTest {
+protected:
+    void SetUp() override {
+        FrontEndTest::SetUp();
+        m_files = fontFiles();
+        World::setFileManager(m_files.get());
+        ASSERT_TRUE(World::get().mountCoreArchives(m_files.get()));
+        ASSERT_TRUE(World::get().initFontManager(1, nullptr)); // English
+    }
+    void TearDown() override {
+        FrontEndTest::TearDown();
+        World::setFileManager(nullptr);
+    }
+    std::unique_ptr<vfs::FileManager> m_files;
+};
+
+} // namespace
+
+// A barrel with a font, laid out by Render and scrolled by Update, by hand
+// from the listing: MA 0x000b7e30 (the item height: the font's line height,
+// 12, with no item sprites), MA 0x000b8570 (60 / 12 = 5 rows fit, at most 3
+// are shown, the gap (60 - 3 x 12) / 2 = 12), MA 0x000b8d90 / 0x000b8c40
+// with MA 0x000b8360 (a move starts a scroll of one row and a gap, 24
+// pixels) and MA 0x000b8960 / 0x000b89e0 (ftol(24 / 0.125f) = 192 pixels a
+// second; each frame of 1/30 s moves ftol(6.4 + the fraction of the last
+// frame's sum, kept as a float at +0x1c8 across scrolls): 6, 6, 7, 6 down
+// to 0, then 7, 6, 6, 7 back up to 0).
+TEST_F(G35BarrelWithFont, LaysOutItsFontAndScrollsARow) {
+    MAComponentCycle barrel;
+    moe::DBPropertyBag bag;
+    bag.set("FontPath", Variant::makeString("\\Fonts\\Test.mgFont"));
+    ASSERT_TRUE(barrel.loadProperties(bag));
+    barrel.setViewport({10, 20, 100, 60});
+    ASSERT_TRUE(barrel.initialize());
+    ASSERT_NE(barrel.writer(), nullptr);
+    addItems(barrel, 3);
+    EXPECT_TRUE(barrel.render());
+    EXPECT_EQ(barrel.itemHeightLaidOut(), 12);
+    EXPECT_EQ(barrel.itemsShown(), 3);
+    EXPECT_EQ(barrel.itemGap(), 12);
+
+    setFrameTime(1.0 / 30.0);
+    ASSERT_TRUE(barrel.selectNext());
+    EXPECT_TRUE(barrel.scrollingForward());
+    EXPECT_EQ(barrel.scrollOffset(), 24);
+    for (const std::int32_t offset : {18, 12, 5}) {
+        ASSERT_TRUE(barrel.update());
+        EXPECT_EQ(barrel.scrollOffset(), offset);
+        EXPECT_TRUE(barrel.scrollingForward());
+    }
+    ASSERT_TRUE(barrel.update()); // 5 - 6 stops at 0
+    EXPECT_EQ(barrel.scrollOffset(), 0);
+    EXPECT_FALSE(barrel.scrollingForward());
+    EXPECT_EQ(barrel.selectedIndex(), 1);
+
+    ASSERT_TRUE(barrel.selectPrevious());
+    EXPECT_TRUE(barrel.scrollingBack());
+    EXPECT_EQ(barrel.scrollOffset(), -24);
+    for (const std::int32_t offset : {-17, -11, -5}) {
+        ASSERT_TRUE(barrel.update());
+        EXPECT_EQ(barrel.scrollOffset(), offset);
+        EXPECT_TRUE(barrel.scrollingBack());
+    }
+    ASSERT_TRUE(barrel.update()); // -5 + 7 stops at 0
+    EXPECT_EQ(barrel.scrollOffset(), 0);
+    EXPECT_FALSE(barrel.scrollingBack());
+    EXPECT_EQ(barrel.selectedIndex(), 0);
+    barrel.release();
+    EXPECT_EQ(barrel.writer(), nullptr);
+}
+
+// OpenMA's frame-rate split (PLAN 4.11): a barrel its form draws is laid out
+// by Update (the writes of MA 0x000b9430 that the next game frame reads), so
+// a game frame without a drawn frame scrolls as the original; one the form
+// does not draw is left to Render, as the original.
+TEST_F(G35BarrelWithFont, UpdateDoesRendersLayoutForADrawnBarrel) {
+    moe::DBPropertyBag bag;
+    bag.set("FontPath", Variant::makeString("\\Fonts\\Test.mgFont"));
+    engine::GoGuiForm form;
+    MAComponentCycle drawn;
+    MAComponentCycle hidden;
+    for (MAComponentCycle* barrel : {&drawn, &hidden}) {
+        ASSERT_TRUE(barrel->loadProperties(bag));
+        barrel->setViewport({10, 20, 100, 60});
+        barrel->setOwner(&form);
+        ASSERT_TRUE(barrel->initialize());
+        addItems(*barrel, 3);
+    }
+    hidden.setComponentFlags(hidden.componentFlags() & ~GoGuiComponent::kVisible);
+    setFrameTime(1.0 / 30.0);
+    ASSERT_TRUE(drawn.update());
+    ASSERT_TRUE(hidden.update());
+    EXPECT_EQ(drawn.itemHeightLaidOut(), 12);
+    EXPECT_EQ(drawn.itemsShown(), 3);
+    EXPECT_EQ(drawn.itemGap(), 12);
+    EXPECT_EQ(hidden.itemHeightLaidOut(), 0); // the constructor's
+    ASSERT_TRUE(drawn.selectNext());
+    EXPECT_EQ(drawn.scrollOffset(), 24);
+    ASSERT_TRUE(hidden.selectNext());
+    EXPECT_EQ(hidden.scrollOffset(), 0);
+    drawn.release();
+    hidden.release();
+}
+
 // MA 0x000b8830 with the limits (MAMenuNetNewGame's +0x198, +0x19c, +0x1a0).
 TEST(G35Components, BarrelLimits) {
     MAComponentCycle barrel;
@@ -246,8 +399,8 @@ TEST(G35Components, BarrelStateListener) {
 // MA 0x000b8ee0: Right on the port's pad moves a horizontal barrel, a held
 // Right repeats after 0.25 s.
 TEST(G35Components, BarrelTakesThePad) {
-    test::registerGame();
-    test::PadRig pad;
+    game::test::registerGame();
+    game::test::PadRig pad;
     MAComponentCycle barrel;
     moe::DBPropertyBag bag;
     bag.set("ListVertically", Variant::makeInt32(0));
@@ -464,8 +617,8 @@ TEST(G35Components, SliderFlash) {
 
 // MA 0x000a8d60: the user slider's pad.
 TEST(G35Components, SliderTakesThePad) {
-    test::registerGame();
-    test::PadRig pad;
+    game::test::registerGame();
+    game::test::PadRig pad;
     MAComponentSlider slider;
     slider.setState(GoGuiComponent::kStateFocused);
     EXPECT_TRUE(slider.takesInput());
@@ -565,8 +718,8 @@ TEST(G35Components, CheckBox) {
 
 // MA 0x000ac860: any pad's Left ticks, Right clears.
 TEST(G35Components, CheckBoxToggles) {
-    test::registerGame();
-    test::PadRig pad;
+    game::test::registerGame();
+    game::test::PadRig pad;
     MAComponentCheck check;
     check.setState(GoGuiComponent::kStateFocused);
     pad.frame({{input::kChDpadLeft, 1.0f}}, 2);

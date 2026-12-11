@@ -20,7 +20,7 @@ check box.
 | `src/game/gui/MAComponentCheck.h/.cpp` | 102 / 144 | P | 0x000ac7d0-0x000ac8b6, 0x000ac9b0-0x000accde, 0x000ad040-0x000ad583, 0x000a8d40, vtable 0x2f5fc8 |
 | `src/game/gui/RegisterG35.cpp`, `G35.regunit` | 47 / 1 | P | 0x00234d80-0x00234e73, 0x00235000-0x00235013, 0x00235040-0x00235093 |
 | `src/game/gui/G35Pending.h/.cpp` | 77 / 64 | O | the pending stubs (PLAN 4.7) |
-| `tests/game/gui/test_g35_components.cpp` | 579 | O | unit tests |
+| `tests/game/gui/test_g35_components.cpp` | 732 | O | unit tests |
 | `tests/game/gui/test_retail_g35.cpp` | 385 | O | the retail forms' components, the options and 'Mech selection screens, gated on `OPENMA_GAME_DATA` |
 
 Original address ranges (units.json): 0xa6c90-0xa6f11, 0xa7030-0xa70e5,
@@ -349,6 +349,51 @@ fields) are replaced by direct calls.
 | MA | What porting it needs |
 | --- | --- |
 | (none) | |
+
+## Review
+
+A second reading against REA (fresh `procedure_assembly` / `procedure_pseudo_code`,
+`read_bytes` for the vtables 0x2f8240, 0x2f5db0, 0x2f50c8 and the flash's
+jump table 0x000a8d2c) found the port as the original in: 0x000b8960 and
+0x000b89e0 (the scroll: the fmod result and the sum stored with FST and
+used unrounded, `ftol` of the unrounded sum, the `jns` / `jle` stops and
+the ScrollTime NaN polarity), 0x000b8ee0 (the held times: the sum compared
+unrounded and stored as a float, ordered not-less for the repeat, ordered
+greater for the horizontal channel duration), 0x000b9180 (the frame
+checks, `gotoFrame` of sprite 2 unchecked under the press sprite, the
+alpha byte `ftol(alpha * 128.0f)`, the text box right of the sprite, the
+packed colour), 0x000b9430 (the item types and colour states, the row
+positions and their fit tests; the index pushed is EDX, which 0x000b8a70
+leaves alone), 0x000b8830, 0x000b8c40, 0x000b8d90, 0x000b8570, 0x000b7e30,
+0x000b8bc0, 0x000b8390, 0x000b93d0, 0x000baf40 (the 0-128 alphas: the
+float default `percent * 128.0f` stored, read as an integer), 0x000bc550
+(the first item sprite loaded after a failed press sprite), 0x000bc4d0,
+0x000b9b70, 0x000bc360, 0x000a8b30 (the flash: the frame time stored over
+the argument as a float while the stage time adds the double, the four
+stages by the jump table, the clamps, `ftol(alpha * 128.0f)`, the ordered
+greater stage end and the zero-time skip loop), 0x000a8990 and 0x000a88a0
+(the snap `ftol(value * (n - 1) + 0.5f)`, the stored value and its 0 / 1
+limits with NaN kept), 0x000a8930, 0x000a8d60, 0x000a8ec0 (the stat
+sources, the heat limit `+0x590 * 1.2f` unrounded against +0x598 and its
+zero test), 0x000a9c10 (which flag and limit is upper and lower),
+0x000a8a50, 0x000aa2d0 (the icon rectangles, the colour bytes
+`ftol(c * 255.0f)` from v[3] down to v[0]), 0x000aa4f0, 0x000aa5a0,
+0x000aa680, 0x000aa7d0, 0x000aa8d0, 0x000aab40, 0x000ac070, 0x000ac500,
+0x000ac620, 0x000aca00, 0x000ac820, 0x000ac860, 0x000a6d10, 0x000a6d60,
+0x000a7030, 0x000a7230, 0x000a7570, 0x000a76b0, 0x000a7930, 0x000a7a60,
+0x000ad600, 0x000ad6e0, 0x000a7fc0, 0x000b70b0, 0x000b7150, 0x000b7780,
+0x000b7830 and 0x000b7b40. 0x000b7300, not ported, is referenced only by
+MAComponentMechSelectionProfile::DeclareAttributes (0x000b7360, the
+editor layer). The coverage check (`local/work/G35/coverage.py`): 286
+functions, 261 cited in `src/`, 25 listed here as not ported, none missing.
+
+Tests added by the review: `G35BarrelWithFont.LaysOutItsFontAndScrollsARow`
+(a page-less 12-high test font: the layout 12 / 3 rows / gap 12 in a
+60-high viewport, and the row scroll 24 -> 18, 12, 5, 0 and -24 -> -17,
+-11, -5, 0 at 1/30 s, computed by hand from 0x000b8960, which only holds
+when the fraction is carried as the listing carries it) and
+`G35BarrelWithFont.UpdateDoesRendersLayoutForADrawnBarrel` (the frame-rate
+split: a drawn barrel is laid out by Update, a hidden one is not).
 
 ## Summary
 
