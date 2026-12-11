@@ -138,15 +138,11 @@ public:
                                                    : engine::GameClock::Mode::Blended);
         m_clock.setPaused(ctx.gamePaused);
         // A recording playing back (OPENMA_DEBUG_INPUT_PLAYBACK, the original's
-        // /Si) is the game's clock: one game frame per drawn frame (lockstep).
-        // Not under a synthetic display schedule (OPENMA_DEBUG_DISPLAY_RATE,
-        // docs/framerate.md): its frame times are the same in every run, so the
-        // game frames come at the same drawn frames all the same, and the
-        // frame-rate harness plays a recording back to blend the drawn frames
-        // between its game frames at the schedule's rate.
+        // /Si) is the game's clock: one game frame per drawn frame (lockstep),
+        // from the first drawn frame on (timing::playbackLockstep).
         const input::InputRecorder& recorder = ctx.pads.layer().recorder();
         const bool scheduled = timing::DisplaySchedule::fromEnvironment().has_value();
-        m_clock.setLockstep(recorder.isPlayback() && !scheduled);
+        m_clock.setLockstep(timing::playbackLockstep(recorder, scheduled));
         // Blocking work in the last game frames (a modal dialog's own frames,
         // the loading screen's) ran the real time it took on frames of its
         // own: it is not run again as game frames.
@@ -164,9 +160,9 @@ public:
             m_clock.resumeAt(m_lastReading);
             m_trace.frame(appFrame, m_clock.gameFrames());
             game::frame_log::gameFrame(m_clock.gameFrames()); // OPENMA_DEBUG_FRAME_LOG
-            // The recorder decides on its first FrameClock::Now, in a game
-            // frame: a playback that starts there drops the other frames due.
-            if (!m_clock.lockstep() && !scheduled && recorder.isPlayback())
+            // A playback that starts in a game frame without a file read
+            // beforehand (one held in memory) drops the other frames due.
+            if (!m_clock.lockstep() && timing::playbackLockstep(recorder, scheduled))
                 m_clock.setLockstep(true);
         }
     }
