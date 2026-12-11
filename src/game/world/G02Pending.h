@@ -63,12 +63,6 @@ using engine::MoeEntity;
 void FileManager_SetContentCacheEnabled(bool on);
 void ContentCache_Clear();
 
-// --- G33: the profile blocks 0x386260 / 0x3849f0 (+0x95: the extra mechs
-// unlocked) and the current difficulty 0x386394 (MA 0x00089ac0
-// MACampaignManager::CreateDefaultProfile sets their defaults) ---------------------
-bool Profile_ExtraMechsUnlocked(int profile);
-std::int32_t Profile_CurrentDifficulty();
-
 // --- G43: weapon group references ---------------------------------------------------------------
 // MAWpnGrpRef (MA 0x00127c60): its group template UID +0x74 and the values
 // +0x78/+0x7c/+0x80 copied to the MAWpnGrp (MA 0x001132f0: +0xac, +0xa8,

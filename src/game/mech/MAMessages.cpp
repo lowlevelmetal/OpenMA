@@ -1,13 +1,10 @@
 #include "game/mech/MAMessages.h"
 
 #include "engine/moe/MoeEntity.h"
-#include "game/mech/G07Pending.h"
 
 #include <memory>
 
 namespace ma::game {
-
-namespace pending = g07_pending;
 
 namespace {
 

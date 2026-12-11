@@ -20,33 +20,9 @@ void App_LaunchDashboardMemory() {
     MA_PENDING(0x00016636, "XLaunchNewImageA (the dashboard)");
 }
 
-bool SaveDrive_HasSaveGame() {
-    MA_PENDING(0x001f4e1a, "XFindFirstSaveGame");
-    return false;
-}
-
 bool Drive_FreeBytes(std::string_view /*drive*/, std::uint64_t* /*freeBytes*/) {
     MA_PENDING(0x00018384, "GetDiskFreeSpaceExA");
     return false;
-}
-
-// --- G33 ---------------------------------------------------------------------------------------------
-
-void MACampaignManager_PersistProfileNames() {
-    MA_PENDING(0x000892b0, "MACampaignManager::PersistProfileNames");
-}
-
-void Campaign_SetMissionSelect(bool /*on*/) {
-    MA_PENDING(0x0008a4e0, "MACampaignManager mission select (0x00383c88)");
-}
-
-bool Campaign_Flag383a74() {
-    MA_PENDING(0x0008a4e0, "MACampaignManager flag 0x00383a74");
-    return false;
-}
-
-void Campaign_SetFlag383a75(bool /*on*/) {
-    MA_PENDING(0x0008a4e0, "MACampaignManager flag 0x00383a75");
 }
 
 // --- G35 ---------------------------------------------------------------------------------------------

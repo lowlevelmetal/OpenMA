@@ -12,7 +12,6 @@
 #include "game/audio/ChatterBox.h"
 #include "game/fx/MAEffectShield.h"
 #include "game/fx/MARubble.h"
-#include "game/mech/G07Pending.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/player/GameOptions.h"
 #include "game/weapons/MAProjectile.h"
@@ -31,7 +30,6 @@ using engine::MoeEntity;
 using engine::MoeEntityLibrary;
 using engine::SceneNode;
 using moe::Variant;
-namespace pending = g07_pending;
 namespace mf = mover_flag;
 
 namespace {

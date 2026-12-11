@@ -27,21 +27,6 @@ void LoadLog_Record(LoadLog* /*log*/, MoeEntity* /*entity*/) {
     MA_PENDING(0x000de1e0, "the load log (record an entity)");
 }
 
-// --- G33 ------------------------------------------------------------------------------------------
-
-void MACampaignManager_CreateDefaultProfile() {
-    MA_PENDING(0x00089ac0, "MACampaignManager::CreateDefaultProfile");
-}
-
-void MACampaignManager_OnMissionEnd(bool /*completed*/) {
-    MA_PENDING(0x00089d60, "MACampaignManager::OnMissionEnd");
-}
-
-bool MACampaignManager_Active() {
-    MA_PENDING(0x00089d60, "MACampaignManager (the flag 0x383a74)");
-    return false;
-}
-
 // --- G40, G41, N03 ----------------------------------------------------------------------------------
 
 void CD1Net_Get() {

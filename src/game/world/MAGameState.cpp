@@ -8,6 +8,7 @@
 #include "game/ai/MAAIBrain.h"
 #include "game/camera/CameraManager.h"
 #include "game/camera/MACamera.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/mech/MAMover.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -275,7 +276,7 @@ void MAGameState::forgetEntity(std::uint32_t uid) {
 // MA 0x00181b00 MADifficulty::GetScale
 X87 MADifficulty::getScale(int row, int difficulty) {
     if (difficulty == 4)
-        difficulty = pending::Profile_CurrentDifficulty();
+        difficulty = static_cast<std::int32_t>(profiles::slot(0).difficulty());
     if (difficulty < 0 || difficulty > 3 || row < 0 || row > 6)
         return 1.0;
     return g_difficulty[static_cast<std::size_t>(difficulty + row * 4)];

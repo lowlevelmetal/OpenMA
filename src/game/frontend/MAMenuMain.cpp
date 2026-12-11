@@ -9,7 +9,9 @@
 #include "game/app/App.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/G32Pending.h"
+#include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
+#include "game/frontend/SaveGames.h"
 #include "game/player/GameOptions.h"
 
 namespace ma::game {
@@ -62,9 +64,9 @@ void MAMenuMain::open() {
     m_backSound = false;
     if (engine::SoundStream* music = app_state::frontEndMusic()) // 0x0035242c
         music->play(true);                                       // slot 6 (+0x18) with 1
-    pending::Campaign_SetFlag383a75(true);
-    GameOptions::get().setMultiplayer(false); // +0x84
-    GameOptions::get().setByte85(true);       // +0x85
+    campaign::setMissionSelect(true);                            // 0x00383a75
+    GameOptions::get().setMultiplayer(false);                    // +0x84
+    GameOptions::get().setByte85(true);                          // +0x85
     if (m_form != nullptr) {
         MAGoGuiDispatch::open();
         focusFirstComponent();
@@ -115,11 +117,12 @@ std::uint32_t MAMenuMain::onActivate(engine::GoGuiComponent* component) {
 
 // MA 0x00084ae0 MAMenuMain::HasEnoughFreeSpace
 bool MAMenuMain::hasEnoughFreeSpace() {
-    if (pending::SaveDrive_HasSaveGame()) // XFindFirstSaveGame("U:\\"), XFindClose
+    if (!savegames::list().empty()) // XFindFirstSaveGame("U:\\"), XFindClose (OpenMA's save store)
         return true;
+    if (const std::optional<std::uint64_t> saves = savegames::freeBytes();
+        saves && *saves < kMinimumFreeBytes)
+        return false; // GetDiskFreeSpaceExA("U:\\")
     std::uint64_t free = 0;
-    if (pending::Drive_FreeBytes("U:\\", &free) && free < kMinimumFreeBytes)
-        return false;
     if (pending::Drive_FreeBytes("T:\\", &free) && free < kMinimumFreeBytes)
         return false;
     return true;

@@ -13,7 +13,6 @@
 #include "engine/terrain/Terrain.h"
 #include "game/ai/MAAIBrain.h"
 #include "game/entity/MACorporal.h"
-#include "game/mech/G07Pending.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/player/MAPlayer.h"
@@ -27,8 +26,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;
-namespace pending = g07_pending;
-
 namespace {
 
 // MA 0x002e854c: the height above the terrain IsOnGround allows.

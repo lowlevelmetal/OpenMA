@@ -9,7 +9,7 @@
 #include "game/entity/MACorporal.h"
 #include "game/fx/MACorporalDestroyed.h"
 #include "game/fx/MAEffect.h"
-#include "game/mech/G07Pending.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/player/GameOptions.h"
@@ -32,8 +32,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;
-namespace pending = g07_pending;
-
 namespace {
 
 // MA 0x00388b24: the state modifier FindLocationStateCallback found.
@@ -245,12 +243,12 @@ std::int32_t MechArmor::locationFromHitNode(SceneNode* node) const {
 
 // MA 0x00104d20 MechArmor::IsVibrationEnabled
 bool MechArmor::isVibrationEnabled() const {
-    const bool first = pending::Profile_vibrationP1(); // 0x0038637d, read first
+    const bool first = profiles::slot(0).vibration(); // 0x0038637d, read first
     MoeEntity* player = m_owner->parent();
     if (player != nullptr && player->isKindOf(classId("MAPlayer")) &&
         (asMech(m_owner) == nullptr || asMech(m_owner)->playerRumbleOn())) { // MA 0x000ef5c0
         if (player_access::localIndex(player) > 0) // MA 0x000d2700
-            return pending::Profile_vibrationP2(); // 0x00384b0d
+            return profiles::slot(1).vibration();  // 0x00384b0d
     }
     return first;
 }

@@ -19,7 +19,6 @@ MAGroundProbeFilter; the damage (0x65) and destroyed (0x66) messages.
 | `src/game/mech/MAPhysicsBody.h/.cpp` | 152 / 618 | P | MAPhysicsBody (0x2a4 bytes, 8 slots), MAGroundProbeFilter |
 | `src/game/mech/MAMessages.h/.cpp` | 87 / 84 | P | MADamageMsg, MADestroyedMsg (0x6c bytes each) |
 | `src/game/mech/RegisterG07.cpp`, `G07.regunit` | 15 / 1 | P | MAMover's factory |
-| `src/game/mech/G07Pending.h/.cpp` | 134 / 203 | O | the stubs of G07's calls into code not ported yet |
 | `tests/game/mech/*` | 905 | O | unit tests (no retail data: the classes' retail users are stand-ins yet) |
 
 Original address ranges: 0xf10d0-0xf10ee, 0x104bb0-0x104cb0,
@@ -144,15 +143,14 @@ None: the editor's slots of MAMover (MA 0x00105760 DeclareAttributes,
 0x00105df0 SetAttribute, 0x00106320 GetAttribute) are the plan's NP:editor
 and not in the unit.
 
-## Calls into other units (pending stubs, `src/game/mech/G07Pending.cpp`)
+## Calls into other units
 
-| MA | Owner | Called by | Neutral value |
-| --- | --- | --- | --- |
-| the profile bytes 0x38637d/0x384b0d | G03 (the profile blocks are G33's) | MechArmor | false |
-| MAProjectile +0x1f0/+0x218/+0x228/+0x258 (`0x00128ee0`) | G09 | the damage readers | 0, -1 |
-| MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | replaced by unit G11 (the brain's fields and NotifyAttacker) |
-| MABuildingDestroyed +0x194 (`0x00126fd0`), MAEffect +0x190/+0x220/+0x22c (`0x001309f0`), MAEffectShield +0x230 (`0x00130180`), MARubble +0x230 (`0x0012faa0`), MACorporalDestroyed +0x190 (`0x0017aca0`) | G20/G21 | the damage readers, SpawnShield | 0, -1 |
-| `0x00195180 MAMsg::IsValid` | G28 | the messages' slot 1 | MoeMsg's check |
+Since wave 4 landed no call goes through a stub; the unit's stub list
+(`G07Pending.h`) is gone. MAProjectile's damage fields (G09), the AI brain's
+fields and NotifyAttacker (G11), the damage sources' fields of the effects,
+the shield, the rubble, the wrecks and the destroyed buildings (G20, G21) and
+the profile's vibration bytes (G33's `profiles::slot`) are called directly,
+as are MAMech (G05) and the weapon loadout (G08).
 
 Called directly: MATurret's TurretRadius (+0x890) and MATank's IsBoat
 (+0x8a5) (unit G10, since it landed), MAModSubObjectState's flags (+0xe0,

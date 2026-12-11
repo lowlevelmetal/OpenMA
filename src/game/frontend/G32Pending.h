@@ -55,18 +55,10 @@ std::uint32_t LaunchStore_titleMenu();
 // MA 0x00016636 XLaunchNewImageA(NULL, {2, 0, 0x55, 10}): the dashboard's
 // memory-management page (MAMenuMain::OnActivate). OpenMA has no dashboard.
 void App_LaunchDashboardMemory();
-// MA 0x001f4e1a XFindFirstSaveGame("U:\\") (and XFindClose): whether a
-// save game exists on the save drive (XAPI, replaced by the profiles' store).
-bool SaveDrive_HasSaveGame();
-// MA 0x00018384 GetDiskFreeSpaceExA(drive): the free bytes of "U:\\" or
-// "T:\\"; false when the drive does not answer (XAPI, replaced).
+// MA 0x00018384 GetDiskFreeSpaceExA(drive): the free bytes of "T:\\"; false
+// when the drive does not answer (XAPI, replaced). The save drive U: is
+// unit G33's save store (savegames::freeBytes).
 bool Drive_FreeBytes(std::string_view drive, std::uint64_t* freeBytes);
-
-// --- G33: the campaign -------------------------------------------------------------------------
-void MACampaignManager_PersistProfileNames(); // MA 0x000892b0
-void Campaign_SetMissionSelect(bool on);      // 0x00383c88
-bool Campaign_Flag383a74();                   // 0x00383a74
-void Campaign_SetFlag383a75(bool on);         // 0x00383a75
 
 // --- G35: MAComponentList (MA 0x000ac070) --------------------------------------------------------
 void List_SetColumnWidth(GoGuiComponent* list, int column, int width);           // MA 0x000aab40

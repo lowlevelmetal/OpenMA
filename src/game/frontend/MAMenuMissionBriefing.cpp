@@ -9,7 +9,9 @@
 #include "game/app/Launch.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/G32Pending.h"
+#include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
+#include "game/frontend/MAPlayerProfileSelect.h"
 #include "game/frontend/MenuInput.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentImage.h"
@@ -315,11 +317,11 @@ std::uint32_t MAMenuMissionBriefing::update() {
             break;
         }
     }
-    if (pending::Campaign_Flag383a74() && m_backPressed && (released(m_b) || released(m_back))) {
+    if (campaign::active() && m_backPressed && (released(m_b) || released(m_back))) {
         notifyCommand(engine::kCommandReject, nullptr); // slot 9
         if (m_manager == nullptr || !m_manager->requestPop())
             return engine::kCommandNone;
-        pending::Campaign_SetMissionSelect(true); // 0x00383c88
+        MAPlayerProfileCampaignSelect::setReturnToCampaign(true); // 0x00383c88
         const std::byte on{1};
         launch::store().set("mission_sel", std::span<const std::byte>(&on, 1));
         return engine::kCommandReject;

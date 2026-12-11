@@ -33,15 +33,6 @@ class MechArmor; // G07
 
 namespace g03_pending {
 
-// --- G33: the player profiles (0x00386260 player 1, 0x003849f0 player 2) ---------------------
-// The profile blocks are the campaign manager's (MA 0x00089ac0
-// MACampaignManager::CreateDefaultProfile sets their defaults). While they
-// are pending the stubs answer a new profile's values: invert Y on (+0x11c),
-// the default thumbstick (+0x120) and button (+0x124) layouts.
-bool Profile_invertY(int profile);
-std::int32_t Profile_stickScheme(int profile);
-std::int32_t Profile_buttonScheme(int profile);
-
 // --- G43: the target list -------------------------------------------------------------------
 // MA 0x00116640 TargetList::TargetList, MA 0x001166d0 TargetList::~TargetList
 TargetList* TargetList_create();

@@ -11,7 +11,8 @@
 //
 // The game's file layer maps the game source's root as D: (its archives are
 // mounted from there by the game) and a folder of the user's data as T: (the
-// title's saves and settings).
+// title's saves and settings); the profiles' save games (the Xbox's U:) live
+// in the user data's U folder.
 #include "app/Screens.h"
 #include "core/Log.h"
 #include "core/Paths.h"
@@ -21,6 +22,8 @@
 #include "game/app/AppHost.h"
 #include "game/app/GameMain.h"
 #include "game/app/Launch.h"
+#include "game/frontend/PlayerProfile.h"
+#include "game/frontend/SaveGames.h"
 #include "game/world/World.h"
 #include "platform/Platform.h"
 #include "render/Device.h"
@@ -47,6 +50,13 @@ public:
         const auto titleData = paths::userDataDir() / "T";
         std::filesystem::create_directories(titleData, ec);
         m_files->mapHostDrive('T', titleData);
+        // The profiles' save games (the Xbox's U:), and what a new profile
+        // starts with (the settings page's [Game], the original's values by
+        // default).
+        const auto saves = paths::userDataDir() / "U";
+        std::filesystem::create_directories(saves, ec);
+        game::savegames::setFolder(saves);
+        game::profiles::setNewProfileDefaults(ctx.game);
         game::World::setFileManager(m_files.get());
         game::World::setInputLayer(&ctx.pads.layer());
         game::World::setGameLanguage(ctx.audio.language);

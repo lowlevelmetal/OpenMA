@@ -11,6 +11,7 @@
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMech.h"
 #include "game/hud/MAPlayerHUD.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/mech/MAMover.h"
 #include "game/player/CorporalController.h"
 #include "game/player/G03Pending.h"
@@ -270,7 +271,7 @@ void MAPlayer::attachController() {
     }
     if (!m_controller) {
         m_controller = createVehicleController(v);
-        const bool invert = localIndex() > 0 ? pending::Profile_invertY(1) : pending::Profile_invertY(0);
+        const bool invert = localIndex() > 0 ? profiles::slot(1).invertY() : profiles::slot(0).invertY();
         if (m_controller)
             m_controller->setInvertY(invert);
     }

@@ -53,13 +53,6 @@ void ContentCache_Clear();
 // activate (its class name, the error, its template UID and UID).
 void LoadLog_Record(LoadLog* log, MoeEntity* entity);
 
-// --- G33: the campaign ------------------------------------------------------------------------------
-// MA 0x00089ac0 MACampaignManager::CreateDefaultProfile, MA 0x00089d60 MACampaignManager::OnMissionEnd,
-// the campaign's flag 0x383a74.
-void MACampaignManager_CreateDefaultProfile();
-void MACampaignManager_OnMissionEnd(bool completed);
-bool MACampaignManager_Active();
-
 // --- G40, G41, N03: the network ------------------------------------------------------------------
 // CD1Net (MA 0x001b0600 CD1Net::Get, the singleton 0x389830).
 void CD1Net_Get();
