@@ -18,11 +18,24 @@ struct State {
     std::shared_ptr<const xgfx::XbeImage> xbe;
     std::map<std::uint32_t, std::vector<std::uint32_t>> programs;
     std::map<std::uint32_t, std::vector<std::uint32_t>> declarations;
+    bool warned = false;
 };
 
 State& state() {
     static State s;
     return s;
+}
+
+// OpenMA: a program asked for while no executable is set (the application
+// gives it with the game source): said once, as every embedded program is
+// then missing and their draws fall back to the fixed function.
+const std::uint32_t* missing(State& s, std::uint32_t address) {
+    if (!s.warned) {
+        s.warned = true;
+        log::warn("render: no game executable to read the embedded program at {:#010x} (and the others) from",
+                  address);
+    }
+    return nullptr;
 }
 
 } // namespace
@@ -47,7 +60,7 @@ const std::uint32_t* embeddedVertexProgram(std::uint32_t address) {
     if (const auto found = s.programs.find(address); found != s.programs.end())
         return found->second.data();
     if (!s.xbe)
-        return nullptr;
+        return missing(s, address);
     std::string error;
     auto words = xgfx::loadEmbeddedVertexProgramWords(*s.xbe, address, &error);
     if (!words) {
@@ -63,7 +76,7 @@ const std::uint32_t* embeddedDeclaration(std::uint32_t address) {
     if (const auto found = s.declarations.find(address); found != s.declarations.end())
         return found->second.data();
     if (!s.xbe)
-        return nullptr;
+        return missing(s, address);
     std::string error;
     auto tokens = xgfx::loadEmbeddedDeclaration(*s.xbe, address, &error);
     if (!tokens) {

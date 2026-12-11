@@ -4,8 +4,9 @@
 // renderer by address (census map 4.12): the original points at its own
 // .data; OpenMA reads them from the user's executable as data (xgfx's
 // EmbeddedShaders.h), never keeping their bytes. The application gives the
-// executable once (setGameExecutable); code that passed the address
-// 0x00345bf0 calls embeddedVertexProgram(0x00345bf0) instead.
+// executable with the game source it runs on (setGameExecutable, from
+// app::Context::useGameSource; tests give their own); code that passed the
+// address 0x00345bf0 calls embeddedVertexProgram(0x00345bf0) instead.
 
 #include <cstdint>
 #include <memory>

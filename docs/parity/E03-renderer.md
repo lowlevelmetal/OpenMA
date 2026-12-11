@@ -36,7 +36,7 @@ two D3DX matrix builders 0x276c5d / 0x276cf1 the camera calls.
 | `src/engine/render/mgMaterialBase.h`, `mgTexture.h/.cpp` | 68, 49 / 25 | P | the abstract material and texture; 0x3e7e0 |
 | `src/engine/render/MaterialRenderState.h/.cpp` | 90 / 230 | P | Equals, SetBlend, SetAlpha (the struct moved here from E07's stand-in); unit E05 added the rest ([E05](E05-materials.md)) |
 | `src/engine/render/CubeTexture.cpp` | 119 | M | LoadCubeTextureFromFile (P) and the D3DX cube loader's replacement (O) |
-| `src/engine/render/D3D.h/.cpp`, `EmbeddedPrograms.h/.cpp` | 25 / 17, 31 / 76 | O | the Xbox's global device as an xgfx::Device; the game's embedded vertex programs read from the user's XBE |
+| `src/engine/render/D3D.h/.cpp`, `EmbeddedPrograms.h/.cpp` | 25 / 17, 32 / 89 | O | the Xbox's global device as an xgfx::Device; the game's embedded vertex programs read from the user's XBE |
 | `src/engine/render/E03Pending.h/.cpp` | 185 / 423 | O | the pending stubs (PLAN 4.7) |
 | `src/engine/render/RegisterE03.cpp`, `E03.regunit` | 13, 1 | O | the unit's registration (nothing to register) |
 | `tests/engine/render/*` | 841 | O | unit tests; `test_retail_render_device.cpp` is gated on `OPENMA_GAME_DATA` and a usable backend |
@@ -49,8 +49,9 @@ Every D3D call of the original is the same xgfx call in the same order.
 Without a device (unit tests) the calls are skipped and the state cache
 counts what it would have written. The game's embedded vertex programs
 (census 4.12) are read from the user's executable at run time
-(`EmbeddedPrograms.h`); `embeddedVertexProgram(0x00345bf0)` stands where
-the original passes the address 0x00345bf0.
+(`EmbeddedPrograms.h`, given by the application with the game source);
+`embeddedVertexProgram(0x00345bf0)` stands where the original passes the
+address 0x00345bf0.
 
 Other units' classes the renderer uses (the material manager and objects
 of unit E05, the texture manager's E05 functions and E05's lights) are
@@ -196,7 +197,7 @@ fence; the pacing is the application's GameClock's.
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `d3dDevice`, `setD3DDevice` | - | openma | the Xbox's global device: the xgfx::Device mgD3DDevice made |
-| `setGameExecutable`, `embeddedVertexProgram`, `embeddedDeclaration` | - | openma | the programs the original passes by address, read from the user's XBE through xgfx (never kept in OpenMA) |
+| `setGameExecutable`, `embeddedVertexProgram`, `embeddedDeclaration` | - | openma | the programs the original passes by address, read from the user's XBE through xgfx (never kept in OpenMA). The application gives the executable the game source was identified by (`app::Context::useGameSource`; until it did, the running game had none: every embedded program and pixel shader was missing, the terrain's DETAIL_BLENDED cells drew black and the particles without their programs). Asked for without one, they warn once and return null |
 | `bootStopwatchSeconds` | - | openma | the stopwatch 0x33d8d8 Present reads (running from its initial data, started by B01's static initialiser slot 9) as B01's boot reading and tick source |
 | the accessors, `RenderStateCache::deviceWrites`, `setFileManager` | - | openma | the original reads members directly; the file layer is a singleton there |
 

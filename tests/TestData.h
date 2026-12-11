@@ -76,7 +76,8 @@ std::vector<std::byte> zlibStored(std::span<const std::byte> data);
 std::vector<std::byte> makePackedMgf(std::span<const std::byte> archive, std::uint32_t blockSize = 0x20000,
                                      const ZlibCompressor& compress = {});
 
-// The image header of an Xbox executable whose certificate names the title.
+// The image header of an Xbox executable whose certificate names the title,
+// with one section (".data" at 0x20000, 16 zero bytes).
 std::vector<std::byte> makeXbe(std::uint32_t titleId, std::string_view titleName);
 
 // A file of a synthetic disc: a '/'-separated path from the disc's root.

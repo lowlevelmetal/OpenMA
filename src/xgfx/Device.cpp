@@ -12,7 +12,9 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <format>
+#include <utility>
 
 namespace ma::xgfx {
 
@@ -78,6 +80,35 @@ Mat44 normalMatrix(const Mat44& a) {
 
 TextureKind kindOf(const Texture* t) {
     return t ? (t->IsCube() ? TextureKind::Cube : TextureKind::Tex2D) : TextureKind::None;
+}
+
+// OPENMA_DEBUG_XGFX_TRACE=<first>[-<last>]: the frames (counted by Present
+// from 0) whose draws are written to xgfx_trace_<frame>.txt in the working
+// folder; {-1, -1} when unset.
+std::pair<long long, long long> traceFrames() {
+    static const std::pair<long long, long long> range = [] {
+        std::pair<long long, long long> r{-1, -1};
+        const char* v = std::getenv("OPENMA_DEBUG_XGFX_TRACE");
+        if (v == nullptr || *v == '\0')
+            return r;
+        const auto parts = str::split(v, '-');
+        if (parts.empty() || parts.size() > 2)
+            return r;
+        const auto first = str::parseInt(parts[0]);
+        const auto last = parts.size() == 2 ? str::parseInt(parts[1]) : first;
+        if (first && last)
+            r = {*first, *last};
+        return r;
+    }();
+    return range;
+}
+
+std::string colorText(D3DCOLOR c) {
+    return std::format("{:08x}", c);
+}
+
+std::string colorText(const D3DCOLORVALUE& c) {
+    return std::format("({:.3g} {:.3g} {:.3g} {:.3g})", c.r, c.g, c.b, c.a);
 }
 
 } // namespace
@@ -236,7 +267,115 @@ void Device::Present() {
         applyGamma();
     }
     closePass();
+    if (!m_trace.empty()) {
+        const auto path = std::filesystem::absolute(str::toPath(std::format("xgfx_trace_{}.txt", m_frame)));
+        if (file::writeAtomic(path, m_trace))
+            log::info("xgfx: {} draws of frame {} traced to {}", m_traceDraw, m_frame, str::fromPath(path));
+        m_trace.clear();
+    }
+    m_traceDraw = 0;
     ++m_frame;
+}
+
+bool Device::tracing() const {
+    const auto [first, last] = traceFrames();
+    const auto frame = static_cast<long long>(m_frame);
+    return first >= 0 && frame >= first && frame <= last;
+}
+
+// OpenMA: OPENMA_DEBUG_XGFX_TRACE's description of a draw, from the state it
+// is drawn with.
+void Device::traceDraw(std::uint32_t primitive, std::uint32_t count, std::uint32_t firstVertex, bool indexed,
+                       bool userData, std::uint32_t stride, std::uint64_t bytesRead,
+                       const std::array<TextureKind, 4>& kinds, std::uint8_t stagesUsed) {
+    std::string& t = m_trace;
+    const auto& rs = m_rs;
+    std::string target = "back buffer";
+    if (m_target->kind() != Surface::Kind::BackBuffer && m_target->texture() != nullptr)
+        target = std::format("texture {}x{} level {} face {}", m_target->texture()->Width(),
+                             m_target->texture()->Height(), m_target->level(), m_target->face());
+    t += std::format(
+        "#{} prim {} count {} first {}{} stride {} bytes read {} of {} target {} viewport {},{} "
+        "{}x{} z {}..{}\n",
+        m_traceDraw++, primitive, count, firstVertex,
+        indexed ? std::format(" indexed base {}", m_baseVertex) : std::string{}, stride, bytesRead,
+        userData ? std::string("user data") : std::format("{}", m_stream ? m_stream->size() : 0), target,
+        m_viewport.X, m_viewport.Y, m_viewport.Width, m_viewport.Height, m_viewport.MinZ, m_viewport.MaxZ);
+    if ((m_vertexShader & 1) != 0) {
+        const std::size_t i = (m_vertexShader >> 1) - 1;
+        const VertexShaderObject* vso = i < m_vertexShaders.size() ? m_vertexShaders[i].get() : nullptr;
+        t += std::format("  vs program #{} ({} instructions)\n", vso ? vso->id : 0,
+                         vso ? vso->program.instructions.size() : 0);
+    } else {
+        t += std::format(
+            "  vs fvf {:x} lighting {} ambient {} colorvertex {} sources d{} a{} s{} e{} specular {} "
+            "normalize {}\n",
+            m_vertexShader, rs[D3DRS_LIGHTING], colorText(rs[D3DRS_AMBIENT]), rs[D3DRS_COLORVERTEX],
+            rs[D3DRS_DIFFUSEMATERIALSOURCE], rs[D3DRS_AMBIENTMATERIALSOURCE],
+            rs[D3DRS_SPECULARMATERIALSOURCE], rs[D3DRS_EMISSIVEMATERIALSOURCE], rs[D3DRS_SPECULARENABLE],
+            rs[D3DRS_NORMALIZENORMALS]);
+        if (rs[D3DRS_LIGHTING] != 0) {
+            t += std::format("  material d{} a{} s{} e{} power {:.3g}\n", colorText(m_material.Diffuse),
+                             colorText(m_material.Ambient), colorText(m_material.Specular),
+                             colorText(m_material.Emissive), m_material.Power);
+            for (const auto& [index, slot] : m_lights)
+                if (slot.enabled)
+                    t += std::format("  light {} type {} d{} a{} dir ({:.3g} {:.3g} {:.3g}) range {:.3g}\n",
+                                     index, slot.light.Type, colorText(slot.light.Diffuse),
+                                     colorText(slot.light.Ambient), slot.light.Direction.x,
+                                     slot.light.Direction.y, slot.light.Direction.z, slot.light.Range);
+        }
+    }
+    for (std::uint32_t s = 0; s < 4; ++s)
+        if (m_tss[s][D3DTSS_TEXCOORDINDEX] != s || m_tss[s][D3DTSS_TEXTURETRANSFORMFLAGS] != 0)
+            t += std::format("  stage {} texcoordindex {:x} transform {:x}\n", s,
+                             m_tss[s][D3DTSS_TEXCOORDINDEX], m_tss[s][D3DTSS_TEXTURETRANSFORMFLAGS]);
+    if (m_pixelShader != 0) {
+        t += std::format("  ps combiners {} stages, texture modes {:x}, c0 [",
+                         rs[D3DRS_PSCOMBINERCOUNT] & 0xFF, rs[D3DRS_PSTEXTUREMODES]);
+        for (std::uint32_t s = 0; s < (rs[D3DRS_PSCOMBINERCOUNT] & 0xFF) && s < 8; ++s)
+            t += (s ? " " : "") + colorText(rs[D3DRS_PSCONSTANT0_0 + s]);
+        t += "]\n";
+    } else {
+        for (std::uint32_t s = 0; s < 4; ++s) {
+            const auto& q = m_tss[s];
+            if (q[D3DTSS_COLOROP] == D3DTOP_DISABLE)
+                break;
+            t += std::format(
+                "  stage {} color op {} ({:x} {:x} {:x}) alpha op {} ({:x} {:x} {:x}) result {:x}\n", s,
+                q[D3DTSS_COLOROP], q[D3DTSS_COLORARG0], q[D3DTSS_COLORARG1], q[D3DTSS_COLORARG2],
+                q[D3DTSS_ALPHAOP], q[D3DTSS_ALPHAARG0], q[D3DTSS_ALPHAARG1], q[D3DTSS_ALPHAARG2],
+                q[D3DTSS_RESULTARG]);
+        }
+        t += std::format("  tfactor {}\n", colorText(rs[D3DRS_TEXTUREFACTOR]));
+    }
+    for (std::uint32_t s = 0; s < 4; ++s) {
+        const Texture* x = m_textures[s];
+        if (x == nullptr && (stagesUsed & (1u << s)) == 0)
+            continue;
+        t += std::format("  texture {}: {} {}\n", s,
+                         x ? std::format("{} {}x{} levels {}{}{}", x->m_info ? x->m_info->name : "?",
+                                         x->Width(), x->Height(), x->GetLevelCount(),
+                                         x->IsCube() ? " cube" : "", x->renderTarget() ? " target" : "")
+                           : std::string("none"),
+                         (stagesUsed & (1u << s)) == 0   ? "unused"
+                         : kinds[s] == TextureKind::None ? "used, unbound (reads white)"
+                                                         : "used");
+    }
+    t += std::format("  z {} write {} func {} cull {} fill {} shade {} zbias {} colorwrite {:x}\n",
+                     rs[D3DRS_ZENABLE], rs[D3DRS_ZWRITEENABLE], rs[D3DRS_ZFUNC], rs[D3DRS_CULLMODE],
+                     rs[D3DRS_FILLMODE], rs[D3DRS_SHADEMODE], rs[D3DRS_ZBIAS], rs[D3DRS_COLORWRITEENABLE]);
+    t += std::format("  blend {} src {} dst {} op {:x} alphatest {} func {} ref {} fog {} table {} color {} "
+                     "start {:.4g} end {:.4g}\n",
+                     rs[D3DRS_ALPHABLENDENABLE], rs[D3DRS_SRCBLEND], rs[D3DRS_DESTBLEND], rs[D3DRS_BLENDOP],
+                     rs[D3DRS_ALPHATESTENABLE], rs[D3DRS_ALPHAFUNC], rs[D3DRS_ALPHAREF], rs[D3DRS_FOGENABLE],
+                     rs[D3DRS_FOGTABLEMODE], colorText(rs[D3DRS_FOGCOLOR]),
+                     std::bit_cast<float>(rs[D3DRS_FOGSTART]), std::bit_cast<float>(rs[D3DRS_FOGEND]));
+    if (rs[D3DRS_STENCILENABLE] != 0)
+        t += std::format("  stencil func {} ref {} mask {:x} write {:x} fail {} zfail {} pass {}\n",
+                         rs[D3DRS_STENCILFUNC], rs[D3DRS_STENCILREF], rs[D3DRS_STENCILMASK],
+                         rs[D3DRS_STENCILWRITEMASK], rs[D3DRS_STENCILFAIL], rs[D3DRS_STENCILZFAIL],
+                         rs[D3DRS_STENCILPASS]);
 }
 
 void Device::SetGammaRamp(std::uint32_t, const D3DGAMMARAMP& ramp) {
@@ -1004,6 +1143,9 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
             std::max<std::uint64_t>(vertexBytes, std::uint64_t{layout.attributes[a].offset} +
                                                      render::attribSize(layout.attributes[a].format));
     const std::uint64_t end = hi * layout.stride + vertexBytes;
+    if (tracing())
+        traceDraw(primitive, count, firstVertex, indexed, upData != nullptr, layout.stride, end, kinds,
+                  stagesUsed);
 
     if (upData) {
         c.vertices = m_rhi.uploadTransient(render::BufferKind::Vertex,

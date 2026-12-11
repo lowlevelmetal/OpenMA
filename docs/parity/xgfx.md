@@ -24,7 +24,8 @@ Also covered: `tests/xgfx/` (class O) and `tools/rendertest/XgfxCases.cpp`
 (class O, the headless conformance cases). OpenMA-only parts: the RHI glue
 (`Device`'s passes, shader cache and constant blocks), the CPU references
 `nv2a::execute` and `combiners::evaluate` (tests), the
-`OPENMA_DEBUG_XGFX_SHADERS` shader dump.
+`OPENMA_DEBUG_XGFX_SHADERS` shader dump and the `OPENMA_DEBUG_XGFX_TRACE`
+draw trace.
 
 No embedded program or definition is in the repository: `EmbeddedShaders`
 reads them from the user's `default.bak` (else `default.xbe`), read from the
@@ -63,7 +64,7 @@ own programs from the instruction layout.
 | render target depth | `0x00036df0` RenderTargetStack::Push, `0x00036990` | deviation | The original renders into a texture with the main depth buffer when it is large enough; the RHI needs depth and colour of one size, so xgfx uses a private depth texture of the target's size: depth written in a target pass is not seen by the scene (and the reverse) |
 | `Device::GetStreamSource` | `0x00263b30` D3DDevice_GetStreamSource (called by the vertex buffer pool's Free, `0x00046680`) | inferred | Stream 0's buffer and stride (the RHI has one stream: null and 0 for the others). No reference is taken: the game compares the pointer and drops it |
 | `Device::SetGammaRamp` | none (XDK D3DDevice_SetGammaRamp) | inferred | The Xbox applies the ramp at scan-out; xgfx applies it to the scene target at Present (a copy and a lookup pass, nothing when the ramp is the identity) |
-| `Device` passes, shader cache, constant blocks, `ShaderGen`, `OPENMA_DEBUG_XGFX_SHADERS` | none | openma | Generated GLSL per state key, compiled once through `render::Device::createShader`; vertex buffers written after a draw in the same frame are drawn from per-frame memory |
+| `Device` passes, shader cache, constant blocks, `ShaderGen`, `OPENMA_DEBUG_XGFX_SHADERS`, `OPENMA_DEBUG_XGFX_TRACE` | none | openma | Generated GLSL per state key, compiled once through `render::Device::createShader`; vertex buffers written after a draw in the same frame are drawn from per-frame memory. The trace writes every draw of the frames it names (counted by Present) to `xgfx_trace_<frame>.txt`: primitive, counts, stride and the bytes read, target and viewport, the fixed function's FVF, lighting, material and lights or the program, the pixel shader or the texture stages, the textures and the render states |
 | `tools/rendertest` xgfx cases | none | openma | Headless; probes against the CPU references; both backends compared |
 
 ## Missing

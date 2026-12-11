@@ -1,5 +1,6 @@
 #include "engine/render/materials/DetailBlendedMaterial.h"
 
+#include "core/Log.h"
 #include "core/X87.h"
 #include "engine/render/EmbeddedPrograms.h"
 #include "engine/render/RenderStateCache.h"
@@ -36,11 +37,23 @@ const x::D3DPIXELSHADERDEF* embeddedPixelShader(std::uint32_t address) {
         cache.clear();
         source = xbe;
     }
-    if (xbe == nullptr)
+    if (xbe == nullptr) {
+        // OpenMA: said once; the material then draws with no pixel shader.
+        static bool warned = false;
+        if (!warned) {
+            warned = true;
+            log::warn("render: no game executable to read the DETAIL_BLENDED pixel shader at {:#010x} from",
+                      address);
+        }
         return nullptr;
+    }
     auto it = cache.find(address);
-    if (it == cache.end())
-        it = cache.emplace(address, x::loadEmbeddedPixelShader(*xbe, address)).first;
+    if (it == cache.end()) {
+        std::string error;
+        it = cache.emplace(address, x::loadEmbeddedPixelShader(*xbe, address, &error)).first;
+        if (!it->second)
+            log::warn("render: no pixel shader at {:#010x}: {}", address, error);
+    }
     return it->second ? &*it->second : nullptr;
 }
 
