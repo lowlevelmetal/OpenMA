@@ -39,6 +39,11 @@ public:
     bool close();
 
     bool isOpen() const { return m_open; }
+    // MA 0x000de1e0 (unnamed; OpenMA: LoadLog::Record(entity); in unit G17's
+    // range, ported at the wave-4 merge): an entity that did not activate
+    // recorded: its type name (slot 4), its description (MA 0x0006d9a0),
+    // its template id (MA 0x0006d530) and its UID (+0x28), appended.
+    void record(const engine::MoeEntity& entity);
     // +0x148: the records MA 0x000de1e0 appends (16 bytes each).
     std::vector<EntityInitError>& records() { return m_records; }
     const std::vector<EntityInitError>& records() const { return m_records; }

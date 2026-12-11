@@ -152,6 +152,7 @@ integration once G05 and G13 are in.
 | `LoadLog::open` | `0x000dd910 FUN_000dd910` | verified | sets the open flag; the path is not used; answers true |
 | `LoadLog::LoadLog` | `0x000dd930 FUN_000dd930` | verified | the constructor's unwinding action (clears the singleton); no exceptions in OpenMA |
 | `LoadLog::close` | `0x000dd9f0 FUN_000dd9f0` | verified | records freed (std::string), not open; false when it was not open |
+| `LoadLog::record` | `0x000de1e0` (unnamed; unit G17's range) | verified | ported at the wave-4 merge (unit G17 left it for the log's owner): {the type name (slot 4), the description (0x0006d9a0), the template id, the UID (+0x28)} appended to the records (+0x148); the original then reads the first three again and drops them. Checked against REA's pseudocode export and unit G17's review of the listing (REA's live session was unavailable) |
 | `LoadLog::LoadLog` | `0x000ddc10 FUN_000ddc10` | verified | a StreamIO, no records, +0x158/+0x15c 20 |
 | `MACameraSpiral::classInfo` | `0x000e0580 MACameraSpiral::GetClassInfo` | verified |  |
 | `MACameraSpiral::~MACameraSpiral` | `0x000e0590 MACameraSpiral::~MACameraSpiral` | verified |  |
@@ -346,8 +347,8 @@ ConfigureForSlot and ResetUserPitch, the load log's close), G03 (the
 player's slot and next camera, ActivateCamera, the camera message's flag,
 the pitch, heading offset and free-camera input, the camera's node), G22
 (the near-camera test), G29 (StartSequenceDelayed) and E03 (the +0xa0
-store). Unit G17's record function MA 0x000de1e0 still goes through G01's
-stub (`LoadLog_Record`); `LoadLog::records()` is where it appends.
+store). Unit G17's record function MA 0x000de1e0 is `LoadLog::record` since
+the wave-4 merge; the loading screen calls it directly.
 
 ## Missing
 

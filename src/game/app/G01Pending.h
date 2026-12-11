@@ -48,11 +48,6 @@ void StreamIO_EnableOpenLog(bool on);
 void StreamIO_SetOpenLogCallback(void (*callback)(std::uint32_t mode, const char* path), std::uint32_t arg);
 void ContentCache_Clear();
 
-// --- G17: the load log's records ---------------------------------------------------------------
-// MA 0x000de1e0 (unnamed): the load log (game/camera/LoadLog.h) records an entity that did not
-// activate (its class name, the error, its template UID and UID).
-void LoadLog_Record(LoadLog* log, MoeEntity* entity);
-
 // --- G40, G41, N03: the network ------------------------------------------------------------------
 // CD1Net (MA 0x001b0600 CD1Net::Get, the singleton 0x389830).
 void CD1Net_Get();

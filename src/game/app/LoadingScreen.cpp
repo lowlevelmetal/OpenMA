@@ -14,6 +14,7 @@
 #include "game/app/App.h"
 #include "game/app/AppSingletons.h"
 #include "game/app/G01Pending.h"
+#include "game/camera/LoadLog.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentHealth.h"
 #include "game/gui/MAComponentImage.h"
@@ -110,7 +111,7 @@ void LoadingScreen::setForceLoadFailure(bool on) {
 bool LoadingScreen::progressCallback(engine::MoeEntity& entity, int /*phase*/) {
     if (!entity.isExecuteEnabled()) {
         if (LoadLog* log = missionTextFile())
-            pending::LoadLog_Record(log, &entity);
+            log->record(entity); // MA 0x000de1e0
     }
     LoadingScreen* s = g_current;
     if (s == nullptr) // OpenMA: the hooks only run while a screen is shown

@@ -21,12 +21,6 @@ void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear (vfs)");
 }
 
-// --- G17 ----------------------------------------------------------------------------------------
-
-void LoadLog_Record(LoadLog* /*log*/, MoeEntity* /*entity*/) {
-    MA_PENDING(0x000de1e0, "the load log (record an entity)");
-}
-
 // --- G40, G41, N03 ----------------------------------------------------------------------------------
 
 void CD1Net_Get() {

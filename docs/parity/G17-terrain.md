@@ -104,7 +104,6 @@ node in for an mgFX node that MAModSubObjectEffect::AttachEffect casts to
 
 | MA | What porting it needs |
 | --- | --- |
-| `0x000de1e0` (unnamed; it is LoadLog::Record(entity)) | reassigned to the owner of the load log (unit G15 holds its constructor 0x000ddc10, Open 0x000dd910 and Close 0x000dd9f0; G02 ported its error screen 0x000ddca0): it appends {the entity's type name, its description, its template id, its UID} (copies of both strings) to the log's records (the vector at +0x148, 16-byte records; World::ShowEntityInitErrors pages through it) and reads the same three again without using them. It sits in this unit's range by address only and needs the LoadLog class, which no unit has defined yet; G01's `LoadLog_Record` stub stays |
 | `0x001fd710` (unnamed; mgBitmap's SaveToVariant, fmt) | the PIC writer (MA 0x001fc720, beside 0x001fb980 mgBitmap::WriteMGP, which docs/parity/fmt.md lists as missing): the editor's level save only |
 
 ## Not ported
@@ -194,5 +193,7 @@ mean height.
 
 49 rows (covering 59 of the unit's 60 functions and 0x0019b240 from G14's
 list): verified 29, fixed 0, deviation 16, inferred 0, open 3, openma 1;
-not ported 0 of the unit's list (the editor slots are outside it); missing 2
-(0x000de1e0 reassigned to the load log's owner; fmt's 0x001fd710).
+not ported 0 of the unit's list (the editor slots are outside it); missing 1
+(fmt's 0x001fd710). 0x000de1e0 (LoadLog::Record) was reassigned to the load
+log's owner and ported at the wave-4 merge (`LoadLog::record`,
+docs/parity/G15-cameras.md).
