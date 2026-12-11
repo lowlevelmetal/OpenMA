@@ -69,12 +69,12 @@ bool MAWpnGrp_isSeeker(const MoeEntity* /*group*/) {
 }
 
 MABarrel* MAWpnGrp_barrel(MoeEntity* /*group*/) {
-    MA_PENDING(0x00113630, "FUN_00113630 (MAWpnGrp barrel)");
+    MA_PENDING(0x00113630, "MAWpnGrp::GetBarrelEntity (unnamed; its first child)");
     return nullptr;
 }
 
 SceneNode* MAWpnGrp_updateBarrelNode(MoeEntity* /*group*/) {
-    MA_PENDING(0x00113770, "FUN_00113770 (MAWpnGrp barrel node)");
+    MA_PENDING(0x00113770, "MAWpnGrp::UpdateBarrelNode (unnamed)");
     return nullptr;
 }
 
@@ -163,7 +163,7 @@ void MAProjectile_setOwnerUid(MoeEntity* /*projectile*/, std::uint32_t /*uid*/) 
 }
 
 void MAProjectile_c129ea0(MoeEntity* /*projectile*/, MABarrel* /*barrel*/) {
-    MA_PENDING(0x00129ea0, "FUN_00129ea0 (MAProjectile, from the barrel)");
+    MA_PENDING(0x00129ea0, "MAProjectile (unnamed), given the barrel");
 }
 
 void MAProjectile_setOrigin(MoeEntity* /*projectile*/, const Vec3& /*origin*/) {
