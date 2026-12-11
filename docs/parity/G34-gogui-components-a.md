@@ -23,8 +23,8 @@ controller is unplugged.
 | `src/game/gui/MAComponentMovie.h/.cpp` | 102 / 123 | P | 0x00087cd0-0x00087d66, 0x00087f00-0x0008832e, 0x00088460 (cited), 0x000886e0-0x00088c88, vtable 0x2f11b0 |
 | `src/game/gui/ComponentColor.h/.cpp` | 71 / 58 | P | 0x00087fd0, 0x00088460 (moe's), 0x0008c8c0, 0x0008f3e0, 0x000d4ef0 |
 | `src/game/gui/ControllerMonitor.h/.cpp` | 138 / 286 | P | 0x000c39f0-0x000c3d79 (but 0x000c3a60) |
-| `src/game/gui/RegisterG34.cpp`, `G34.regunit` | 42 / 1 | P | 0x00234780-0x00234813, 0x00234d20-0x00234d73, 0x00234f20-0x00234f33, 0x002351a0-0x002351d3 |
-| `src/game/gui/G34Pending.h/.cpp` | 63 / 60 | O | the pending stubs (PLAN 4.7) |
+| `src/game/gui/RegisterG34.cpp`, `G34.regunit` | 46 / 1 | P | 0x00234780-0x00234813, 0x00234d20-0x00234d73, 0x00234f20-0x00234f33, 0x002351a0-0x002351d3 |
+| `src/game/gui/G34Pending.h/.cpp` | 114 / 256 | O | the pending stubs (PLAN 4.7), with the stand-in factories of the component classes of units G35-G37 |
 | `tests/game/gui/test_gui_components.cpp`, `GuiTestSupport.h` | 536 / 63 | O | unit tests |
 | `tests/game/gui/test_retail_gui.cpp` | 201 | O | every retail `.ggf` component of these classes, gated on `OPENMA_GAME_DATA` |
 
@@ -312,7 +312,21 @@ FSIN/FCOS/FPATAN.
 
 G05 (MAMech fields: the armour pointer +0x1e4, the jump jets and the heat),
 G08 (the weapon loadout's ammunition), G21 (the powerup icons), G41 (the
-active port mask). Since the stub sweep after wave 3 the 2D layer, the text
+active port mask), and the create functions of the 30 component classes of
+units G35 (MAComponentCheck, Cycle, CycleArrow, CycleMechs, CycleMission,
+CycleSelectionMovie/Sprite/Text, List, MechSelectionProfile, Slider,
+SliderArrow), G36 (MAComponent3D, FrameRateGraph, MsnImage, MsnMovie,
+MsnSound, RHUD, Sound, SpriteStat, StatSwipe) and G37 (MAComponentCompass,
+Damage, Directicator, HUDArrow, Link, Radar, StatText,
+TargetingModeIndicator, Wep). The forms hold them (105 MAComponentSound in
+the retail `.ggf` files, the main menu's among them) and a stream with a
+class the registry cannot make loads nothing (MA 0x0002c1f0), so until
+those units land each is registered with a stub factory that makes its
+nearest ancestor ported here (MAComponent, MAComponentDebugText,
+MAComponentSprite, MAComponentMaskedImage or MAComponentMovie, from the
+class table's parents): the form loads, and those components load the
+attributes they share and draw as their ancestor does. The unit that ports a
+class deletes its stub and its line in `registerPendingComponentClasses`. Since the stub sweep after wave 3 the 2D layer, the text
 writer, fonts, text and movies (E06, with `Sprite2DMgr::get` for G01's
 SpriteBatch::Get), the players, the local players' inputs and GameOptions
 (G03), MechArmor (G07), ChatterBox (G30) and the render state (E05) are

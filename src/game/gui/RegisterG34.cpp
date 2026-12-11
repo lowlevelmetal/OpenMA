@@ -3,6 +3,7 @@
 // StaticInit_Register_* stubs: RuntimeClass::Register of the descriptor,
 // then the class id global) are the registry's, in their slots.
 #include "engine/bootstrap/Registry.h"
+#include "game/gui/G34Pending.h"
 #include "game/gui/MAComponent.h"
 #include "game/gui/MAComponentColorOverlay.h"
 #include "game/gui/MAComponentConditionalImage.h"
@@ -37,6 +38,9 @@ void registerG34(engine::Registry& registry) {
     registry.setFactory(MAComponent::staticClassId(), &MAComponent::create);
     // MA 0x002351c0 StaticInit_Register_MAComponentMaskedImage (0x34bcb8, 0x00384960)
     registry.setFactory(MAComponentMaskedImage::staticClassId(), &MAComponentMaskedImage::create);
+    // The component classes of units G35-G37 as their nearest ancestor here
+    // until those units land (PLAN 4.7).
+    pendingG34::registerPendingComponentClasses(registry);
 }
 
 } // namespace ma::game
