@@ -52,9 +52,6 @@ void* DecalMgr_Get();
 // a decal conforming to the ground the ray meets. Neutral: none.
 void* DecalMgr_StampConforming(void* decalMgr, const Ray& ray, engine::MoeEntity* terrain,
                                engine::mgMaterialBase* material, float size);
-// 0x00387d34: the terrain entity (MA 0x000debc0 MATerrain::MATerrain, unit
-// G17). Neutral: none.
-engine::MoeEntity* TerrainEntity();
 // MA 0x0018d870 (unnamed; in unit G11's range): the decal's node (+4), when
 // it has one, made visible or hidden (SceneNode::SetVisible(on, 1)).
 void ShadowDecal_SetVisible(void* decal, bool visible);

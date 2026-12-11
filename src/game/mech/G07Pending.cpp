@@ -150,49 +150,6 @@ std::int32_t MAAIBrain_mode(const MAAIBrain* /*brain*/) {
     return 0;
 }
 
-// --- G17/E13 -------------------------------------------------------------------------------------
-
-X87 MATerrain_getHeight(const Vec3& /*position*/) {
-    MA_PENDING(0x000de590, "MATerrain::GetHeight");
-    return 0.0;
-}
-
-void MATerrain_getNormal(Vec3& out, const Vec3& /*position*/) {
-    MA_PENDING(0x000de9d0, "MATerrain::GetNormal");
-    out = Vec3{0.0f, 1.0f, 0.0f};
-}
-
-void* MATerrainInfo_get() {
-    MA_PENDING(0x0013b9f0, "MATerrainInfo::Get");
-    return nullptr;
-}
-
-bool MATerrainInfo_isInZone(void* /*info*/, std::int32_t /*a*/, std::int32_t /*zone*/, float /*x*/,
-                            float /*z*/) {
-    MA_PENDING(0x0013baa0, "MATerrainInfo::IsInZone");
-    return false;
-}
-
-const void* MATerrainInfo_layer(void* /*info*/, std::int32_t /*a*/, std::int32_t /*n*/) {
-    MA_PENDING(0x0013ba70, "MATerrainInfo (zone layer)");
-    return nullptr;
-}
-
-std::uint32_t TerrainLayer_bits(const void* /*layer*/) {
-    MA_PENDING(0x0013c1e0, "TerrainLayer +0x10 (zone bits)");
-    return 0;
-}
-
-std::uint32_t MATerrainInfo_zoneBitsAt(void* /*info*/, float /*x*/, float /*z*/) {
-    MA_PENDING(0x0013bb00, "MATerrainInfo (zone bits at a position)");
-    return 0;
-}
-
-engine::Terrain* Terrain_instance() {
-    MA_PENDING(0x000dea40, "the terrain global 0x387d38 (MATerrain::Activate)");
-    return nullptr;
-}
-
 // --- G25 -----------------------------------------------------------------------------------------
 
 std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {

@@ -185,7 +185,7 @@ blended one: see Missing).
 | `BlobShadowHandler::BlobShadowHandler` | `0x00116990` (unnamed) | verified | alpha 0.3f; Renderer::Get, FindMaterial("tmpdev/blob/blob.mat") |
 | `BlobShadowHandler::~BlobShadowHandler` | `0x00116940`, `0x00116a00` (deleting) | verified | the material released (slot 14); OpenMA: only when there is one |
 | `BlobShadowHandler::shadowOrigin` | `0x00116a20` (unnamed) | verified | x87: h = top * 0.8f unrounded; y = (pos.y + h) + (float)(h dy); x = h dx + pos.x; z = (float)(h dz) + pos.z |
-| `BlobShadowHandler::stampDecal` | `0x00116a90` (unnamed) | verified | Ray::Set down; DecalMgr::StampConforming (G09 pending) with the terrain (0x387d34, G17 pending), the material, the size, 0 |
+| `BlobShadowHandler::stampDecal` | `0x00116a90` (unnamed) | verified | Ray::Set down; DecalMgr::StampConforming (G09 pending) with the terrain entity (0x387d34, `MATerrain::instance`, G17), the material, the size, 0 |
 | `BlobShadowHandler::handleShadow` | `0x00116af0` (unnamed) | verified | no owner: false; not projected: the corporal's decal hidden, false; projected: the origin from the node's own position (MA 0x0004c200) and the model top; the MAEnvironment alpha (+0x1ec, G18 pending) into the material's render state when it changed; the decal stamped once with radius * 1.25f and kept at +0x184; shown, placed, drawn, hidden (G09/G11 pending); true |
 | (same) | | deviation | OpenMA: an owner that is no corporal gets no decal and the shadow counts as drawn (the original reads the corporal fields of any owner) |
 | `registerG30` | `0x002355d0`, `0x00236530`, `0x00236550`, `0x00236570`, `0x00236590`, `0x002365b0`, `0x002365d0` (StaticInit_Register_*) | verified | the registrations are the registry's slots 167, 290-295; G30 attaches the factories |
@@ -211,7 +211,7 @@ Ray and ftol.
 | MA | What | Needs |
 | --- | --- | --- |
 | `0x0018a230` (+0x84) | the AI brains (MAMover's slot 42 hands them out; MAMech and the flyers override it) and their alert flag (threat weights) | units G05, G10, G11 |
-| `0x000cc060`, `0x00182c10`, `0x00196610`, `0x0018d870`, `0x0018d890` | the blob-shadow decals: the handler claims projected shadows but draws nothing until the decal manager lands; the decal should then follow the blended node position in drawn frames (PLAN 4.11) | units G09, G11, G17 |
+| `0x000cc060`, `0x00182c10`, `0x00196610`, `0x0018d870`, `0x0018d890` | the blob-shadow decals: the handler claims projected shadows but draws nothing until the decal manager lands; the decal should then follow the blended node position in drawn frames (PLAN 4.11) | units G09, G11 |
 | `0x000d4ee0` (+0x1ec) | the weather's shadow alpha | unit G18 |
 | the editor's attribute interface (+0xc) | Declare/Set/GetAttribute of every Chatter class (editor only) | not ported |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |

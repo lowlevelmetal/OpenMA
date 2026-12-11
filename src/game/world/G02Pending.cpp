@@ -52,15 +52,6 @@ void MAMech_ClearArmFlags(MoeEntity* /*mech*/) {
     MA_PENDING(0x000f3cd0, "MAMech +0x8a4/+0x8a5 (the destroyed-arm bytes)");
 }
 
-void* Terrain_RenderObject() {
-    MA_PENDING(0x000debc0, "MATerrain (0x387d38)");
-    return {};
-}
-
-void Terrain_SetShadowLight(engine::SceneNode* /*light*/) {
-    MA_PENDING(0x000debc0, "MATerrain (+0x98)->+0x168");
-}
-
 void Weapons_StopPlayer(int /*playerIndex*/) {
     MA_PENDING(0x00109b30, "G08 0x109b30");
 }

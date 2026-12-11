@@ -41,11 +41,6 @@ namespace g01_pending {
 
 using engine::MoeEntity;
 
-// --- E13: the terrain ---------------------------------------------------------------------------
-// The terrain 0x387d38 (set with the MATerrain, G17, MA 0x000debc0) and MA 0x00061280
-// Terrain::GetWorldSizeX, MA 0x000612a0 Terrain::GetWorldSizeZ.
-void* Terrain_Instance();
-
 // --- vfs: missing from the file layer's port (docs/parity/files.md) ------------------------------
 // MA 0x000242f0 StreamIO::EnableOpenLog, MA 0x00024300 StreamIO::SetOpenLogCallback (the -loadorder
 // logger), MA 0x00025d30 ContentCache::Clear.

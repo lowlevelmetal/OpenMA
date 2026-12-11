@@ -38,11 +38,6 @@ void* DecalMgr_StampConforming(void* /*decalMgr*/, const Ray& /*ray*/, engine::M
     return nullptr;
 }
 
-engine::MoeEntity* TerrainEntity() {
-    MA_PENDING(0x000debc0, "MATerrain instance (0x387d34)");
-    return nullptr;
-}
-
 void ShadowDecal_SetVisible(void* /*decal*/, bool /*visible*/) {
     MA_PENDING(0x0018d870, "decal: its node's SetVisible");
 }

@@ -87,10 +87,6 @@ bool MAMech_Slot58(MoeEntity* mech);
 // pending) and the destroyed-arm bytes (+0x8a4, +0x8a5) cleared.
 MechArmor* MAMech_Armor(MoeEntity* mech);
 void MAMech_ClearArmFlags(MoeEntity* mech);
-void* Terrain_RenderObject();
-// MATerrain +0x98 is its engine::TerrainSceneNode: the light goes to
-// TerrainSceneNode::setShadowLight (+0x168, unit E13).
-void Terrain_SetShadowLight(engine::SceneNode* light); // (+0x98)->+0x168
 
 // --- G08 weapons ---------------------------------------------------------------------------------
 // MA 0x00109b30 (G08): stops the player's weapons before a vehicle swap.

@@ -9,6 +9,7 @@
 #include "engine/scene/SceneNode.h"
 #include "game/audio/G30Pending.h"
 #include "game/entity/MACorporal.h"
+#include "game/world/terrain/MATerrain.h"
 
 namespace ma::game {
 
@@ -48,8 +49,7 @@ Vec3 BlobShadowHandler::shadowOrigin(const Vec3& position, float top, const Vec3
 void* BlobShadowHandler::stampDecal(const Vec3& origin, float size) {
     Ray ray;
     ray.set(origin, Vec3{0.0f, -1.0f, 0.0f}); // MA 0x001f7d20
-    return pending::DecalMgr_StampConforming(pending::DecalMgr_Get(), ray, pending::TerrainEntity(),
-                                             m_material,
+    return pending::DecalMgr_StampConforming(pending::DecalMgr_Get(), ray, MATerrain::instance(), m_material,
                                              size); // MA 0x000cc060, 0x00182c10 (last argument 0)
 }
 
