@@ -61,6 +61,13 @@ public:
     // MA 0x0004ae80: counted; the first attach keeps the renderer and makes
     // the fixed meshes (MA 0x0004aa60). True, or the meshes' result.
     bool attach(mgD3DRenderer* renderer);
+    // OpenMA (the soft relaunch, which stands in for XLaunchNewImage): the
+    // original has no detach, its helper lives until the process ends. Here
+    // counted like Sprite2DMgr's (MA 0x00048e50): the last detach gives the
+    // fixed meshes back while the renderer they came from still exists and
+    // deletes the singleton, so the next boot's attach is a first one again.
+    // False while attached by others, true when deleted.
+    bool detach();
     // MA 0x0004aa60: the quads (+0x08, +0x10), the box (+0x18), the wire
     // cube of size 1 (+0x20), the point (+0x24), the line (+0x28) and the
     // 40-vertex line list (+0x2c).
@@ -167,6 +174,9 @@ public:
     std::int32_t unknown34() const { return m_unknown34; }
 
 private:
+    // OpenMA: the fixed meshes released (detach).
+    void releaseFixedMeshes();
+
     std::int32_t m_attachCount = 0;      // +0x00
     mgD3DRenderer* m_renderer = nullptr; // +0x04
     mgMesh* m_quad = nullptr;            // +0x08

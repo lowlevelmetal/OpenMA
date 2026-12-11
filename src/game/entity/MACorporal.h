@@ -99,6 +99,11 @@ public:
     MACorporal();
     // MA 0x000eb5c0 MACorporal::Create (0x188 bytes).
     static std::unique_ptr<engine::MoeEntity> create();
+    // OpenMA, the soft relaunch (which stands in for XLaunchNewImage): the
+    // game-ms times "Bld-Metal Hits" last played (0x00387e30, 0x00387e34)
+    // back to 0, as a new process finds them. The next session's game time
+    // starts at 0 again, and the old times kept its first hit sounds quiet.
+    static void forgetHitSoundTimes();
 
     // --- primary vtable 0x002fcd40 --------------------------------------------
     // slot 0 (+0x00) MA 0x000e8920 (unnamed; OpenMA:

@@ -185,7 +185,7 @@ time (BinkWait's clock), as in the original.
 | `Sprite2DLayer::Sprite2DLayer` | `0x00048990` | verified | the deques' maps (0x00047530, E04) are std::deque's |
 | `Sprite2DLayer::flush` | `0x00047890` | verified | in no unit; used to free, oldest first |
 | `Sprite2DMgr::Sprite2DMgr`, `~Sprite2DMgr` | `0x00048a20`, `0x00048ae0` | verified | the deques' destructors (0x0006f040, E15) are std::deque's |
-| `Sprite2DMgr::attach`, `detach` | `0x00048bf0`, `0x00048e50` | verified | |
+| `Sprite2DMgr::attach`, `detach` | `0x00048bf0`, `0x00048e50` | verified | App::InitRenderer (MA 0x00012060) attaches once and nothing in the original detaches that attach (its process ends at XLaunchNewImage). OpenMA's soft relaunch detaches it (`App::detachRenderer`, G01) while the renderer exists, so the scene's detach (SceneMgr::Shutdown, MA 0x0004bd00) is the last one, releases the pools' meshes and deletes the singleton: before, the next boot's attach only counted and the loading screen drew with the destroyed renderer's freed meshes. |
 | `Sprite2DMgr::flushAll` | `0x00048960 Sprite2DMgr::FlushAll` | verified | |
 | `drawRect`, `rectVertices` | `0x00047a20 Sprite2DMgr::DrawRect` | verified | assembly read: rhw not written; the colour's alpha picks the blend |
 | `drawQuad`, `quadVertices` | `0x00047c00 Sprite2DMgr::DrawQuad` | verified | assembly read: corners less 0.5f (0x002e9e64) |
@@ -209,6 +209,7 @@ time (BinkWait's clock), as in the original.
 | --- | --- | --- | --- |
 | `RenderHelper::RenderHelper` | `0x00048fa0` | verified | +0x30 500 |
 | `attach`, `makeFixedMeshes` | `0x0004ae80`, `0x0004aa60` | verified | |
+| `RenderHelper::detach` | (none) | openma | the soft relaunch's counterpart of attach (the original has no detach: its helper lives until the process ends): counted like Sprite2DMgr's (MA 0x00048e50), the last releases the seven fixed meshes and deletes the singleton (0x00352488), while the renderer exists. App::detachRenderer (G01) calls it. |
 | `createMesh` | `0x00048ec0` | verified | assembly read: FVF 0x1003, type 0 |
 | `makeWireCube`, `wireCubeVertices`, `wireCubeIndices` | `0x00048fd0` | deviation | assembly read (the 8 vertices of position and unnormalized normal, the 30 indices); the vertex group is made through E04's 0x000398f0 with its data, which unit E03's slot 11 cannot carry (it types the data pointer as an int) |
 | `makeQuad`, `makeColorQuad`, `makePoint`, `makeLine`, `makeLines` | `0x00049670`, `0x00049790`, `0x000498b0`, `0x00049990`, `0x00049a70` | verified | assembly read; the mesh types (0, 3, 2) go to E04's 0x00039d10 directly: unit E03's slot 8 types its first argument as a name |
@@ -241,7 +242,7 @@ time (BinkWait's clock), as in the original.
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `MovieManager::MovieManager` | `0x00206550 MovieManager::MovieManager` | deviation | assembly read: the refresh rate is DisplaySettings +0x14; Bink's sound system and memory callbacks (0x002063f0, 0x00206410) are not set: OpenMA's player needs neither |
-| `MovieManager::get` | `0x00206640 MovieManager::Get` | verified | |
+| `MovieManager::get` | `0x00206640 MovieManager::Get` | verified | the soft relaunch destroys the manager (`MovieManager::destroy`, OpenMA, from GameMain's teardown, G01): it kept the sound manager its first Get was given, the destroyed World's, and Game::Init's Get (MA 0x000cc190) found the old manager. |
 | `createBinkMovie`, `createSpriteMovie`, `unregister` | `0x00206420`, `0x00206490`, `0x00206500` | verified | |
 | `MovieManager::loadDescriptor` | `0x002066b0` (named MovieDesc::Load) | deviation | the keys are read by fmt's reader in the original's order and handed to slot 1; a movie that fails to load is deleted (the original leaks it) |
 | `Movie` | `0x00206800`, `0x00206810` | verified | |

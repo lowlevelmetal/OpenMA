@@ -3,10 +3,22 @@
 // App::ActivateEntityCB, MA 0x00011520 main with the static initialisers, the
 // relaunch, the debug options menu's classes, the controller picture).
 #include "AppTestSupport.h"
+#include "core/Random.h"
 #include "engine/core/Memory.h"
+#include "engine/movie/MovieManager.h"
 #include "game/app/AppSingletons.h"
 #include "game/app/DebugOpt.h"
 #include "game/app/GameMain.h"
+#include "game/camera/CameraManager.h"
+#include "game/frontend/FrontEnd.h"
+#include "game/frontend/MAFrontEndManager.h"
+#include "game/frontend/MAGoGuiDispatch.h"
+#include "game/gui/ControllerMonitor.h"
+#include "game/mission/actions/MAActionNationWin.h"
+#include "game/mission/triggers/MATriggerTimer.h"
+#include "game/player/GameOptions.h"
+#include "game/world/MAGameState.h"
+#include "game/world/environment/MAEnvironment.h"
 #include "input/InputLayer.h"
 
 #include <bit>
@@ -213,4 +225,47 @@ TEST_F(AppObject, MidFrameClockIsTheHostsOrTheRecordings) {
     EXPECT_EQ(App::midFrameClock(), std::bit_cast<double>(bits));
     World::setInputLayer(nullptr);
     App::setHost(nullptr);
+}
+
+// The soft relaunch's teardown (OpenMA; the original's process ends at
+// XLaunchNewImage) leaves the process globals as a new process finds them:
+// the session's managers gone, the front end's first start to come, the
+// session's game-ms times, the HUD timer, the winner and the rain cleared,
+// the C runtime's rand() at 1. (The renderer's objects are checked on the
+// retail data, test_retail_relaunch.cpp.)
+TEST_F(AppObject, TeardownLeavesTheProcessAsANewOne) {
+    NoWindowHost host;
+    {
+        GameMain main(host);
+        main.gameFrame(1.0, false); // App::Init fails without a window, after GameOptions::Get
+        ASSERT_TRUE(main.booted());
+        GameOptions::get().setMissionEndRequest(3);
+        (void)MAGameState::get();
+        (void)CameraManager::get();
+        MAFrontEndManager::setStartedOnce(true);
+        MAGoGuiDispatch::setMenuDevice(2);
+        MAGoGuiDispatch::setLastInputTime(31177);
+        MATriggerTimer::setHudTimeLeft(12.0f);
+        MAActionNationWin::setWinningNation(3);
+        ControllerMonitor::setNetworkCheck(true);
+        frontend::setModalOwnFrames(true);
+        crtRand().seed(77);
+    } // the teardown
+    EXPECT_EQ(World::instance(), nullptr);
+    EXPECT_EQ(MAGameState::instance(), nullptr);
+    EXPECT_EQ(CameraManager::instance(), nullptr);
+    EXPECT_EQ(engine::MovieManager::current(), nullptr);
+    EXPECT_FALSE(MAFrontEndManager::startedOnce());
+    EXPECT_EQ(MAGoGuiDispatch::menuDevice(), 0);
+    EXPECT_EQ(MAGoGuiDispatch::lastInputTime(), 0u);
+    EXPECT_EQ(MATriggerTimer::hudTimeLeft(), MATriggerTimer::kNoHudTime);
+    EXPECT_EQ(MAActionNationWin::winningNation(), 0);
+    EXPECT_FALSE(ControllerMonitor::networkCheck());
+    EXPECT_FALSE(MAEnvironment::rainEffect());
+    EXPECT_FALSE(MAEnvironment::precipEnabledGlobal());
+    EXPECT_TRUE(MAEnvironment::mechDarken());
+    EXPECT_EQ(crtRand().state(), 1u);
+    // A new GameOptions: none of the session's choices.
+    EXPECT_EQ(GameOptions::get().missionEndRequest(), 0);
+    GameOptions::destroy();
 }

@@ -84,7 +84,16 @@ bool fileExists(std::string_view path) {
     return files != nullptr && files->exists(path);
 }
 
+// MA 0x00387ec4: the type-22 mech was preloaded (once per process,
+// PreActivate in a multiplayer game).
+bool g_specialPreloaded = false;
+
 } // namespace
+
+// OpenMA (see the header).
+void MAMech::forgetSpecialMechPreload() {
+    g_specialPreloaded = false;
+}
 
 // --- the animation table ------------------------------------------------------------------
 
@@ -266,9 +275,8 @@ bool MAMech::preActivate() {
     }
     if (m_postFallEffect != 0)
         ok = preloadEffect(m_postFallEffect) && ok;
-    static bool s_specialPreloaded = false; // MA 0x00387ec4
-    if (GameOptions::get().isMultiplayer() && !s_specialPreloaded) {
-        s_specialPreloaded = true;
+    if (GameOptions::get().isMultiplayer() && !g_specialPreloaded) {
+        g_specialPreloaded = true;
         MoeEntity* special = world.spawnTemplate(m_library, specialMechTemplate(), true, true, true);
         if (special != nullptr) {
             ok = m_library->preActivateTree(*special) && ok;

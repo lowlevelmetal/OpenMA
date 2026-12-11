@@ -153,6 +153,18 @@ public:
     static mgMaterialBase* projectedShadowMaterial();
     static mgMaterialBase* shadowVolumeMaterial();
 
+    // OpenMA, the soft relaunch (which stands in for XLaunchNewImage: the
+    // original's process ends holding them). releaseSharedResources gives
+    // back, while the renderer exists, the reference the lightmap-pass
+    // shader holds on itself from its construction (MA 0x00058f40), the one
+    // the last Object3D's release never reaches: the shader goes with the
+    // last Object3D or mesh that uses it. forgetSharedResources, once the
+    // World and its renderer are gone, drops the four pointers (their objects
+    // went with their last holder or with the renderer), so that the next
+    // boot's first Object3D makes them again.
+    static void releaseSharedResources();
+    static void forgetSharedResources();
+
 private:
     // The box around the meshes as the volume (AddMesh, RemoveMesh,
     // ClearBoundingVolume and PostLoad inline it): SetBoundingVolume, then

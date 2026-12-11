@@ -209,6 +209,12 @@ public:
     // 0x0034c338 EnableMechDarken (1 in the executable's data): read by MAMech
     // (unit G05).
     static bool mechDarken();
+    // OpenMA, the soft relaunch (which stands in for XLaunchNewImage): the
+    // four back to the executable's image (0, 0, 0.0, 1), as a new process
+    // finds them. LoadProperties keeps RainEffect and EnableMechDarken when
+    // an environment has no such key, and nothing clears the precipitation's
+    // switch, so the last mission's rain carried into the next one.
+    static void resetGlobals();
 
     // --- fields -----------------------------------------------------------------
     const Transform& directionalRotation() const { return m_directionalRotation; }

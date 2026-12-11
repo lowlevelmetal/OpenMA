@@ -237,6 +237,10 @@ public:
     static bool findSpecialMechTemplateCB(engine::MoeEntity& entity, std::uint32_t& out);
     // MA 0x000ef690 (unnamed): the template id of the level's type-22 mech.
     static std::uint32_t specialMechTemplate();
+    // OpenMA, the soft relaunch (which stands in for XLaunchNewImage): the
+    // byte 0x00387ec4 that PreActivate sets once per process after preloading
+    // that mech in a multiplayer game, cleared as a new process finds it.
+    static void forgetSpecialMechPreload();
     // MA 0x000ef6c0 (unnamed; OpenMA: FindVolumeNode): the first node of the
     // tree (pre-order over all children) that has bounds and its own volume
     // and is not marked volume-less.

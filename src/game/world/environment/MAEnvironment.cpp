@@ -243,6 +243,14 @@ bool MAEnvironment::mechDarken() {
     return s_mechDarken;
 }
 
+// OpenMA (see the header).
+void MAEnvironment::resetGlobals() {
+    s_rainEffect = false;
+    s_precipEnabled = false;
+    s_precipIntensity = 0.0f;
+    s_mechDarken = true;
+}
+
 // --- the slots ----------------------------------------------------------------------------
 
 // MA 0x000d7210 MAEnvironment::Validate: MAEntity's, then a parent that is the
