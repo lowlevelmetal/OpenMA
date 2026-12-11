@@ -11,8 +11,8 @@
 //
 // Frame rate (PLAN 4.11): its scene is its own and is updated (with 0 ms)
 // and drawn in Render (drawn frames); nothing of it is game state. Its update
-// does not end a game frame (SceneMgr::setEndsGameFrames), which would stop
-// the World's nodes blending; its model is drawn as the last update left it.
+// does not end a game frame (only App::gameFrame does); its model is drawn as
+// the last update left it.
 
 #include "core/Vector.h"
 #include "game/gui/MAComponent.h"

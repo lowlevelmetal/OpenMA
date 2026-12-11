@@ -46,11 +46,12 @@ struct Particle {
     void resetPrevious(std::uint32_t frame);
 
     // OpenMA: the state to draw at `alpha` between the previous game frame
-    // (0) and the last one (1): the last game frame's exactly unless alpha is
-    // below 1 and the particle was updated in the last game frame (the
-    // particles update after the scene's update, which counts the game
-    // frames, so that frame is SceneNode::gameFrame()). Positions, sizes and
-    // rotations are lerped, the colour bytes lerped and rounded.
+    // (0) and the last one (1), `frame` being SceneNode::gameFrame() when
+    // drawing: the last game frame's exactly unless alpha is below 1 and the
+    // particle was updated in the last game frame (kept in the game frame
+    // before `frame`: the frame driver ends the game frame after the effects'
+    // update). Positions, sizes and rotations are lerped, the colour bytes
+    // lerped and rounded.
     Particle drawState(float alpha, std::uint32_t frame) const;
 };
 

@@ -95,16 +95,10 @@ public:
     // MA 0x0004b670 SceneMgr::AddToScene: SetDynamic on the tree, then a
     // child of the root. The second argument is not used.
     bool addToScene(SceneNode* node, std::uint32_t unused, bool dynamic);
-    // MA 0x0004b6a0 SceneMgr::Update. OpenMA (frame rate): it ends the game
-    // frame for the blending (SceneNode::finishGameFrame) unless the scene is
-    // one that is updated in drawn frames (setEndsGameFrames).
+    // MA 0x0004b6a0 SceneMgr::Update. OpenMA (frame rate): it does not end
+    // the blending's game frame; the frame driver does, after the whole game
+    // frame (SceneNode::finishGameFrame).
     bool update(std::uint32_t dtMs);
-    // OpenMA (frame rate): whether update() ends the game frame (true, the
-    // World's scene). A scene updated while drawing (a menu's 3D model,
-    // MAComponent3D) must not: the game-frame count is shared by every
-    // scene's nodes, and counting a drawn frame as a game frame would stop
-    // all of them blending.
-    void setEndsGameFrames(bool ends) { m_endsGameFrames = ends; }
     // MA 0x0004b840 SceneMgr::Render
     void render();
     // OpenMA (frame rate): Render's game half for a game frame that is not
@@ -215,7 +209,6 @@ private:
     D3DLight* m_globalLight = nullptr;                             // +0x34
     std::int32_t m_updateMode = kIncremental;                      // +0x38
     vfs::FileManager* m_files = nullptr;                           // OpenMA
-    bool m_endsGameFrames = true;                                  // OpenMA (frame rate)
 };
 
 } // namespace ma::engine

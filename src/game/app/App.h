@@ -240,7 +240,9 @@ public:
     // loop (and the work between loops). With `draw` the pass draws and
     // presents at the original's places, exactly the original's frame (the
     // GameClock's Original mode, the last game frame before a picture);
-    // without it the drawing is left to drawFrame.
+    // without it the drawing is left to drawFrame. It ends the blending's
+    // game frame (SceneNode::finishGameFrame): what any part of it moved is
+    // drawn blended from where it was until the next one.
     void gameFrame(double frameClock, bool draw);
     // One drawn frame: unless the last game frame drew it already, what the
     // last pass draws, blended by `alpha` between the previous game frame and

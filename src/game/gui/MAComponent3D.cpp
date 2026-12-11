@@ -74,7 +74,6 @@ bool MAComponent3D::initialize() {
     if (world.renderer() == nullptr)
         return false;
     m_scene = new engine::SceneMgr(world.renderer()); // MA 0x0004ba60
-    m_scene->setEndsGameFrames(false);                // OpenMA (frame rate): updated in Render
     m_scene->setFileManager(world.fileManager());     // OpenMA: the original's FileManager singleton
     if (!m_scene->initWithDummySds())                 // MA 0x0004c060
         return false;

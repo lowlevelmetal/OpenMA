@@ -7,7 +7,8 @@
 // two or three game frames at once), drawing between the game frames. The
 // state after every game frame (frame_log::captureGameFrame: every entity,
 // every scene node's world matrix and flags, the random streams) must match,
-// and no drawn frame may change it.
+// and no drawn frame may change it. Each game frame ends exactly one of the
+// scene nodes' game frames (the blending's), and no drawn frame ends one.
 //
 // Without a renderer (as the other retail App tests) the drawing reaches
 // less than in the application, where OPENMA_DEBUG_FRAME_LOG and
@@ -18,6 +19,7 @@
 #include "core/Random.h"
 #include "engine/bootstrap/StaticObjects.h"
 #include "engine/core/GameClock.h"
+#include "engine/scene/SceneNode.h"
 #include "game/app/FrameLog.h"
 #include "game/world/GameRandom.h"
 #include "vfs/FileManager.h"
@@ -65,7 +67,9 @@ private:
 
 // Mission01 from a fresh process state, `gameFrames` game frames on the
 // display's schedule; the state after each. `drawnChanges` counts the drawn
-// frames after which the state differed from before them.
+// frames after which the state differed from before them, and the game or
+// drawn frames that did not end exactly one (game) or no (drawn) scene-node
+// game frame.
 std::vector<frame_log::GameFrameState> runMission01(Display display, int gameFrames, int& drawnChanges) {
     World::destroy();
     game_state::reset();
@@ -103,12 +107,16 @@ std::vector<frame_log::GameFrameState> runMission01(Display display, int gameFra
             clock.advance(original ? engine::GameClock::kFrameSeconds : irregular.next());
             while (clock.pendingFrames() > 0 && static_cast<int>(states.size()) < gameFrames) {
                 const bool last = clock.pendingFrames() == 1;
+                const std::uint32_t sceneFrame = engine::SceneNode::gameFrame();
                 app.gameFrame(100.0 + clock.beginGameFrame(), original && last);
                 states.push_back(frame_log::captureGameFrame());
+                if (engine::SceneNode::gameFrame() != sceneFrame + 1)
+                    ++drawnChanges;
             }
             const frame_log::GameFrameState before = frame_log::captureGameFrame();
+            const std::uint32_t sceneFrame = engine::SceneNode::gameFrame();
             app.drawFrame(static_cast<float>(clock.alpha()));
-            if (!(frame_log::captureGameFrame() == before))
+            if (!(frame_log::captureGameFrame() == before) || engine::SceneNode::gameFrame() != sceneFrame)
                 ++drawnChanges;
         }
         EXPECT_TRUE(app.game()->reset());

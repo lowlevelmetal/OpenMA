@@ -179,12 +179,13 @@ for it (`OPENMA_DEBUG_DISPLAY_RATE`, `OPENMA_DEBUG_FRAME_LOG`) are in
 Scene nodes keep the world matrix they had before their first change in a
 game frame next to the current one and draw `SceneNode::drawWorld(alpha)`
 (unit E07); culling and the game read the current matrix. A computation that
-gives the same matrix is no change. `SceneMgr::update` ends the nodes' game
-frame (`SceneNode::finishGameFrame`; a scene updated while drawing, a menu's
-3D model, does not); the frame driver must also end the game frames in which
-the scene update does not run (the game paused), or draw them at alpha 1, so
-that the last moves are not blended again. A move far beyond the node's
-previous one (a teleport, a respawn) is drawn as it is.
+gives the same matrix is no change. The frame driver ends the nodes' game
+frame after each whole game frame (`App::gameFrame`,
+`SceneNode::finishGameFrame`), so that what moves after the scene's update
+(the effects' update, the Execute pass) blends too, and a game frame without
+a scene update (the game paused) ends as well, so that the last moves are not
+blended again. A move far beyond the node's previous one (a teleport, a
+respawn) is drawn as it is.
 
 The original's cull pass is not only drawing: a LOD switch picks its child
 there and an animation node wakes up there (its next scene update samples

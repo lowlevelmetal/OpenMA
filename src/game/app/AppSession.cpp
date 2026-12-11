@@ -16,7 +16,6 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeSystem.h"
 #include "engine/render/mgD3DRenderer.h"
-#include "engine/scene/SceneNode.h"
 #include "engine/sound/SoundMgr.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/App.h"
@@ -444,17 +443,11 @@ App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
     // The frame cap (0x00351278, 0x00351260): nothing sets it in retail; not
     // ported.
     engine::FrameHashTable::get();
-    const std::uint32_t sceneFrame = engine::SceneNode::gameFrame();
     if (!app_state::paused() && m_game != nullptr) {
         app_trace::note("Game::Update");
         if (!m_game->update(dtMs, timeMs)) // slot 5
             end = true;
     }
-    // OpenMA (frame rate): a game frame in which the scene did not update
-    // (paused, or no level) ends the scene's game frame here, so that its
-    // last moves are not blended again.
-    if (engine::SceneNode::gameFrame() == sceneFrame)
-        engine::SceneNode::finishGameFrame();
     engine::FrameHashTable::get();
     engine::FrameHashTable::get();
     m_drawDebugCamera = m_debugCamera;

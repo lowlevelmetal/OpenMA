@@ -366,13 +366,15 @@ public:
     // Whether drawWorld blends (the node moved in the last game frame, not by
     // a jump).
     bool drawsBlended() const;
-    // OpenMA: a game frame's scene update is done (the end of
-    // SceneMgr::update); the world-matrix changes from now on are the next
-    // game frame's. A node's first change in a game frame keeps its matrix as
-    // it was for drawWorld. The frame driver must also end the game frames in
-    // which SceneMgr::update does not run (the game paused), or draw them at
-    // alpha 1: otherwise the last update's moves would be blended again on
-    // every paused game frame.
+    // OpenMA: a game frame is done (the frame driver calls it after each
+    // whole game frame, App::gameFrame); the world-matrix changes from now on
+    // are the next game frame's. A node's first change in a game frame keeps
+    // its matrix as it was for drawWorld. Everything the game frame moves
+    // counts, not only the scene's update: the effects after it (the node
+    // particles, which follow their particles in the effects' update), the
+    // Execute pass, the cull pass's preparing. A game frame in which nothing
+    // moves (the game paused) ends too, so the last moves are not blended
+    // again.
     static void finishGameFrame();
     static std::uint32_t gameFrame();
     const Mat44& previousWorld() const { return m_previousWorld; }

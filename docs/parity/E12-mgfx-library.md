@@ -73,10 +73,12 @@ UpdateParticles reaches it, reset at birth) and the renderers draw
 last game frame's state exactly at alpha 1 (the Original mode) or when the
 particle was not updated in the last game frame (a paused game), otherwise
 positions, sizes and rotations lerped and the colour bytes lerped and
-rounded. The particles update after the scene's update in Game::Update, so
-a particle updated in the last game frame carries the current
-`SceneNode::gameFrame()`. The type-1 emitter's nodes are scene nodes, blended
-by the scene. Nothing in a game frame reads the blend.
+rounded. The frame driver ends the game frame after the whole game frame
+(App::gameFrame), so a particle updated in the last game frame carries the
+`SceneNode::gameFrame()` before the drawing's. The type-1 emitter's nodes are
+scene nodes, blended by the scene: they follow their particles in the
+effects' update, after the scene's update, which counts as the same game
+frame (docs/framerate.md 3.10). Nothing in a game frame reads the blend.
 
 ## Functions
 

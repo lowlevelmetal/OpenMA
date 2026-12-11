@@ -8,6 +8,7 @@
 #include "engine/render/materials/AnimatedMaterial.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/RenderItem.h"
+#include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneRenderer.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/App.h"
@@ -39,6 +40,17 @@ double App::tickClock() const {
 }
 
 void App::gameFrame(double frameClock, bool draw) {
+    // OpenMA (frame rate, docs/framerate.md 3.10): the scene nodes' game frame
+    // ends with the whole game frame, so that what moves after the scene's
+    // update (the effects' update, the Execute pass) is blended as well, and
+    // a game frame without a scene update (the game paused, the menus) ends
+    // too.
+    struct EndOfGameFrame {
+        EndOfGameFrame() = default;
+        EndOfGameFrame(const EndOfGameFrame&) = delete;
+        EndOfGameFrame& operator=(const EndOfGameFrame&) = delete;
+        ~EndOfGameFrame() { engine::SceneNode::finishGameFrame(); }
+    } endOfGameFrame;
     m_frameClock = frameClock;
     if (draw)
         engine::RenderItem::setDrawAlpha(1.0f);

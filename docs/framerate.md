@@ -53,7 +53,7 @@ one and draws the blend by alpha; nothing computed for drawing feeds back.
 
 | Drawn state | Where | How |
 | --- | --- | --- |
-| Scene nodes (models, bones, lights, effects' nodes, sky, decals) | `SceneNode::drawWorld` (E07), `RenderItem::drawnWorld` | the world matrix before its first change in a game frame is kept; drawing blends it with the current one (positions lerped, orientations slerped, scales lerped; OpenMM2's `blendTransform`). Each node blends its own world matrix (children are not re-derived from blended parents; for rigid parts the difference is the chord against the arc of a rotation, a few millimetres). A move over the jump limits is drawn as it is. |
+| Scene nodes (models, bones, lights, effects' nodes, sky, decals) | `SceneNode::drawWorld` (E07), `RenderItem::drawnWorld` | the world matrix before its first change in a game frame is kept (a game frame being all of it, ended by `App::gameFrame`: the scene's update and what moves after it, section 3.10); drawing blends it with the current one (positions lerped, orientations slerped, scales lerped; OpenMM2's `blendTransform`). Each node blends its own world matrix (children are not re-derived from blended parents; for rigid parts the difference is the chord against the arc of a rotation, a few millimetres). A move over the jump limits is drawn as it is. |
 | Animated models | `AnimNode` (E10) | the pose is the game frame's; the bone nodes' world matrices blend |
 | Cameras | `CameraNode::beginView` (E10) | the view is the camera node's blended world matrix; `endView` puts the game frame's pose back, so `WorldToScreen` and the frustum the game reads stay the game frame's |
 | Particles | `Particle::drawState` (E12) | each particle's previous position, size, rotation and colour |
@@ -86,8 +86,8 @@ every button held at any of those samples.
 * Minimised, the loop sleeps without drawing or advancing the clock.
 * The game's own pause is the game's: its frames go on (menus, sound) with
   `Timer::Tick` told it is paused; the scene does not update and the frame
-  driver ends the blending's game frame itself, so the last moves are not
-  blended again.
+  driver ends the blending's game frame all the same (it ends every game
+  frame), so the last moves are not blended again.
 * Slower than 29.97 drawn frames a second: up to 4 game frames run per drawn
   frame and the game keeps real time; further behind (below 7.5 frames a
   second) one game frame takes all the time, as the original's variable step
@@ -219,8 +219,8 @@ Two more ways the blend could be lost, found by reading:
 * `MAComponent3D` (a menu's 3D model) updates its own scene in its Render, in
   drawn frames, and `SceneMgr::Update` ended the blending's game frame, a
   count all scenes share: had one been drawn during a mission, nothing would
-  have blended. Its scene no longer ends game frames
-  (`SceneMgr::setEndsGameFrames`).
+  have blended. No scene's update ends a game frame any more: the frame
+  driver does (section 3.10).
 
 ### 3.3 Mouse look sampled per drawn frame
 
@@ -338,6 +338,38 @@ frame with 199-200 ms steps: still real time, in the big steps the console's
 variable step would have taken. Slower still, `Timer::Tick` takes a step
 over 0.2 s for a hitch and repeats the last one, so the game slows down, as
 the original did.
+
+### 3.10 What moved after the scene's update was drawn unblended (review)
+
+The blending's game frame used to end at the end of `SceneMgr::Update`. The
+game frame goes on after it: the effects' update (`Game::Update` runs the
+mgFX manager after the scene, MA 0x000cc3f0) and `Game::PostUpdate`'s
+Execute pass move nodes too, and the type-1 emitter's nodes (debris, shells,
+flashes, shockwaves) follow their particles there and compute their world
+matrices at once (MA 0x00211570). Those changes counted as the next game
+frame's, so they were never blended: they stepped at 30 Hz and were drawn a
+game frame ahead of the blended scene (a muzzle flash ahead of the moving
+gun). In the scenario at 144 Hz, 9677 node changes were made after the
+scene's update, 7214 of them the node particles' (`Plane01` facing nodes),
+none of them blended.
+
+The frame driver now ends the game frame after the whole game frame
+(`App::gameFrame`); `SceneMgr::Update` no longer does, so the menu scene's
+flag (3.2) is gone, and so is the session's own end for a game frame without
+a scene update. The particles' previous states are now kept in the game frame
+before the drawing's (`Particle::drawState` compares the stamp plus one). The
+shield and UV-scroll shaders advance once per tick of the game timer instead
+of once per scene game frame, so that a game frame's own picture (Original)
+and a picture drawn after it without a new game frame count as one.
+
+After the change, in the same run: the node particles' 6780 moves are 6600
+blended and 180 drawn as they are (each of those is a node's first step from
+a size of 0 or nearly 0, which `isJump` cannot measure a turn on); a muzzle
+flash is drawn as it lands when it is placed and blended after it. The game
+frames' hashes are the same as before for Original 29.97, 144 Hz and the
+uncapped schedule, the camera and 'Mech measurements of 3.2 are unchanged,
+and `RetailFrameRate` checks that each game frame ends exactly one blending
+game frame and a drawn frame none.
 
 ## 4. Not changed (noted for later)
 

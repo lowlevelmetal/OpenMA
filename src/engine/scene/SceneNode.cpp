@@ -28,7 +28,8 @@ mem::Heap* g_sceneNodeHeap = nullptr;
 SceneNode::Stats g_stats;
 
 // OpenMA (frame rate): the game frame whose world-matrix changes are being
-// made (SceneNode::finishGameFrame counts them).
+// made (SceneNode::finishGameFrame, called after each game frame, counts
+// them).
 std::uint32_t g_gameFrame = 1;
 
 // The ray of a query record (+0x04 origin, +0x10 direction), which the
