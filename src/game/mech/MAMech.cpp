@@ -17,12 +17,16 @@
 #include "fmt/EnginePath.h"
 #include "fmt/IniFile.h"
 #include "fmt/Scan.h"
-#include "game/mech/G05Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAMechAIBrain.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/mech/MechArmor.h"
 #include "game/mission/ResourceCache.h"
+#include "game/pickups/MAPowerUp.h"
 #include "game/player/GameOptions.h"
 #include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
+#include "game/subobj/MAModSubObjectState.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "vfs/FileManager.h"
@@ -38,8 +42,6 @@ using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
 using engine::SceneNode;
-namespace pending = g05_pending;
-
 namespace {
 
 // MA 0x002fd048: the cooling steam each ankle carries.
@@ -132,8 +134,8 @@ const MAMech* asMech(const MoeEntity* entity) {
 
 // MA 0x000f3cd0 MAMech::MAMech
 MAMech::MAMech() : m_destroyedMsg(static_cast<MoeEntity*>(nullptr), static_cast<MoeEntity*>(nullptr)) {
-    m_brain = pending::MAMechAIBrain_create(this); // MA 0x00189220, embedded at +0x5a0
-    m_collisionType = 2;                           // +0xb4
+    m_brain = std::make_unique<MAMechAIBrain>(); // MA 0x00189220, embedded at +0x5a0
+    m_collisionType = 2;                         // +0xb4
     m_animNaturalSpeed.fill(1.0f);
     m_resourceInUse.fill(false);
     m_torsoBody.setMaxRotationAccel(m_torsoMaxAccel); // MA 0x00216fb0
@@ -154,8 +156,7 @@ std::unique_ptr<MoeEntity> MAMech::create() {
 // body, the path; then MAMover's.
 MAMech::~MAMech() {
     m_armor.reset();
-    pending::MAMechAIBrain_destroy(m_brain); // MA 0x001891b0
-    m_brain = nullptr;
+    m_brain.reset(); // MA 0x001891b0
 }
 
 // MA 0x000eec30 MAMech::GetClassInfo
@@ -289,7 +290,7 @@ bool MAMech::activate() {
     loadSkinIni();
     if (!MAMover::activate()) // MA 0x00107470
         return false;
-    if (!pending::MAAIBrain_activate(m_brain, this)) // the brain's slot 5 (+0x14)
+    if (!m_brain->attach(this)) // the brain's slot 5 (+0x14)
         return false;
     m_gravity = m_body ? m_body->gravity().y : 0.0f; // +0x554 = body +0x134
     m_postFallPending = false;
@@ -496,13 +497,13 @@ void MAMech::clearAirInputs() {
 bool MAMech::freezeSteer() {
     if (!MACorporal::freezeSteer()) // MA 0x000e7c60
         return false;
-    pending::MAAIBrain_setEnabled(m_brain, false); // brain +0x84
+    m_brain->m_awake = false; // brain +0x84
     return true;
 }
 
 // MA 0x000eef90
 void MAMech::toggleSteer() {
-    pending::MAAIBrain_setEnabled(m_brain, (m_corporalFlags & corporal_flag::SteerFrozen) != 0);
+    m_brain->m_awake = (m_corporalFlags & corporal_flag::SteerFrozen) != 0;
     MACorporal::toggleSteer(); // MA 0x000e61e0
 }
 
@@ -582,17 +583,18 @@ void MAMech::postDamage(const engine::MoeMsg& msg) {
     }
     if (sender->isKindOf(classId("MAPowerUp"))) {
         MoeEntity* p = parent();
-        if (p != nullptr && isPlayerKind(p) && pending::MAPowerUp_canPickUp(sender, this)) { // MA 0x000cedf0
+        if (p != nullptr && isPlayerKind(p) &&
+            static_cast<MAPowerUp*>(sender)->isUseful(this)) { // MA 0x000cedf0
             bool apply = true;
             if (GameOptions::get().isMultiplayer()) {
                 World& world = World::get();
-                if (!world.netIsHost() || pending::MAPowerUp_field1b8(sender))
+                if (!world.netIsHost() || static_cast<const MAPowerUp*>(sender)->collected())
                     apply = false;
                 else
                     world.netSlot9(this, sender); // MA 0x000c72f0
             }
             if (apply) {
-                pending::MAPowerUp_apply(sender, this); // MA 0x000cf3b0
+                static_cast<MAPowerUp*>(sender)->collect(this); // MA 0x000cf3b0
                 sender->setPendingDelete(true);
             }
         }
@@ -798,7 +800,7 @@ void MAMech::findTorsoNode() {
 // flags (+0xe0) have bit 0 gives its node (slot 29); the walk goes on.
 bool MAMech::findTorsoNodeCallback(MoeEntity& entity, MAMech& mech) {
     if (entity.isKindOf(classId("MAModSubObjectState")) &&
-        (pending::MAModSubObjectState_flags(&entity) & 1u) != 0)
+        (static_cast<const MAModSubObjectState*>(&entity)->subObjState() & 1u) != 0)
         mech.m_torsoNode = static_cast<MAModSubObject&>(entity).node(); // slot 29 (+0x74)
     return true;
 }
@@ -814,12 +816,12 @@ X87 MAMech::torsoTwist() const {
 // setting, unless the MAPlayer parent is remote (then off) or is a local
 // player above the first (then the second player's).
 bool MAMech::isVibrationEnabled() const {
-    const bool first = pending::Profile_vibrationP1(); // 0x0038637d
+    const bool first = profiles::slot(0).vibration(); // 0x0038637d
     MoeEntity* p = parent();
     if (p != nullptr && isPlayerExactly(p) && !player_access::isLocal(p))
         return false;
     if (isPlayerKind(p) && player_access::localIndex(p) > 0) // MA 0x000d2700
-        return pending::Profile_vibrationP2();               // 0x00384b0d
+        return profiles::slot(1).vibration();                // 0x00384b0d
     return first;
 }
 

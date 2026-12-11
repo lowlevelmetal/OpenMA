@@ -8,21 +8,26 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeMsg.h"
 #include "engine/physics/MoePhysics.h"
+#include "engine/render/mgMaterialBase.h"
 #include "engine/scene/AnimNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneQuery.h"
 #include "game/audio/ChatterBox.h"
 #include "game/audio/MusicController.h"
-#include "game/mech/G05Pending.h"
+#include "game/fx/DecalMgr.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/mission/ResourceCache.h"
 #include "game/player/GameOptions.h"
 #include "game/player/PlayerAccess.h"
+#include "game/weapons/MAProjectile.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/Game.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
+#include "game/world/terrain/MATerrainInfo.h"
 #include "input/InputLayer.h"
 
 #include <list>
@@ -33,8 +38,6 @@ using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
 using engine::SceneNode;
-namespace pending = g05_pending;
-
 namespace {
 
 double gameTime() {
@@ -382,7 +385,7 @@ void MAMech::startFall(bool destroyed) {
     m_thrusting = false;
     m_jumpInput = false;
     if (m_weaponLoadout != nullptr)
-        pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, 3, 2, 1, 1.0f); // MA 0x000c66a0
+        (void)asWeaponLoadout(m_weaponLoadout)->setClassEffects(3, 2, true, 1.0f); // MA 0x000c66a0
     m_fallDestroyed = destroyed;
     ++m_fallCount;
     m_resourceInUse[7] = false;
@@ -606,7 +609,7 @@ void MAMech::onProjectileHit(const engine::MoeMsg& msg, MoeEntity* projectile) {
     const MADamageMsg* damage = MADamageMsg::from(msg);
     if (damage == nullptr || damage->splash) // +0x68
         return;
-    const std::uint32_t amount = pending::MAProjectile_damage(projectile); // +0x218
+    const std::uint32_t amount = asProjectile(projectile)->damage(); // +0x218
     if (amount < kMinHitDamage)
         return;
     Vec3 v = damage->impact.velocity; // the message's +0x28
@@ -618,7 +621,7 @@ void MAMech::onProjectileHit(const engine::MoeMsg& msg, MoeEntity* projectile) {
     SceneNode* hit = nullptr;
     GameRandom& rng = GameRandom::get(); // MA 0x000c74a0
     bool knock = false;
-    if (pending::MAProjectile_canKnockdown(projectile)) {  // +0x2b4
+    if (asProjectile(projectile)->canKnockdown()) {        // +0x2b4
         const X87 roll = rng.randFloatRange(0.0f, 100.0f); // MA 0x001f7110
         if (roll < m_knockdownChance || roll == m_knockdownChance)
             knock = true;
@@ -695,7 +698,7 @@ void MAMech::updateFootfallSounds() {
     const Vec3 left = m_leftAnkle->worldPosition();
     const engine::MoeMotionState& s = m_body->state();
     const float groundY = s.groundHeight;
-    const X87 terrain = pending::MATerrain_getHeight(s.position); // MA 0x000de590
+    const X87 terrain = MATerrain::getHeight(s.position); // MA 0x000de590
     const float leftUp = static_cast<float>((static_cast<X87>(left.y) - s.position.y) - m_leftAnkleRest);
     const float aboveGround = static_cast<float>(static_cast<X87>(s.position.y) - groundY);
     const float aboveTerrain = static_cast<float>(static_cast<X87>(s.position.y) - terrain);
@@ -751,7 +754,7 @@ void MAMech::updateFootfallSounds() {
 // kind replaces it (300 or 1000 ms).
 void MAMech::updateFootEffect(SceneNode* ankle, const Vec3& position, std::int32_t& type, SceneNode*& effect,
                               std::uint32_t& endMs) {
-    void* info = pending::MATerrainInfo_get();
+    MATerrainInfo* info = MATerrainInfo::get();
     if (info == nullptr)
         return;
     auto rate = [&effect](float r) {
@@ -759,8 +762,8 @@ void MAMech::updateFootEffect(SceneNode* ankle, const Vec3& position, std::int32
             engine::mgfx::SceneNode::from(effect)->setEmissionRate(r); // MA 0x0020e440
     };
     const std::uint32_t now = gameTimeMs();
-    if (!pending::MATerrainInfo_isInZone(info, 0, 3, position.x, position.z) &&
-        !pending::MATerrainInfo_isInZone(info, 0, 5, position.x, position.z)) {
+    if (!info->isInZone(0, 3, position.x, position.z) != 0 &&
+        !info->isInZone(0, 5, position.x, position.z) != 0) {
         if (m_treeCollided) {
             if (type == kLeavesFx) {
                 endMs = now + 300;
@@ -796,7 +799,7 @@ void MAMech::updateFootEffect(SceneNode* ankle, const Vec3& position, std::int32
 // detached and destroyed; the leaves (kind 0x400, raised 5 above the
 // ankle) or the zone channel's effect started on the ankle.
 void MAMech::onTreeCollide(SceneNode* node, std::int32_t zone, SceneNode*& effect) {
-    void* info = pending::MATerrainInfo_get(); // the answer used for the channel's effect only
+    MATerrainInfo* info = MATerrainInfo::get(); // the answer used for the channel's effect only
     if (effect != nullptr) {
         effect->detach();      // slot 2
         effect->destroyTree(); // slot 4
@@ -808,7 +811,7 @@ void MAMech::onTreeCollide(SceneNode* node, std::int32_t zone, SceneNode*& effec
     if (zone == kLeavesFx)
         effect = cache->instantiateEffect(kLeafScatter); // MA 0x000fc680
     else
-        effect = cache->instantiateEffect(pending::MATerrainInfo_zoneEffect(info, zone)); // MA 0x0013ba00
+        effect = cache->instantiateEffect(info->effectPath(zone)); // MA 0x0013ba00
     if (effect == nullptr)
         return;
     if (node != nullptr)        // OpenMA: the original assumes the ankle
@@ -856,8 +859,9 @@ void MAMech::stampFootprint(const Vec3& position, float radius, float heading) {
         return;
     MoeEntity* surface = findFootprintSurface(position);
     if (surface != nullptr)
-        pending::DecalMgr_stampManaged(ray, surface, m_footprintMat, radius,
-                                       heading); // MA 0x000cc060, 0x00182be0
+        (void)DecalMgr::get()->stampManaged(ray, surface,
+                                            static_cast<engine::mgMaterialBase*>(m_footprintMat), radius,
+                                            heading); // MA 0x000cc060, 0x00182be0
 }
 
 } // namespace ma::game

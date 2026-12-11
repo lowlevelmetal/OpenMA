@@ -149,7 +149,7 @@ public:
     // slot 41 (+0xa4) MA 0x000f2a90 MAMech::PostDamage
     void postDamage(const engine::MoeMsg& msg) override;
     // slot 42 (+0xa8) MA 0x000f41a0 (unnamed): the embedded brain (+0x5a0).
-    MAAIBrain* brain() override { return m_brain; }
+    MAAIBrain* brain() override { return m_brain.get(); }
     // slot 43 (+0xac) MA 0x000ef4f0 (named maybe_MAMech__ActivateSpecial;
     // OpenMA: MAMech::SetDefense)
     void setDefense(bool on, bool remote) override;
@@ -462,7 +462,7 @@ private:
     float m_heatCoolRate = 2.0f;                  // +0x594 HeatCoolRate
     float m_heat = 0;                             // +0x598 HeatCurrent
     std::int32_t m_heatPercent = 0;               // +0x59c
-    MAAIBrain* m_brain = nullptr;                 // +0x5a0 MAMechAIBrain (0x1f0 bytes embedded; unit G11)
+    std::unique_ptr<MAAIBrain> m_brain;           // +0x5a0 MAMechAIBrain (0x1f0 bytes embedded; unit G11)
     bool m_aiSlowToFire = false;                  // +0x790 SlowToFire
     float m_aiMaxFireSpeed = 0;                   // +0x794 MaxFireSpeed
     float m_aiAtSpeedTime = 0.01f;                // +0x798 AtSpeedTime

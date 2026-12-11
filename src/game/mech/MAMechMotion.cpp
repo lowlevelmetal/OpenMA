@@ -12,7 +12,7 @@
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
-#include "game/mech/G05Pending.h"
+#include "game/ai/MAAIBrain.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/mech/MAPhysicsBody.h"
@@ -20,8 +20,13 @@
 #include "game/mission/MPGameType.h"
 #include "game/player/GameOptions.h"
 #include "game/player/PlayerAccess.h"
+#include "game/units/MATank.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/Game.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
+#include "game/world/sky/PlacedLights.h"
+#include "game/world/terrain/MATerrainInfo.h"
 #include "input/InputLayer.h"
 
 #include <bit>
@@ -31,8 +36,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;
-namespace pending = g05_pending;
-
 namespace {
 
 double gameTime() {
@@ -129,7 +132,7 @@ void MAMech::update(std::uint32_t dtMs) {
         return;
     }
     if (!m_falling && !m_gettingUpAnim && !m_gettingUp) {
-        pending::MAAIBrain_update(m_brain); // the brain's slot 6, MA 0x0018bc90
+        m_brain->update(); // the brain's slot 6, MA 0x0018bc90
         if (m_notifyGroupPending) {
             notifyWeaponGroupSelected(); // MA 0x000e7d80
             m_notifyGroupPending = false;
@@ -187,11 +190,11 @@ void MAMech::update(std::uint32_t dtMs) {
         m_postFallPending = false;
         if (m_destroyedTemplate == 0) {
             m_corporalFlags &= ~corporal_flag::Flag4;
-            pending::MAAIBrain_setEnabled(m_brain, false); // brain +0x84
+            m_brain->m_awake = false; // brain +0x84
             if (m_weaponLoadout != nullptr) {
-                pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, 0, 2, 0, 1.0f);
-                pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, 1, 2, 0, 1.0f);
-                pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, 2, 2, 0, 1.0f);
+                (void)asWeaponLoadout(m_weaponLoadout)->setClassEffects(0, 2, false, 1.0f);
+                (void)asWeaponLoadout(m_weaponLoadout)->setClassEffects(1, 2, false, 1.0f);
+                (void)asWeaponLoadout(m_weaponLoadout)->setClassEffects(2, 2, false, 1.0f);
             }
         }
         Vec3& free = m_body->freeState().velocity;
@@ -318,10 +321,10 @@ bool MAMech::setJumpJets(bool on) {
     m_resourceInUse[7] = thrust;
     if (m_weaponLoadout != nullptr) {
         if (m_fuel > kMinFuel && thrust) {
-            pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, 3, 0, 1, 1.0f); // MA 0x000c66a0
+            (void)asWeaponLoadout(m_weaponLoadout)->setClassEffects(3, 0, true, 1.0f); // MA 0x000c66a0
             m_jetEffectsOn = true;
         } else if (m_jetEffectsOn) {
-            pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, 3, 2, 1, 1.0f);
+            (void)asWeaponLoadout(m_weaponLoadout)->setClassEffects(3, 2, true, 1.0f);
             m_jetEffectsOn = false;
         }
     }
@@ -467,16 +470,15 @@ void MAMech::computeTorsoLimits(float rate, float& legsHeading, float& torsoHead
 void MAMech::updateHeat() {
     const float before = m_heat;
     m_heat = static_cast<float>(static_cast<X87>(m_heat) - frameDt() * m_heatCoolRate);
-    void* info = pending::MATerrainInfo_get(); // MA 0x0013b9f0
-    void* env = pending::MAEnvironment_get();  // MA 0x000d4ee0
+    MATerrainInfo* info = MATerrainInfo::get(); // MA 0x0013b9f0
+    MAEnvironment* env = MAEnvironment::get();  // MA 0x000d4ee0
     float steam = 0.0f;
     if (info != nullptr && env != nullptr && MAPhysicsBody::isOnGround(m_body->state().position)) {
         const Vec3& p = m_body->state().position;
         float cooling = 0.0f;
         for (std::int32_t channel = 3; channel <= 7; ++channel) {
-            if (pending::MATerrainInfo_isInZone(info, 0, channel, p.x, p.z)) { // MA 0x0013baa0
-                cooling =
-                    pending::MAEnvironment_field(env, 0x218u + static_cast<std::uint32_t>(channel - 3) * 4u);
+            if (info->isInZone(0, channel, p.x, p.z) != 0) { // MA 0x0013baa0
+                cooling = env->zoneCooling(channel);
                 break;
             }
         }
@@ -520,26 +522,26 @@ void MAMech::setHeat(float heat) {
 // accumulates per second; each whole point is sent as a damage message from
 // the mech to itself. The body's speed cap follows the zone's speed.
 void MAMech::updateTerrainZone(const Vec3& position) {
-    void* info = pending::MATerrainInfo_get();
-    void* env = pending::MAEnvironment_get();
+    MATerrainInfo* info = MATerrainInfo::get();
+    MAEnvironment* env = MAEnvironment::get();
     m_zoneJumpScale = 1.0f;
     m_zoneSpeedScale = 1.0f;
     if (info != nullptr && env != nullptr) {
         std::uint32_t zone = 0;
         float damageRate = 0.0f;
         for (std::int32_t channel = 3; channel <= 7; ++channel) {
-            if (pending::MATerrainInfo_isInZone(info, 0, channel, position.x, position.z)) {
+            if (info->isInZone(0, channel, position.x, position.z) != 0) {
                 zone = static_cast<std::uint32_t>(channel);
                 break;
             }
         }
         if (MAPhysicsBody::isOnGround(m_body->state().position)) { // MA 0x00187520
-            damageRate = pending::MAEnvironment_field(env, 0x230u + zone * 4u);
-            m_zoneSpeedScale = static_cast<float>(
-                static_cast<X87>(pending::MAEnvironment_field(env, 0x278u + zone * 4u)) * kHundredth);
+            damageRate = env->zoneDamage(static_cast<int>(zone));
+            m_zoneSpeedScale =
+                static_cast<float>(static_cast<X87>(env->zoneSpeed(static_cast<int>(zone))) * kHundredth);
         }
-        m_zoneJumpScale = static_cast<float>(
-            static_cast<X87>(pending::MAEnvironment_field(env, 0x254u + zone * 4u)) * kHundredth);
+        m_zoneJumpScale =
+            static_cast<float>(static_cast<X87>(env->zoneJump(static_cast<int>(zone))) * kHundredth);
         if (damageRate > 0.0f) {
             const X87 acc = frameDt() * damageRate + m_zoneDamage;
             m_zoneDamage = static_cast<float>(acc);
@@ -614,7 +616,7 @@ X87 MAMech::computeJumpReference(float fuel, float* timeOut) const {
 X87 MAMech::computeStompDamage(MoeEntity* target) const {
     if (target == nullptr || !target->isKindOf(classId("MAMover")) || (!m_jumping && !m_justLanded))
         return 0.0;
-    if (target->isExactly(classId("MATank")) && pending::MATank_field8a5(target))
+    if (target->isExactly(classId("MATank")) && asTank(target)->isBoat())
         return 0.0;
     engine::MoePhysicsBody* body = physicsBody();
     // Not faster than -5 upwards (TEST AH,0x41): a NaN vertical speed stomps too.
@@ -735,8 +737,12 @@ void MAMech::updateSunShadow() {
     static std::int32_t s_countdown = 0; // MA 0x00387ec0
     if (--s_countdown < 1) {
         Vec3 ray[2];
-        ray[0] = m_node->worldSphere().center;                              // the node's +0xd8
-        const Vec3 dir = pending::MADirectionalLight_direction(m_sunLight); // +0xa0, MA 0x001f57d0
+        ray[0] = m_node->worldSphere().center; // the node's +0xd8
+        Vec3 dir;
+        Vec3 up;
+        static_cast<MADirectionalLight*>(m_sunLight)
+            ->direction()
+            .getDirectionUp(&dir, &up); // +0xa0, MA 0x001f57d0
         ray[1] = Vec3{-dir.x, -dir.y, -dir.z};
         SceneNode* hit = nullptr;
         SceneNode* leaf = nullptr;
