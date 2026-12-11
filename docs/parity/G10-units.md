@@ -19,6 +19,7 @@ kicks over; MAElemental, the debug-driven walker.
 | `src/game/units/MAElemental.h/.cpp` | | P | MAElemental (0x208 bytes, 47 slots) |
 | `src/game/units/MATurret.h/.cpp` | | P | MATurret (0x8ac bytes, 47 slots) |
 | `src/game/units/MATank.h/.cpp` | | P | MATank (0x8a8 bytes, 47 slots) |
+| `src/game/units/MAVehicle.h/.cpp` | | P | MAVehicle (0x3fc bytes, 47 slots) |
 | `src/game/units/UnitHelpers.h/.cpp` | | P | the slot bodies the unit vtables share (0x137910, 0x137f50, 0x137980), the turret and tank track-node callbacks |
 | `src/game/units/RegisterG10.cpp`, `G10.regunit` | | P | the factories |
 | `src/game/units/G10Pending.h/.cpp` | | O | the stubs of G10's calls into code not ported yet |
@@ -34,7 +35,8 @@ Classes (vtables read from the executable's index): MAPerson (0x301df8,
 0x301de0 at +0x98, 0x301de8 at +0x24, 0x301df0 at +0x20), MAFlyer
 (0x301fa8, 0x301f8c, 0x301f94, 0x301f9c), MAElemental (0x3066a8, 0x306690,
 0x306698, 0x3066a0), MATurret (0x306798, 0x306780, 0x306788, 0x306790),
-MATank (0x306ba0, 0x306b84, 0x306b8c, 0x306b94).
+MATank (0x306ba0, 0x306b84, 0x306b8c, 0x306b94), MAVehicle (0x306d10,
+0x306cf4, 0x306cfc, 0x306d04).
 
 The brains are unit G11's: each unit's constructor builds its brain in place
 in the original (MAPerson at +0x238, the others at +0x1e4) and calls its
@@ -133,12 +135,26 @@ and the comparison polarities are noted per row.
 | `MATank::saveProperties`, `loadProperties` | `0x0013a1e0 MATank::SaveProperties`, `0x0013a840 MATank::LoadProperties` | verified | decomp: TurretArc (default 360), TurretSpeed (120, the turret body), EngageRadius, FiringArc (current), IsBoat (0), SlowToFire (0), MaxFireSpeed, AtSpeedTime, EvasionArc (current), EvasionShot (0); then MAMover's |
 | `MATank::isBoat` | (field +0x8a5) | verified | MAPhysicsBody's zones and pushes (unit G07) and MACorporal::ApplyDamage's ram sound (unit G04) read it directly now (their stubs removed) |
 | `registerG10` | `0x00235a70 StaticInit_Register_MATurret`, `0x00235a90 StaticInit_Register_MATank` | verified | slots 204, 205 |
+| `MAVehicle::MAVehicle` | `0x0013b090 MAVehicle::MAVehicle` | verified | decomp: MAMover's; the brain (MA 0x00190e90, pending); MADestroyedMsg(0, 0) at +0x38c; the corporal's 0x1800; MoeEntity flag 0x8; +0x3f9 = 1; +0xb4 = 2. +0x3f8 is not set (OpenMA: false) |
+| `MAVehicle::create` | `0x0013b420 MAVehicle::Create` | deviation | the C++ allocator (0x3fc bytes from the "Moe\MoeEntity" heap in the original) |
+| `MAVehicle::~MAVehicle` | `0x0013aef0`, `0x0013b140` (scalar deleting), `0x0013b080` (observer thunk) | verified | the message's, the brain's (MA 0x00190e30, pending), MAMover's |
+| `MAVehicle::classInfo`, `typeName` | `0x0013aee0 MAVehicle::GetClassInfo`, `0x0013b010` | verified | 0x0034cca0; "Vehicle" |
+| `MAVehicle::isValidParent` | `0x00137910` | verified | as MAFlyer's |
+| `MAVehicle::activate` | `0x0013af70` (named maybe_MAVehicle::Activate) | verified | decomp: MAMover::Activate; brain slot 5 (pending: true); the corporal's 0x8000040; true |
+| `MAVehicle::update` | `0x0013b1f0 MAVehicle::Update` | verified | decomp: MAMover::Update, brain slot 6 (pending); +0x3f8 set, not airborne (body slot 3) and not dying (0x8): the kept message to MACorporal::OnMessage |
+| `MAVehicle::preDamage` | `0x0013b020` | verified | decomp: the sender read and dropped, MAMover::PreDamage |
+| `MAVehicle::postDamage` | `0x0013b250 MAVehicle::PostDamage` | verified | decomp: dying (0x8): nothing, not even MAMover's; no sender entity: ApplyImpact(false); kicked and exactly MAMech: nothing (no MAMover's); not exactly MAProjectile nor MAPowerUp: not kicked ApplyImpact(true), kicked: exactly MABuilding gets the damage message as MAFlyer's crash, then the kept message to MACorporal::OnMessage; MAMover::PostDamage |
+| `MAVehicle::handleMessage` | `0x0013b7d0` (receiver slot 0) | verified | decomp: type 0x66 to 0x0013b4d0, others MACorporal::OnMessage |
+| `MAVehicle::onDestroyedMessage` | `0x0013b4d0 MAVehicle::OnDestroyedMessage` | verified | assembly, x87: dying or +0x3f8: nothing; not kickable or the sender not exactly MAMech: MACorporal::OnDestroyedMessage; else +0x88 = 0, UpdateHitPercent, +0x268 (brain +0x84) = 0 (pending), the message copied to +0x38c (MA 0x000f0730, the message's copy assignment, filed with G05: C++'s defaulted operator= of G07's MADestroyedMsg), its sender the vehicle (MA 0x00071670), a unit sphere volume on the node, gravity (0, -100, 0), +0x25e = 0, SetGravityDisabled(0), SetDriveEnabled(0), SetSteerToAngle(0); v = the 'Mech's velocity; GameRandom (MA 0x000c74a0) RandFloatRange(-pi/4, pi/4) stored as a float; Vec3::RotateY (MA 0x00037d00, core's, not ported: pending, the vector unchanged); lift = (mass * 0.03f) * speed unrounded; push = v * (mass * 0.04f), each component a float store; lift not above 3.0f (ordered): MACorporal::OnDestroyedMessage, +0x3f8 = 1; else free velocity (px, float(py + lift), pz), SetMaxRotationAccel(4000), SetMaxRotationSpeed(2000), SetTurnPercent(100, 100, 100, 1), the corporal's 0x800 cleared, body +0x26c = 1, +0x26d = 0, +0x26b = 1, +0x3f8 = 1. OpenMA: a missing node or body is skipped |
+| `MAVehicle::copyFrom` | `0x0013b040 MAVehicle::CopyFrom` | verified | decomp: +0x3f9, MAMover's. OpenMA: guarded |
+| `MAVehicle::saveProperties`, `loadProperties` | `0x0013b800 MAVehicle::SaveProperties`, `0x0013b8e0 MAVehicle::LoadProperties` | verified | decomp: MechKickable as a bool variant (type 0x10, AsBool), the current value as its default; then MAMover's |
+| `registerG10` | `0x00235ab0 StaticInit_Register_MAVehicle` | verified | slot 206 |
 
 ## Missing
 
 | MA | What porting it needs |
 | --- | --- |
-| `0x001103a0`, `0x001108c0`, `0x00110960`; `0x00111400`, `0x001117e0`, `0x00111940`; `0x00137930`, `0x00137950`, `0x00137960`; `0x00137f90`, `0x00138460`, `0x00138620`; `0x00139800`, `0x00139bd0`, `0x00139d60` | the editor's attribute slots (not ported) |
+| `0x001103a0`, `0x001108c0`, `0x00110960`; `0x00111400`, `0x001117e0`, `0x00111940`; `0x00137930`, `0x00137950`, `0x00137960`; `0x00137f90`, `0x00138460`, `0x00138620`; `0x00139800`, `0x00139bd0`, `0x00139d60`; `0x0013afb0`, `0x0013b160`, `0x0013b1b0` | the editor's attribute slots (not ported) |
 
 ## Summary
 

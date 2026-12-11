@@ -75,6 +75,12 @@ void MAPersonAIBrain_clearFired(MAAIBrain* brain);
 // height the helicopter holds.
 float MAFlyerAIBrain_holdHeight(const MAAIBrain* brain);
 
+// --- core (a foundation function not ported yet) -----------------------------------------------
+// MA 0x00037d00 Vec3::RotateY(in, angle, out): Math::SinCos of the angle,
+// out = (c x + s z, y, c z - s x). The kicked vehicle's push; the vector
+// unchanged while pending.
+Vec3 Vec3_rotateY(const Vec3& v, float angle);
+
 // --- G17: the terrain ---------------------------------------------------------------------------
 // MA 0x000de590 MATerrain::GetHeight(position): 0 while pending.
 X87 MATerrain_getHeight(const Vec3& position);

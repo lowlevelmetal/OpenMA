@@ -12,6 +12,7 @@
 #include "game/units/MAPerson.h"
 #include "game/units/MATank.h"
 #include "game/units/MATurret.h"
+#include "game/units/MAVehicle.h"
 
 namespace ma::game {
 
@@ -21,6 +22,7 @@ void registerG10(engine::Registry& registry) {
     registry.setFactory(engine::classId("MAElemental"), &MAElemental::create);
     registry.setFactory(engine::classId("MATurret"), &MATurret::create);
     registry.setFactory(engine::classId("MATank"), &MATank::create);
+    registry.setFactory(engine::classId("MAVehicle"), &MAVehicle::create);
 }
 
 } // namespace ma::game

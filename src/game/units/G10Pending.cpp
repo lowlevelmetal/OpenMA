@@ -111,6 +111,13 @@ float MAFlyerAIBrain_holdHeight(const MAAIBrain* /*brain*/) {
     return 0.0f;
 }
 
+// --- core ----------------------------------------------------------------------------------------
+
+Vec3 Vec3_rotateY(const Vec3& v, float /*angle*/) {
+    MA_PENDING(0x00037d00, "Vec3::RotateY (core)");
+    return v;
+}
+
 // --- G17 -----------------------------------------------------------------------------------------
 
 X87 MATerrain_getHeight(const Vec3& /*position*/) {
