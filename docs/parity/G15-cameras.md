@@ -33,6 +33,7 @@ the App's level load fills) by its addresses.
 | `src/core/Vector.h/.cpp` (`rotateY`) | | P | 0x00037d00 Vec3::RotateY (foundation-owned, missing from core; added with its first user) |
 | `tests/game/camera/test_cameras.cpp` | 700 | O | unit tests |
 | `tests/game/camera/test_retail_cameras.cpp` | 189 | O | Mission01's cameras, gated on `OPENMA_GAME_DATA` |
+| `tests/game/camera/test_retail_camera_blockers.cpp` | 378 | O | the chase camera's blockers on a Mission02 forest cluster, gated on `OPENMA_GAME_DATA` and a renderer |
 
 Original address ranges (units.json): 0x11820-0x1188d, 0xdce10-0xddca0,
 0xe0580-0xe05f4, 0xe0730-0xe08de, 0xe0b50-0xe175b, 0xe1840-0xe194e,
@@ -113,12 +114,51 @@ the level's active cameras each have a render camera and are the
 manager's; InitPlayerCameras gives slot 1 an enabled camera; 300 fixed
 frames keep every view finite; the unload empties the manager.
 
+`test_retail_camera_blockers.cpp` (gated, a hidden window): MakeBlockersTransparent
+on the Mission02 Env_Forest_Cluster2 the Mission02 playback passes, loaded
+from its model with its record (Transparent When Blocking Camera,
+collidable) and the "Camera - Third Person Locked" record (focus (0, 10,
+-2.5), angle 13: a 37.43 segment of the 40): the cluster is faded (alpha
+0.15, no z write, two-sided) and restored when the segment enters its .bv
+boxes from behind the cluster or starts inside one; with the camera up in
+the canopy, among the trees (a type-3 query meets a tree within a unit) but
+above and beside the boxes, nothing is faded; made non-collidable (a record
+with IsCollidable 0) it is never a blocker.
+
 The units.json test "Mission01 intro pan and chase camera matrices for 300
 fixed frames" needs the player's MAMech (unit G05) for the chase and the
 waypoint groups (unit G13) for the pan: until they land the chase camera
 follows no corporal and the pans do not move, so the retail test checks
 the frames run and stay finite; the matrices themselves are for the
 integration once G05 and G13 are in.
+
+### The blockers on the retail data
+
+The chase camera fades only what the segment's type-2 query finds, and a
+tree cluster's .bv decides that, not its trees: Env_Forest_Cluster2.bv
+covers the cluster's footprint with four boxes that reach 8 to 10 units
+above its base (its trees stand 25 tall) and covers the children, so the
+query never reaches the trees' meshes. In the Mission02 playback (frames
+1880-1890) and the Mission01 one (2090-2101) the camera, 9 units above the
+look-at point and 17 to 18 above the cluster's base, is up in the canopy:
+the segment passes 0.6 to 6 units outside every box (an independent float64
+slab test of the logged world boxes agrees with the port), and the trees
+around the camera stay opaque. The whole path was re-read against the
+executable for this (0x000e41e0 with its assembly: the segment from the
+render camera, +0x9c, to the look-at point; 0x0004bbd0; 0x00051f70 InitRay,
+collidables only; 0x00051ec0; 0x0004d890, 0x0004d410, 0x0004d550,
+0x0004ce40, 0x0004cde0; 0x0004cff0 LoadBoundingVolume and 0x0004d9c0
+ParseOBB, no axis change; 0x001f8790 and 0x001fb2b0 into 0x001f9cf0
+Ray::IntersectOBB and 0x001f90e0, which writes the plane distance whatever
+its sign; 0x001fb2d0 OBBVolume::Transform; 0x001f7d20 Ray::Set, the
+direction normalised; 0x000e8680 LoadModel's IsCollidable): the port does
+what the original does, so the original leaves these canopies opaque too.
+Trees are not crushed by a walking 'Mech either (0x000f2a90 PostDamage:
+a TreeGroup sender only sets +0x984 for the leaf effect), and they do not
+force the camera up (their ForcesCameraUp is 0, CameraRayFilter 0x000e2f20).
+Clusters whose records say IsCollidable 0 (Mission02's Env_Forest_Cluster3
+to 7, Mission01's Env_Tree_Cluster3, Env_Forest_Cluster5 and 6) are never
+blockers, for the same collidables-only query.
 
 ## Functions
 

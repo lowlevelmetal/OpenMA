@@ -152,7 +152,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 | `setGlobalParams`, `getGlobalParams` | `0x0004b7f0`, `0x0004b810` | verified | 2048.0f at start |
 | `collisionNearby`/`queryA`, `collisionPair`/`queryB`, `rayQuery`, `sphereQuery` | `0x0004b7a0`, `0x0004b7b0`, `0x0004b7c0`, `0x0004b7d0` | verified | +0x18 (E08's SceneCollisionQuery, made by `0x000516a0`) and +0x1c (E08's SceneRayQuery, made by `0x00051e00`): the name table's SceneRayQuery/SceneSphereQuery names are crossed (RayQuery runs `0x00051cf0` on +0x1c); both collision entry points return the hit count; `queryA`/`queryB` keep the untyped arguments |
 | `rayPick` | `0x0004b890` | verified | result +4 and +8 |
-| `collectSegmentNodes` | `0x0004bbd0`; the list helpers `0x0004b940`, `0x0004ba50`, `0x0004b990` | verified | the helpers are STLport's list (std::list) |
+| `collectSegmentNodes` | `0x0004bbd0`; the list helpers `0x0004b940`, `0x0004ba50`, `0x0004b990` | verified | the helpers are STLport's list (std::list); on the retail data with the chase camera's segments in G15's `test_retail_camera_blockers.cpp` (G15-cameras.md, "The blockers on the retail data") |
 | `addNode` | `0x0004bb20 SceneMgr::AddNode` | verified | cameras (interface 3) listed; SDS flags 2 for static nodes; the radius >= 512 report (`0x0002fbb0`) is compiled out |
 | `removeNode`, `updateNodeInSds`, `unregisterCamera`, `clearCameraList`, `resetStats` | `0x0004ba00`, `0x0004b860`, `0x0004b9c0`, `0x0004b900`, `0x0004c620` | verified | |
 | `SceneMgrObserver` | `0x00052060`, `0x00052010`, `0x00052080` | verified | Added, Removed, Moved |
