@@ -3,7 +3,6 @@
 #include "core/Scalar.h"
 #include "core/X87.h"
 #include "engine/core/Memory.h"
-#include "engine/spatial/E18Pending.h"
 #include "engine/spatial/Frustum.h"
 
 #include <array>
@@ -120,7 +119,7 @@ int LQTSDS::queryRay(const Ray& ray, float length, std::vector<void*>& out) cons
     Ray2 flat;
     flat.origin = {ray.origin.x, ray.origin.z};
     flat.dir = {ray.dir.x, ray.dir.z};
-    const auto lengthXZ = static_cast<float>(e18pending::vec2Normalize(flat.dir));
+    const auto lengthXZ = static_cast<float>(flat.dir.normalize()); // MA 0x00196aa0
     const auto scaled = static_cast<float>(static_cast<X87>(lengthXZ) * length);
     return QuadHeap::queryRayRec(m_tree->heap().root(), flat, scaled, m_root, m_side, out);
 }

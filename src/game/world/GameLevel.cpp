@@ -12,6 +12,7 @@
 #include "engine/spatial/SDS.h"
 #include "game/audio/ChatterBox.h"
 #include "game/entity/Nation.h"
+#include "game/fx/DecalMgr.h"
 #include "game/mission/MALevelStart.h"
 #include "game/mission/MARoot.h"
 #include "game/mission/ResourceCache.h"
@@ -193,7 +194,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
     library()->clear(false);
     engine::MoeMsgQueue::get().clear();
     game_state::setCurrentPathDb(nullptr);
-    pending::DecalMgr_DeleteAll();
+    DecalMgr::get()->deleteAll(); // MA 0x000cc060, 0x00182470
     const bool loaded = loadLevelFile(g_pendingMission);
     if (player >= 0)
         spawnPlayerVehicle(player, false, loadout, true);
@@ -430,7 +431,7 @@ void Game::processRespawnRequests() {
         if (record.mode == 0) {
             spawnPlayerVehicle(i, true, 0, true);
         } else if (record.mode == 1) {
-            pending::DecalMgr_DeleteAll();
+            DecalMgr::get()->deleteAll(); // MA 0x000cc060, 0x00182470
             std::uint32_t tpl = player_access::loadoutTemplate(player);
             if (tpl == 0xffffffffu)
                 tpl = 0;

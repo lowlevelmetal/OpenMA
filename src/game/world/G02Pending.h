@@ -102,12 +102,6 @@ std::uint32_t MAWpnGrpRef_GroupTemplate(MoeEntity* ref);
 void MAWpnGrp_CopyFromRef(MoeEntity* group, MoeEntity* ref);
 std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* group);
 
-// --- G09 decals ------------------------------------------------------------------------------------
-// The DecalMgr (0x387c30): MA 0x000cc060 DecalMgr::Get, 0x00182470
-// DeleteAll, 0x00182520 ~DecalMgr.
-void DecalMgr_DeleteAll();
-void DecalMgr_Destroy();
-
 // --- G13 roads ---------------------------------------------------------------------------------
 // MA 0x0011d7d0 (the road setup after activation) and MA 0x0011d1c0 (an
 // MARoad's light).

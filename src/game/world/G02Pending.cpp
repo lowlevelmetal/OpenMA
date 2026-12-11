@@ -79,14 +79,6 @@ std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* /*group*/) {
     return {};
 }
 
-void DecalMgr_DeleteAll() {
-    MA_PENDING(0x00182470, "DecalMgr::DeleteAll");
-}
-
-void DecalMgr_Destroy() {
-    MA_PENDING(0x00182520, "DecalMgr::~DecalMgr");
-}
-
 void Roads_Setup(MoeEntity* /*root*/) {
     MA_PENDING(0x0011d7d0, "G13 0x11d7d0 (road setup)");
 }

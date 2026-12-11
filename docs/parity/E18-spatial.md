@@ -107,7 +107,6 @@ FastLength3 callers `0x001fb2d0`, `0x001fb320` and the `_ftol` callers
 | `CompoundVolume::intersect` | `0x001f8740` (unnamed; listed under core) | verified | |
 | `CompoundVolume::intersectRay` | `0x001f8790` (unnamed; listed under core) | verified | *t = 1e38 first; best: none yet, 2 over 1, or same kind and nearer |
 | `BoundingVolume::operator new`, `operator delete` | `0x0004c750 Volume::operator new` (unit E07's `volumeOperatorNew`, inlined by the clones `0x001fa830`, `0x001fb440`, `0x001f8c30`) | verified | the "Math\Volume" heap (0x4f7fc8) made on first use with flag 0x1000 (E01's `mem::createHeap`); the memory is the C++ allocator's |
-| `e18pending::vec2Normalize` | `0x00196aa0` (unnamed, G09) | openma | pending stub |
 
 ### The spatial database
 
@@ -134,7 +133,7 @@ FastLength3 callers `0x001fb2d0`, `0x001fb320` and the `_ftol` callers
 | `LQTSDS::update` | `0x002039e0 LQTSDS::Update` | verified | (x, z, radius) recorded first; a static handle leaves the root |
 | `LQTSDS::queryFrustum` | `0x00203fc0 LQTSDS::QueryFrustum` | verified | corners (0x0021ed50), BoundingCircleXZ, the circle query with no exclusion |
 | `LQTSDS::querySphere` | `0x00203720 LQTSDS::QuerySphere` | verified | radius == 0 → 1e-6f |
-| `LQTSDS::queryRay` | `0x002037a0 LQTSDS::QueryRay` | verified | the XZ direction normalized by `0x00196aa0` (G09, pending: until it lands the length is 0 and the direction unnormalized), length = float(float(lengthXZ) * length) |
+| `LQTSDS::queryRay` | `0x002037a0 LQTSDS::QueryRay` | verified | the XZ direction normalized by `0x00196aa0 Vector2::Normalize` (unit G09's, in core as `Vec2::normalize`), length = float(float(lengthXZ) * length) |
 | `LQTSDS::queryHandle` | `0x002036c0 LQTSDS::QueryHandle` | verified | exclusion = the handle's object, lost in cells wholly inside (kept quirk) |
 | `LQTSDS::queryAll` | `0x002035c0 LQTSDS::QueryAll` | verified | CollectSubtree from the root |
 | `LQTSDS::memoryUsage` | `0x00203610 LQTSDS::GetMemoryUsage` | verified | the original's sizes (+0x24, +0x20, +0x40c, 0x10 per cell, 0x20 per handle) |
@@ -196,15 +195,13 @@ Vec3::Sub` (`Vec3::operator-`).
 
 ## Missing
 
-| MA | What | Needs |
-| --- | --- | --- |
-| `0x00196aa0` (G09) | the 2D normalize QueryRay calls | G09; until then `LQTSDS::queryRay` runs with length 0 (the ray walk itself is tested through `QuadHeap::queryRayRec`) |
+None.
 
 ## Summary
 
-verified 93, fixed 2, deviation 0, inferred 0, open 0, openma 2 (rows;
+verified 93, fixed 2, deviation 0, inferred 0, open 0, openma 1 (rows;
 several rows cover more than one function); 15 STLport functions and one
 inlined push_back replaced by std::vector; 7 functions ported by core;
-missing 1 (another unit's function this unit calls through a pending stub).
+missing 0 (the 2D normalize QueryRay calls, unit G09's, landed with G09).
 E01's heaps (`mem::createHeap`) are called directly since wave 1's
 integration.

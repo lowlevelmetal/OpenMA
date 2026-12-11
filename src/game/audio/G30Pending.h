@@ -45,25 +45,9 @@ void* MAEnvironment_Get();
 // MAEnvironment +0x1ec: the blob shadows' alpha. Neutral: 0.3.
 float MAEnvironment_ShadowAlpha(void* environment);
 
-// --- G09: the decal manager and its decals; G17: the terrain ------------------------------
-// MA 0x000cc060 DecalMgr::Get (0x387c30). Neutral: none.
-void* DecalMgr_Get();
-// MA 0x00182c10 DecalMgr::StampConforming(ray, terrain, material, size, 0):
-// a decal conforming to the ground the ray meets. Neutral: none.
-void* DecalMgr_StampConforming(void* decalMgr, const Ray& ray, engine::MoeEntity* terrain,
-                               engine::mgMaterialBase* material, float size);
+// --- G17: the terrain ---------------------------------------------------------------------------
 // 0x00387d34: the terrain entity (MA 0x000debc0 MATerrain::MATerrain, unit
 // G17). Neutral: none.
 engine::MoeEntity* TerrainEntity();
-// MA 0x0018d870 (unnamed; in unit G11's range): the decal's node (+4), when
-// it has one, made visible or hidden (SceneNode::SetVisible(on, 1)).
-void ShadowDecal_SetVisible(void* decal, bool visible);
-// The decal's slot 2 (+0x08; the conforming decal DecalMgr::StampConforming
-// makes, ConformingTerrainDecal, MA 0x00196610, unit G09): its position
-// (+0x10) set to the ray origin again and its node marked dirty.
-void ShadowDecal_Place(void* decal, const Vec3& origin);
-// MA 0x0018d890 (unnamed; in unit G11's range): the decal's node, when it has
-// one, through its render-item interface (+0x160) slot 1.
-void ShadowDecal_Draw(void* decal);
 
 } // namespace ma::game::pendingG30

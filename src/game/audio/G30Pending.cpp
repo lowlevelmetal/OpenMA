@@ -25,34 +25,11 @@ float MAEnvironment_ShadowAlpha(void* /*environment*/) {
     return 0.3f;
 }
 
-// --- G09 / G17 ---------------------------------------------------------------------
-
-void* DecalMgr_Get() {
-    MA_PENDING(0x000cc060, "DecalMgr::Get");
-    return nullptr;
-}
-
-void* DecalMgr_StampConforming(void* /*decalMgr*/, const Ray& /*ray*/, engine::MoeEntity* /*terrain*/,
-                               engine::mgMaterialBase* /*material*/, float /*size*/) {
-    MA_PENDING(0x00182c10, "DecalMgr::StampConforming");
-    return nullptr;
-}
+// --- G17 ---------------------------------------------------------------------------------
 
 engine::MoeEntity* TerrainEntity() {
     MA_PENDING(0x000debc0, "MATerrain instance (0x387d34)");
     return nullptr;
-}
-
-void ShadowDecal_SetVisible(void* /*decal*/, bool /*visible*/) {
-    MA_PENDING(0x0018d870, "decal: its node's SetVisible");
-}
-
-void ShadowDecal_Place(void* /*decal*/, const Vec3& /*origin*/) {
-    MA_PENDING(0x00196610, "ConformingTerrainDecal slot 2 (+0x08, placed again)");
-}
-
-void ShadowDecal_Draw(void* /*decal*/) {
-    MA_PENDING(0x0018d890, "decal: its node's render item, slot 1");
 }
 
 } // namespace ma::game::pendingG30
