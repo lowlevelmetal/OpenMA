@@ -20,6 +20,11 @@ X87 vec3Length(const Vec3& v);
 // rounded), then out = (x, c*y - s*z, s*y + c*z); every read of `in` comes
 // before the first write, so out may be in.
 void vec3RotateX(const Vec3& in, float angle, Vec3& out);
+// MA 0x00037d00 Vec3::RotateY(in, angle, out): Math::SinCos (both rounded),
+// then out = (s*z + c*x, y, c*z - s*x); every read of `in` comes before the
+// first write, so out may be in. The 'Mech attack state (unit G12), the AI
+// helpers and the sweep (unit G43) call it.
+void vec3RotateY(const Vec3& in, float angle, Vec3& out);
 // MA 0x00038180 Matrix4::SetIdentity (the inline identity constructor).
 void setIdentity(Mat44& m);
 

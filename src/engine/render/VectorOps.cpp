@@ -31,6 +31,20 @@ void vec3RotateX(const Vec3& in, float angle, Vec3& out) {
     out.z = static_cast<float>(z);
 }
 
+// MA 0x00037d00 Vec3::RotateY (added by unit G12; a core function in the
+// plan, placed beside its RotateX sibling)
+void vec3RotateY(const Vec3& in, float angle, Vec3& out) {
+    float s = 0.0f;
+    float c = 0.0f;
+    math::sinCos(angle, &s, &c);
+    const X87 y = in.y;
+    const X87 z = static_cast<X87>(c) * in.z - static_cast<X87>(s) * in.x;
+    const X87 x = static_cast<X87>(s) * in.z + static_cast<X87>(c) * in.x;
+    out.x = static_cast<float>(x);
+    out.y = static_cast<float>(y);
+    out.z = static_cast<float>(z);
+}
+
 // MA 0x00038180 Matrix4::SetIdentity
 void setIdentity(Mat44& m) {
     m = Mat44::identity();
