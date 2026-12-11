@@ -26,32 +26,7 @@ engine::mgTexture* PowerupIcons_Texture(std::int32_t /*index*/) {
     return nullptr;
 }
 
-// --- G05 / G08 ------------------------------------------------------------------------------------
-
-MechArmor* MAMech_Armor(MoeEntity& /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x1e4 (the armour)");
-    return nullptr;
-}
-
-float MAMech_Float50c(MoeEntity& /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x50c (the jump jets' charge)");
-    return 0.0f;
-}
-
-float MAMech_Float514(MoeEntity& /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x514 (the jump jets' capacity)");
-    return 0.0f;
-}
-
-float MAMech_Float590(MoeEntity& /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x590 (heat)");
-    return 0.0f;
-}
-
-float MAMech_Float598(MoeEntity& /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x598 (heat)");
-    return 0.0f;
-}
+// --- G08 ----------------------------------------------------------------------------------------
 
 std::int32_t MAWeaponLoadout_CurrentAmmo(MoeEntity* /*loadout*/, std::int32_t /*type*/) {
     MA_PENDING(0x000c5c90, "MAWeaponLoadout current ammunition");

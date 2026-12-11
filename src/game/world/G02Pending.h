@@ -81,12 +81,6 @@ void MACorporal_SetFlag19(MoeEntity* corporal, bool on);
 // MAAIBrain +0x188 (constructor MA 0x0018a230, unit G11): the radius
 // IsNearActiveCamera widens to (the brain is MAMover's slot 42).
 float MAAIBrain_Radius(const MAAIBrain* brain);
-// MAMech slot 58 (+0xe8).
-bool MAMech_Slot58(MoeEntity* mech);
-// MAMech (MA 0x000f3cd0 MAMech::MAMech): the armour (+0x1e4; null while
-// pending) and the destroyed-arm bytes (+0x8a4, +0x8a5) cleared.
-MechArmor* MAMech_Armor(MoeEntity* mech);
-void MAMech_ClearArmFlags(MoeEntity* mech);
 void* Terrain_RenderObject();
 // MATerrain +0x98 is its engine::TerrainSceneNode: the light goes to
 // TerrainSceneNode::setShadowLight (+0x168, unit E13).

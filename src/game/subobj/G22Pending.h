@@ -68,15 +68,6 @@ class MechArmor;     // G07
 
 namespace pendingG22 {
 
-// --- G05: MAMech --------------------------------------------------------------------
-// MA 0x000ef020 (unnamed): whether the resource (1..7) is in use this frame
-// (the byte MAMech +0x4c0 + type).
-bool MAMech_resourceActive(engine::MoeEntity& mech, std::int32_t type);
-// MAMech +0x59c: the heat in percent.
-std::int32_t MAMech_heatPercent(const engine::MoeEntity& mech);
-// MAMech +0x1e4: the location armour.
-MechArmor* MAMech_armor(const engine::MoeEntity& mech);
-
 // --- G15: the cameras ----------------------------------------------------------------
 // MA 0x00011820 CameraManager::Get (creates it on first use). Neutral: none.
 CameraManager* CameraManager_Get();

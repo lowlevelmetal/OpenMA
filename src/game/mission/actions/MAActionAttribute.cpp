@@ -5,6 +5,7 @@
 #include "engine/moe/MoeEntitySet.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
@@ -121,9 +122,9 @@ void MAActionAttribute::apply(MoeEntity* entity) {
         return;
     case 2: // Heat: (frame step * delta + heat), stored as a float, clamped
         if (entity->isKindOf(action_ids::MAMech())) {
-            const float heat = heatAfter(engine::gameTimer().frameDt(), m_delta,
-                                         pendingG29::MAMech_Heat(entity), pendingG29::MAMech_MaxHeat(entity));
-            pendingG29::MAMech_SetHeat(entity, heat); // MA 0x000ef050
+            MAMech* mech = static_cast<MAMech*>(entity);
+            const float heat = heatAfter(engine::gameTimer().frameDt(), m_delta, mech->heat(), mech->heatMax());
+            mech->setHeat(heat); // MA 0x000ef050
         }
         return;
     case 3: // Invulnerable: MAEntity +0x94
@@ -135,7 +136,7 @@ void MAActionAttribute::apply(MoeEntity* entity) {
         return;
     case 4: // JumpJet: MAMech slot 47 (+0xbc)
         if (entity->isKindOf(action_ids::MAMech()))
-            pendingG29::MAMech_Slot47(entity, m_delta != 0.0f);
+            static_cast<MAMech*>(entity)->setJumpRecharge(m_delta != 0.0f); // slot 47
         return;
     case 5: // Defense: MAMover slot 43 (+0xac)
         if (entity->isKindOf(action_ids::MAMover()))

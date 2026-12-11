@@ -20,26 +20,6 @@ void MAAIBrain_SetAiEnabled(MAAIBrain* /*brain*/, bool /*enabled*/) {
     MA_PENDING(0x0018a230, "MAAIBrain +0x84 (AI enabled), written");
 }
 
-// --- G05 -----------------------------------------------------------------------------------
-
-float MAMech_Heat(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x598 (the heat)");
-    return 0.0f;
-}
-
-float MAMech_MaxHeat(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x590 (the heat capacity)");
-    return 0.0f;
-}
-
-void MAMech_SetHeat(MoeEntity* /*mech*/, float /*heat*/) {
-    MA_PENDING(0x000ef050, "MAMech::SetHeat");
-}
-
-void MAMech_Slot47(MoeEntity* /*mech*/, bool /*on*/) {
-    MA_PENDING(0x000f3cd0, "MAMech slot 47 (+0xbc)");
-}
-
 // --- G10 -----------------------------------------------------------------------------------
 
 void MAFlyer_SetDropShipOrders(MoeEntity* /*flyer*/, bool /*takeOff*/, bool /*land*/, bool /*crash*/) {

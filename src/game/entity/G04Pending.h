@@ -49,18 +49,7 @@ bool MAPlayerHUD_isStickyLock(void* hud);
 // target list at +0x3c; null while pending.
 const void* PlayerTargeting_getTargetList(void* hud);
 
-// --- G05: MAMech --------------------------------------------------------------------------
-// MA 0x000ef620 (unnamed): the index of the player owning a mech, -1 when none.
-std::int32_t MAMech_playerIndex(const engine::MoeEntity* mech);
-// MAMech +0x500 (constructor MA 0x000f3cd0): a speed MACorporal::ApplyDamage
-// compares with 1.0.
-float MAMech_field500(const engine::MoeEntity* mech);
-// MAMech +0x8ac/+0x8ad/+0x8ae (constructor MA 0x000f3cd0): falling, fallen,
-// dying.
-bool MAMech_isDown(const engine::MoeEntity* mech);
-// MAMech +0x4bc (constructor MA 0x000f3cd0): the mech type (0x16 is exempt
-// from the network kill credit).
-std::int32_t MAMech_type(const engine::MoeEntity* mech);
+// --- G10: MATank --------------------------------------------------------------------------
 // MATank +0x8a5 (constructor MA 0x001399e0): a byte; a ramming mech plays
 // "Bld-Metal Hits" on a tank only while it is 0.
 bool MATank_field8a5(const engine::MoeEntity* tank);

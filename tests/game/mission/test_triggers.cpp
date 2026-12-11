@@ -2,9 +2,8 @@
 // values, the properties, Fire and its messages, each condition class's
 // Update on scripted entity positions, times and states, and the helpers
 // (docs/parity/G28-triggers.md). Each test names the original function whose
-// rule it checks. The calls into units not ported yet answer their neutral
-// values (game/mission/triggers/G28Pending.h): every mission variable is 1,
-// the game is not a network game, the statistics are 0.
+// rule it checks: every mission variable is 1, the game is not a network
+// game, the statistics are 0.
 #include "core/Scalar.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"

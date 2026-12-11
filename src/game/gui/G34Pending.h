@@ -47,16 +47,7 @@ std::uint32_t ActivePortMask();
 // 0x387c40), with a reference added (its slot 9). Neutral: none.
 engine::mgTexture* PowerupIcons_Texture(std::int32_t index);
 
-// --- G05 / G08: the vehicle's state for the HUD bars -----------------------------------------------
-// MAMech fields (MA 0x000f3cd0, the class's constructor): +0x1e4 the armour
-// (MechArmor, called directly), +0x50c and +0x514 the jump jets' charge and
-// capacity, +0x590 and +0x598 the heat values the heat bar divides. Neutral:
-// none, 0.
-MechArmor* MAMech_Armor(MoeEntity& mech);
-float MAMech_Float50c(MoeEntity& mech);
-float MAMech_Float514(MoeEntity& mech);
-float MAMech_Float590(MoeEntity& mech);
-float MAMech_Float598(MoeEntity& mech);
+// --- G08: the weapon loadout's ammunition for the HUD bars ------------------------------------------
 // MA 0x000c5c90, MA 0x000c5d30 (unnamed): the weapon loadout's current and
 // maximum ammunition of weapon type `type` (0 primary ... 3 defensive).
 // Neutral: 0.

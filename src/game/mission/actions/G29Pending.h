@@ -43,17 +43,6 @@ namespace pendingG29 {
 bool MAAIBrain_AiEnabled(MAAIBrain* brain);
 void MAAIBrain_SetAiEnabled(MAAIBrain* brain, bool enabled);
 
-// --- G05: MAMech ---------------------------------------------------------------------------
-// MAMech +0x598 (the heat) and +0x590 (the heat capacity), constructor MA
-// 0x000f3cd0. Neutral: 0.
-float MAMech_Heat(engine::MoeEntity* mech);
-float MAMech_MaxHeat(engine::MoeEntity* mech);
-// MA 0x000ef050 MAMech::SetHeat(heat).
-void MAMech_SetHeat(engine::MoeEntity* mech, float heat);
-// MAMech slot 47 (+0xbc): the jump jets on or off (MAActionAttribute's
-// "JumpJet").
-void MAMech_Slot47(engine::MoeEntity* mech, bool on);
-
 // --- G10: MAFlyer --------------------------------------------------------------------------
 // MAFlyer +0x447, +0x446, +0x445 (constructor MA 0x001115f0): the drop
 // ship's take-off, landing and crash orders.

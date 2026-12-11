@@ -34,34 +34,6 @@ namespace ma::game::g07_pending {
 bool Profile_vibrationP1();
 bool Profile_vibrationP2();
 
-// --- G05: MAMech ----------------------------------------------------------------------------
-// MA 0x000ef5c0 (unnamed; OpenMA: MAMech::PlayerRumbleOn): under an MAPlayer
-// its +0xc2, true otherwise; true while pending.
-bool MAMech_playerRumbleOn(const engine::MoeEntity* mech);
-// MA 0x000ef5f0 (unnamed; OpenMA: MAMech::GetPlayerPort): under an MAPlayer
-// its port, -1 otherwise; -1 while pending.
-std::int32_t MAMech_playerPort(const engine::MoeEntity* mech);
-// MA 0x000eeef0 (unnamed; OpenMA: MAMech::GetAnimationIndex): the index of
-// the playing animation among the 26 at +0x83c; 0 while pending.
-std::int32_t MAMech_animationIndex(const engine::MoeEntity* mech);
-// MA 0x000f25f0 MAMech::ApplyAnimSpeed(speed, out): leaves `out` as it is
-// while pending.
-void MAMech_applyAnimSpeed(engine::MoeEntity* mech, float speed, Vec3& out);
-// MA 0x000f15d0 MAMech::Stomp(corporal)
-void MAMech_stomp(engine::MoeEntity* mech, engine::MoeEntity* target);
-// MAMech +0x970 / +0x974 (constructor MA 0x000f3cd0): the left and right
-// arm limb templates; 0 while pending.
-std::uint32_t MAMech_limbTemplate(const engine::MoeEntity* mech, bool left);
-// MAMech +0x4bc (constructor MA 0x000f3cd0): the mech type (0x16 gets no
-// network kill credit); 0 while pending.
-std::int32_t MAMech_type(const engine::MoeEntity* mech);
-// MAMech slot 57 (+0xe4): one of the air/jump queries (local/re/maps/
-// vtables.md 5.2); false while pending.
-bool MAMech_slot57(engine::MoeEntity* mech);
-// MA 0x000f5f30 (classified STL by the plan's index, in no unit; MAMech's
-// code): prepares a spawned arm limb from the mech (its model path).
-void MAMech_prepareLimb(engine::MoeEntity* mech, engine::MoeEntity* limb);
-
 // --- G08: the weapon loadout ----------------------------------------------------------------
 // MA 0x000c6110 (unnamed): the loadout walks its weapon groups again after a
 // limb was lost.

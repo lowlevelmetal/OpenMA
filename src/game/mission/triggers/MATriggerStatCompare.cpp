@@ -2,7 +2,6 @@
 
 #include "engine/bootstrap/Registry.h"
 #include "game/mission/MissionStats.h"
-#include "game/mission/triggers/G28Pending.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "moe/PropertyBag.h"
 

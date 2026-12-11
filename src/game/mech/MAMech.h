@@ -366,6 +366,8 @@ public:
     bool rightLegGimp() const { return m_rightLegGimp; }         // +0x8a5
     void clearLegGimps() { m_leftLegGimp = m_rightLegGimp = false; }
     bool turnLocked() const { return m_turnLocked; }             // +0x8a6
+    // +0x8ac, +0x8ad, +0x8ae: falling, the getup animation playing, getting up.
+    bool isDown() const { return m_falling || m_gettingUpAnim || m_gettingUp; }
     bool deathWaitActive() const { return m_deathWaitActive; }   // +0x8ec
     std::uint32_t leftArmLimb() const { return m_leftArmLimb; }  // +0x970
     std::uint32_t rightArmLimb() const { return m_rightArmLimb; } // +0x974

@@ -19,50 +19,6 @@ bool Profile_vibrationP2() {
     return false;
 }
 
-// --- G05 -----------------------------------------------------------------------------------------
-
-bool MAMech_playerRumbleOn(const MoeEntity* /*mech*/) {
-    MA_PENDING(0x000ef5c0, "MAMech::PlayerRumbleOn");
-    return true;
-}
-
-std::int32_t MAMech_playerPort(const MoeEntity* /*mech*/) {
-    MA_PENDING(0x000ef5f0, "MAMech::GetPlayerPort");
-    return -1;
-}
-
-std::int32_t MAMech_animationIndex(const MoeEntity* /*mech*/) {
-    MA_PENDING(0x000eeef0, "MAMech::GetAnimationIndex");
-    return 0;
-}
-
-void MAMech_applyAnimSpeed(MoeEntity* /*mech*/, float /*speed*/, Vec3& /*out*/) {
-    MA_PENDING(0x000f25f0, "MAMech::ApplyAnimSpeed");
-}
-
-void MAMech_stomp(MoeEntity* /*mech*/, MoeEntity* /*target*/) {
-    MA_PENDING(0x000f15d0, "MAMech::Stomp");
-}
-
-std::uint32_t MAMech_limbTemplate(const MoeEntity* /*mech*/, bool /*left*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x970/+0x974 (arm limb templates)");
-    return 0;
-}
-
-std::int32_t MAMech_type(const MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x4bc (mech type)");
-    return 0;
-}
-
-bool MAMech_slot57(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech slot 57 (+0xe4)");
-    return false;
-}
-
-void MAMech_prepareLimb(MoeEntity* /*mech*/, MoeEntity* /*limb*/) {
-    MA_PENDING(0x000f5f30, "MAMech::PrepareLimb");
-}
-
 // --- G08 -----------------------------------------------------------------------------------------
 
 void MAWeaponLoadout_c6110(MoeEntity* /*loadout*/) {

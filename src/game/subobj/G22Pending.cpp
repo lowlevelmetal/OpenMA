@@ -6,27 +6,6 @@
 
 namespace ma::game::pendingG22 {
 
-// --- G05 ---------------------------------------------------------------------------
-
-bool MAMech_resourceActive(engine::MoeEntity& mech, std::int32_t type) {
-    (void)mech;
-    (void)type;
-    MA_PENDING(0x000ef020, "MAMech resource in use (+0x4c0 + type)");
-    return false;
-}
-
-std::int32_t MAMech_heatPercent(const engine::MoeEntity& mech) {
-    (void)mech;
-    MA_PENDING(0x000f3cd0, "MAMech +0x59c (the heat percent)");
-    return 0;
-}
-
-MechArmor* MAMech_armor(const engine::MoeEntity& mech) {
-    (void)mech;
-    MA_PENDING(0x000f3cd0, "MAMech +0x1e4 (the location armour)");
-    return nullptr;
-}
-
 // --- G15 ---------------------------------------------------------------------------
 
 CameraManager* CameraManager_Get() {

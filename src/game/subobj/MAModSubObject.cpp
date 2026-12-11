@@ -13,6 +13,7 @@
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/gui/ComponentColor.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/mission/ResourceCache.h"
 #include "game/subobj/G22Pending.h"
@@ -160,16 +161,16 @@ bool MAModSubObject::shouldRun() {
         return m_minDamagePercent <= health && health <= m_maxDamagePercent;
     }
     // A 'Mech: the resource, the heat, then the front torso's armour.
-    if (m_resourceType != kResourceNone && !pending::MAMech_resourceActive(*t, m_resourceType))
+    const MAMech* mech = static_cast<const MAMech*>(t);
+    if (m_resourceType != kResourceNone && !mech->resourceInUse(m_resourceType)) // MA 0x000ef020
         return false;
-    const std::int32_t heat = pending::MAMech_heatPercent(*t);
+    const std::int32_t heat = mech->heatPercent(); // +0x59c
     // The upper bound of the heat is MaxDamagePercent, not MaxHeating (the
     // original's; the data relies on it).
     if (heat < m_minHeating || heat > m_maxDamagePercent)
         return false;
     // MA 0x00104e90 MechArmor::GetPercent(0) of the 'Mech's armour (+0x1e4).
-    // OpenMA: no armour while MAMech (unit G05) is pending reads as 0.
-    MechArmor* frontArmor = pending::MAMech_armor(*t);
+    MechArmor* frontArmor = mech->armor();
     const std::int32_t armor = frontArmor != nullptr ? frontArmor->percent(0) : 0;
     // An effect modifier's effect (MAModSubObjectEffect +0xe0).
     const auto effectNode = [this]() -> SceneNode* {
@@ -208,9 +209,8 @@ SceneNode* MAModSubObject::node() {
         }
         MoeEntity* t = target();
         if (t->isExactly(classId("MAMech"))) {
-            // MA 0x00104f30 MechArmor::LocationFromHitNode. OpenMA: no armour
-            // while MAMech (unit G05) is pending reads as -1.
-            MechArmor* mechArmor = pending::MAMech_armor(*t);
+            // MA 0x00104f30 MechArmor::LocationFromHitNode.
+            MechArmor* mechArmor = static_cast<MAMech*>(t)->armor(); // +0x1e4
             m_armorLocation = mechArmor != nullptr ? mechArmor->locationFromHitNode(m_node) : -1;
             m_targetIsMech = true;
         }
