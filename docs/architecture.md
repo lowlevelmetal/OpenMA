@@ -151,7 +151,10 @@ So OpenMA separates the two halves of the original frame:
   - particle positions and sizes
   - time-driven sprite and UV animation
 
-  Menus and the HUD show the state of the last game frame.
+  Menus and the HUD show the state of the last game frame. The input is
+  sampled every drawn frame and read every game frame: what a game frame
+  reads covers every drawn frame since the game frame before (the mouse's
+  speed over that time, every button held in it).
 
 The clock is `engine::GameClock` (`src/engine/core/GameClock.h`): each
 drawn frame tells it the real time that passed (`advance`), the game frames
@@ -159,18 +162,29 @@ due run one by one (`beginGameFrame` returns the virtual clock's reading,
 which the ported `Timer::Tick` takes as the original's `FrameClock()`), and
 the drawing reads `alpha`. It runs up to four game frames per drawn frame;
 further behind, one with all the real time. In the Original mode the due
-frames are rounded to the nearest whole number (pictures paced at the
-cadence, 30000/1001 a second, run one game frame each) and `alpha` is 1. While
-OpenMA's own pause holds (the settings page, the window in the background) it
-stands still; the game's pause is the game's and its frames go on.
+frames are rounded to the nearest whole number (the frame limiter paces the
+pictures at the cadence, 30000/1001 a second, so each runs one game frame)
+and `alpha` is 1. While OpenMA's own pause holds (the settings page, the
+window in the background) it stands still; the game's pause is the game's
+and its frames go on. With vsync the real time a drawn frame reports is given
+out in whole refresh periods (`platform::VsyncPacer`), as the pictures are
+shown. Blocking work inside a game frame (a modal dialog's own frames, the
+loading screen) reads the same clock plus the real time since the game frame
+began; the clock goes on from its last reading.
+
+How this was measured, what was found and fixed, and the development aids
+for it (`OPENMA_DEBUG_DISPLAY_RATE`, `OPENMA_DEBUG_FRAME_LOG`) are in
+[framerate.md](framerate.md).
 
 Scene nodes keep the world matrix they had before their first change in a
 game frame next to the current one and draw `SceneNode::drawWorld(alpha)`
-(unit E07); culling and the game read the current matrix. `SceneMgr::update`
-ends the nodes' game frame (`SceneNode::finishGameFrame`); the frame driver
-must also end the game frames in which the scene update does not run (the
-game paused), or draw them at alpha 1, so that the last moves are not
-blended again.
+(unit E07); culling and the game read the current matrix. A computation that
+gives the same matrix is no change. `SceneMgr::update` ends the nodes' game
+frame (`SceneNode::finishGameFrame`; a scene updated while drawing, a menu's
+3D model, does not); the frame driver must also end the game frames in which
+the scene update does not run (the game paused), or draw them at alpha 1, so
+that the last moves are not blended again. A move far beyond the node's
+previous one (a teleport, a respawn) is drawn as it is.
 
 The original's cull pass is not only drawing: a LOD switch picks its child
 there and an animation node wakes up there (its next scene update samples
