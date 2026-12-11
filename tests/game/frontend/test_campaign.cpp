@@ -83,6 +83,9 @@ protected:
         GameOptions::get().setMissionEndRequest(0);
         GameOptions::get().setByte86(false);
         GameOptions::get().setString00("");
+        // An App made by an earlier test in this process leaves its deleted
+        // Game in GameOptions (+0x124; the original's App is never deleted).
+        GameOptions::get().setGame(nullptr);
     }
     void TearDown() override {
         World::setFileManager(nullptr);
