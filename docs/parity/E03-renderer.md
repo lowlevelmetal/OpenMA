@@ -196,7 +196,7 @@ fence; the pacing is the application's GameClock's.
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `d3dDevice`, `setD3DDevice` | - | openma | the Xbox's global device: the xgfx::Device mgD3DDevice made |
-| `setGameExecutable`, `embeddedVertexProgram`, `embeddedDeclaration` | - | openma | the programs the original passes by address, read from the user's XBE through xgfx (never kept in OpenMA) |
+| `setGameExecutable`, `embeddedVertexProgram`, `embeddedDeclaration` | - | openma | the programs the original passes by address, read from the user's XBE through xgfx (never kept in OpenMA). The application gives the executable when it takes the game source (`app::Context::useGameSource`); without it every program is null, a VertexShaderRef holds no shader and `mgMesh::Bind` (`0x00041520`) leaves the device's vertex shader as the previous mesh set it, as the original would: the shadow volumes' 24-byte vertices were drawn with the previous mesh's 40-byte FVF (past their buffers' ends), the particles with the previous mesh's vertex format (white squares) and the detail-blended terrain without its pixel shader (black). A missing executable is reported once |
 | `bootStopwatchSeconds` | - | openma | the stopwatch 0x33d8d8 Present reads (running from its initial data, started by B01's static initialiser slot 9) as B01's boot reading and tick source |
 | the accessors, `RenderStateCache::deviceWrites`, `setFileManager` | - | openma | the original reads members directly; the file layer is a singleton there |
 

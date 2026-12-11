@@ -1015,8 +1015,11 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
         }
         VertexBuffer& vb = *m_stream;
         if (end > vb.m_data.size()) {
-            fail(std::format("draw reads vertices past the end of the vertex buffer ({} > {} bytes)", end,
-                             vb.m_data.size()));
+            // The vertex shader and stride are named: a vertex wider than
+            // the stream's stride is a shader that does not match the data.
+            fail(std::format("draw reads vertices past the end of the vertex buffer ({} > {} bytes: vertices "
+                             "{}..{}, stride {}, {}-byte vertex of vertex shader 0x{:x})",
+                             end, vb.m_data.size(), lo, hi, layout.stride, vertexBytes, m_vertexShader));
             return;
         }
         vb.m_frame = &m_frame;

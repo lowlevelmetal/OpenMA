@@ -1,11 +1,19 @@
 #include "TestData.h"
 #include "app/CommandLine.h"
+#include "app/Context.h"
 #include "app/GameData.h"
 #include "app/Settings.h"
+#include "core/StringUtil.h"
+#include "engine/render/EmbeddedPrograms.h"
+#include "engine/scene/SceneShaders.h"
+#include "xgfx/Xbe.h"
 
 #include <gtest/gtest.h>
 
+#include <cstring>
 #include <fstream>
+#include <string>
+#include <string_view>
 #include <vector>
 
 using namespace ma;
@@ -18,6 +26,31 @@ CommandLine parse(std::vector<const char*> args) {
 }
 void touch(const std::filesystem::path& p) {
     std::ofstream(p) << "x";
+}
+
+// MechAssault's executable header with one section, at 0x20000, holding
+// `payload`.
+std::vector<std::byte> xbeWithSection(std::string_view payload) {
+    std::vector<std::byte> x = test::makeXbe(vfs::kMechAssaultTitleId, "MechAssault");
+    const auto put = [&x](std::size_t at, std::uint32_t v) {
+        for (std::size_t i = 0; i < 4; ++i)
+            x[at + i] = static_cast<std::byte>(v >> (8 * i));
+    };
+    constexpr std::size_t kHeader = 0x400;
+    constexpr std::size_t kData = 0x800;
+    put(0x11C, 1);                 // the section count
+    put(0x120, 0x10000 + kHeader); // the section headers' address
+    put(kHeader + 4, 0x20000);     // the section's address
+    put(kHeader + 8, static_cast<std::uint32_t>(payload.size()));
+    put(kHeader + 12, kData); // its data in the file
+    put(kHeader + 16, static_cast<std::uint32_t>(payload.size()));
+    std::memcpy(x.data() + kData, payload.data(), payload.size());
+    return x;
+}
+
+std::string sectionText(const xgfx::XbeImage& xbe, std::size_t size) {
+    const auto bytes = xbe.read(0x20000, size);
+    return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
 }
 } // namespace
 
@@ -112,4 +145,54 @@ TEST(GameData, RetailSourceChecks) {
     MA_REQUIRE_GAME_DATA();
     const SourceCheck r = checkGameSource(test::gameSource()->path);
     EXPECT_TRUE(r.ok) << r.message;
+}
+
+// The vertex programs, declarations and pixel shaders the game's code points
+// at in its own .data are read from the source's executable
+// (engine/render/EmbeddedPrograms.h): taking a source gives it to the engine,
+// default.bak (the original next to a media-patched copy) before
+// default.xbe, from a folder and from the disc image alike.
+TEST(GameData, TakingASourceGivesTheEngineItsExecutable) {
+    const test::TempDir dir("gameexe");
+    std::vector<test::DiscFile> files = test::minimalDiscFiles();
+    for (test::DiscFile& f : files)
+        if (f.path == "default.xbe")
+            f.data = xbeWithSection("patched copy");
+    files.push_back({"default.bak", xbeWithSection("the original")});
+    const auto folder = dir.path() / "disc";
+    for (const test::DiscFile& f : files)
+        test::writeFile(folder / str::toPath(f.path), f.data);
+    const auto image = dir.path() / "MechAssault.iso";
+    test::writeFile(image, test::makeXdvdfsImage(files));
+    for (const auto& path : {folder, image}) {
+        SourceCheck check = checkGameSource(path);
+        ASSERT_TRUE(check.ok) << check.message;
+        engine::setGameExecutable(nullptr);
+        {
+            Context ctx;
+            ctx.useGameSource(std::move(*check.source));
+            const xgfx::XbeImage* xbe = engine::gameExecutable();
+            ASSERT_NE(xbe, nullptr) << str::fromPath(path);
+            EXPECT_EQ(sectionText(*xbe, 12), "the original");
+        }
+        engine::setGameExecutable(nullptr);
+    }
+}
+
+// With the retail disc: once the source is taken, the programs the game
+// passes by address are there, among them the shadow volumes' (MA
+// 0x000592b0; without it their meshes drew with the previous mesh's FVF over
+// their 24-byte vertices, past the end of their buffers) and the point
+// sprites' declaration and program (MA 0x00041e90).
+TEST(GameData, RetailSourceGivesTheEngineTheGamesPrograms) {
+    MA_REQUIRE_GAME_DATA();
+    engine::setGameExecutable(nullptr);
+    {
+        Context ctx;
+        ctx.useGameSource(*test::gameSource());
+        EXPECT_NE(engine::embeddedVertexProgram(engine::ShadowVolumeShader::kProgram), nullptr);
+        EXPECT_NE(engine::embeddedDeclaration(0x00345d54), nullptr);
+        EXPECT_NE(engine::embeddedVertexProgram(0x00345cb0), nullptr);
+    }
+    engine::setGameExecutable(nullptr);
 }
