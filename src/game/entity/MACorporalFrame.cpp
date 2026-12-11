@@ -32,6 +32,7 @@
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
 
 #include <bit>
 #include <cstring>
@@ -638,13 +639,13 @@ void MACorporal::spawnHitEffect(MoeEntity* sender, const engine::MoeMsg& msg) {
     spawnEffect(m_hitEffect, at, a.x, a.y, a.z, false, 0);
     if (!(m_corporalFlags & cf::IsFlammable))
         return;
-    void* environment = pending::MAEnvironment_get();
+    MAEnvironment* environment = MAEnvironment::get(); // MA 0x000d4ee0
     if (!environment)
         return;
     Mat44 inverse = m_node->world();
     (void)inverse.invert();
     const Vec3 local = inverse.transformPoint(at);
-    pending::MAEnvironment_spawnBuildingFire(environment, kBuildingFire, local, m_node);
+    environment->spawnBuildingFire(kBuildingFire, local, m_node); // MA 0x000d6ac0
     if (m_corporalFlags & cf::IsCombustible) {
         m_corporalFlags |= cf::Burning;
         m_burnStartHitPoints = static_cast<float>(m_hitPoints);

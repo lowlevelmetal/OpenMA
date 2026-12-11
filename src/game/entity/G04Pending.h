@@ -124,7 +124,7 @@ void MAPowerupDrop_spawnPowerups(engine::MoeEntity* drop, std::int32_t count, st
                                  const Vec3& position, std::int32_t a, std::int32_t b, std::int32_t c);
 std::int32_t MAPowerupDrop_count(const engine::MoeEntity* drop);
 
-// --- G17/G18: terrain and environment ------------------------------------------------------
+// --- G17: terrain -------------------------------------------------------------------------
 // MA 0x00387d34: the terrain entity (MATerrain, unit G17) the spawned
 // effects and burning wrecks are attached to; null while pending.
 engine::MoeEntity* MATerrain_instance();
@@ -133,11 +133,6 @@ X87 MATerrain_getHeight(const Vec3& position);
 // MA 0x00387d38: the terrain (engine::Terrain) MATerrain::Activate (MA
 // 0x000dea40, unit G17) makes and stores; null while pending.
 engine::Terrain* Terrain_instance();
-// MA 0x000d4ee0 MAEnvironment::Get: null while pending.
-void* MAEnvironment_get();
-// MA 0x000d6ac0 MAEnvironment::SpawnBuildingFire(path, localPosition, node)
-void MAEnvironment_spawnBuildingFire(void* environment, std::string_view path, const Vec3& local,
-                                     engine::SceneNode* node);
 
 // --- G11/G13: path graphs and roads ----------------------------------------------------------
 // MA 0x00387ae8: the path database (MAPathDB, unit G11); null while pending.

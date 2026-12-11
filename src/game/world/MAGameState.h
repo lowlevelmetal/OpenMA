@@ -109,6 +109,8 @@ public:
     float unknown9f0() const { return m_unknown9f0; }                  // +0x9f0
     std::uint32_t unknown9f4() const { return m_unknown9f4; }          // +0x9f4
     std::uint32_t unknown9f8() const { return m_unknown9f8; }          // +0x9f8
+    // MA 0x000d5e70 MAEnvironment::Activate stores the level's AIRange in +0x04.
+    void setCameraRadius(float radius) { m_cameraRadius = radius; }
 
     // 0x389399: AI on (cleared, every unit is kinematic and no brain runs).
     static bool aiEnabled();

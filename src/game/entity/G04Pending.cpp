@@ -213,7 +213,7 @@ std::int32_t MAPowerupDrop_count(const MoeEntity* /*drop*/) {
     return 0;
 }
 
-// --- G17/G18/E13 ---------------------------------------------------------------------------------
+// --- G17/E13 ------------------------------------------------------------------------------------
 
 MoeEntity* MATerrain_instance() {
     MA_PENDING(0x000de590, "MATerrain instance (0x387d34)");
@@ -228,16 +228,6 @@ X87 MATerrain_getHeight(const Vec3& position) {
 engine::Terrain* Terrain_instance() {
     MA_PENDING(0x000dea40, "the terrain global 0x387d38 (MATerrain::Activate)");
     return nullptr;
-}
-
-void* MAEnvironment_get() {
-    MA_PENDING(0x000d4ee0, "MAEnvironment::Get");
-    return nullptr;
-}
-
-void MAEnvironment_spawnBuildingFire(void* /*environment*/, std::string_view /*path*/, const Vec3& /*local*/,
-                                     engine::SceneNode* /*node*/) {
-    MA_PENDING(0x000d6ac0, "MAEnvironment::SpawnBuildingFire");
 }
 
 // --- G11/G13 -------------------------------------------------------------------------------------

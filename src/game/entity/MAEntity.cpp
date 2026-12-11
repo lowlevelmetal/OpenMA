@@ -150,6 +150,17 @@ bool MAEntity::activateCB(MoeEntity& entity) {
     return true;
 }
 
+// MA 0x00103350
+std::int32_t shadowModeOf(std::int32_t type) {
+    if (type == 0)
+        return 1;
+    if (type == 1)
+        return 2;
+    if (type == 2)
+        return 3;
+    return 0;
+}
+
 // MA 0x0011d320 MAEntity::FindEnvironmentUID
 std::uint32_t MAEntity::findEnvironmentUid() const {
     if (!m_library)

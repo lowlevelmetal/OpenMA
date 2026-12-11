@@ -13,18 +13,6 @@ bool AIBrain_IsAlerted(MAAIBrain* /*brain*/) {
     return false;
 }
 
-// --- G18 ---------------------------------------------------------------------------
-
-void* MAEnvironment_Get() {
-    MA_PENDING(0x000d4ee0, "MAEnvironment::Get");
-    return nullptr;
-}
-
-float MAEnvironment_ShadowAlpha(void* /*environment*/) {
-    MA_PENDING(0x000d6e60, "MAEnvironment +0x1ec (the blob shadows' alpha)");
-    return 0.3f;
-}
-
 // --- G09 / G17 ---------------------------------------------------------------------
 
 void* DecalMgr_Get() {

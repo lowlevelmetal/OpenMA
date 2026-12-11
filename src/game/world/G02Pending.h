@@ -137,13 +137,6 @@ void MACameraThird_ResetUserPitch(MoeEntity* camera);
 // MA 0x000dd9f0 (G15): the load log's close.
 void LoadLog_Close();
 
-// --- G18 weather ------------------------------------------------------------------------------------
-// MA 0x000d4ee0 MAEnvironment::Get: whether there is one with blob shadows
-// enabled (+0x160 != +0x164).
-bool MAEnvironment_HasShadowCasters();
-// MAEnvironment's flag 0x387d0c.
-bool MAEnvironment_EffectsFlag();
-
 // --- G21 effects --------------------------------------------------------------------------------------
 void MAPowerUp_EnforceActiveLimit();          // MA 0x000cf780
 void MACorporalDestroyed_EnforceWreckLimit(); // MA 0x0017b1c0

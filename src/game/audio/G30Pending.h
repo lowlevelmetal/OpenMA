@@ -9,10 +9,10 @@
 //
 // What the neutral values leave working: without the AI brains (G11) no unit
 // is a threat to the music controller. Without the decal manager (G09) the
-// blob shadows draw nothing; without MAEnvironment (G18) their alpha stays
-// 0.3. The World, MACorporal, the sound manager, the scene nodes, the
-// renderer, GameOptions and the players, MAMover and MARoot (units G02, G03,
-// G04, G07, G27, E02, E07, E03) are called directly.
+// blob shadows draw nothing. The World, MACorporal, the sound manager, the
+// scene nodes, the renderer, GameOptions and the players, MAMover, MARoot and
+// MAEnvironment (units G02, G03, G04, G07, G27, G18, E02, E07, E03) are
+// called directly.
 
 #include "core/Vector.h"
 
@@ -37,13 +37,6 @@ namespace ma::game::pendingG30 {
 // MAAIBrain +0x84 (MA 0x0018a230 MAAIBrain::MAAIBrain, unit G11): whether
 // the brain is alerted. Neutral: false.
 bool AIBrain_IsAlerted(MAAIBrain* brain);
-
-// --- G18: MAEnvironment --------------------------------------------------------------------
-// MA 0x000d4ee0 MAEnvironment::Get (0x387d00; MA 0x000d6e60 its
-// constructor). Neutral: none.
-void* MAEnvironment_Get();
-// MAEnvironment +0x1ec: the blob shadows' alpha. Neutral: 0.3.
-float MAEnvironment_ShadowAlpha(void* environment);
 
 // --- G09: the decal manager and its decals; G17: the terrain ------------------------------
 // MA 0x000cc060 DecalMgr::Get (0x387c30). Neutral: none.
