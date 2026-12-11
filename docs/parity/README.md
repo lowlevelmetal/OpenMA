@@ -47,8 +47,9 @@ Missing table, original functions or areas nothing ports yet.
 | The App: main and the soft relaunch, Init and Shutdown, the front end, the game session, the level load, GameSession::Frame, the end-of-game loop, the loading screen, the debug overlays | [G01](G01-app.md) | game | 68 | 50 | 2 | 10 | 0 | 0 | 6 | 2 |
 | The World, the Game and MAGame: frame passes, level load, reshaping, respawns, restarts; MAEntityLibrary, MAGameState, GlobalSettings, the game RNG, blob shadows | [G02](G02-world.md) | game | 134 | 110 | 9 | 13 | 0 | 0 | 2 | 2 |
 | The player and its controls: MAPlayer, the player list, the voice warnings, MAInput and its control map, the input messages, the player controllers, the statistics, GameOptions, MechAssaultSettings | [G03](G03-player.md) | game | 176 | 155 | 2 | 18 | 0 | 0 | 1 | 1 |
-| The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 82 | 4 | 6 | 0 | 0 | 0 | 1 |
+| The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 81 | 5 | 6 | 0 | 0 | 0 | 1 |
 | The damage chassis: MAMover and its defensive systems, the 'Mech location armour, MAPhysicsBody with the ground probe, slope slide and zones, the damage and destroyed messages | [G07](G07-damage-chassis.md) | game | 85 | 77 | 1 | 4 | 0 | 0 | 3 | 3 |
+| Effect entities and pickups: MAEffect, the cluster, the shield, rubble, the wrecks and their limit, the power-ups and their limit, the power-up drops, the crate generator | [G21](G21-effects-pickups.md) | game | 97 | 88 | 0 | 9 | 0 | 0 | 0 | 1 |
 | Sub-object modifiers: MAModSubObject with its damage gate and node binding, the effect modifier, the four respond modifiers, the model replacement | [G22](G22-subobj-modifiers.md) | game | 87 | 67 | 0 | 17 | 0 | 1 | 2 | 4 |
 | Mission root and state: MARoot, the mission variables and objectives, the statistics, the game types, the ResourceCache, the resource zones, the start and level-change points, MAGroup, MAObjectiveType, MATemplate, MarkerInfo, ArtTestEntity | [G27](G27-mission.md) | game | 117 | 89 | 0 | 24 | 0 | 1 | 3 | 1 |
 | The mission triggers: MATrigger and its timer, stat-compare, nation-radius, game-time, height, destroyed, radius and point triggers, the trigger message | [G28](G28-triggers.md) | game | 113 | 85 | 0 | 24 | 0 | 0 | 4 | 1 |
@@ -56,7 +57,7 @@ Missing table, original functions or areas nothing ports yet.
 | ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 5 |
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 74 | 2 | 12 | 0 | 1 | 3 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 1 |
-| All | | | 3383 | 2733 | 56 | 361 | 79 | 8 | 146 | 151 |
+| All | | | 3480 | 2820 | 57 | 370 | 79 | 8 | 146 | 152 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
@@ -72,7 +73,8 @@ resource caches' roots, the materials and lights, the 2D layer, text and
 movies, the scene node types and the animation manager, mgFX, the terrain,
 the App, the player and its controls, the damage chassis, the mission root
 and state, the triggers and actions, the ChatterBox, the front end's core and
-the GoGui component bases. The other records cover the engine services,
+the GoGui component bases. Of wave 4, G21 ported the effect entities, the
+wrecks and the pickups. The other records cover the engine services,
 file formats and library replacements the units build on.
 
 ## What a record cites

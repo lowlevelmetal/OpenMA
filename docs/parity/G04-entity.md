@@ -157,12 +157,12 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | `MACorporal::preDamage` | `0x000e6ee0 MACorporal::PreDamage` | verified | x87: ftol(rate * frameDt) (float times double) for the wrecks, which skip the threshold; ftol(msg +0x64) for a mech; OpenMA applies nothing for a null sender (a crash in the original) |
 | `MACorporal::applyDamage` | `0x000e7080 MACorporal::ApplyDamage` | fixed | "Bld-Metal Hits" at most every 500 ms (0x387e34 ramming, 0x387e30 shots); the rammed tank's byte is MATank +0x8a5 (the first port read +0x881, found in review) |
 | `MACorporal::onDestroyedMessage` | `0x000e7310 MACorporal::OnDestroyedMessage` | verified | x87: the topple direction's components rounded, then Vector3::Normalize; the swap when the delay is not > 0 (NaN swaps) |
-| `MACorporal::spawnEffect` | `0x000e77f0 MACorporal::SpawnEffect` | verified | +0x22c of whatever class (pending) |
+| `MACorporal::spawnEffect` | `0x000e77f0 MACorporal::SpawnEffect` | fixed | the attach's flag is the low byte of the last argument; the player index (+0x22c) is copied from this corporal when IT is an MAEffect, or its last attacker (+0x110) when it is an MAMech (the first port tested the spawned entity's class; fixed with unit G21). OpenMA attaches and writes the index only on a spawned MAEffect (the original writes +0x22c of any class; every effect template of the data is one) |
 | `MACorporal::spawnDestructionEffect` | `0x000e7290` (slot 32) | verified | |
 | `MACorporal::spawnHitEffect` | `0x000e8c80 MACorporal::SpawnHitEffect` | verified | inverse of the node's world matrix (core) |
 | `copyNodePoses`, `copyModifierPoseCB` | `0x000e6060` (slot 24), `0x000e5fc0` | verified | |
 | `MACorporal::handOverTo` | `0x000e8fb0` (slot 27) | verified | |
-| `MACorporal::swapToDestroyed` | `0x000e8de0` (slot 28), `0x000e8f10` (its tail) | verified | toppling: rotation 100 / 500, steer and drive off. OpenMA stops when the spawned wreck is not an MACorporal (a stand-in) |
+| `MACorporal::swapToDestroyed` | `0x000e8de0` (slot 28), `0x000e8f10` (its tail) | verified | toppling: rotation 100 / 500, steer and drive off. OpenMA stops when the spawned wreck is not an MACorporal (a stand-in), and registers it (MA 0x0017b300, unit G21) only when it is an MACorporalDestroyed (the original writes the fields of any class) |
 | `spawnPowerups`, `clonePowerupDrops` | `0x000e84c0`, `0x000e8570` | verified | |
 | `MACorporal::updatePathBlockers` | `0x000e85c0 MACorporal::UpdatePathBlockers` | verified | E17's `setTypeOfOwnedNodes` |
 | `MACorporal::updateResourceZone` | `0x000e7930` | verified | x87: the offset rounded per component, FastLength3 < radius |
@@ -201,7 +201,8 @@ MoeImpactInfo::InitFromBody, MoePhysics::DampedSpring 0x00218080), E02 (the
 voice's Release), E08 (Object3D::AddMesh, SceneMgr::CollisionQueryB as
 `collisionPair` with E08's request and hit records) and G22 (MAModSubObject's
 slot 29 GetNode) and G07 (MAPhysicsBody, the damage and destroyed
-messages). OpenMA: before its activation a corporal has no body and keeps
+messages) and G21 (the effects' and wrecks' fields, MAEffect::AttachTo, the
+wreck registration, the power-up drops; since G21 landed). OpenMA: before its activation a corporal has no body and keeps
 its physics info, which answers its position and heading; the code that
 reads or moves the body skips it (or reads the corporal's own position and
 heading, `bodyPosition`/`bodyAngles`), and a modifier that
@@ -210,8 +211,8 @@ landed goes through `G04Pending.h` (one stub per target, `MA_PENDING` with
 the target's address): G03
 (GameOptions, MAPlayer), G14 (the HUD's sticky lock and target list), G05
 (MAMech fields), G08
-(the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
-damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
+(the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20 (the
+damage sources' fields),
 G17/G18/E13 (the terrain, the environment), G11/G13 (the
 path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). The OBB corner
 points (0x001f71e0) are core's `Obb::corners`, called directly. File::Exists (0x00024920, vfs's
@@ -254,7 +255,7 @@ physics info and the flag word built key by key over 0x8008c424.
 
 ## Summary
 
-92 rows: verified 82, fixed 4, deviation 6, inferred 0, open 0, openma 0
+92 rows: verified 81, fixed 5, deviation 6, inferred 0, open 0, openma 0
 (many rows cover several functions; the 135 functions of the unit's list
 are all cited); replaced 1 row (nine STL helpers); missing 1 row (the
 editor's nine attribute functions, outside the unit's list).
