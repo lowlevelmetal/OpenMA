@@ -169,6 +169,20 @@ HasShadowCasters and EffectsFlag, G04's Get and SpawnBuildingFire, G22's
 weather globals, Get and GetDirectionalColor, G30's Get and ShadowAlpha) are
 replaced by the real calls.
 
+Readers in units not ported yet (from REA's references to 0x000d4ee0
+MAEnvironment::Get, 0x000d4cb0 GetPrecipEffectID and the globals 0x00387d0c
+and 0x0034c338), which call the functions above when they land: MAMech
+(G05: UpdateHeat 0x000f0b70, UpdateTerrainZone 0x000f1290 with `zoneCooling`,
+`zoneDamage`, `zoneJump`, `zoneSpeed` for zones 3-7, and EnableMechDarken at
+0x000f3c71 through `mechDarken`); MACamera::OnViewBegin (G15, 0x00140530:
+`attachPrecipitationToCamera` with the camera's +0x9c node); MABuilding (G20:
+0x00117110, 0x00117150, 0x00117190 and Activate 0x00118070 through
+`spawnBuildingFire`); RoadDef::ReadModelPath (G13's road definitions,
+0x0011e890: the road's environment, by the UID at RoadDef +0x164, rains when
+its PrecipEffectID is not 0 and RainEffect is set; that is the `rainy`
+argument of `fmt::RoadFile::modelPath`, the "Rainy_" prefix);
+MAModSubObjectAlphaFalloff::BindShaderToMeshes (G24, 0x00156830: Get).
+
 `tests/game/environment/test_environment.cpp`: the constructor; the
 factory; the keys, types and defaults (packed colours, the NUL rule, the
 shadow type rule, the lightning bytes, the zone keys, the globals); CopyFrom
