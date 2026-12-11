@@ -91,11 +91,6 @@ bool MAWeaponLoadout_fireSalvo(engine::MoeEntity* loadout, const void* targets, 
 void MAWeaponLoadout_setClassEffects(engine::MoeEntity* loadout, std::int32_t group, std::uint32_t mode,
                                      bool firing, float scale); // MA 0x000c66a0
 
-// --- G25: MAModSubObjectState ----------------------------------------------------------------
-// MAModSubObjectState +0xe0 (constructor in unit G25): its flags (0x200000
-// marks the target node).
-std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* modifier);
-
 // --- G09/G20/G21: fields of the damage sources ---------------------------------------------
 // MAProjectile (constructor MA 0x00128ee0): +0x1f0 splash damage, +0x218
 // direct damage, +0x258 the player index of its shooter.

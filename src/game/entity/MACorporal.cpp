@@ -21,6 +21,7 @@
 #include "game/mission/ResourceCache.h"
 #include "game/player/MAPlayer.h"
 #include "game/subobj/MAModSubObject.h"
+#include "game/subobj/MAModSubObjectState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
 #include "vfs/FileManager.h"
@@ -720,7 +721,7 @@ bool MACorporal::loadRoadNodes() {
 // MAModSubObjectState with flag 0x200000 (+0xe0).
 bool MACorporal::findTargetNodeCallback(MoeEntity& e) {
     if (!e.isExactly(classId("MAModSubObjectState")) ||
-        (pending::MAModSubObjectState_flags(&e) & 0x200000) == 0)
+        (static_cast<const MAModSubObjectState&>(e).subObjState() & MAModSubObjectState::kTargetNode) == 0)
         return true;
     s_targetModifier = &e;
     return false;

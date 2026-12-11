@@ -141,13 +141,6 @@ void MAWeaponLoadout_setClassEffects(MoeEntity* /*loadout*/, std::int32_t /*grou
     MA_PENDING(0x000c66a0, "MAWeaponLoadout::SetClassEffects");
 }
 
-// --- G25 -----------------------------------------------------------------------------------------
-
-std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {
-    MA_PENDING(0x0015d530, "MAModSubObjectState +0xe0 (flags)");
-    return 0;
-}
-
 // --- G09/G20/G21 ---------------------------------------------------------------------------------
 
 std::uint32_t MAProjectile_splashDamage(const MoeEntity* /*p*/) {

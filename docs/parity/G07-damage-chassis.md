@@ -156,10 +156,10 @@ and not in the unit.
 | MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | nothing; 0 |
 | `0x000de590 MATerrain::GetHeight`, `0x000de9d0 GetNormal`, `0x0013b9f0 MATerrainInfo::Get`, `0x0013baa0`, `0x0013ba70`, `0x0013bb00`, TerrainLayer +0x10, the terrain global 0x387d38 (`0x000dea40 MATerrain::Activate`) | G17 | MAPhysicsBody | 0, (0, 1, 0), none (no zones); without the terrain global the heights are 0 and the normal unchanged |
 | MABuildingDestroyed +0x194 (`0x00126fd0`), MAEffect +0x190/+0x220/+0x22c (`0x001309f0`), MAEffectShield +0x230 (`0x00130180`), MARubble +0x230 (`0x0012faa0`), MACorporalDestroyed +0x190 (`0x0017aca0`) | G20/G21 | the damage readers, SpawnShield | 0, -1 |
-| MAModSubObjectState +0xe0 (`0x0015d530`) | G25 | the armour's callbacks | 0 |
 | `0x00195180 MAMsg::IsValid` | G28 | the messages' slot 1 | MoeMsg's check |
 
-Called directly: GameOptions, the player list and MAPlayer's members (G03,
+Called directly: MAModSubObjectState's flags (+0xe0, G25's `subObjState`, since G25
+landed: the arm and leg locations find their state modifiers), GameOptions, the player list and MAPlayer's members (G03,
 through `PlayerAccess.h`), ChatterBox (G30), Terrain::GetHeight and
 GetHeightAndNormal (E13), MACorporal (G04: Update, Activate, Preload, CopyFromTemplate,
 Save/LoadProperties, PreDamage, the flags, the body, the last attacker),
@@ -193,7 +193,6 @@ an MAPhysicsBody when it activates (MACorporal::CreatePhysicsBody).
 | MA | What | Needs |
 | --- | --- | --- |
 | the terrain | heights 0, normal up, no zones: the move's terrain rules and the slope slide act on flat ground | units G17, E13 |
-| the arm limbs | no MAModSubObjectState is ported, so no arm location finds its modifier | units G25, G05 |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 
 ## Tests
@@ -226,4 +225,4 @@ and without gravity, GetGroundHeight's resting rule, the probe filter.
 
 85 rows (covering the 87 functions of the unit and ArmorLocation's two,
 0x189ed0 and 0x189ef0, moved from G11 at review): verified 77, fixed 1,
-deviation 4, inferred 0, open 0, openma 3; not ported 0; missing 3.
+deviation 4, inferred 0, open 0, openma 3; not ported 0; missing 2.

@@ -126,9 +126,4 @@ std::uint32_t MATerrainInfo_zoneBitsAt(void* info, float x, float z);
 // while pending.
 engine::Terrain* Terrain_instance();
 
-// --- G25: MAModSubObjectState -----------------------------------------------------------------
-// MAModSubObjectState +0xe0 (class of unit G25): its flags (0x800..0x8000
-// name the armour location it shows).
-std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* modifier);
-
 } // namespace ma::game::g07_pending

@@ -3,7 +3,7 @@
 // game RNG). Each test names the original function whose rule it checks.
 //
 // The limbs' MAModSubObjectState modifiers are unit G25's: the limb's share
-// of a hit is checked when that unit lands.
+// of a hit is checked with them in tests/game/subobj/test_g25_modifiers.cpp.
 #include "core/Random.h"
 #include "engine/moe/MoeMsg.h"
 #include "game/mech/MAMessages.h"

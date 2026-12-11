@@ -250,7 +250,9 @@ TEST(RetailSubObj, Mission01CorporalsRunTheirModifierTrees) {
             const std::string cls = className(e.standInFor() ? e.standInFor() : e.classInfo()->id);
             if (cls.starts_with("MAMod") || cls.starts_with("MASubObj"))
                 ++perClass[cls];
-            if (e.isKindOf(classId("MAModSubObject"))) {
+            // The sub-modifiers of G22's classes (the later units' classes
+            // are sub-modifiers too, with their own tests).
+            if (e.isKindOf(classId("MAModSubObject")) && kG22Classes.contains(cls)) {
                 auto& sub = static_cast<MAModSubObject&>(e);
                 sub.setTarget(corporal);
                 modifiers.emplace_back(&sub, corporal);
