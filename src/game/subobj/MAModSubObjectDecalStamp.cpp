@@ -10,15 +10,16 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/scene/SceneNode.h"
+#include "game/fx/Decal.h"
+#include "game/fx/DecalMgr.h"
 #include "game/gui/ComponentColor.h"
-#include "game/subobj/G23Pending.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG23;
 using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
@@ -58,7 +59,7 @@ MAModSubObjectDecalStamp::~MAModSubObjectDecalStamp() {
     if (m_material)
         m_material->release();
     if (m_decal)
-        pending::ConformingTerrainDecal_destroy(m_decal);
+        delete m_decal;
 }
 
 // MA 0x00147350 (unnamed)
@@ -100,7 +101,7 @@ void MAModSubObjectDecalStamp::onRemove() {
         m_material = nullptr;
     }
     if (m_decal) {
-        pending::ConformingTerrainDecal_destroy(m_decal); // slot 0, deleting
+        delete m_decal; // slot 0, deleting
         m_decal = nullptr;
     }
     MAModSubObject::onRemove(); // MA 0x001226b0
@@ -163,7 +164,7 @@ bool MAModSubObjectDecalStamp::isActiveNow() {
     if (bound == nullptr)
         return true;
     if (m_stampPending) {
-        void* decals = pending::DecalMgr_Get(); // MA 0x000cc060
+        DecalMgr* decals = DecalMgr::get();     // MA 0x000cc060
         GameRandom& random = GameRandom::get(); // MA 0x000c74a0
         bound->updateTransforms(false);         // slot 29 (+0x74)
         const Vec3 at = bound->worldPosition(); // MA 0x0004c900
@@ -172,26 +173,26 @@ bool MAModSubObjectDecalStamp::isActiveNow() {
         // is higher (the rounded lift compared with the unrounded height).
         const float lifted = static_cast<float>(X87(at.y) + X87(kRayLift));
         X87 y;
-        if (pending::MATerrain_getHeightXZ(at.x, at.z) + X87(kTerrainLift) < X87(lifted))
+        if (MATerrain::getHeightXZ(at.x, at.z) + X87(kTerrainLift) < X87(lifted))
             y = X87(at.y) + X87(kRayLift);
         else
-            y = pending::MATerrain_getHeightXZ(at.x, at.z) + X87(kTerrainLift); // MA 0x000de970
+            y = MATerrain::getHeightXZ(at.x, at.z) + X87(kTerrainLift); // MA 0x000de970
         Ray ray;
-        ray.set(Vec3{at.x, static_cast<float>(y), at.z}, m_rayDirection); // MA 0x001f7d20
-        engine::MoeEntity* terrain = pending::MATerrain_instance();      // 0x00387d34
+        ray.set(Vec3{at.x, static_cast<float>(y), at.z}, m_rayDirection);               // MA 0x001f7d20
+        engine::MoeEntity* terrain = MATerrain::instance();                             // 0x00387d34
         const float angle = static_cast<float>(random.randFloatRange(0.0f, kMaxAngle)); // MA 0x001f7110
-        m_decal = pending::DecalMgr_stampConforming(decals, ray, terrain, m_material, m_scaleStart,
-                                                    angle); // MA 0x00182c10
+        m_decal = static_cast<ConformingTerrainDecal*>(
+            decals->stampConforming(ray, terrain, m_material, m_scaleStart, angle)); // MA 0x00182c10
         if (m_decal == nullptr || m_material == nullptr)
             return true;
         engine::MaterialRenderState state = *m_material->renderState(); // slot 5, copied
         state.setAlpha(m_blendStart);                                   // MA 0x0003c330
         const std::uint8_t colour[4] = {toByte(m_colorStart[3], kToByte), toByte(m_colorStart[2], kToByte),
                                         toByte(m_colorStart[1], kToByte), 0xff};
-        m_material->setDiffuse(colour); // slot 6 (+0x18)
+        m_material->setDiffuse(colour);    // slot 6 (+0x18)
         m_material->setRenderState(state); // slot 4 (+0x10)
         if (m_decal != nullptr)
-            pending::ConformingTerrainDecal_setSize(m_decal, m_scaleStart); // slot 3 (+0x0c)
+            (void)m_decal->setSize(m_scaleStart); // slot 3 (+0x0c)
         return true;
     }
     if (m_decal == nullptr)
@@ -200,7 +201,7 @@ bool MAModSubObjectDecalStamp::isActiveNow() {
         // MA 0x0004c200 SceneNode::GetPosition without a parent, MA
         // 0x0004c900 SceneNode::GetWorldPosition with one.
         const Vec3 at = bound->parent() == nullptr ? bound->position() : bound->worldPosition();
-        pending::ConformingTerrainDecal_setPosition(m_decal, at); // slot 2 (+0x08)
+        (void)m_decal->setPosition(at); // slot 2 (+0x08)
     }
     if (m_colorTransition > 0.0f && m_material != nullptr) {
         std::uint8_t diffuse[4] = {0, 0, 0, 0};
@@ -218,9 +219,9 @@ bool MAModSubObjectDecalStamp::isActiveNow() {
             m_colorTransition = 0.0f;
     }
     if (m_scaleDelta > 0.0f) {
-        float size = static_cast<float>(pending::ConformingTerrainDecal_size(m_decal)); // slot 5 (+0x14)
+        float size = static_cast<float>(m_decal->size()); // slot 5 (+0x14)
         const bool done = stepToward(size, m_scaleStart, m_scaleEnd, m_scaleDelta);
-        pending::ConformingTerrainDecal_setSize(m_decal, size); // slot 3 (+0x0c)
+        (void)m_decal->setSize(size); // slot 3 (+0x0c)
         if (done)
             m_scaleDelta = 0.0f;
     }
@@ -228,7 +229,7 @@ bool MAModSubObjectDecalStamp::isActiveNow() {
         // The original changes the material's own render state in place and
         // hands it back; the port sets a copy, which ends the same.
         engine::MaterialRenderState state = *m_material->renderState(); // slot 5
-        float alpha = state.alpha;                                     // +0x8
+        float alpha = state.alpha;                                      // +0x8
         const bool done = stepToward(alpha, m_blendStart, m_blendEnd, m_blendDelta);
         state.setAlpha(alpha);             // MA 0x0003c330
         m_material->setRenderState(state); // slot 4 (+0x10)
@@ -267,11 +268,11 @@ bool MAModSubObjectDecalStamp::loadProperties(const moe::PropertyBag& bag) {
     m_colorTransition = bag.get("ColorTransition", Variant::makeFloat(m_colorTransition)).asFloat();
     // The default is the colour packed inline (MA 0x000d4ef0's arithmetic);
     // the value is unpacked by MA 0x0008c8c0 ColorF::FromPackedRGBA.
-    const ColorF start =
-        ColorF::fromPacked(bag.get("ColorStart", Variant::makeUInt32(colorOf(m_colorStart).toPacked())).asUInt32());
+    const ColorF start = ColorF::fromPacked(
+        bag.get("ColorStart", Variant::makeUInt32(colorOf(m_colorStart).toPacked())).asUInt32());
     m_colorStart = {start.v[0], start.v[1], start.v[2], start.v[3]};
-    const ColorF finalColor =
-        ColorF::fromPacked(bag.get("ColorFinal", Variant::makeUInt32(colorOf(m_colorFinal).toPacked())).asUInt32());
+    const ColorF finalColor = ColorF::fromPacked(
+        bag.get("ColorFinal", Variant::makeUInt32(colorOf(m_colorFinal).toPacked())).asUInt32());
     m_colorFinal = {finalColor.v[0], finalColor.v[1], finalColor.v[2], finalColor.v[3]};
     m_translate = bag.get("Translate", Variant::makeInt32(m_translate ? 1 : 0)).asInt32() != 0;
     return MAModSubObject::loadProperties(bag);

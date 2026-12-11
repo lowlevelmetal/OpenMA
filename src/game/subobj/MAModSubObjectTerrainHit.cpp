@@ -7,13 +7,13 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
 #include "game/mission/ResourceCache.h"
-#include "game/subobj/G25Pending.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
+#include "game/world/terrain/MATerrain.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG25;
 using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
@@ -30,8 +30,8 @@ std::string cString(const std::string& s) {
 // Whether it rains for the RainOnly effects: precipitation on (0x387d0d) and
 // its intensity (0x387d10) above 0.15 (ordered).
 bool raining() {
-    return pending::MAEnvironment_precipEnabled() &&
-           pending::MAEnvironment_precipIntensity() > MAModSubObjectTerrainHit::kRainThreshold;
+    return MAEnvironment::precipEnabledGlobal() &&
+           MAEnvironment::precipIntensityGlobal() > MAModSubObjectTerrainHit::kRainThreshold;
 }
 
 } // namespace
@@ -155,9 +155,9 @@ bool MAModSubObjectTerrainHit::isActiveNow() {
     if (!bound)
         return true;
     const Vec3 position = bound->worldPosition(); // MA 0x0004c900
-    const X87 threshold = MoeEntityLibrary::editorMode() ? X87(m_triggerHeight)
-                                                         : pending::MATerrain_GetHeight(position) +
-                                                               X87(m_triggerHeight); // MA 0x000de590
+    const X87 threshold = MoeEntityLibrary::editorMode()
+                              ? X87(m_triggerHeight)
+                              : MATerrain::getHeight(position) + X87(m_triggerHeight); // MA 0x000de590
     if (X87(position.y) <= threshold) {
         const std::uint32_t now = engine::gameTimer().gameTimeMs(); // 0x364608
         if (!m_inContact) {

@@ -220,6 +220,20 @@ public:
         m_c5x = value;
         return true;
     }
+    // MA 0x001946e0 (the /OPT:ICF setter of +0x34, also
+    // WaveBankStream::SetVolumeType): c5's y, which the heat sink and the
+    // alpha falloff (unit G24) give as their specular power. True.
+    bool setC5y(float value) {
+        m_c5y = value;
+        return true;
+    }
+    // MA 0x00213080 (the /OPT:ICF D3DCOLOR setter of +0x2c..+0x2f, also
+    // mgFX::OrientedParticleShader::SetColor): the colour's bytes in memory
+    // order (blue, green, red, alpha).
+    void setColor(std::uint32_t argb) {
+        m_color = {static_cast<std::uint8_t>(argb), static_cast<std::uint8_t>(argb >> 8),
+                   static_cast<std::uint8_t>(argb >> 16), static_cast<std::uint8_t>(argb >> 24)};
+    }
     // OpenMA accessors of the fields the shader's users (unit G24) write.
     void setColorBytes(const std::array<std::uint8_t, 4>& bgra) { m_color = bgra; }
     void setLit(bool lit) { m_lit = lit; }
@@ -301,14 +315,15 @@ public:
     const std::array<float, 4>& c27() const { return m_c27; }
 
 private:
-    float m_time = 0.0f;                                      // +0x10 (c20.x)
-    std::array<float, 4> m_c21{};                             // +0x14 (not set by the constructor)
-    std::array<float, 4> m_c22{};                             // +0x24 (not set by the constructor)
-    std::array<float, 4> m_c23{1.0f, 1.0f, 1.0f, 1.0f};       // +0x34
-    std::array<float, 3> m_c25{};                             // +0x44 (not set by the constructor)
-    std::array<float, 4> m_c26{1.0f / 3.0f, 1.0f / 3.0f, 1.0f / 3.0f, 0.25f}; // +0x50 (0x3eaaaaab, 0x3e800000)
-    std::array<float, 4> m_c24{0.8f, 0.8f, 0.8f, 1.0f};       // +0x60 (0x3f4ccccd)
-    std::array<float, 4> m_c27{0.3f, 0.3f, 0.3f, 1.0f};       // +0x70 (0x3e99999a)
+    float m_time = 0.0f;                                // +0x10 (c20.x)
+    std::array<float, 4> m_c21{};                       // +0x14 (not set by the constructor)
+    std::array<float, 4> m_c22{};                       // +0x24 (not set by the constructor)
+    std::array<float, 4> m_c23{1.0f, 1.0f, 1.0f, 1.0f}; // +0x34
+    std::array<float, 3> m_c25{};                       // +0x44 (not set by the constructor)
+    std::array<float, 4> m_c26{1.0f / 3.0f, 1.0f / 3.0f, 1.0f / 3.0f,
+                               0.25f};                  // +0x50 (0x3eaaaaab, 0x3e800000)
+    std::array<float, 4> m_c24{0.8f, 0.8f, 0.8f, 1.0f}; // +0x60 (0x3f4ccccd)
+    std::array<float, 4> m_c27{0.3f, 0.3f, 0.3f, 1.0f}; // +0x70 (0x3e99999a)
 };
 
 } // namespace ma::game

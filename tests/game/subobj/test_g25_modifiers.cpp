@@ -20,6 +20,7 @@
 #include "game/subobj/MAModSubObjectState.h"
 #include "game/subobj/MAModSubObjectTerrainHit.h"
 #include "game/subobj/MAModSubObjectTreeRustle.h"
+#include "game/subobj/ModifierShaders.h"
 #include "game/world/GameRandom.h"
 #include "moe/PropertyBag.h"
 
@@ -819,7 +820,7 @@ TEST(G25Modifiers, TreeRustleBindsItsShaderToTheMeshes) {
     MoeEntityLibrary lib;
     RustleProbe m;
     m.join(lib);
-    auto* shader = new VertexShaderRef();
+    auto* shader = new TreeRustleShader();
     m.setShader(shader);
     auto* object = new Object3D(nullptr);
     mgMesh* meshes[2] = {new IndexedTriangleListMesh(nullptr), new IndexedTriangleListMesh(nullptr)};
@@ -852,9 +853,9 @@ TEST(G25Modifiers, TreeRustleBindsItsShaderToTheMeshes) {
     EXPECT_TRUE(plain.meshesBound());
     EXPECT_FALSE(node.observers().empty()) << "the parent's OnRemove was skipped";
 
-    // Reset makes the shader (unit G23's, pending: none yet).
+    // Reset makes the shader (MA 0x00194c80, unit G23's TreeRustleShader).
     RustleProbe fresh;
     fresh.join(lib);
     EXPECT_TRUE(fresh.activate());
-    EXPECT_EQ(fresh.shader(), nullptr);
+    EXPECT_NE(fresh.shader(), nullptr);
 }

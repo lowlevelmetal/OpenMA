@@ -12,13 +12,13 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "game/gui/ComponentColor.h"
-#include "game/subobj/G24Pending.h"
+#include "game/subobj/ModifierShaders.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG24;
 using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
@@ -72,7 +72,7 @@ bool MAModSubObjectAlphaFalloff::activate() {
     if (!MAModSubObject::activate()) // MA 0x00122440
         return false;
     VertexShaderRef* previous = m_shader;
-    m_shader = pending::ModifierShaderA_create();
+    m_shader = new ModifierShaderA();
     if (m_shader)
         m_shader->addRef(); // slot 2 (+0x08)
     if (previous)
@@ -179,30 +179,31 @@ bool MAModSubObjectAlphaFalloff::isActiveNow() {
     }
     if (!m_shader)
         return true;
-    pending::ModifierShaderA_setScale(m_shader, m_currentScalingFactor);  // MA 0x001946d0
-    pending::ModifierShaderA_setSpecularPower(m_shader, m_specularPower); // MA 0x001946e0
-    pending::ModifierShaderA_setColor(m_shader, packColor(m_color));      // MA 0x00213080
+    (void)static_cast<ModifierShaderA*>(m_shader)->setC5x(m_currentScalingFactor); // MA 0x001946d0
+    (void)static_cast<ModifierShaderA*>(m_shader)->setC5y(m_specularPower);        // MA 0x001946e0
+    static_cast<ModifierShaderA*>(m_shader)->setColor(packColor(m_color));         // MA 0x00213080
     switch (m_coneAxis) {
     case kConeNone:
-        pending::ModifierShaderA_setConeEnabled(m_shader, false); // +0x38
+        static_cast<ModifierShaderA*>(m_shader)->setLit(false); // +0x38
         break;
     case kConeX:
-        pending::ModifierShaderA_setConeEnabled(m_shader, true);
-        pending::ModifierShaderA_setConeAxis(m_shader, Vec3{1.0f, 0.0f, 0.0f}); // MA 0x001946f0
+        static_cast<ModifierShaderA*>(m_shader)->setLit(true);
+        (void)static_cast<ModifierShaderA*>(m_shader)->setLightDirection(
+            Vec3{1.0f, 0.0f, 0.0f}); // MA 0x001946f0
         break;
     case kConeY:
-        pending::ModifierShaderA_setConeEnabled(m_shader, true);
-        pending::ModifierShaderA_setConeAxis(m_shader, Vec3{0.0f, 1.0f, 0.0f});
+        static_cast<ModifierShaderA*>(m_shader)->setLit(true);
+        (void)static_cast<ModifierShaderA*>(m_shader)->setLightDirection(Vec3{0.0f, 1.0f, 0.0f});
         break;
     case kConeZ:
-        pending::ModifierShaderA_setConeEnabled(m_shader, true);
-        pending::ModifierShaderA_setConeAxis(m_shader, Vec3{0.0f, 0.0f, 1.0f});
+        static_cast<ModifierShaderA*>(m_shader)->setLit(true);
+        (void)static_cast<ModifierShaderA*>(m_shader)->setLightDirection(Vec3{0.0f, 0.0f, 1.0f});
         break;
     default:
         break;
     }
-    pending::ModifierShaderA_setPositiveFalloff(m_shader, m_posDPPower, m_posDPFactor); // MA 0x00194710
-    pending::ModifierShaderA_setNegativeFalloff(m_shader, m_negDPPower, m_negDPFactor); // MA 0x00194730
+    (void)static_cast<ModifierShaderA*>(m_shader)->setFront(m_posDPPower, m_posDPFactor); // MA 0x00194710
+    (void)static_cast<ModifierShaderA*>(m_shader)->setBack(m_negDPPower, m_negDPFactor);  // MA 0x00194730
     return true;
 }
 
@@ -268,8 +269,8 @@ void MAModSubObjectAlphaFalloff::bindShaderToMeshes(SceneNode* node, VertexShade
     std::array<std::uint8_t, 3> directional{};
     if (MoeEntityLibrary::editorMode()) { // 0x368630
         directional = {0xff, 0xff, 0xff};
-    } else if (MAEnvironment* environment = pending::MAEnvironment_Get()) {
-        const std::array<float, 4> d = pending::MAEnvironment_GetDirectionalColor(environment);
+    } else if (MAEnvironment* environment = MAEnvironment::get()) {
+        const std::array<float, 4> d = environment->directionalColor();
         const std::uint32_t argb = ColorF{{d[0], d[1], d[2], d[3]}}.toPacked();
         directional = {static_cast<std::uint8_t>(argb), static_cast<std::uint8_t>(argb >> 8),
                        static_cast<std::uint8_t>(argb >> 16)};

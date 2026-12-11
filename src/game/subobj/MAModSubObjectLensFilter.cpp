@@ -12,14 +12,15 @@
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraNode.h"
 #include "game/gui/ComponentColor.h"
-#include "game/subobj/G23Pending.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG23;
 using engine::CameraController;
 using engine::classId;
 using engine::MoeEntity;
@@ -42,7 +43,7 @@ bool inView(SceneNode& node, const engine::CameraNode* cameraNode) {
     if (cameraNode == nullptr || cameraNode->camera() == nullptr)
         return false;
     const engine::Frustum* frustum = cameraNode->camera()->frustum(); // slot 11 (+0x2c)
-    return frustum != nullptr && node.testFrustum(*frustum) != 0;    // slot 19 (+0x4c)
+    return frustum != nullptr && node.testFrustum(*frustum) != 0;     // slot 19 (+0x4c)
 }
 
 } // namespace
@@ -73,15 +74,15 @@ bool MAModSubObjectLensFilter::activate() {
 
 // MA 0x0014ce20 MAModSubObjectLensFilter::OnRemove
 void MAModSubObjectLensFilter::onRemove() {
-    MAModSubObject::onRemove();                            // MA 0x001226b0
-    CameraManager* cameras = pending::CameraManager_Get(); // MA 0x00011820
+    MAModSubObject::onRemove();                     // MA 0x001226b0
+    CameraManager* cameras = &CameraManager::get(); // MA 0x00011820
     if (!MoeEntityLibrary::editorMode()) {
         if (!m_overlays.empty()) {
             for (const auto& [uid, overlay] : m_overlays) {
-                MoeEntity* camera = nullptr;
-                if (pending::CameraManager_findCameraByUid(cameras, uid, &camera)) { // MA 0x000dce70
-                    if (engine::CameraNode* cameraNode = pending::MACamera_cameraNode(*camera)) // +0x9c
-                        cameraNode->removeController(overlay);                        // MA 0x00056910
+                MACamera* camera = nullptr;
+                if (cameras->findCameraByUid(uid, &camera)) {                  // MA 0x000dce70
+                    if (engine::CameraNode* cameraNode = camera->renderNode()) // +0x9c
+                        cameraNode->removeController(overlay);                 // MA 0x00056910
                 }
             }
             m_overlays.clear();
@@ -134,7 +135,7 @@ const char* MAModSubObjectLensFilter::helpText() const {
 // MA 0x0014d820 MAModSubObjectLensFilter::Update. The alpha is stored
 // rounded and the colour takes the same value.
 bool MAModSubObjectLensFilter::isActiveNow() {
-    SceneNode* bound = node(); // slot 29
+    SceneNode* bound = node();                              // slot 29
     if (bound == nullptr || !MAModSubObject::isActiveNow()) // MA 0x00122590
         return true;
     if (m_overlaysPending)
@@ -156,12 +157,12 @@ bool MAModSubObjectLensFilter::isActiveNow() {
             show(m_editorOverlay, inView(*bound, static_cast<engine::CameraNode*>(cameraNode)));
         return true;
     }
-    CameraManager* cameras = pending::CameraManager_Get(); // MA 0x00011820
+    CameraManager* cameras = &CameraManager::get(); // MA 0x00011820
     for (const auto& [uid, overlay] : m_overlays) {
-        MoeEntity* camera = nullptr;
-        if (!pending::CameraManager_findCameraByUid(cameras, uid, &camera)) // MA 0x000dce70
+        MACamera* camera = nullptr;
+        if (!cameras->findCameraByUid(uid, &camera)) // MA 0x000dce70
             continue;
-        show(overlay, inView(*bound, pending::MACamera_cameraNode(*camera))); // +0x9c
+        show(overlay, inView(*bound, camera->renderNode())); // +0x9c
     }
     return true;
 }
@@ -170,7 +171,8 @@ bool MAModSubObjectLensFilter::isActiveNow() {
 bool MAModSubObjectLensFilter::saveProperties(moe::PropertyBag& bag) {
     bag.set("Texture", Variant::makeString(m_texture));
     // The colour packed inline as ColorF::ToPackedARGB does (MA 0x000d4ef0).
-    bag.set("Color", Variant::makeUInt32(ColorF{{m_colour[0], m_colour[1], m_colour[2], m_colour[3]}}.toPacked()));
+    bag.set("Color",
+            Variant::makeUInt32(ColorF{{m_colour[0], m_colour[1], m_colour[2], m_colour[3]}}.toPacked()));
     bag.set("StartAlpha", Variant::makeFloat(m_startAlpha));
     bag.set("EndAlpha", Variant::makeFloat(m_endAlpha));
     bag.set("DeltaAlpha", Variant::makeFloat(m_deltaAlpha));
@@ -195,7 +197,7 @@ bool MAModSubObjectLensFilter::loadProperties(const moe::PropertyBag& bag) {
 
 // MA 0x0014d590 MAModSubObjectLensFilter::CreateOverlays
 void MAModSubObjectLensFilter::createOverlays() {
-    CameraManager* cameras = pending::CameraManager_Get(); // MA 0x00011820
+    CameraManager* cameras = &CameraManager::get(); // MA 0x00011820
     const float argb[4] = {m_startAlpha, m_colour[1], m_colour[2], m_colour[3]};
     m_overlaysPending = false;
     engine::mgTexture* texture = nullptr;
@@ -215,16 +217,16 @@ void MAModSubObjectLensFilter::createOverlays() {
     if (!MoeEntityLibrary::editorMode()) {
         if (cameras == nullptr) // OpenMA: the original creates the manager
             return;
-        for (MoeEntity* camera : pending::CameraManager_cameras(cameras)) {
-            if (!pending::MACamera_viewEnabled(*camera)) // +0xba
+        for (MACamera* camera : cameras->cameras()) {
+            if (!camera->viewEnabled()) // +0xba
                 continue;
             auto* overlay = new CameraController(); // 0x40 bytes
             overlay->setEnabled(false);             // MA 0x0005b130
             overlay->setColor(argb);                // MA 0x0005b0a0
             applyTexture(*overlay);
-            if (engine::CameraNode* cameraNode = pending::MACamera_cameraNode(*camera)) // +0x9c
-                cameraNode->insertController(overlay, 0);                               // MA 0x00056bf0
-            m_overlays.emplace_back(camera->uid(), overlay);                            // +0x28
+            if (engine::CameraNode* cameraNode = camera->renderNode()) // +0x9c
+                cameraNode->insertController(overlay, 0);              // MA 0x00056bf0
+            m_overlays.emplace_back(camera->uid(), overlay);           // +0x28
         }
         return;
     }
@@ -247,7 +249,7 @@ void MAModSubObjectLensFilter::collectCameraNodes(SceneNode* node) {
     if (node->getInterface(3, &camera)) // slot 10 (+0x28): 3 the camera
         m_editorCameras.push_back(node);
     engine::ChildIterator it{};
-    node->childBegin(it, 1); // slot 17 (+0x44)
+    node->childBegin(it, 1);                          // slot 17 (+0x44)
     while (SceneNode* child = node->childNext(it, 1)) // slot 18 (+0x48)
         collectCameraNodes(child);
 }

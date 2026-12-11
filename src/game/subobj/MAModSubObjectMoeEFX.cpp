@@ -7,15 +7,14 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
-#include "game/subobj/G23Pending.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "moe/PropertyBag.h"
 
 #include <format>
 
 namespace ma::game {
 
-namespace pending = pendingG23;
 using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
@@ -84,7 +83,7 @@ void MAModSubObjectMoeEFX::onRemove() {
             if (!MoeEntityLibrary::editorMode() && spawned->isExactly(classId("MARubble"))) {
                 const MACorporal* rubble = asCorporal(spawned);
                 if (SceneNode* model = rubble != nullptr ? rubble->sceneNode() : nullptr) { // +0xa8
-                    pending::MACorporal_setFlag19(spawned, false);                         // MA 0x000c6c90
+                    asCorporal(spawned)->setFlag19(false);                                  // MA 0x000c6c90
                     model->setOwner(nullptr);                                               // MA 0x0004c160
                 }
             }
@@ -166,7 +165,7 @@ bool MAModSubObjectMoeEFX::isActiveNow() {
         m_spawnPending = false;
         m_captureScale = true;
         if (!MoeEntityLibrary::editorMode()) {
-            if (SceneNode* bound = node())                                      // slot 29
+            if (SceneNode* bound = node())                                            // slot 29
                 spawnEffectEntity(m_effectId, bound->worldPosition(), 0, 0.0f, 0.0f); // MA 0x0004c900
         } else if (library() != nullptr && m_effectId != 0) {
             MoeEntity* spawned =
@@ -253,12 +252,13 @@ void MAModSubObjectMoeEFX::spawnEffectEntity(std::uint32_t templateUid, const Ve
     (void)unused;
     if (templateUid == 0)
         return;
-    MoeEntity* spawned = World::get().spawnTemplate(library(), templateUid, true, true, true); // MA 0x000cb450
+    MoeEntity* spawned =
+        World::get().spawnTemplate(library(), templateUid, true, true, true); // MA 0x000cb450
     if (spawned == nullptr)
         return;
     // MA 0x00070bc0 MoeTreeNode::AttachTo(the terrain entity 0x00387d34, at
     // the end). OpenMA: not while the terrain entity (unit G17) is pending.
-    if (MoeEntity* terrain = pending::MATerrain_instance())
+    if (MoeEntity* terrain = MATerrain::instance())
         spawned->attachTo(terrain, true);
     MACorporal* corporal = asCorporal(spawned);
     engine::MoePhysicsBody* body = corporal != nullptr ? corporal->physicsBody() : nullptr; // MA 0x000e5e30
@@ -277,8 +277,9 @@ void MAModSubObjectMoeEFX::spawnEffectEntity(std::uint32_t templateUid, const Ve
         state.roll = roll;       // +0x7c
     }
     if (corporal != nullptr)
-        corporal->setCorporalFlags(corporal->corporalFlags() & ~corporal_flag::StaticModel); // +0x9c &= ~0x1000
-    m_spawnedUid = spawned->uid(); // +0x28
+        corporal->setCorporalFlags(corporal->corporalFlags() &
+                                   ~corporal_flag::StaticModel); // +0x9c &= ~0x1000
+    m_spawnedUid = spawned->uid();                               // +0x28
 }
 
 // MA 0x0014af20 MAModSubObjectMoeEFX::PlaceEffectEntity

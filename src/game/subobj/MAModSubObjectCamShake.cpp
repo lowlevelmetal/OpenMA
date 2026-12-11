@@ -7,9 +7,12 @@
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraNode.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
-#include "game/subobj/G23Pending.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
@@ -17,7 +20,6 @@
 
 namespace ma::game {
 
-namespace pending = pendingG23;
 using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
@@ -121,14 +123,14 @@ bool MAModSubObjectCamShake::isActiveNow() {
             shake(*camera, at, random, m_maxPositionOffset);
         return true;
     }
-    CameraManager* cameras = pending::CameraManager_Get(); // MA 0x00011820
-    if (!cameras)                                          // OpenMA: the original creates it
+    CameraManager* cameras = &CameraManager::get(); // MA 0x00011820
+    if (!cameras)                                   // OpenMA: the original creates it
         return true;
-    for (MoeEntity* camera : pending::CameraManager_cameras(cameras)) {
-        if (!pending::MACamera_viewEnabled(*camera)) // +0xba
+    for (MACamera* camera : cameras->cameras()) {
+        if (!camera->viewEnabled()) // +0xba
             continue;
-        SceneNode* cameraNode = pending::MACamera_node(*camera); // +0x9c
-        if (!cameraNode)                                         // OpenMA: a camera always has its node
+        SceneNode* cameraNode = camera->renderNode(); // +0x9c
+        if (!cameraNode)                              // OpenMA: a camera always has its node
             continue;
         shake(*cameraNode, cameraNode->position(), random, m_maxPositionOffset); // MA 0x0004c200
         // Each shaken camera rumbles every local player's pad again.
@@ -138,9 +140,9 @@ bool MAModSubObjectCamShake::isActiveNow() {
             if (!player_access::isLocal(player))                   // +0xc2
                 continue;
             const std::int32_t port = player_access::port(player); // MA 0x000d2390
-            bool vibration = pending::Profile_vibrationP1();        // 0x0038637d
-            if (player_access::localIndex(player) > 0)              // MA 0x000d2700
-                vibration = pending::Profile_vibrationP2();         // 0x00384b0d
+            bool vibration = profiles::slot(0).vibration();        // 0x0038637d
+            if (player_access::localIndex(player) > 0)             // MA 0x000d2700
+                vibration = profiles::slot(1).vibration();         // 0x00384b0d
             if (port > -1 && vibration) {
                 startRumble(port, input::Rumble::kLeft, kLeftStrength, kLeftDurationMs);
                 startRumble(port, input::Rumble::kRight, kRightStrength, kRightDurationMs);
@@ -182,7 +184,7 @@ void MAModSubObjectCamShake::collectCameraNodes(SceneNode* node) {
     if (node->getInterface(3, &camera))  // slot 10 (+0x28): 3 the camera
         addNode(node, node->position()); // MA 0x0004c200, copied
     engine::ChildIterator it{};
-    node->childBegin(it, 1); // slot 17 (+0x44)
+    node->childBegin(it, 1);                          // slot 17 (+0x44)
     while (SceneNode* child = node->childNext(it, 1)) // slot 18 (+0x48)
         collectCameraNodes(child);
 }

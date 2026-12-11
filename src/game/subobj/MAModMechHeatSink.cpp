@@ -8,13 +8,13 @@
 #include "engine/render/mgMesh.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/SceneNode.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
-#include "game/subobj/G24Pending.h"
+#include "game/subobj/ModifierShaders.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG24;
 using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;
@@ -59,7 +59,7 @@ bool MAModMechHeatSink::activate() {
     if (!MAModSubObject::activate()) // MA 0x00122440
         return false;
     VertexShaderRef* previous = m_shader;
-    m_shader = pending::ModifierShaderA_create();
+    m_shader = new ModifierShaderA();
     if (m_shader)
         m_shader->addRef(); // slot 2 (+0x08)
     if (previous)
@@ -158,7 +158,8 @@ bool MAModMechHeatSink::isActiveNow() {
             mover->defenseType() == defense_type::NullSignature)
             fraction = X87(0.0f); // 0x2e83ac
         else
-            fraction = X87(pending::MAMech_currentHeat(*t)) / X87(pending::MAMech_effectiveMaxHeat(*t));
+            fraction =
+                X87(static_cast<const MAMech&>(*t).heat()) / X87(static_cast<const MAMech&>(*t).heatMax());
     }
     m_heatScale = static_cast<float>(fraction * X87(m_maxScalingFactor));
     // Each channel: the minimum plus the low byte of _ftol((max - min) *
@@ -176,17 +177,17 @@ bool MAModMechHeatSink::isActiveNow() {
     if (!m_bound) {
         if (m_shader) {
             bindShaderToMeshes(bound, m_shader);
-            pending::ModifierShaderA_setConeEnabled(m_shader, false);          // +0x38
-            pending::ModifierShaderA_setPositiveFalloff(m_shader, 2.0f, 1.0f); // MA 0x00194710
-            pending::ModifierShaderA_setNegativeFalloff(m_shader, 2.0f, 0.5f); // MA 0x00194730
+            static_cast<ModifierShaderA*>(m_shader)->setLit(false);              // +0x38
+            (void)static_cast<ModifierShaderA*>(m_shader)->setFront(2.0f, 1.0f); // MA 0x00194710
+            (void)static_cast<ModifierShaderA*>(m_shader)->setBack(2.0f, 0.5f);  // MA 0x00194730
         }
         m_bound = true;
     }
     if (m_shader) {
-        pending::ModifierShaderA_setScale(
-            m_shader, static_cast<float>(X87(m_pulse) + X87(m_heatScale)));   // MA 0x001946d0
-        pending::ModifierShaderA_setSpecularPower(m_shader, m_specularPower); // MA 0x001946e0
-        pending::ModifierShaderA_setColor(m_shader, packColor(m_color));      // MA 0x00213080
+        (void)static_cast<ModifierShaderA*>(m_shader)->setC5x(
+            static_cast<float>(X87(m_pulse) + X87(m_heatScale)));               // MA 0x001946d0
+        (void)static_cast<ModifierShaderA*>(m_shader)->setC5y(m_specularPower); // MA 0x001946e0
+        static_cast<ModifierShaderA*>(m_shader)->setColor(packColor(m_color));  // MA 0x00213080
     }
     return true;
 }

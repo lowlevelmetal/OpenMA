@@ -5,12 +5,11 @@
 #include "engine/render/mgMesh.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/SceneNode.h"
-#include "game/subobj/G25Pending.h"
+#include "game/subobj/ModifierShaders.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG25;
 using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;
@@ -56,9 +55,8 @@ bool MAModSubObjectTreeRustle::activate() {
     if (!MAModSubObject::activate()) // MA 0x00122440
         return false;
     engine::VertexShaderRef* previous = m_shader;
-    m_shader = pending::TreeRustleShader_Create(); // MA 0x00194c80
-    if (m_shader)                                  // OpenMA: none while unit G23 is pending
-        m_shader->addRef();                        // slot 2 (+0x08)
+    m_shader = new TreeRustleShader(); // MA 0x00194c80
+    m_shader->addRef();                // slot 2 (+0x08)
     if (previous)
         previous->release();
     return true;
@@ -113,20 +111,23 @@ bool MAModSubObjectTreeRustle::isActiveNow() {
     SceneNode* bound = node(); // slot 29
     if (!bound || bound->type() != engine::SceneNodeType::Object3D)
         return true;
+    // OpenMA: before a Reset (no shader yet) the meshes keep theirs and
+    // nothing is set (the original's Update always follows a Reset).
+    auto* shader = static_cast<TreeRustleShader*>(m_shader); // a TreeRustleShader (unit G23)
     if (!m_meshesBound) {
-        // OpenMA: without a shader (unit G23 pending) the meshes keep theirs.
-        if (m_shader)
-            setMeshShaders(*static_cast<engine::Object3D*>(bound), m_shader);
+        if (shader != nullptr)
+            setMeshShaders(*static_cast<engine::Object3D*>(bound), shader);
         m_meshesBound = true;
     }
-    pending::TreeRustleShader_setOrigin(m_shader, bound->worldPosition()); // MA 0x00194e90, 0x0004c900
-    pending::TreeRustleShader_setStiffness(m_shader, m_rustleStiffness);   // MA 0x00194e30
-    pending::TreeRustleShader_setFrequency(m_shader, m_rustleFrequency);   // MA 0x00194e50
-    pending::TreeRustleShader_setScale(m_shader, m_rustleScale.x, m_rustleScale.y,
-                                       m_rustleScale.z);                   // MA 0x00194e70
-    pending::TreeRustleShader_setRampDistance(m_shader, m_rampDistance);   // MA 0x00194ef0
-    pending::TreeRustleShader_setMinBrightness(m_shader, m_minBrightness); // MA 0x00194ed0
-    pending::TreeRustleShader_setMaxBrightness(m_shader, m_maxBrightness); // MA 0x00194eb0
+    if (shader == nullptr)
+        return true;
+    shader->setC25(bound->worldPosition());                            // MA 0x00194e90, 0x0004c900
+    shader->setPeriod(m_rustleStiffness);                              // MA 0x00194e30
+    shader->setC22(m_rustleFrequency);                                 // MA 0x00194e50
+    shader->setC23(m_rustleScale.x, m_rustleScale.y, m_rustleScale.z); // MA 0x00194e70
+    shader->setC26(m_rampDistance);                                    // MA 0x00194ef0
+    shader->setC27(m_minBrightness);                                   // MA 0x00194ed0
+    shader->setC24(m_maxBrightness);                                   // MA 0x00194eb0
     return true;
 }
 

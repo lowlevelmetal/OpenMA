@@ -741,7 +741,8 @@ TEST(SubObjModifiersB, PosSnapSnapsAndEasesBackToTheOrigin) {
 // MA 0x00154760 (Reset), MA 0x00154c50 MAModMechHeatSink::Update: a target
 // that is no 'Mech glows at Test Heat Percent: scale 0.3 * MaxScalingFactor,
 // each channel min + ftol((max - min) * 0.3f); the pulse steps from 0 at
-// HeatScalingRate and flips at its ends. The shader is unit G23's (pending).
+// HeatScalingRate and flips at its ends. The shader is unit G23's
+// ModifierShaderA.
 TEST(SubObjModifiersB, HeatSinkGlowsAtTheTestHeat) {
     setGameTime(5000);
     step33();
@@ -752,7 +753,7 @@ TEST(SubObjModifiersB, HeatSinkGlowsAtTheTestHeat) {
     m.bindTo(&node);
     ASSERT_TRUE(m.activate());
     EXPECT_TRUE(m.resetPending());
-    EXPECT_EQ(m.shader(), nullptr);
+    EXPECT_NE(m.shader(), nullptr) << "a ModifierShaderA (MA 0x00194750)";
     EXPECT_TRUE(m.isActiveNow());
     EXPECT_FALSE(m.resetPending());
     EXPECT_TRUE(m.bound());

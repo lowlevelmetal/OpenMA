@@ -5,13 +5,12 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
-#include "game/subobj/G23Pending.h"
+#include "game/fx/MAEffectShield.h"
 #include "game/subobj/ModifierShaders.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG23;
 using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
@@ -19,6 +18,15 @@ using engine::SceneNode;
 using moe::Variant;
 
 namespace {
+
+// The modifier's target as the MAEffectShield it is in the data (unit G21).
+// OpenMA: null for a target of another class (the original reads +0x238 and
+// +0x23c of whatever the target is).
+MAEffectShield* shieldOf(MoeEntity* target) {
+    return target != nullptr && target->isKindOf(classId("MAEffectShield"))
+               ? static_cast<MAEffectShield*>(target)
+               : nullptr;
+}
 
 // value - step, not below 0 (an ordered compare: a NaN stays).
 float decay(float value, X87 step) {
@@ -122,19 +130,20 @@ bool MAModSubObjectShield::isActiveNow() {
     if (m_shader == nullptr)
         return true;
     // The colour's four bytes as one dword (blue first).
-    m_shader->setColor(static_cast<std::uint32_t>(m_colour[0]) | (static_cast<std::uint32_t>(m_colour[1]) << 8) |
+    m_shader->setColor(static_cast<std::uint32_t>(m_colour[0]) |
+                       (static_cast<std::uint32_t>(m_colour[1]) << 8) |
                        (static_cast<std::uint32_t>(m_colour[2]) << 16) |
                        (static_cast<std::uint32_t>(m_colour[3]) << 24)); // MA 0x00194030
-    m_shader->setRipple(m_rippleFrequency, m_rippleAmplitude);            // MA 0x00193e80
-    m_shader->setStrength(m_strength);                                    // +0x34
+    m_shader->setRipple(m_rippleFrequency, m_rippleAmplitude);           // MA 0x00193e80
+    m_shader->setStrength(m_strength);                                   // +0x34
     if (m_currentUSpeed > m_uSpeed)
         m_currentUSpeed = decay(m_currentUSpeed, dt);
     if (m_currentVSpeed > m_uSpeed) // the original compares V with the U base too
         m_currentVSpeed = decay(m_currentVSpeed, dt);
     m_shader->setSpeeds(m_currentUSpeed, m_currentVSpeed); // +0x18, +0x20
     if (!MoeEntityLibrary::editorMode()) {
-        if (MoeEntity* shield = target())                     // MA 0x002139d0
-            m_strength = pending::MAEffectShield_strength(shield); // +0x238
+        if (MAEffectShield* shield = shieldOf(target())) // MA 0x002139d0
+            m_strength = shield->strength();             // +0x238
     }
     return true;
 }
@@ -163,9 +172,9 @@ void MAModSubObjectShield::onHit(const Vec3& direction) {
     m_currentVSpeed = kHitSpeed;
     if (MoeEntityLibrary::editorMode())
         return;
-    if (MoeEntity* shield = target()) { // MA 0x002139d0
-        const X87 left = X87(pending::MAEffectShield_strength(shield)) - X87(pending::MAEffectShield_hitCost(shield));
-        pending::MAEffectShield_setStrength(shield, 0.0 > left ? 0.0f : static_cast<float>(left));
+    if (MAEffectShield* shield = shieldOf(target())) {                     // MA 0x002139d0
+        const X87 left = X87(shield->strength()) - X87(shield->hitCost()); // +0x238, +0x23c
+        shield->setStrength(0.0 > left ? 0.0f : static_cast<float>(left));
     }
 }
 
