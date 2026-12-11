@@ -65,7 +65,7 @@ Stopwatch& corporalExecuteStopwatch();
 // slot 34, 0x3679c8: used by the material code (E05: 0x00042bc0, 0x00043050).
 MTRandom& randomA();
 // slot 377, 0x5254c8: the AI's and the weapons' aim (G11 MAAIBrain, G12 and
-// G42 attack states, G43 MAWpnGrp::ApplyInaccuracy).
+// G42 attack states, G43 MAWpnGrp::FindClearDirection, MA 0x00115ac0).
 MTRandom& randomB();
 
 // Adds the static initialisers of these objects to the registry, each in its
