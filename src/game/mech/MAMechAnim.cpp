@@ -762,8 +762,8 @@ void MAMech::updateFootEffect(SceneNode* ankle, const Vec3& position, std::int32
             engine::mgfx::SceneNode::from(effect)->setEmissionRate(r); // MA 0x0020e440
     };
     const std::uint32_t now = gameTimeMs();
-    if (!info->isInZone(0, 3, position.x, position.z) != 0 &&
-        !info->isInZone(0, 5, position.x, position.z) != 0) {
+    if (info->isInZone(0, 3, position.x, position.z) == 0 &&
+        info->isInZone(0, 5, position.x, position.z) == 0) {
         if (m_treeCollided) {
             if (type == kLeavesFx) {
                 endMs = now + 300;
