@@ -108,6 +108,39 @@ void endHitchFrame() {
 }
 } // namespace
 
+std::optional<DisplaySchedule> DisplaySchedule::parse(std::string_view text) {
+    if (text == "unlimited")
+        return DisplaySchedule{};
+    const std::string s(text);
+    char* end = nullptr;
+    const double hz = std::strtod(s.c_str(), &end);
+    if (s.empty() || end != s.c_str() + s.size() || !(hz >= 1.0 && hz <= 10000.0))
+        return std::nullopt;
+    DisplaySchedule d;
+    d.m_rate = hz;
+    return d;
+}
+
+std::optional<DisplaySchedule>& DisplaySchedule::fromEnvironment() {
+    static std::optional<DisplaySchedule> schedule = [] {
+        const char* v = std::getenv("OPENMA_DEBUG_DISPLAY_RATE");
+        return v != nullptr ? parse(v) : std::nullopt;
+    }();
+    return schedule;
+}
+
+double DisplaySchedule::next() {
+    ++m_frame;
+    if (m_rate > 0.0)
+        return 1.0 / m_rate;
+    if (m_frame % 211 == 0)
+        return 0.090;
+    if (m_frame % 61 == 0)
+        return 0.045;
+    m_state = m_state * 1664525u + 1013904223u;
+    return 0.002 + static_cast<double>((m_state >> 8) % 8000u) * 1e-6;
+}
+
 bool enabled() { return timingOn() || hitchesOn(); }
 
 void add(std::string_view stage, double ms) {

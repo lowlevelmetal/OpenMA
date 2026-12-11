@@ -20,6 +20,7 @@
 #include "engine/core/GameClock.h"
 #include "game/app/App.h"
 #include "game/app/AppHost.h"
+#include "game/app/FrameLog.h"
 #include "game/app/GameMain.h"
 #include "game/app/Launch.h"
 #include "game/frontend/PlayerProfile.h"
@@ -89,6 +90,8 @@ public:
         if (std::exchange(m_blocked, false))
             dt = std::min(dt, engine::GameClock::kFrameSeconds);
         m_clock.advance(dt);
+        if (!m_clock.paused())
+            m_simTime += dt;
         const bool original = m_clock.mode() == engine::GameClock::Mode::Original;
         while (m_clock.pendingFrames() > 0) {
             const bool last = m_clock.pendingFrames() == 1;
@@ -96,6 +99,7 @@ public:
             m_lastReading = 0.0;
             m_main->gameFrame(m_clock.beginGameFrame(), original && last);
             m_clock.resumeAt(m_lastReading);
+            game::frame_log::gameFrame(m_clock.gameFrames()); // OPENMA_DEBUG_FRAME_LOG
         }
     }
 
@@ -110,6 +114,9 @@ public:
         if (!m_main)
             return;
         m_main->drawFrame(static_cast<float>(m_clock.alpha()));
+        if (game::frame_log::enabled()) // OPENMA_DEBUG_FRAME_LOG
+            game::frame_log::drawnFrame(++m_drawnFrames, platform::nowSeconds(), m_simTime,
+                                        m_clock.gameFrames(), m_clock.alpha());
     }
 
     // --- game::AppHost -------------------------------------------------------------------
@@ -172,6 +179,10 @@ private:
     double m_lastOutsidePicture = 0.0; // when the last picture outside the drawn frames was presented
     bool m_blocked = false;            // pictures were presented outside the drawn frames
     bool m_frame = false;              // an RHI frame is open
+    // The frame-rate log's (OPENMA_DEBUG_FRAME_LOG): the real time told to the
+    // clock while it ran, the frames drawn.
+    double m_simTime = 0.0;
+    std::uint64_t m_drawnFrames = 0;
 };
 
 } // namespace

@@ -127,8 +127,11 @@ controllers laid out like the Xbox controller, a settings page).
 - Development aids are `OPENMA_DEBUG_*` environment variables
   (`OPENMA_DEBUG_TIMING`, `OPENMA_DEBUG_HITCHES`, `OPENMA_DEBUG_FIXED_DT`,
   `OPENMA_DEBUG_SHOT_FRAMES`, `OPENMA_DEBUG_SETTINGS`,
-  `OPENMA_DEBUG_INPUT_PLAYBACK`/`_RECORD`, `OPENMA_DEBUG_XGFX_SHADERS`),
-  off unless set.
+  `OPENMA_DEBUG_INPUT_PLAYBACK`/`_RECORD`, `OPENMA_DEBUG_XGFX_SHADERS`,
+  `OPENMA_DEBUG_DISPLAY_RATE` (a synthetic display schedule, `<hz>` or
+  `unlimited`) and `OPENMA_DEBUG_FRAME_LOG` (per game frame state hashes,
+  per drawn frame camera and 'Mech; see `docs/framerate.md`)), off unless
+  set.
 - Errors: no exceptions in `src/`; failures return `bool`, `std::optional`
   or a null pointer and fill an optional `std::string* error`. Log with a
   lower-case subsystem prefix (`log::info("vfs: ...")`).

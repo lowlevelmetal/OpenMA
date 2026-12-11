@@ -107,6 +107,16 @@ public:
     // so that the drawing changes nothing the game reads.
     static bool prepareItems();
     static void setPrepareItems(bool prepare);
+    // OpenMA debugging aid (the frame-rate log, docs/framerate.md): the
+    // camera the last view drawn (RenderView, not prepareView) was drawn
+    // with, as BeginView gave it to the renderer camera, and the draw alpha.
+    struct DrawnView {
+        Vec3 position;
+        Mat44 view;
+        float alpha = 1.0f;
+        std::uint64_t count = 0; // views drawn so far
+    };
+    static const DrawnView& lastDrawnView();
     // MA 0x0004ea40 SceneRenderer::FindShadowLight: the first active root
     // child that is a visible directional light.
     SceneNode* findShadowLight(SceneNode* root);

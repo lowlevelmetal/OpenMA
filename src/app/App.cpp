@@ -423,6 +423,11 @@ int run(const CommandLine& cl) {
             }();
             fixedDt > 0.0)
             dt = fixedDt;
+        // Development aid: OPENMA_DEBUG_DISPLAY_RATE=<hz>|unlimited, a
+        // synthetic display schedule (timing::DisplaySchedule) for the
+        // frame-rate measurements of docs/framerate.md.
+        if (auto& schedule = timing::DisplaySchedule::fromEnvironment())
+            dt = schedule->next();
 
         render::Device& dev = ctx.device();
         bool begun = false;

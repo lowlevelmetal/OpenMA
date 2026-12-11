@@ -15,9 +15,38 @@
 // typical frame (a lasting slowdown, not a hitch).
 
 #include <chrono>
+#include <cstdint>
+#include <optional>
 #include <string_view>
 
 namespace ma::app::timing {
+
+// OpenMA debugging aid (not in MA, docs/framerate.md): a synthetic display
+// schedule, the real time each frame tells the game instead of the clock's
+// (OPENMA_DEBUG_DISPLAY_RATE). "<hz>" is a fixed rate (30, 60, 144, 240 ...;
+// 29.97 is the console's); "unlimited" an irregular one, the same in every
+// run: 2-10 ms frames with a 45 ms frame every 61st and a 90 ms one every
+// 211th (both under the GameClock's catch-up limit), as an uncapped frame
+// rate with hitches would give. The game frames then follow the same
+// schedule whatever the machine does, so runs at different display rates
+// can be compared frame for frame.
+class DisplaySchedule {
+public:
+    // Parses the variable's value; nothing for an empty or bad one.
+    static std::optional<DisplaySchedule> parse(std::string_view text);
+    // The schedule OPENMA_DEBUG_DISPLAY_RATE gives, if it is set.
+    static std::optional<DisplaySchedule>& fromEnvironment();
+
+    // The next frame's length (seconds).
+    double next();
+    // 0 for the irregular schedule.
+    double rate() const { return m_rate; }
+
+private:
+    double m_rate = 0.0;
+    std::uint32_t m_state = 0x2545f491u;
+    std::uint64_t m_frame = 0;
+};
 
 // Whether OPENMA_DEBUG_TIMING or OPENMA_DEBUG_HITCHES is set (read once).
 bool enabled();

@@ -376,6 +376,9 @@ public:
     static void finishGameFrame();
     static std::uint32_t gameFrame();
     const Mat44& previousWorld() const { return m_previousWorld; }
+    // Whether the world matrix changed in the last game frame (from
+    // previousWorld(), which drawWorld blends from unless the move is a jump).
+    bool movedLastGameFrame() const { return m_previousFrame + 1 == gameFrame() && m_previousValid; }
 
     // The scene statistics (MA 0x0036839c, 0x003683a0, 0x003683a4), reset by
     // SceneMgr::ResetStats (MA 0x0004c620).
