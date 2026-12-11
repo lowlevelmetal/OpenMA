@@ -199,6 +199,11 @@ private:
     void packConstants(bool program);
     render::TextureHandle depthFor(Surface* depth, render::Extent2D size);
     void applyGamma();
+    // OPENMA_DEBUG_XGFX_TRACE: one line per draw of the traced frames.
+    bool tracing() const;
+    void traceDraw(std::uint32_t primitive, std::uint32_t count, std::uint32_t firstVertex, bool indexed,
+                   bool userData, std::uint32_t stride, std::uint64_t bytesRead,
+                   const std::array<render::TextureKind, 4>& kinds, std::uint8_t stagesUsed);
 
     render::Device& m_rhi;
     D3DPRESENT_PARAMETERS m_present;
@@ -242,6 +247,9 @@ private:
     render::TextureHandle m_gammaCopy, m_gammaLut;
     render::Extent2D m_gammaCopySize;
     render::ShaderHandle m_gammaShader;
+
+    std::string m_trace;           // the traced frame's lines, written at Present
+    std::uint32_t m_traceDraw = 0; // draws traced in the frame
 };
 
 } // namespace ma::xgfx
