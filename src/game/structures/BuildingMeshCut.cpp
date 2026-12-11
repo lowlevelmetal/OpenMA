@@ -168,23 +168,24 @@ CutVertex unpackVertex(const std::uint8_t* memory, std::uint32_t fvf) {
     return v;
 }
 
-// MA 0x001a3130
+// MA 0x001a3130 (each part an x87 FSUB stored as a float)
 bool vertexDifference(const CutVertex& a, const CutVertex& b, CutVertex& out, std::uint32_t fvf) {
-    out.position.x = a.position.x - b.position.x;
-    out.position.y = a.position.y - b.position.y;
-    out.position.z = a.position.z - b.position.z;
+    const auto sub = [](float x, float y) { return static_cast<float>(static_cast<X87>(x) - y); };
+    out.position.x = sub(a.position.x, b.position.x);
+    out.position.y = sub(a.position.y, b.position.y);
+    out.position.z = sub(a.position.z, b.position.z);
     if ((fvf & kFvfNormal) != 0) {
-        out.normal.x = a.normal.x - b.normal.x;
-        out.normal.y = a.normal.y - b.normal.y;
-        out.normal.z = a.normal.z - b.normal.z;
+        out.normal.x = sub(a.normal.x, b.normal.x);
+        out.normal.y = sub(a.normal.y, b.normal.y);
+        out.normal.z = sub(a.normal.z, b.normal.z);
     }
     if ((fvf & (kFvfTex1 | kFvfTex2)) != 0) {
-        out.uv0.x = a.uv0.x - b.uv0.x;
-        out.uv0.y = a.uv0.y - b.uv0.y;
+        out.uv0.x = sub(a.uv0.x, b.uv0.x);
+        out.uv0.y = sub(a.uv0.y, b.uv0.y);
     }
     if ((fvf & kFvfTex2) != 0) {
-        out.uv1.x = a.uv1.x - b.uv1.x;
-        out.uv1.y = a.uv1.y - b.uv1.y;
+        out.uv1.x = sub(a.uv1.x, b.uv1.x);
+        out.uv1.y = sub(a.uv1.y, b.uv1.y);
     }
     return true;
 }
@@ -276,7 +277,7 @@ bool BuildingMeshCut::classify() {
 }
 
 // MA 0x001a3e90
-bool BuildingMeshCut::classifyTriangles(mgMesh* mesh, std::vector<std::uint16_t>& unused,
+bool BuildingMeshCut::classifyTriangles(mgMesh* mesh, std::vector<std::uint16_t>& cleared,
                                         std::vector<std::uint16_t>& cut, std::vector<std::uint16_t>& kept) {
     IndexList* list = nullptr;
     mesh->indexData(&list); // slot 9
@@ -286,7 +287,7 @@ bool BuildingMeshCut::classifyTriangles(mgMesh* mesh, std::vector<std::uint16_t>
     const auto* vertices = group != nullptr ? static_cast<const std::uint8_t*>(group->lock(1)) : nullptr;
     const std::int32_t stride = group != nullptr ? group->stride() : 0;
     const float radiusSq = static_cast<float>(static_cast<X87>(m_radius) * m_radius);
-    unused.clear();
+    cleared.clear();
     cut.clear();
     kept.clear();
     const std::int32_t count = mesh->primitiveCount(); // slot 25
@@ -365,9 +366,10 @@ void BuildingMeshCut::appendShardIndices(mgMesh* shardMesh, std::uint32_t offset
 }
 
 // MA 0x001a4950 (unnamed): one vertex per shard-mesh vertex, its first two
-// floats taken as (s, t) on the triangle: base + s A + t B (MA 0x001a2e00)
-// over the whole record. (Which of the edge differences the original pairs
-// with s is read from the pseudocode: s with v1 - v0.)
+// floats taken as (s, t) on the triangle: (base + s b) + t a (MA 0x001a2e00,
+// whose third argument is a, scaled by t, and fourth b, scaled by s) over the
+// whole record. MA 0x001a4a20 passes a = v1 - v0 and b = v2 - v0, so s runs
+// along v2 - v0 and t along v1 - v0 (read in assembly).
 void BuildingMeshCut::instanceShard(mgMesh* shardMesh, const CutVertex& base, const CutVertex& a,
                                     const CutVertex& b) {
     VertexGroup* group = nullptr;
@@ -384,12 +386,12 @@ void BuildingMeshCut::instanceShard(mgMesh* shardMesh, const CutVertex& base, co
         float st[2];
         std::memcpy(st, memory + static_cast<std::ptrdiff_t>(i) * stride, sizeof st);
         float baseRows[12];
-        float sRows[12];
         float tRows[12];
+        float sRows[12];
         float out[12];
         std::memcpy(baseRows, &base, sizeof baseRows);
-        std::memcpy(sRows, &a, sizeof sRows);
-        std::memcpy(tRows, &b, sizeof tRows);
+        std::memcpy(tRows, &a, sizeof tRows);
+        std::memcpy(sRows, &b, sizeof sRows);
         building_damage::evalBasis3x4(st, baseRows, tRows, sRows, out);
         std::memcpy(&m_newVertices[first + static_cast<std::size_t>(i)], out, sizeof out);
     }
@@ -480,7 +482,10 @@ bool BuildingMeshCut::buildShards(mgMesh* mesh, const std::vector<std::uint16_t>
     rim->setMaterial(material); // slot 6
     if (material != nullptr)
         material->release();
-    classifyTriangles(rim, m_unused2, m_cut, m_kept); // MA 0x001a3e90
+    // MA 0x001a3e90 with +0x60 as both the emptied list and the one within
+    // the radius: the rim's cut triangles land in +0x60, +0x6c keeps the
+    // mesh's.
+    classifyTriangles(rim, m_unused2, m_unused2, m_kept);
     const std::vector<std::uint16_t> rimKept = m_kept;
     buildFromTriangles(rimKept, rim, out); // MA 0x001a4120
     rim->release();
@@ -511,10 +516,9 @@ bool BuildingMeshCut::subdivideCut(mgMesh* mesh, const std::vector<std::uint16_t
     std::vector<std::uint16_t> triangles;
     building_damage::Subdivider subdivider;
     subdivider.setLists(&vertices, &triangles); // MA 0x001a8d50
-    X87 minArea = static_cast<X87>(m_radius) * 3.0f;
-    subdivider.minArea = static_cast<float>(minArea);
-    if (10.0 <= minArea)
-        subdivider.minArea = 10.0f;
+    // radius * 3, at most 10 (at or above 10, and NaN, give 10).
+    const X87 minArea = static_cast<X87>(m_radius) * 3.0f;
+    subdivider.minArea = minArea < 10.0f ? static_cast<float>(minArea) : 10.0f;
     subdivider.centre = m_localCentre;
     subdivider.radiusSq = static_cast<float>(static_cast<X87>(m_radius) * m_radius);
     subdivider.scale = m_scale;
@@ -535,10 +539,10 @@ bool BuildingMeshCut::subdivideCut(mgMesh* mesh, const std::vector<std::uint16_t
             vertices[n0 & 0xffff] = unpackVertex(p0, fvf);
             vertices[n1 & 0xffff] = unpackVertex(p1, fvf);
             vertices[n2 & 0xffff] = unpackVertex(p2, fvf);
-            if (12.0f <= area)
-                subdivider.split(n0, n1, n2, area); // MA 0x001a9570
-            else
+            if (area < 12.0f) // below 12 (ordered) emitted; NaN is split
                 subdivider.emit(n0, n1, n2);
+            else
+                subdivider.split(n0, n1, n2, area); // MA 0x001a9570
         }
     }
     if (vertices.empty()) {
@@ -587,18 +591,9 @@ void BuildingMeshCut::spawnFires(SceneNode* node) {
         building->spawnFire(m_newVertices[k].position, node); // MA 0x00117150
 }
 
-// MA 0x001a3030
+// MA 0x001a3030: above 1.81 (ordered; NaN is not large).
 bool BuildingMeshCut::isLargeTriangle(const Vec3& a, const Vec3& b, const Vec3& c) const {
-    const float e1x = static_cast<float>((static_cast<X87>(b.x) - a.x) * m_scale.x);
-    const float e1y = static_cast<float>((static_cast<X87>(b.y) - a.y) * m_scale.y);
-    const float e1z = static_cast<float>((static_cast<X87>(b.z) - a.z) * m_scale.z);
-    const float e2x = static_cast<float>((static_cast<X87>(c.x) - a.x) * m_scale.x);
-    const float e2y = static_cast<float>((static_cast<X87>(c.y) - a.y) * m_scale.y);
-    const float e2z = static_cast<float>((static_cast<X87>(c.z) - a.z) * m_scale.z);
-    const X87 length = math::fastLength3(static_cast<float>(static_cast<X87>(e2z) * e1y - static_cast<X87>(e2y) * e1z),
-                                         static_cast<float>(static_cast<X87>(e1z) * e2x - static_cast<X87>(e2z) * e1x),
-                                         static_cast<float>(static_cast<X87>(e2y) * e1x - static_cast<X87>(e1y) * e2x));
-    return kLargeTriangleArea < length * 0.5;
+    return kLargeTriangleArea < building_damage::halfScaledCrossLength(a, b, c, m_scale);
 }
 
 } // namespace ma::game

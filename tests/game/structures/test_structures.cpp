@@ -374,6 +374,43 @@ TEST(Structures, SubdividerSplitsNearTheHole) {
         EXPECT_LT(i, vertices.size());
 }
 
+// MA 0x001a8c00 (read in assembly): the position is weighted by 1 - t as the
+// x87 stack keeps it, the normal and texture coordinates by its stored float.
+// With t = 0.1f the two differ: 0.9 * 3 rounds to 2.7f, float(0.9) * 3 to
+// the float below it.
+TEST(Structures, LerpWeightsThePositionUnrounded) {
+    CutVertex a;
+    a.position = Vec3{3.0f, 0.0f, 0.0f};
+    a.normal = Vec3{3.0f, 0.0f, 0.0f};
+    CutVertex b;
+    CutVertex l;
+    building_damage::lerp(a, b, 0.1f, l);
+    EXPECT_EQ(l.position.x, 2.7f);
+    EXPECT_EQ(l.normal.x, std::nextafter(2.7f, 0.0f));
+}
+
+// MA 0x001a9570 (read in assembly): only an area below minArea (ordered) is
+// emitted at once, so a NaN area goes on to the distance test and, near the
+// hole, to the shape: this sliver (middle edge 10 times the shortest) is
+// split at two midpoints into three triangles small enough to be emitted.
+TEST(Structures, SubdividerSplitsANaNArea) {
+    std::vector<CutVertex> vertices(3);
+    vertices[0].position = Vec3{0.0f, 0.0f, 0.0f};
+    vertices[1].position = Vec3{10.0f, 0.0f, 0.0f};
+    vertices[2].position = Vec3{10.0f, 1.0f, 0.0f};
+    std::vector<std::uint16_t> indices;
+    building_damage::Subdivider sub;
+    sub.setLists(&vertices, &indices);
+    sub.minArea = 6.0f;
+    sub.radiusSq = 4.0f;
+    sub.scale = Vec3{1.0f, 1.0f, 1.0f};
+    sub.centre = Vec3{9.0f, 0.5f, 0.0f};
+    EXPECT_EQ(sub.shape(0, 1, 2), 1);
+    sub.split(0, 1, 2, std::nanf(""));
+    EXPECT_EQ(vertices.size(), 5u);
+    EXPECT_EQ(indices.size(), 9u);
+}
+
 // MA 0x001a8990: the terrain and collidable corporals other than the
 // shooter, plain corporals and buildings; movers but not projectiles.
 TEST(Structures, TargetRayFilter) {

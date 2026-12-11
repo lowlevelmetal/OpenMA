@@ -5,9 +5,9 @@
 // builds on its stack, with its methods MA 0x001a8a30-0x001a97b0) and the
 // SSE basis evaluation the shards use (MA 0x001a2e00, numerics.md 5).
 //
-// Read from the pseudocode; the x87 code of MA 0x001a8a30-0x001a97b0 was not
-// reviewed instruction by instruction (the parity record lists them as open):
-// float stores are where the pseudocode shows float variables.
+// The x87 code of MA 0x001a8a30-0x001a97b0 was read in assembly: float
+// stores, the order of the sums and the NaN polarity of each comparison
+// follow it.
 
 #include "core/Math.h"
 #include "core/X87.h"
@@ -82,6 +82,10 @@ struct Subdivider {
     // default).
     void resizeVertices(std::uint32_t n);
 };
+
+// The body MA 0x001a8a30 and MA 0x001a3030 share: half the FastLength3 of
+// the scaled edges' cross product, with the original's float stores.
+X87 halfScaledCrossLength(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& scale);
 
 // MA 0x001a8b00 (unnamed): the midpoint of two vertices, each part (a + b)
 // * 0.5.

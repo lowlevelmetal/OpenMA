@@ -53,13 +53,17 @@ Numerics: read in assembly (REA `procedure_assembly`): 0x1271d0, 0x126f10,
 0x119fc0, 0x11a440, 0x1192c0, 0x119420, 0x119480, 0x1198e0, 0x118dc0,
 0x117680, 0x117440, 0x117820, 0x118070, 0x118710, 0x118b20, 0x117300,
 0x1175d0, 0x118420, 0x117380, 0x117110, 0x1a3e90, 0x1a3510, 0x1a3310,
-0x1a2e00, 0x1a8900, 0x1a8990, 0x140b0. Constants: 0.25 (double 0x304738 compared,
+0x1a2e00, 0x1a8900, 0x1a8990, 0x140b0, and in review 0x1a8a30, 0x1a3030,
+0x1a8b00, 0x1a8c00, 0x1a8d70, 0x1a9570, 0x1a9270, 0x1a97b0, 0x1a8fe0,
+0x1a4450, 0x1a4ae0, 0x1a4a20, 0x1a4950, 0x1a4310, 0x1a3130, 0x1a43a0,
+0x118710, 0x37d00. Constants: 0.25 (double 0x304738 compared,
 float 0x2eba2c loaded), 0.1 (0x2e8678), 0.002 (0x304734), 300 (0x304730),
 0.0033333334 (0x300020), 0.9 (0x2fc334), 180 (0x2fd4dc), 1000 (0x2ecebc), 25
 (0x2fd4d8), 0.6 (0x302a58), 0.017453292 (0x2ea128), 57.295776 (0x2f6cc0),
-4294967296 (0x2e98bc, the unsigned conversion). The cutter's subdivision
-(0x1a8a30-0x1a97b0, 0x1a4450's arithmetic) was ported from the pseudocode
-only; those rows are open until their x87 code is reviewed.
+4294967296 (0x2e98bc, the unsigned conversion), 0.5 (0x2e9e64), 1.0
+(0x2e8dc0), 3.0 (0x2ecd40), 10.0 (0x2e8548), 12.0 (0x312b8c), 1.81 (0x312b68).
+The cutter's subdivision and rim were first ported from the pseudocode; the
+review read them in assembly and fixed what differed (rows marked fixed).
 
 ## Functions
 
@@ -146,17 +150,24 @@ only; those rows are open until their x87 code is reviewed.
 | `step`, `runStep` | `0x001a4fb0`, `0x001a4ee0` | verified | |
 | `computeLocalCentre`, `classify`, `classifyTriangles` | `0x001a2ee0`, `0x001a43a0`, `0x001a3e90` | verified | x87 read: radius² stored float, the scaled triangles, PointTriangleDistSq compared unrounded |
 | `rebuildKept`, `buildFromTriangles` | `0x001a42a0`, `0x001a4120` | verified | |
-| `subdivideCut` | `0x001a4450` | open | from the pseudocode: 3 * radius capped at 10, the 12.0 test, the new mesh with the source's material |
+| `subdivideCut` | `0x001a4450` | fixed | x87 read: 3 * radius capped at 10 (at or above 10 and NaN give 10), a cut triangle below 12 (ordered) emitted and anything else (NaN too) split; the new mesh with the source's material. Review: both comparisons had the wrong NaN polarity |
 | `buildMesh`, `writeVertices` | `0x001a3510`, `0x001a2f40` | verified | |
 | `addShards` | `0x001a4e90` | verified | |
-| `buildShards`, `shardTriangle`, `instanceShard`, `appendShardIndices` | `0x001a4ae0`, `0x001a4a20`, `0x001a4950`, `0x001a4310` | open | from the pseudocode (0x001a4ae0's is garbled): the pieces' kept triangles plus a shard (the World's shard mesh, its vertices' first two floats taken as (s, t)) on each cut triangle larger than 1.81, less what lies within the radius; which edge difference pairs with s is inferred (v1 - v0) |
+| `buildShards`, `shardTriangle`, `instanceShard`, `appendShardIndices` | `0x001a4ae0`, `0x001a4a20`, `0x001a4950`, `0x001a4310` | fixed | read in assembly: the pieces' kept triangles plus a shard (the World's shard mesh, its vertices' first two floats taken as (s, t)) on each cut triangle larger than 1.81, less what lies within the radius. Each shard vertex is (v0 + s (v2 - v0)) + t (v1 - v0): 0x001a4a20 passes v1 - v0 third and v2 - v0 fourth and 0x001a2e00 scales its fourth by s (the first port paired s with v1 - v0). The rim's classification (0x001a3e90) puts its cut triangles in +0x60, leaving +0x6c (the first port overwrote +0x6c). The original does not check the shard mesh, the vertex data or the index list for null; OpenMA does |
 | `playGlassHit`, `playConcreteHit`, `spawnFires` | `0x001a3310 Building::PlayGlassHit`, `0x001a33b0`, `0x001a3470 BuildingMeshCut::SpawnFires` | verified | every 30th, 60th, 50th new vertex |
-| `isLargeTriangle` | `0x001a3030` | open | from the pseudocode (> 1.81) |
+| `isLargeTriangle` | `0x001a3030` | fixed | x87 read: the same body as 0x001a8a30 (`halfScaledCrossLength`, with the stores listed there), above 1.81 (ordered) |
 | `unpackVertex` | `0x001a2d90` (filed under G42) | verified | only the cutter calls it |
-| `vertexDifference`, `xAxisScale` | `0x001a3130`, `0x001a3200` | verified | |
+| `vertexDifference`, `xAxisScale` | `0x001a3130`, `0x001a3200` | verified | x87 read (0x001a3130): a - b, each part an FSUB stored as a float, from the source's packed layout (OpenMA unpacks first: the same values) |
 | `building_damage::evalBasis3x4` | `0x001a2e00 BuildingDamage::EvalBasis3x4_SSE` | verified | assembly read: packed SSE, (base + s A) + t B rounded to float per operation; float arithmetic, not X87. Its caller (the shards) is open |
-| `Subdivider::area`, `split`, `shape`, `split4`, `splitTwoMidpoints`, `splitSliver`, `setLists`, `resizeVertices` | `0x001a8a30`, `0x001a9570`, `0x001a8d70`, `0x001a9270`, `0x001a97b0`, `0x001a8fe0`, `0x001a8d50`, `0x001a43f0` | open | ported from the pseudocode; the x87 rounding of the intermediate products not reviewed |
-| `midpoint`, `lerp` | `0x001a8b00`, `0x001a8c00` | open | as above |
+| `Subdivider::area`, `halfScaledCrossLength` | `0x001a8a30` | fixed | x87 read: (b - a).z, all of c - a, (b - a).x * scale.x, (c - a).y and .z times the scale and the three cross parts are stored as floats, the rest stays on the stack; FastLength3 * 0.5f. The first port rounded every scaled difference |
+| `Subdivider::split` | `0x001a9570` | fixed | x87 read: an area below minArea (ordered) is emitted, NaN goes on; the scaled distance is stored as a float and a triangle beyond radius² (ordered) is emitted, NaN is shaped. The first port had both NaN polarities reversed. (A debug break below 0.01 when 0x00389810 is set; nothing sets it) |
+| `Subdivider::shape` | `0x001a8d70` | fixed | x87 read: edge differences stored as floats; lengths SqrtClamped(float((x x + y y) + z z)); \|m.s\| summed z, y, x; 2 when m s 0.5 < \|m.s\|, 1 when m / s > 3 (ordered). The first port summed the length z first and the dot x first |
+| `Subdivider::split4` | `0x001a9270` | fixed | x87 read: loops while the area is not below minArea (NaN loops on, as the original); the distance compared unrounded with radius²; area * 0.25 stored |
+| `Subdivider::splitTwoMidpoints` | `0x001a97b0` | verified | x87 read: lerp(middle.b, middle.a, 0.5), lerp(longest.a, longest.b, 0.5); the three splits and their areas in the listing's vertex order for both cases |
+| `Subdivider::splitSliver` | `0x001a8fe0` | fixed | x87 read: t1 = \|l.s\| / l² stored and clamped (below 0.25 ordered gives 0.25; at or above 1, and NaN, give 1); t = t1 / (t2 + t1) stored; lerp(other, shared, t). The first port turned a NaN t1 into 0.25 and summed the dot x first |
+| `Subdivider::setLists`, `resizeVertices` | `0x001a8d50`, `0x001a43f0` | verified | |
+| `midpoint` | `0x001a8b00` | fixed | x87 read: (a + b) * 0.5 per part, the position's and the normal's z sums stored as floats before halving |
+| `lerp` | `0x001a8c00` | fixed | x87 read: the position is weighted by 1 - t as the stack keeps it, the rest by its stored float (FST); in the position and normal x adds both products unrounded, y the stored first product and the unrounded second, z both stored. The first port used the float 1 - t for all and rounded no product (test `LerpWeightsThePositionUnrounded`) |
 | `TerrainDecalNode` (constructor, destructor, updateTransforms) | `0x001a8850`, `0x001a88d0`, `0x001a88b0`, `0x001a88c0`, `0x001a8900` | verified | the decal's update (G09) pending |
 | `TargetRayFilter::accept` | `0x001a8990` | verified | |
 | `registerG20` | `0x002355f0`, `0x00235610`, `0x00235630`, `0x00235650`, `0x00235670`, `0x00235790`, `0x002358d0` (StaticInit_Register_*) | verified | the registrations are the registry's; the unit attaches the factories |

@@ -14,16 +14,20 @@ Vec3 scaled(const Vec3& p, const Vec3& s) {
     return Vec3{s.x * p.x, s.y * p.y, s.z * p.z};
 }
 
+// An edge's length: Math::SqrtClamped (MA 0x001f5c80) of float((x x + y y)
+// + z z), stored as a float.
 float edgeLength(const Vec3& v) {
     const X87 x = v.x;
     const X87 y = v.y;
     const X87 z = v.z;
-    return static_cast<float>(math::sqrtClamped(static_cast<float>((z * z + y * y) + x * x))); // MA 0x001f5c80
+    return static_cast<float>(math::sqrtClamped(static_cast<float>((x * x + y * y) + z * z)));
 }
 
+// Math::Abs (MA 0x001f5870) of the dot product stored as a float; the
+// products are summed z, y, then x.
 X87 absDot(const Vec3& a, const Vec3& b) {
-    const X87 dot = (static_cast<X87>(a.x) * b.x + static_cast<X87>(a.y) * b.y) + static_cast<X87>(a.z) * b.z;
-    return math::abs(static_cast<float>(dot)); // Math::Abs
+    const X87 dot = (static_cast<X87>(a.z) * b.z + static_cast<X87>(a.y) * b.y) + static_cast<X87>(a.x) * b.x;
+    return math::abs(static_cast<float>(dot));
 }
 
 // The other end of `e` from `v`'s side: e.a unless e.a differs from `v`
@@ -47,42 +51,70 @@ void evalBasis3x4(const float st[2], const float base[12], const float tRows[12]
     }
 }
 
-// MA 0x001a8b00
+// MA 0x001a8b00: x and y of the position and the normal are halved on the
+// x87 stack; their z sums are stored as floats first. The normal's sums read
+// b first (the same sum).
 void midpoint(const CutVertex& a, const CutVertex& b, CutVertex& out) {
     const auto half = [](float x, float y) { return static_cast<float>((static_cast<X87>(x) + y) * 0.5f); };
+    const auto halfOfStored = [](float x, float y) {
+        return static_cast<float>(static_cast<X87>(static_cast<float>(static_cast<X87>(x) + y)) * 0.5f);
+    };
     out.position = Vec3{half(a.position.x, b.position.x), half(a.position.y, b.position.y),
-                        half(a.position.z, b.position.z)};
-    out.normal = Vec3{half(b.normal.x, a.normal.x), half(b.normal.y, a.normal.y), half(b.normal.z, a.normal.z)};
+                        halfOfStored(a.position.z, b.position.z)};
+    out.normal =
+        Vec3{half(b.normal.x, a.normal.x), half(b.normal.y, a.normal.y), halfOfStored(b.normal.z, a.normal.z)};
     out.uv0 = Vec2{half(a.uv0.x, b.uv0.x), half(a.uv0.y, b.uv0.y)};
     out.uv1 = Vec2{half(a.uv1.x, b.uv1.x), half(a.uv1.y, b.uv1.y)};
 }
 
-// MA 0x001a8c00
+// MA 0x001a8c00: the position uses 1 - t as the x87 stack keeps it, the rest
+// the float the original stores (FST) of it. In the position and the normal,
+// x adds both products unrounded, y adds the stored first product to the
+// unrounded second, z adds the two stored products.
 void lerp(const CutVertex& a, const CutVertex& b, float t, CutVertex& out) {
-    const float u = static_cast<float>(1.0 - static_cast<X87>(t));
-    const auto mix = [u, t](float x, float y) {
-        return static_cast<float>(static_cast<X87>(u) * x + static_cast<X87>(t) * y);
+    const X87 tt = t;
+    const X87 oneMinusT = 1.0 - tt; // 1.0f (0x002e8dc0) - t
+    const X87 u = static_cast<float>(oneMinusT);
+    const auto mix3 = [tt](X87 w, const Vec3& p, const Vec3& q) {
+        return Vec3{static_cast<float>(w * p.x + tt * q.x),
+                    static_cast<float>(static_cast<X87>(static_cast<float>(w * p.y)) + tt * q.y),
+                    static_cast<float>(static_cast<X87>(static_cast<float>(w * p.z)) +
+                                       static_cast<X87>(static_cast<float>(tt * q.z)))};
     };
-    out.position = Vec3{mix(a.position.x, b.position.x), mix(a.position.y, b.position.y),
-                        mix(a.position.z, b.position.z)};
-    out.normal = Vec3{mix(a.normal.x, b.normal.x), mix(a.normal.y, b.normal.y), mix(a.normal.z, b.normal.z)};
+    const auto mix = [u, tt](float x, float y) { return static_cast<float>(u * x + tt * y); };
+    out.position = mix3(oneMinusT, a.position, b.position);
+    out.normal = mix3(u, a.normal, b.normal);
     out.uv0 = Vec2{mix(a.uv0.x, b.uv0.x), mix(a.uv0.y, b.uv0.y)};
     out.uv1 = Vec2{mix(a.uv1.x, b.uv1.x), mix(a.uv1.y, b.uv1.y)};
 }
 
+// The body of MA 0x001a8a30 and MA 0x001a3030 (the same code in both): half
+// the FastLength3 (MA 0x001f5900) of (b - a) x (c - a), each part times the
+// scale. The x87 code stores (b - a).z, all of c - a, (b - a).x times the
+// scale, (c - a).y and .z times the scale and the three cross-product parts as
+// floats; the other values stay on the stack.
+X87 halfScaledCrossLength(const Vec3& a, const Vec3& b, const Vec3& c, const Vec3& scale) {
+    const X87 bx = static_cast<X87>(b.x) - a.x;
+    const X87 by = static_cast<X87>(b.y) - a.y;
+    const float bz = static_cast<float>(static_cast<X87>(b.z) - a.z);
+    const float cx = static_cast<float>(static_cast<X87>(c.x) - a.x);
+    const float cy = static_cast<float>(static_cast<X87>(c.y) - a.y);
+    const float cz = static_cast<float>(static_cast<X87>(c.z) - a.z);
+    const X87 e1x = static_cast<float>(bx * scale.x);
+    const X87 e1y = by * scale.y;
+    const X87 e1z = static_cast<X87>(bz) * scale.z;
+    const X87 e2x = static_cast<X87>(cx) * scale.x;
+    const X87 e2y = static_cast<float>(static_cast<X87>(cy) * scale.y);
+    const X87 e2z = static_cast<float>(static_cast<X87>(cz) * scale.z);
+    const auto nx = static_cast<float>(e2z * e1y - e2y * e1z);
+    const auto ny = static_cast<float>(e1z * e2x - e2z * e1x);
+    const auto nz = static_cast<float>(e2y * e1x - e1y * e2x);
+    return math::fastLength3(nx, ny, nz) * 0.5f; // 0.5f (0x002e9e64)
+}
+
 // MA 0x001a8a30
 X87 Subdivider::area(const Vec3& a, const Vec3& b, const Vec3& c) const {
-    const float e1x = static_cast<float>((static_cast<X87>(b.x) - a.x) * scale.x);
-    const float e1y = static_cast<float>((static_cast<X87>(b.y) - a.y) * scale.y);
-    const float e1z = static_cast<float>((static_cast<X87>(b.z) - a.z) * scale.z);
-    const float e2x = static_cast<float>((static_cast<X87>(c.x) - a.x) * scale.x);
-    const float e2y = static_cast<float>((static_cast<X87>(c.y) - a.y) * scale.y);
-    const float e2z = static_cast<float>((static_cast<X87>(c.z) - a.z) * scale.z);
-    const X87 length =
-        math::fastLength3(static_cast<float>(static_cast<X87>(e2z) * e1y - static_cast<X87>(e2y) * e1z),
-                          static_cast<float>(static_cast<X87>(e1z) * e2x - static_cast<X87>(e2z) * e1x),
-                          static_cast<float>(static_cast<X87>(e2y) * e1x - static_cast<X87>(e1y) * e2x));
-    return length * 0.5;
+    return halfScaledCrossLength(a, b, c, scale);
 }
 
 void Subdivider::emit(std::uint32_t i0, std::uint32_t i1, std::uint32_t i2) {
@@ -98,7 +130,8 @@ void Subdivider::resizeVertices(std::uint32_t n) {
 
 // MA 0x001a9570
 void Subdivider::split(std::uint32_t i0, std::uint32_t i1, std::uint32_t i2, float triangleArea) {
-    if (minArea <= triangleArea) {
+    // Below minArea (ordered) the triangle is emitted; a NaN area goes on.
+    if (!(triangleArea < minArea)) {
         const std::vector<CutVertex>& v = *vertices;
         const Vec3 v2 = scaled(v[i2 & 0xffff].position, scale);
         const Vec3 v1 = scaled(v[i1 & 0xffff].position, scale);
@@ -107,7 +140,8 @@ void Subdivider::split(std::uint32_t i0, std::uint32_t i1, std::uint32_t i2, flo
         const float distanceSq = static_cast<float>(engine::pointTriangleDistSq(c, v0, v1, v2, nullptr, nullptr));
         // (A debug break at a distance below 0.01 when 0x00389810 is set;
         // nothing sets it.)
-        if (distanceSq <= radiusSq) {
+        // Beyond the radius (ordered) the triangle is emitted; NaN is split.
+        if (!(distanceSq > radiusSq)) {
             switch (shape(static_cast<std::uint16_t>(i0), static_cast<std::uint16_t>(i1),
                           static_cast<std::uint16_t>(i2))) {
             case 0:
@@ -134,9 +168,14 @@ int Subdivider::shape(std::uint16_t i0, std::uint16_t i1, std::uint16_t i2) {
     const Vec3& p0 = v[i0].position;
     const Vec3& p1 = v[i1].position;
     const Vec3& p2 = v[i2].position;
-    edges[0] = Edge{Vec3{p1.x - p0.x, p1.y - p0.y, p1.z - p0.z}, i0, i1, 0.0f};
-    edges[1] = Edge{Vec3{p2.x - p1.x, p2.y - p1.y, p2.z - p1.z}, i1, i2, 0.0f};
-    edges[2] = Edge{Vec3{p0.x - p2.x, p0.y - p2.y, p0.z - p2.z}, i2, i0, 0.0f};
+    // Each difference is an x87 FSUB stored as a float.
+    const auto diff = [](const Vec3& p, const Vec3& q) {
+        return Vec3{static_cast<float>(static_cast<X87>(p.x) - q.x), static_cast<float>(static_cast<X87>(p.y) - q.y),
+                    static_cast<float>(static_cast<X87>(p.z) - q.z)};
+    };
+    edges[0] = Edge{diff(p1, p0), i0, i1, 0.0f};
+    edges[1] = Edge{diff(p2, p1), i1, i2, 0.0f};
+    edges[2] = Edge{diff(p0, p2), i2, i0, 0.0f};
     for (Edge& e : edges)
         e.length = edgeLength(e.vector);
     longest = &edges[0];
@@ -160,7 +199,7 @@ int Subdivider::shape(std::uint16_t i0, std::uint16_t i1, std::uint16_t i2) {
 
 // MA 0x001a9270
 void Subdivider::split4(std::uint32_t i0, std::uint32_t i1, std::uint32_t i2, float triangleArea) {
-    while (minArea <= triangleArea) {
+    while (!(triangleArea < minArea)) { // NaN keeps splitting, as the original
         const std::vector<CutVertex>& v = *vertices;
         const Vec3 v2 = scaled(v[i2 & 0xffff].position, scale);
         const Vec3 v1 = scaled(v[i1 & 0xffff].position, scale);
@@ -235,12 +274,12 @@ void Subdivider::splitSliver() {
     resizeVertices((n & 0xffff) + 1);
     const X87 longSq = static_cast<X87>(longest->length) * longest->length;
     float t1 = static_cast<float>(absDot(longest->vector, shortest->vector) / longSq);
-    if (1.0f <= t1 || 0.25f <= t1) {
-        if (1.0f <= t1)
-            t1 = 1.0f;
-    } else {
+    // Clamped to [0.25, 1]: below 0.25 (ordered) is 0.25, at or above 1 and
+    // NaN are 1.
+    if (t1 < 1.0f && t1 < 0.25f)
         t1 = 0.25f;
-    }
+    else if (!(t1 < 1.0f))
+        t1 = 1.0f;
     const X87 t2 = absDot(middle->vector, longest->vector) / longSq;
     const float t = static_cast<float>(static_cast<X87>(t1) / (t2 + t1));
     {

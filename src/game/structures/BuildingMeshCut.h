@@ -80,9 +80,11 @@ public:
     bool classify();
     // MA 0x001a3e90 (unnamed): each triangle of `mesh` (in the node's scale)
     // within the radius of the local centre (Math::PointTriangleDistSq at or
-    // below radius²) goes to `cut`, the others to `kept`, by index. The
-    // second list (`unused`) is emptied and not filled.
-    bool classifyTriangles(engine::mgMesh* mesh, std::vector<std::uint16_t>& unused,
+    // below radius², and NaN) goes to `cut`, the others to `kept`, by index.
+    // `cleared` is emptied first (the original's third argument; the rim
+    // passes +0x60 as both it and `cut`). The original's second (+0x54) and
+    // sixth arguments are not used.
+    bool classifyTriangles(engine::mgMesh* mesh, std::vector<std::uint16_t>& cleared,
                            std::vector<std::uint16_t>& cut, std::vector<std::uint16_t>& kept);
     // MA 0x001a42a0 (unnamed): the mesh rebuilt from the kept triangles (MA
     // 0x001a4120) replaces it in the node.
@@ -143,7 +145,7 @@ private:
     engine::mgMesh* m_shards = nullptr;       // +0x48 (step 5's mesh)
     engine::mgMesh* m_pieces = nullptr;       // +0x4c (step 3's mesh)
     std::vector<std::uint16_t> m_unused;      // +0x54
-    std::vector<std::uint16_t> m_unused2;     // +0x60 (emptied by each classification)
+    std::vector<std::uint16_t> m_unused2;     // +0x60 emptied by each classification; the rim's cut triangles
     std::vector<std::uint16_t> m_cut;         // +0x6c the triangles within the radius
     std::vector<std::uint16_t> m_kept;        // +0x78 the others
     // +0x84..+0x8c: zeroed, no reader found.
