@@ -10,6 +10,7 @@
 #include "engine/physics/MoeImpactInfo.h"
 #include "engine/physics/MoePhysics.h"
 #include "engine/render/MaterialRenderState.h"
+#include "engine/render/VectorOps.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/fx/FxSceneNode.h"
@@ -88,8 +89,8 @@ constexpr float kHundredth = 0.01f;
 // per second.
 constexpr float kJumpStep = 0.05f;
 constexpr float kJumpStepsPerSecond = 20.0f;
-// MA 0x00364? (the stomp): -5.0 (the falling speed) and 10.0 (damage per
-// unit of mass), from ComputeStompDamage.
+// MA 0x000f1540 ComputeStompDamage's constants: -5.0 (the falling speed)
+// and 10.0 (damage per unit of mass).
 constexpr float kStompSpeed = -5.0f;
 constexpr float kStompPerMass = 10.0f;
 // MA 0x002fc334: the share of the speed cap above which a walking mech
@@ -419,7 +420,7 @@ void MAMech::updateTorso() {
             const float twiceF = static_cast<float>(twice);
             const float q = static_cast<float>(diff / (twice + m_torsoAimRate));
             const float legsRate =
-                static_cast<float>(std::fabs(q) * twiceF / frameDt() + m_torsoAimRate); // MA 0x001f5870 Math::Abs
+                static_cast<float>(math::abs(q) * twiceF / frameDt() + m_torsoAimRate); // MA 0x001f5870 Math::Abs
             m_body->setMaxRotationSpeed(
                 static_cast<float>(static_cast<X87>(kTorsoAimRate) + kTorsoAimRate + m_baseTurnRate));
             m_body->state().yawRate = legsRate;
@@ -657,7 +658,7 @@ void MAMech::bodyCheckBuilding(MoeEntity* building, engine::MoeImpactInfo& impac
             hits = true;
         } else if (m_jumping && m_thrusting && m_fuel > kOne) {
             const float limit = m_jumpMaxForward > m_jumpMaxLateral ? m_jumpMaxForward : m_jumpMaxLateral;
-            hits = m_body->state().velocity.length() > limit; // MA 0x00037c20 Vector3::Length
+            hits = engine::vec3Length(m_body->state().velocity) > limit; // MA 0x00037c20 Vector3::Length
         }
     }
     if (!hits)
@@ -694,7 +695,7 @@ bool MAMech::syncModelToBody(std::uint32_t /*dtMs*/) {
         m_torsoNode->setRotation(euler(m_torsoBody.state().angles())); // slot 13
     if (m_modelNode != nullptr) {
         auto twist = [](SceneNode* ankle, float yaw) {
-            if (ankle == nullptr || !(std::fabs(static_cast<X87>(yaw)) > 1.0)) // MA 0x001f5870
+            if (ankle == nullptr || !(math::abs(yaw) > 1.0)) // MA 0x001f5870
                 return;
             float h = 0.0f;
             float p = 0.0f;

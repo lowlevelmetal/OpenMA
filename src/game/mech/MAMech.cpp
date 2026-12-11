@@ -195,15 +195,19 @@ bool MAMech::validate(void* context, std::string& error) {
     return true;
 }
 
-// MA 0x000eec70 (named MAMech::Deactivate)
+// MA 0x000eec70 (named MAMech::Deactivate): each cooling steam stopped and
+// its tree destroyed (the node's slot 4). OpenMA: the pointers are cleared
+// (the original keeps them, and UpdateHeat would feed the freed nodes).
 void MAMech::onRemove() {
     if (m_leftSteamFx != nullptr) {
         engine::mgfx::SceneNode::from(m_leftSteamFx)->markStopped(); // MA 0x0020e500
-        m_leftSteamFx->unlink();                                      // slot 4 of the original's node
+        m_leftSteamFx->destroyTree();                                 // slot 4
+        m_leftSteamFx = nullptr;
     }
     if (m_rightSteamFx != nullptr) {
         engine::mgfx::SceneNode::from(m_rightSteamFx)->markStopped();
-        m_rightSteamFx->unlink();
+        m_rightSteamFx->destroyTree();
+        m_rightSteamFx = nullptr;
     }
     MACorporal::onRemove(); // MA 0x000e5990
 }
