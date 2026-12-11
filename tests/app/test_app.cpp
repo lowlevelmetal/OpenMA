@@ -3,16 +3,21 @@
 #include "app/Context.h"
 #include "app/GameData.h"
 #include "app/Settings.h"
+#include "core/StringUtil.h"
 #include "engine/render/EmbeddedPrograms.h"
+#include "engine/scene/SceneShaders.h"
 #include "xgfx/EmbeddedShaders.h"
 #include "xgfx/Xbe.h"
 #include "xgfx/XboxD3D.h"
 
 #include <gtest/gtest.h>
 
+#include <cstring>
+#include <filesystem>
 #include <format>
 #include <fstream>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -26,6 +31,19 @@ CommandLine parse(std::vector<const char*> args) {
 }
 void touch(const std::filesystem::path& p) {
     std::ofstream(p) << "x";
+}
+
+// MechAssault's executable header whose section (test::makeXbe's, at
+// test::kXbeDataAddress) begins with `payload`.
+std::vector<std::byte> xbeWithSection(std::string_view payload) {
+    std::vector<std::byte> x = test::makeXbe(vfs::kMechAssaultTitleId, "MechAssault");
+    std::memcpy(x.data() + test::kXbeDataOffset, payload.data(), payload.size());
+    return x;
+}
+
+std::string sectionText(const xgfx::XbeImage& xbe, std::size_t size) {
+    const auto bytes = xbe.read(test::kXbeDataAddress, size);
+    return {reinterpret_cast<const char*>(bytes.data()), bytes.size()};
 }
 } // namespace
 
@@ -200,41 +218,43 @@ TEST(GameData, UsingASourceGivesTheEngineItsExecutable) {
     engine::setGameExecutable(nullptr);
 }
 
-// The original's renderer points at vertex programs and pixel shaders in its
-// own .data; the ported one reads them from the source's executable by
-// address. Taking a game source hands the engine that executable, read as
-// data from the source (default.bak first, as the source was identified):
-// without it the terrain's DETAIL_BLENDED material has no pixel shader and
-// draws black, and the particles and shadows have no vertex programs.
+// The vertex programs, declarations and pixel shaders the game's code points
+// at in its own .data are read from the source's executable
+// (engine/render/EmbeddedPrograms.h): taking a source gives it to the engine,
+// default.bak (the original next to a media-patched copy) before
+// default.xbe, from a folder and from the disc image alike. Without it the
+// terrain's DETAIL_BLENDED material has no pixel shader and draws black, and
+// the particles and shadows have no vertex programs. A source that names no
+// executable leaves the engine without one, not with the previous source's.
 TEST(GameData, TakingASourceGivesTheEngineItsExecutable) {
     const test::TempDir dir("gameexe");
-    test::writeMinimalDisc(dir.path());
-    auto bak = test::makeXbe(vfs::kMechAssaultTitleId, "MechAssault");
-    bak[test::kXbeDataOffset] = std::byte{0xab};
-    test::writeFile(dir.path() / "default.bak", bak);
-    SourceCheck check = checkGameSource(dir.path());
-    ASSERT_TRUE(check.ok) << check.message;
-    ASSERT_EQ(check.source->identityFile, "default.bak");
+    std::vector<test::DiscFile> files = test::minimalDiscFiles();
+    for (test::DiscFile& f : files)
+        if (f.path == "default.xbe")
+            f.data = xbeWithSection("patched copy");
+    std::vector<test::DiscFile> withBak = files;
+    withBak.push_back({"default.bak", xbeWithSection("the original")});
+    const auto folder = dir.path() / "disc";
+    for (const test::DiscFile& f : withBak)
+        test::writeFile(folder / str::toPath(f.path), f.data);
+    const auto image = dir.path() / "MechAssault.iso";
+    test::writeFile(image, test::makeXdvdfsImage(withBak));
+    const auto imageWithoutBak = dir.path() / "NoBak.iso";
+    test::writeFile(imageWithoutBak, test::makeXdvdfsImage(files));
+    const std::pair<std::filesystem::path, std::string_view> cases[] = {
+        {folder, "the original"}, {image, "the original"}, {imageWithoutBak, "patched copy"}};
 
     engine::setGameExecutable(nullptr);
     {
         Context ctx;
-        ctx.useGameSource(std::move(*check.source));
-        const xgfx::XbeImage* xbe = engine::gameExecutable();
-        ASSERT_NE(xbe, nullptr);
-        const auto data = xbe->read(test::kXbeDataAddress, 1);
-        ASSERT_EQ(data.size(), 1u);
-        EXPECT_EQ(data[0], std::byte{0xab}) << "read from default.bak, not default.xbe";
-
-        // The disc image alike; a source that names no executable leaves the
-        // engine without one (not with the previous source's).
-        const test::TempDir imageDir("gameexeimage");
-        test::writeFile(imageDir.path() / "MechAssault.iso", test::makeXdvdfsImage(test::minimalDiscFiles()));
-        SourceCheck image = checkGameSource(imageDir.path() / "MechAssault.iso");
-        ASSERT_TRUE(image.ok) << image.message;
-        ctx.useGameSource(std::move(*image.source));
-        ASSERT_NE(engine::gameExecutable(), nullptr);
-        EXPECT_EQ(engine::gameExecutable()->read(test::kXbeDataAddress, 1)[0], std::byte{0});
+        for (const auto& [path, text] : cases) {
+            SourceCheck check = checkGameSource(path);
+            ASSERT_TRUE(check.ok) << check.message;
+            ctx.useGameSource(std::move(*check.source));
+            const xgfx::XbeImage* xbe = engine::gameExecutable();
+            ASSERT_NE(xbe, nullptr) << str::fromPath(path);
+            EXPECT_EQ(sectionText(*xbe, text.size()), text) << str::fromPath(path);
+        }
 
         GameSource none;
         std::string error;
@@ -247,7 +267,9 @@ TEST(GameData, TakingASourceGivesTheEngineItsExecutable) {
 }
 
 // On the retail source the engine finds every program the game embeds, among
-// them PointSpriteMesh's (MA 0x00041e90) program and declaration.
+// them the shadow volumes' (MA 0x000592b0; without it their meshes drew with
+// the previous mesh's FVF over their 24-byte vertices, past the end of their
+// buffers) and PointSpriteMesh's (MA 0x00041e90) program and declaration.
 TEST(GameData, RetailSourceGivesTheEngineTheEmbeddedShaders) {
     MA_REQUIRE_GAME_DATA();
     SourceCheck r = checkGameSource(test::gameSource()->path);
@@ -269,6 +291,7 @@ TEST(GameData, RetailSourceGivesTheEngineTheEmbeddedShaders) {
         for (const std::uint32_t declaration : xgfx::kEmbeddedDeclarations)
             EXPECT_NE(engine::embeddedDeclaration(declaration), nullptr)
                 << std::format("{:#010x}", declaration);
+        EXPECT_NE(engine::embeddedVertexProgram(engine::ShadowVolumeShader::kProgram), nullptr);
         EXPECT_NE(engine::embeddedVertexProgram(0x00345cb0), nullptr);
         EXPECT_NE(engine::embeddedDeclaration(0x00345d54), nullptr);
     }

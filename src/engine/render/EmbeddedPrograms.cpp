@@ -18,7 +18,7 @@ struct State {
     std::shared_ptr<const xgfx::XbeImage> xbe;
     std::map<std::uint32_t, std::vector<std::uint32_t>> programs;
     std::map<std::uint32_t, std::vector<std::uint32_t>> declarations;
-    bool warned = false;
+    bool reportedNoExecutable = false;
 };
 
 State& state() {
@@ -26,16 +26,16 @@ State& state() {
     return s;
 }
 
-// OpenMA: a program asked for while no executable is set (the application
-// gives it with the game source): said once, as every embedded program is
-// then missing and their draws fall back to the fixed function.
-const std::uint32_t* missing(State& s, std::uint32_t address) {
-    if (!s.warned) {
-        s.warned = true;
-        log::warn("render: no game executable to read the embedded program at {:#010x} (and the others) from",
-                  address);
-    }
-    return nullptr;
+// OpenMA: a program or declaration asked for before the executable was given
+// (the application gives it when it takes the game source) is null, and
+// every draw that needs it goes wrong: said once.
+void reportNoExecutable(State& s, std::uint32_t address) {
+    if (s.reportedNoExecutable)
+        return;
+    s.reportedNoExecutable = true;
+    log::warn("render: no game executable to read the vertex program or declaration at {:#010x} (and the "
+              "others) from",
+              address);
 }
 
 } // namespace
@@ -44,6 +44,7 @@ void setGameExecutable(std::shared_ptr<const xgfx::XbeImage> xbe) {
     State& s = state();
     const std::lock_guard lock(s.mutex);
     s.xbe = std::move(xbe);
+    s.reportedNoExecutable = false;
     s.programs.clear();
     s.declarations.clear();
 }
@@ -59,8 +60,10 @@ const std::uint32_t* embeddedVertexProgram(std::uint32_t address) {
     const std::lock_guard lock(s.mutex);
     if (const auto found = s.programs.find(address); found != s.programs.end())
         return found->second.data();
-    if (!s.xbe)
-        return missing(s, address);
+    if (!s.xbe) {
+        reportNoExecutable(s, address);
+        return nullptr;
+    }
     std::string error;
     auto words = xgfx::loadEmbeddedVertexProgramWords(*s.xbe, address, &error);
     if (!words) {
@@ -75,8 +78,10 @@ const std::uint32_t* embeddedDeclaration(std::uint32_t address) {
     const std::lock_guard lock(s.mutex);
     if (const auto found = s.declarations.find(address); found != s.declarations.end())
         return found->second.data();
-    if (!s.xbe)
-        return missing(s, address);
+    if (!s.xbe) {
+        reportNoExecutable(s, address);
+        return nullptr;
+    }
     std::string error;
     auto tokens = xgfx::loadEmbeddedDeclaration(*s.xbe, address, &error);
     if (!tokens) {
