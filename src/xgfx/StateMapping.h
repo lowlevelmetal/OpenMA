@@ -52,6 +52,23 @@ DepthBiasValues depthBias(std::span<const std::uint32_t> rs);
 // grow past it however close they come.
 inline constexpr float kMaxPointSize = 63.875f;
 
+// The D3D library's screen-space offset bias, in back-buffer pixels: MA
+// 0x00265560 D3DDevice_SetScreenSpaceOffset stores 0.53125 + x and 0.53125 +
+// y (the float at 0x002717b4) at device + 0xaa8 / + 0xaac, and the library
+// adds them to every vertex's screen position: the fixed function's viewport
+// offset (method 0xa20, MA 0x002679d0), the programs' c[-37] (MA 0x00266ec0)
+// and the pre-transformed vertices' pass-through program's c[1] (MA
+// 0x00263db0). Its only caller, the default-state routine MA 0x0026a840,
+// passes (0, 0). The NV2A samples a pixel at its centre (i + 0.5), so the
+// offset puts Direct3D's pixel centres on the integers: a quad whose corners
+// are moved by -0.5, as the 2D layer moves them (MA 0x00047c00, 0x000481e0),
+// samples each texel at u = (i + 0.46875) / width, inside the texel. The
+// half pixel the library takes off again while multisampling (device flag
+// 0x8000 with the global at 0x00275b10) is not reproduced: the game draws
+// without multisampling unless started with -aa, and xgfx does not emulate
+// the NV2A's multisampling modes.
+inline constexpr float kScreenSpaceOffsetBias = 0.53125f;
+
 // The alpha test, fog and point state (FixedState::rhwViewport is left to
 // the caller). The point's maximum size is POINTSIZE_MAX held to
 // kMaxPointSize.

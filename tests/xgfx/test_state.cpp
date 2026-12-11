@@ -253,6 +253,14 @@ TEST(VertexDeclaration, FvfRegisters) {
     EXPECT_FALSE(bindFvf(Fvf::XYZRHW));
 }
 
+TEST(StateMapping, ScreenSpaceOffsetBias) {
+    // MA 0x00265560 adds the float at 0x002717b4 (0x3f080000) to the
+    // offset it is given: a quad with corners at -0.5 starts 0.03125 pixel
+    // into the target, so pixel i samples (i + 0.46875) / width.
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(kScreenSpaceOffsetBias), 0x3f080000u);
+    EXPECT_EQ(0.5f - (-0.5f + kScreenSpaceOffsetBias), 0.46875f);
+}
+
 TEST(Swizzle, MortonOrderXFirst) {
     const Swizzler s(4, 4);
     EXPECT_EQ(s.offset(0, 0), 0u);
