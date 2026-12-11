@@ -101,6 +101,13 @@ struct Vec3 {
     }
 };
 
+// MA 0x00037d00 Vec3::RotateY(v, angle, out): v turned by `angle` radians
+// about +Y with Math::SinCos's float sine and cosine: x' = float(s*z + c*x),
+// y' = y, z' = float(c*z - s*x), each with its products unrounded. (Filed with
+// the renderer by the plan's index; a foundation function, added by unit G43,
+// its first caller.)
+Vec3 rotateY(const Vec3& v, float angle);
+
 struct Vec4 {
     float x = 0, y = 0, z = 0, w = 0;
 
