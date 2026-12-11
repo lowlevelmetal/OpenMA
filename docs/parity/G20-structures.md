@@ -32,7 +32,7 @@ the seven class registrations 0x2355f0-0x2358e8.
 | `src/game/structures/MASpawner.h/.cpp` | 171 / 446 | P | MASpawner |
 | `src/game/structures/MABuilding.h/.cpp` | 207 / 554 | P | MABuilding, its hole records, the window block |
 | `src/game/structures/BuildingHoleCutter.h/.cpp` | 73 / 172 | P | Begin, Cut, End, mesh collection |
-| `src/game/structures/BuildingMeshCut.h/.cpp` | 151 / 478 | P | the per-mesh cutter and its steps |
+| `src/game/structures/BuildingMeshCut.h/.cpp` | 160 / 604 | P | the per-mesh cutter, its steps and the rim |
 | `src/game/structures/BuildingDamage.h/.cpp` | 93 / 265 | P | the subdivision, EvalBasis3x4 |
 | `src/game/structures/DecalNode.h/.cpp` | 60 / 52 | P | TerrainDecalNode, TargetRayFilter |
 | `src/game/structures/RegisterG20.cpp`, `G20.regunit` | 28 / 1 | P | the factories |
@@ -148,7 +148,8 @@ only; those rows are open until their x87 code is reviewed.
 | `rebuildKept`, `buildFromTriangles` | `0x001a42a0`, `0x001a4120` | verified | |
 | `subdivideCut` | `0x001a4450` | open | from the pseudocode: 3 * radius capped at 10, the 12.0 test, the new mesh with the source's material |
 | `buildMesh`, `writeVertices` | `0x001a3510`, `0x001a2f40` | verified | |
-| `addShards`, `buildShards` | `0x001a4e90`, `0x001a4ae0` | open | the shards (MA 0x001a4ae0 with 0x001a4950, 0x001a4a20, 0x001a4310) are not ported: the pieces' kept triangles alone become the hole's rim |
+| `addShards` | `0x001a4e90` | verified | |
+| `buildShards`, `shardTriangle`, `instanceShard`, `appendShardIndices` | `0x001a4ae0`, `0x001a4a20`, `0x001a4950`, `0x001a4310` | open | from the pseudocode (0x001a4ae0's is garbled): the pieces' kept triangles plus a shard (the World's shard mesh, its vertices' first two floats taken as (s, t)) on each cut triangle larger than 1.81, less what lies within the radius; which edge difference pairs with s is inferred (v1 - v0) |
 | `playGlassHit`, `playConcreteHit`, `spawnFires` | `0x001a3310 Building::PlayGlassHit`, `0x001a33b0`, `0x001a3470 BuildingMeshCut::SpawnFires` | verified | every 30th, 60th, 50th new vertex |
 | `isLargeTriangle` | `0x001a3030` | open | from the pseudocode (> 1.81) |
 | `unpackVertex` | `0x001a2d90` (filed under G42) | verified | only the cutter calls it |
@@ -183,7 +184,6 @@ The stubs this unit's functions replaced: unit G29's `MASpawner_SetEnabled`
 
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x001a4ae0`, `0x001a4950`, `0x001a4a20`, `0x001a4310` | the shards a hole leaves around its rim | the x87 review of the shard instancing and the shard mesh's layout |
 | integration test | damage a Mission01 building until it collapses, dump the hole records | the renderer and the projectile (G09) in a headless world |
 
-Rows: 74. Verified 62, fixed 1, deviation 5, inferred 1, open 5, openma 0. Missing 2.
+Rows: 75. Verified 63, fixed 1, deviation 5, inferred 1, open 5, openma 0. Missing 1.

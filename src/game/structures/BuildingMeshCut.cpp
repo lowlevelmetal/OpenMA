@@ -336,9 +336,7 @@ bool BuildingMeshCut::rebuildKept() {
     return true;
 }
 
-// MA 0x001a4e90. OpenMA: the shards themselves (MA 0x001a4ae0) are not
-// ported yet (BuildingDamage.h); the pieces' kept triangles alone become the
-// node's new mesh, which is the hole's rim.
+// MA 0x001a4e90: the rim (MA 0x001a4ae0) as one more mesh of the node.
 bool BuildingMeshCut::addShards() {
     mgMesh* shards = nullptr;
     if (m_mesh != nullptr)
@@ -351,12 +349,142 @@ bool BuildingMeshCut::addShards() {
     return true;
 }
 
-// MA 0x001a4ae0 (in part; see addShards)
+// MA 0x001a4310 (unnamed): the shard mesh's indices, each plus `offset`,
+// appended.
+void BuildingMeshCut::appendShardIndices(mgMesh* shardMesh, std::uint32_t offset) {
+    IndexList* list = nullptr;
+    shardMesh->indexData(&list); // slot 9
+    if (list == nullptr)
+        return;
+    const std::uint16_t* src = list->lock(); // slot 3
+    const std::int32_t count = list->count(); // slot 1
+    for (std::int32_t i = 0; src != nullptr && i < count; ++i)
+        m_newIndices.push_back(static_cast<std::uint16_t>(src[i] + offset));
+    list->unlock();  // slot 4
+    list->release(); // slot 7
+}
+
+// MA 0x001a4950 (unnamed): one vertex per shard-mesh vertex, its first two
+// floats taken as (s, t) on the triangle: base + s A + t B (MA 0x001a2e00)
+// over the whole record. (Which of the edge differences the original pairs
+// with s is read from the pseudocode: s with v1 - v0.)
+void BuildingMeshCut::instanceShard(mgMesh* shardMesh, const CutVertex& base, const CutVertex& a,
+                                    const CutVertex& b) {
+    VertexGroup* group = nullptr;
+    shardMesh->vertexData(&group); // slot 8
+    if (group == nullptr)
+        return;
+    const std::int32_t count = group->count();  // slot 5
+    const std::int32_t stride = group->stride(); // slot 6
+    const auto* memory = static_cast<const std::uint8_t*>(group->lock(1));
+    const std::size_t first = m_newVertices.size();
+    m_newVertices.resize(first + static_cast<std::size_t>(count)); // MA 0x001a43f0
+    static_assert(sizeof(CutVertex) == 12 * sizeof(float));
+    for (std::int32_t i = 0; memory != nullptr && i < count; ++i) {
+        float st[2];
+        std::memcpy(st, memory + static_cast<std::ptrdiff_t>(i) * stride, sizeof st);
+        float baseRows[12];
+        float sRows[12];
+        float tRows[12];
+        float out[12];
+        std::memcpy(baseRows, &base, sizeof baseRows);
+        std::memcpy(sRows, &a, sizeof sRows);
+        std::memcpy(tRows, &b, sizeof tRows);
+        building_damage::evalBasis3x4(st, baseRows, tRows, sRows, out);
+        std::memcpy(&m_newVertices[first + static_cast<std::size_t>(i)], out, sizeof out);
+    }
+    group->unlock();  // slot 3
+    group->release(); // slot 9
+}
+
+// MA 0x001a4a20 (unnamed): a large triangle (MA 0x001a3030) gets a shard:
+// the shard mesh mapped onto it from v0 along v1 - v0 and v2 - v0.
+bool BuildingMeshCut::shardTriangle(const std::uint8_t* v0, const std::uint8_t* v1, const std::uint8_t* v2,
+                                    std::uint32_t fvf, mgMesh* shardMesh) {
+    const CutVertex p0 = unpackVertex(v0, fvf);
+    const CutVertex p1 = unpackVertex(v1, fvf);
+    const CutVertex p2 = unpackVertex(v2, fvf);
+    if (!isLargeTriangle(p0.position, p1.position, p2.position))
+        return false;
+    CutVertex a;
+    CutVertex b;
+    vertexDifference(p1, p0, a, fvf); // MA 0x001a3130
+    vertexDifference(p2, p0, b, fvf);
+    const auto offset = static_cast<std::uint32_t>(m_newVertices.size());
+    instanceShard(shardMesh, p0, a, b);
+    appendShardIndices(shardMesh, offset);
+    return true;
+}
+
+// MA 0x001a4ae0 (unnamed): with triangles to cut, the rim: the pieces'
+// vertices and kept triangles, a shard on each large cut triangle, made into
+// a mesh with the pieces' material whose triangles within the radius are
+// then dropped (MA 0x001a3e90, 0x001a4120). The new vertices stay for the
+// effects of step 6.
 bool BuildingMeshCut::buildShards(mgMesh* mesh, const std::vector<std::uint16_t>& kept,
-                                  const std::vector<std::uint16_t>& /*cut*/, mgMesh* /*shardMesh*/,
-                                  mgMesh** out) {
+                                  const std::vector<std::uint16_t>& cut, mgMesh* shardMesh, mgMesh** out) {
+    if (cut.empty())
+        return true;
     *out = nullptr;
-    return buildFromTriangles(kept, mesh, out);
+    m_newVertices.clear(); // MA 0x001a3270
+    m_newIndices.clear();
+    VertexGroup* group = nullptr;
+    mesh->vertexData(&group); // slot 8
+    IndexList* list = nullptr;
+    mesh->indexData(&list); // slot 9
+    if (group == nullptr || list == nullptr) {
+        if (group != nullptr)
+            group->release();
+        if (list != nullptr)
+            list->release();
+        return true;
+    }
+    const std::int32_t stride = group->stride();
+    const std::uint32_t fvf = group->fvf();
+    const auto* memory = static_cast<const std::uint8_t*>(group->lock(1));
+    const std::uint16_t* indices = list->lock();
+    if (memory != nullptr && indices != nullptr) {
+        if (!kept.empty()) {
+            const std::int32_t count = group->count();
+            m_newVertices.resize(static_cast<std::size_t>(count));
+            for (std::int32_t i = 0; i < count; ++i)
+                m_newVertices[static_cast<std::size_t>(i)] =
+                    unpackVertex(memory + static_cast<std::ptrdiff_t>(i) * stride, fvf); // MA 0x001a2d90
+            for (const std::uint16_t t : kept) {
+                const std::size_t i = static_cast<std::size_t>(t) * 3;
+                m_newIndices.push_back(indices[i]);
+                m_newIndices.push_back(indices[i + 1]);
+                m_newIndices.push_back(indices[i + 2]);
+            }
+        }
+        if (shardMesh != nullptr) {
+            for (const std::uint16_t t : cut) {
+                const std::size_t i = static_cast<std::size_t>(t) * 3;
+                shardTriangle(memory + static_cast<std::ptrdiff_t>(indices[i]) * stride,
+                              memory + static_cast<std::ptrdiff_t>(indices[i + 1]) * stride,
+                              memory + static_cast<std::ptrdiff_t>(indices[i + 2]) * stride, fvf, shardMesh);
+            }
+        }
+    }
+    list->unlock();
+    list->release();
+    group->unlock();
+    group->release();
+    if (m_newVertices.empty())
+        return true;
+    mgMesh* rim = buildMesh(m_newVertices, m_newIndices, fvf); // MA 0x001a3510
+    if (rim == nullptr)
+        return true;
+    engine::mgMaterialBase* material = nullptr;
+    mesh->material(&material); // slot 10
+    rim->setMaterial(material); // slot 6
+    if (material != nullptr)
+        material->release();
+    classifyTriangles(rim, m_unused2, m_cut, m_kept); // MA 0x001a3e90
+    const std::vector<std::uint16_t> rimKept = m_kept;
+    buildFromTriangles(rimKept, rim, out); // MA 0x001a4120
+    rim->release();
+    return true;
 }
 
 // MA 0x001a4450
@@ -426,8 +554,6 @@ bool BuildingMeshCut::subdivideCut(mgMesh* mesh, const std::vector<std::uint16_t
                 material->release();
         }
     }
-    m_newVertices = vertices;
-    m_newIndices = triangles;
     list->unlock();
     list->release();
     group->unlock();

@@ -93,9 +93,18 @@ public:
     // MA 0x001a4450 (unnamed): the cut triangles subdivided into a new mesh
     // (`out`; the mesh itself, AddRef'd, when nothing was made).
     bool subdivideCut(engine::mgMesh* mesh, const std::vector<std::uint16_t>& cut, engine::mgMesh** out);
-    // MA 0x001a4ae0 (unnamed): the shard mesh.
+    // MA 0x001a4ae0 (unnamed): the rim: the pieces' kept triangles and a
+    // shard on each large cut one, less what lies within the radius.
     bool buildShards(engine::mgMesh* mesh, const std::vector<std::uint16_t>& kept,
                      const std::vector<std::uint16_t>& cut, engine::mgMesh* shardMesh, engine::mgMesh** out);
+    // MA 0x001a4a20 (unnamed): a shard on one triangle (raw vertex memory).
+    bool shardTriangle(const std::uint8_t* v0, const std::uint8_t* v1, const std::uint8_t* v2, std::uint32_t fvf,
+                       engine::mgMesh* shardMesh);
+    // MA 0x001a4950 (unnamed): the shard mesh's vertices mapped onto a
+    // triangle.
+    void instanceShard(engine::mgMesh* shardMesh, const CutVertex& base, const CutVertex& a, const CutVertex& b);
+    // MA 0x001a4310 (unnamed): the shard mesh's indices appended, offset.
+    void appendShardIndices(engine::mgMesh* shardMesh, std::uint32_t offset);
 
     // MA 0x001a3310 (named Building::PlayGlassHit), 0x001a33b0
     // (Building::PlayConcreteHit), 0x001a3470 (BuildingMeshCut::SpawnFires):
@@ -128,7 +137,7 @@ private:
     engine::mgMesh* m_shardMesh = nullptr;    // +0x18
     Vec3 m_localCentre;                       // +0x1c
     std::int32_t m_step = 0;                  // +0x28
-    std::vector<CutVertex> m_newVertices;     // +0x2c the pieces' vertices
+    std::vector<CutVertex> m_newVertices;     // +0x2c the rim's vertices (step 5; the effects')
     std::vector<std::uint16_t> m_newIndices;  // +0x38
     engine::MoeEntityLibrary* m_library;      // +0x44
     engine::mgMesh* m_shards = nullptr;       // +0x48 (step 5's mesh)
