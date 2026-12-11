@@ -15,12 +15,13 @@ void Context::useGameSource(GameSource source) {
     if (!vfs::mountGameSource(disc, source, &error))
         log::error("game data: {}", error);
     // The executable the source was identified by, read as data: the
-    // engine reads the vertex programs and pixel shaders the original embeds
-    // from it (engine/render/EmbeddedPrograms.h). Without it they are all
-    // missing: the terrain's DETAIL_BLENDED material draws without its pixel
-    // shader (black) and the particles without their vertex program.
+    // engine reads the vertex programs, declarations and pixel shaders the
+    // original's renderer finds in its own .data from it
+    // (engine/render/EmbeddedPrograms.h). Without it they are all missing:
+    // the terrain's DETAIL_BLENDED material draws without its pixel shader
+    // (black), the particles and shadows without their vertex programs.
     if (!useGameExecutable(disc, source, &error))
-        log::error("game data: the game's own vertex programs and pixel shaders are missing: {}", error);
+        log::error("game data: {}: the game's vertex programs and pixel shaders are missing", error);
     gameSource = std::move(source);
 }
 

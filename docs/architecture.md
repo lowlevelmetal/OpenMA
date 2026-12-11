@@ -84,7 +84,11 @@ matched without regard to case. The XBE is only ever read as data: it is
 never loaded as code, and no protection is bypassed. The source's root is
 mounted in `app::Context` (`disc`); the game's file layer maps it as `D:`
 and reads the packed archives in place instead of copying them to a cache
-drive as the Xbox did.
+drive as the Xbox did. The same executable, read from the source as data,
+is given to the engine (`engine::setGameExecutable`): the vertex programs,
+declarations and register-combiner pixel shaders the original's renderer
+points at in its own `.data` are read from it by address, so that none of
+their bytes are in OpenMA.
 
 ## The main loop
 

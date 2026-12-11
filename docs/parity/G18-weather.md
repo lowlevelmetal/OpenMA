@@ -203,6 +203,13 @@ saved again, its precipitation template an MAPrecipitation of
 GlobalEntities.wdf; Mission02 loaded through the entity library with its
 environment made by the factory.
 
+Checked in the running game: Mission01's environment sets the renderer's
+fog every game frame (on, linear, B, G, R 100, 74, 49, 300 to 650), the sky
+node replaces it for its own draw and restores it, and the same
+deterministic frame (OPENMA_DEBUG_FIXED_DT, OPENMA_DEBUG_SEED) drawn by
+Vulkan and OpenGL differs in 307 of 307200 pixels by more than 8 (edges):
+the far hills fade to the fog colour alike on both backends.
+
 ## Summary
 
 59 rows (covering the unit's 79 functions; 0x00133f70 ported by G04):

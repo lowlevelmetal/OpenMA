@@ -6,7 +6,6 @@
 #include "vfs/Vfs.h"
 #include "xgfx/Xbe.h"
 
-#include <format>
 #include <memory>
 #include <utility>
 
@@ -18,28 +17,34 @@ std::string configuredGameSource(const Settings& settings) {
     return installDefaultGameSource();
 }
 
-bool useGameExecutable(const vfs::Vfs& disc, const GameSource& source, std::string* error) {
-    engine::setGameExecutable(nullptr);
+std::shared_ptr<const xgfx::XbeImage> readGameExecutable(const vfs::Vfs& disc, const GameSource& source,
+                                                         std::string* error) {
     if (source.identityFile.empty()) {
         if (error)
-            *error = "the game source has no executable";
-        return false;
+            *error = "the game source has no executable (default.bak or default.xbe)";
+        return nullptr;
     }
     auto bytes = disc.readAll(source.identityFile);
     if (!bytes) {
         if (error)
-            *error = std::format("{} cannot be read", source.identityFile);
-        return false;
+            *error = source.identityFile + " cannot be read";
+        return nullptr;
     }
-    std::string why;
-    auto xbe = xgfx::XbeImage::parse(std::move(*bytes), &why);
+    std::string parseError;
+    auto xbe = xgfx::XbeImage::parse(std::move(*bytes), &parseError);
     if (!xbe) {
         if (error)
-            *error = std::format("{}: {}", source.identityFile, why);
-        return false;
+            *error = source.identityFile + ": " + parseError;
+        return nullptr;
     }
-    engine::setGameExecutable(std::make_shared<const xgfx::XbeImage>(std::move(*xbe)));
-    return true;
+    return std::make_shared<const xgfx::XbeImage>(std::move(*xbe));
+}
+
+bool useGameExecutable(const vfs::Vfs& disc, const GameSource& source, std::string* error) {
+    auto xbe = readGameExecutable(disc, source, error);
+    const bool found = xbe != nullptr;
+    engine::setGameExecutable(std::move(xbe));
+    return found;
 }
 
 } // namespace ma::app

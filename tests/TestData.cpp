@@ -311,18 +311,19 @@ std::vector<std::byte> makeXbe(std::uint32_t titleId, std::string_view titleName
         putU16(out, cert + 0x0C + 2 * i, static_cast<std::uint8_t>(titleName[i]));
     putU32(out, cert + 0xA8, 0);          // disk number
     putU32(out, cert + 0xAC, 0x00000001); // version
-    // One section, ".data" at 0x20000: 16 zero bytes at file offset 0x800.
+    // One section, ".data" (kXbeDataAddress), its bytes the file's from
+    // kXbeDataOffset, so that the image parses as an executable too.
     putU32(out, 0x11C, 1);       // section count
     putU32(out, 0x120, 0x10400); // section headers
     const std::size_t section = 0x400;
-    putU32(out, section + 0x04, 0x20000); // virtual address
-    putU32(out, section + 0x08, 16);      // virtual size
-    putU32(out, section + 0x0C, 0x800);   // file offset
-    putU32(out, section + 0x10, 16);      // file size
-    putU32(out, section + 0x14, 0x10480); // name
+    putU32(out, section + 0x04, kXbeDataAddress);
+    putU32(out, section + 0x08, kXbeDataSize);
+    putU32(out, section + 0x0C, kXbeDataOffset);
+    putU32(out, section + 0x10, kXbeDataSize);
+    putU32(out, section + 0x14, 0x10440); // name
     const char name[] = ".data";
     for (std::size_t i = 0; i < 5; ++i)
-        out[0x480 + i] = std::byte(name[i]);
+        out[0x440 + i] = std::byte(name[i]);
     return out;
 }
 
