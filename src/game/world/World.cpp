@@ -327,6 +327,15 @@ World::World() {
 
 // MA 0x000cadc0 World::~World
 World::~World() {
+    // OpenMA: the ResourceCache's scene trees go first, while the scene they
+    // were made in (an effect node's destruction hands its particles to a
+    // holder node in it) and the renderer (whose shutdown deletes every mesh)
+    // still exist. The original destroys its embedded ResourceCache (MA
+    // 0x000fce50) after this body, which would touch both freed; retail never
+    // gets here (App::Run relaunches the XBE), OpenMA does at every relaunch
+    // and at exit.
+    if (m_resourceCache != nullptr)
+        m_resourceCache->clear(); // MA 0x000fcb10
     m_globalLibrary.reset();
     m_windowTable.reset();
     if (m_shardMesh != nullptr) {
