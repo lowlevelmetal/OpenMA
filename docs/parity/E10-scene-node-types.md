@@ -361,4 +361,5 @@ Recorded: ProcessTransitions' endless loop on a second primary start. Moved
 (frame rate): the render items' prepare from the drawn frames to the game
 frames (above). Left: G03's stub `0x0005bf00` is MAPlayerHUD's slot 23,
 an /OPT:ICF body it shares with LightGlow's `enabled` getter, so it waits
-for the HUD's unit, not for E10.
+for the HUD's unit, not for E10 (the stub sweep after wave 3 re-cited it
+with MAPlayerHUD's constructor, 0x00185190, so that G14 finds it).

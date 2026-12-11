@@ -23,13 +23,6 @@ std::int32_t Profile_buttonScheme(int /*profile*/) {
     return 0;
 }
 
-// --- G27 -----------------------------------------------------------------------------------------
-
-std::uint32_t MARoot_field114(const MoeEntity* /*root*/) {
-    MA_PENDING(0x000fe5c0, "MARoot +0x114");
-    return 0;
-}
-
 // --- G15 -----------------------------------------------------------------------------------------
 
 std::int32_t CameraManager_getPlayerSlot(std::int32_t /*playerIndex*/) {
@@ -115,7 +108,7 @@ void MAPlayerHUD_slot22(MAPlayerHUD* /*hud*/, std::uint32_t /*value*/) {
 }
 
 bool MAPlayerHUD_canFire(MAPlayerHUD* /*hud*/) {
-    MA_PENDING(0x0005bf00, "MAPlayerHUD slot 23 (may fire)");
+    MA_PENDING(0x00185190, "MAPlayerHUD slot 23 (may fire, MA 0x0005bf00)");
     return false;
 }
 
@@ -132,34 +125,6 @@ TargetList* TargetList_create() {
 
 void TargetList_destroy(TargetList* /*list*/) {
     MA_PENDING(0x001166d0, "TargetList::~TargetList");
-}
-
-// --- G07 -----------------------------------------------------------------------------------------
-
-void MAMover_deactivateDefense(MoeEntity* /*mover*/, std::int32_t /*a*/, std::int32_t /*b*/) {
-    MA_PENDING(0x00107320, "MAMover::DeactivateDefense (slot 43)");
-}
-
-void MAMover_slot44Twist(MoeEntity* /*mover*/, float /*value*/, float /*releasedSeconds*/) {
-    MA_PENDING(0x001067d0, "MAMover slot 44 (the twist input)");
-}
-
-void MAMover_slot45Throttle(MoeEntity* /*mover*/, float /*value*/) {
-    MA_PENDING(0x00106820, "MAMover slot 45 (the throttle input)");
-}
-
-void MAMover_slot46Turn(MoeEntity* /*mover*/, float /*value*/) {
-    MA_PENDING(0x00105ca0, "MAMover slot 46 (the turn input)");
-}
-
-std::int32_t MechArmor_curHP(MoeEntity* /*mech*/, std::int32_t /*location*/) {
-    MA_PENDING(0x00104eb0, "MechArmor::GetCurHP");
-    return 0;
-}
-
-std::int32_t MechArmor_maxHP(MoeEntity* /*mech*/, std::int32_t /*location*/) {
-    MA_PENDING(0x00104e70, "MechArmor::GetMaxHP");
-    return 0;
 }
 
 // --- G10 -----------------------------------------------------------------------------------------
@@ -256,9 +221,9 @@ bool MAMech_turnBlocked(const MoeEntity* /*mech*/) {
     return false;
 }
 
-bool MAMech_hasArmor(const MoeEntity* /*mech*/) {
+MechArmor* MAMech_armor(const MoeEntity* /*mech*/) {
     MA_PENDING(0x000f3cd0, "MAMech +0x1e4 (the armour)");
-    return false;
+    return nullptr;
 }
 
 } // namespace ma::game::g03_pending

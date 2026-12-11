@@ -77,10 +77,10 @@ public:
     // global library, a root or such a child, a default instance (the static
     // 0x00387d70, constructed on first use).
     engine::MoeEntity* settingsEntity();
-    // MA 0x000e5260 (unnamed; OpenMA: LevelRootField114): +0x114 of the level
-    // library's root (an MARoot; the IsExactly test before it is unused).
-    // OpenMA: 0 without a root.
-    static std::uint32_t levelRootField114();
+    // MA 0x000e5260 (unnamed; OpenMA: LevelMissionType): the MissionType
+    // (+0x114) of the level library's root, an MARoot (the IsExactly test
+    // before it is unused). OpenMA: 0 without a root or when it is none.
+    static std::uint32_t levelMissionType();
     // MA 0x000e5290 (unnamed; named by unit G02 GameOptions_RefreshHeader):
     // the allowed mechs cleared.
     void clearAllowedMechs() { m_allowedMechs.clear(); }

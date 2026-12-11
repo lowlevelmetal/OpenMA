@@ -33,6 +33,7 @@ namespace ma::game {
 class MAPlayerHUD;
 // Unit G43: the target list MAPlayer embeds at +0xf8 (0x9c bytes).
 class TargetList;
+class MechArmor; // G07
 
 namespace g03_pending {
 
@@ -44,10 +45,6 @@ namespace g03_pending {
 bool Profile_invertY(int profile);
 std::int32_t Profile_stickScheme(int profile);
 std::int32_t Profile_buttonScheme(int profile);
-
-// --- G27: MARoot (MA 0x000fe5c0 MARoot::MARoot) ------------------------------------------
-// MARoot +0x114.
-std::uint32_t MARoot_field114(const engine::MoeEntity* root);
 
 // --- G15: cameras -------------------------------------------------------------------------
 // MA 0x00011820 CameraManager::Get, then MA 0x000dce10
@@ -94,7 +91,9 @@ void MAPlayerHUD_drawMarkers(MAPlayerHUD* hud, std::uint32_t arg);
 X87 MAPlayerHUD_inputScale(MAPlayerHUD* hud);
 // slot 22 (MA 0x00185300)
 void MAPlayerHUD_slot22(MAPlayerHUD* hud, std::uint32_t value);
-// slot 23 (MA 0x0005bf00): whether the player may fire
+// slot 23: whether the player may fire (MA 0x0005bf00, an /OPT:ICF getter of
+// the byte +0x4 filed with unit E10; cited by the constructor MA 0x00185190
+// so that unit G14 finds it)
 bool MAPlayerHUD_canFire(MAPlayerHUD* hud);
 // +0xe4: the byte OnWeaponGroupSelected stores
 void MAPlayerHUD_setWeaponGroupInfo(MAPlayerHUD* hud, std::uint8_t info);
@@ -103,21 +102,6 @@ void MAPlayerHUD_setWeaponGroupInfo(MAPlayerHUD* hud, std::uint8_t info);
 // MA 0x00116640 TargetList::TargetList, MA 0x001166d0 TargetList::~TargetList
 TargetList* TargetList_create();
 void TargetList_destroy(TargetList* list);
-
-// --- G07: MAMover (MA 0x00105ca0 MAMover::MAMover) and the mech armour -------------------
-// slot 43 (+0xac) MA 0x00107320 MAMover::DeactivateDefense(a, b) (MAMech
-// MA 0x000ef4f0 ActivateSpecial)
-void MAMover_deactivateDefense(engine::MoeEntity* mover, std::int32_t a, std::int32_t b);
-// slot 44 (+0xb0) MA 0x001067d0: the twist input (value, released seconds)
-void MAMover_slot44Twist(engine::MoeEntity* mover, float value, float releasedSeconds);
-// slot 45 (+0xb4) MA 0x00106820: the throttle input
-void MAMover_slot45Throttle(engine::MoeEntity* mover, float value);
-// slot 46 (+0xb8) MA 0x00011b30 in MAMover (a no-op): the turn input
-void MAMover_slot46Turn(engine::MoeEntity* mover, float value);
-// MA 0x00104eb0 MechArmor::GetCurHP(location), MA 0x00104e70
-// MechArmor::GetMaxHP(location) of the mech's armour (MAMech +0x1e4)
-std::int32_t MechArmor_curHP(engine::MoeEntity* mech, std::int32_t location);
-std::int32_t MechArmor_maxHP(engine::MoeEntity* mech, std::int32_t location);
 
 // --- G10: MAFlyer, MAElemental --------------------------------------------------------------
 // MAFlyer slot 47 (+0xbc) MA 0x00112270: the turn input
@@ -160,7 +144,7 @@ std::int32_t MAMech_type(const engine::MoeEntity* mech);
 void MAMech_setMoveInput(engine::MoeEntity* mech, bool on);
 std::int32_t MAMech_heat(const engine::MoeEntity* mech);
 bool MAMech_turnBlocked(const engine::MoeEntity* mech);
-bool MAMech_hasArmor(const engine::MoeEntity* mech);
+MechArmor* MAMech_armor(const engine::MoeEntity* mech);
 
 } // namespace g03_pending
 } // namespace ma::game

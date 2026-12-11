@@ -44,17 +44,17 @@ static initialiser 0x236670.
 | `src/game/player/MAInputMsg.h/.cpp` | 46 / 22 | P | MAInputMsg |
 | `src/game/player/MAInput.h/.cpp` | 104 / 168 | P | MAInput |
 | `src/game/player/PlayerController.h/.cpp` | 257 / 279 | P | the abstract base, PlayerController, NullController |
-| `src/game/player/CorporalController.h/.cpp` | 165 / 269 | P | CorporalController, FlyerController, MoverController, the stick curve |
+| `src/game/player/CorporalController.h/.cpp` | 165 / 274 | P | CorporalController, FlyerController, MoverController, the stick curve |
 | `src/game/player/MechController.h/.cpp` | 92 / 223 | P | MechControllerBase, MechController |
 | `src/game/player/MAPlayer.h/.cpp` | 368 / 687 | P | MAPlayer, the player list |
 | `src/game/player/MAPlayerBetty.cpp` | 173 | P | the voice warnings |
 | `src/game/player/PlayerStats.h/.cpp` | 40 / 66 | P | the statistics |
-| `src/game/player/GameOptions.h/.cpp` | 184 / 173 | P | GameOptions |
+| `src/game/player/GameOptions.h/.cpp` | 184 / 174 | P | GameOptions |
 | `src/game/player/MechAssaultSettings.h/.cpp` | 73 / 74 | P | MechAssaultSettings |
 | `src/game/player/DebugDrive.h/.cpp` | 23 / 73 | P | the debug drive |
 | `src/game/player/PlayerAccess.h` | 90 | P | MAPlayer's members for code that holds a player as a MoeEntity |
 | `src/game/player/RegisterG03.cpp`, `G03.regunit` | 24 / 1 | P | the factories, the static initialiser |
-| `src/game/player/G03Pending.h/.cpp` | 173 / 276 | O | the unit's `MA_PENDING` stubs |
+| `src/game/player/G03Pending.h/.cpp` | 150 / 229 | O | the unit's `MA_PENDING` stubs |
 | `tests/game/player/PlayerTestSupport.h` | 68 | O | the tests' fixture |
 | `tests/game/player/test_player_input.cpp` | 358 | O | events, actions, bindings, MAInput (no data) |
 | `tests/game/player/test_player_controllers.cpp` | 294 | O | the controllers and the input pipeline (no data) |
@@ -182,14 +182,14 @@ nothing sets them.
 | `CorporalController::deactivate` | `0x00184150 VehicleController::Deactivate` | verified |  |
 | `CorporalController::onCycleWeapon` | `0x00184170 VehicleController::OnCycleWeapon` | verified | MACorporal::CycleWeaponGroup (unit G04) |
 | `CorporalController::onSelectEnergy`, `onSelectBallistic`, `onSelectMissile` | `0x001841b0 VehicleController::OnSelectEnergy`, `0x001841f0 VehicleController::OnSelectBallistic`, `0x00184230 VehicleController::OnSelectMissile` | verified |  |
-| `CorporalController::onFireDefensive`, `onFire` | `0x00184270 VehicleController::OnFireDefensive`, `0x001842c0 VehicleController::OnFire` | verified | the HUD's slot 23 (pending) decides; the event is handed as the trigger input |
+| `CorporalController::onFireDefensive`, `onFire` | `0x00184270 VehicleController::OnFireDefensive`, `0x001842c0 VehicleController::OnFire` | verified | the HUD's slot 23 (pending G14: MA 0x0005bf00, an /OPT:ICF byte getter filed with E10; the stub cites MAPlayerHUD's constructor so that G14 finds it) decides; the event is handed as the trigger input |
 | `CorporalController::onToggleSteer` | `0x00184310 VehicleController::OnAltAction28` | verified | MACorporal slot 35 |
 | `CorporalController::isTargetDead` | `0x00184350 VehicleController::IsTargetDead`, `0x00197b30 MechController::IsTargetDead` | deviation | OpenMA: a vehicle that is not an MACorporal (a stand-in) reads as dead; 0x00197b30 is MechControllerBase's copy |
 | `CorporalController::behaviourName` | `0x00184370 FUN_00184370` | verified |  |
 | `CorporalController::setParam0` .. `param3` | `0x00184380 FUN_00184380`, `0x00184390 FUN_00184390`, `0x001843a0 FUN_001843a0`, `0x001843b0 FUN_001843b0`, `0x001843c0 FUN_001843c0`, `0x001843d0 FUN_001843d0`, `0x001843e0 FUN_001843e0`, `0x001843f0 FUN_001843f0` | verified |  |
 | `CorporalController::onLookPitch`, `applyStickCurve` | `0x00184420 VehicleController::OnLookPitch` | verified | x87 (assembly read): the curve in x87 with the float stores; the HUD's scale (an x87 product rounded at the store); the smoothing at 4.0/s with frameDt (double) * rate, the rounded new value in the overshoot test; the TEST AH idioms' NaN polarity; a dead player's view tips by the profile's invert Y |
-| `CorporalController::throttleToVehicle` | `0x00184700 VehicleController::OnThrottle` | verified | the vehicle's slot 45 (pending) |
-| `CorporalController::twistToVehicle` | `0x00184780 VehicleController::OnTwist` | verified | the vehicle's slot 44 (pending) |
+| `CorporalController::throttleToVehicle` | `0x00184700 VehicleController::OnThrottle` | verified | the vehicle's slot 45 (`MAMover::setThrottle`, unit G07, called directly; OpenMA: nothing without a vehicle) |
+| `CorporalController::twistToVehicle` | `0x00184780 VehicleController::OnTwist` | verified | assembly read: the vehicle's slot 44 with the value and the released seconds (`MAMover::setTurn`, unit G07) |
 | `FlyerController::FlyerController`, `~FlyerController` | `0x00184670 HoverController::HoverController`, `0x00184690 FUN_00184690`, `0x001847d0 FUN_001847d0` | verified | named HoverController in the plan |
 | `FlyerController::bind` | `0x001846a0 FUN_001846a0` | verified |  |
 | `FlyerController::behaviourName` | `0x001846f0 FUN_001846f0` | verified |  |
@@ -197,8 +197,8 @@ nothing sets them.
 | `MoverController::MoverController`, `~MoverController` | `0x00184f60 WalkerController::WalkerController`, `0x00184f80 FUN_00184f80`, `0x00185080 FUN_00185080` | verified | named WalkerController in the plan |
 | `MoverController::bind` | `0x00184f90 FUN_00184f90` | verified |  |
 | `MoverController::behaviourName` | `0x00184fe0 FUN_00184fe0` | verified |  |
-| `MoverController::onTurn` | `0x00184ff0 WalkerController::OnTurn` | verified | MAMover slot 46 (pending) |
-| `MoverController::onSpecial` | `0x00185030 Controller::OnSpecial` | verified | slot 43 (1, 0) (pending) |
+| `MoverController::onTurn` | `0x00184ff0 WalkerController::OnTurn` | verified | assembly read: MAMover slot 46 with the lateral value as a float (`MAMover::slot46`, unit G07, whose parameter was an untyped word; MAMech's MA 0x000ef160 forwards it) |
+| `MoverController::onSpecial` | `0x00185030 Controller::OnSpecial` | verified | slot 43 (1, 0): `MAMover::setDefense(true, false)` (unit G07) |
 | `MechControllerBase::MechControllerBase`, destructor | `0x00197a10 MechControllerBase::MechControllerBase`, `0x00197a30 FUN_00197a30`, `0x00197b50 FUN_00197b50` | verified |  |
 | `MechControllerBase::deactivate` | `0x00197a40 MechController::Deactivate` | verified |  |
 | `MechControllerBase::bind` | `0x00197a80 MechController::Bind` | verified |  |
@@ -257,7 +257,7 @@ nothing sets them.
 | `MAPlayer::attachController` | `0x000d3720 MAPlayer::AttachController` | verified | assembly read: slot 34 with the player index |
 | `MAPlayer::addStat` | `0x000e5850 MAPlayer::AddStat` | verified | (stat, amount): bytes read |
 | `MAPlayer::playHeatCritical`, `playDamageCritical` | `0x000d3200 Betty::PlayHeatCritical`, `0x000d32a0 Betty::PlayDamageCritical` | verified | the time stored as a float; ChatterBox pending |
-| `MAPlayer::healthFraction` | `0x000d3340 Betty::GetHealthFraction` | verified | x87 (assembly read): FILD/FIDIV rounded to the float; a mech's armour location 0 (current HP rounded to a float, then FDIVR) |
+| `MAPlayer::healthFraction` | `0x000d3340 Betty::GetHealthFraction` | verified | x87 (assembly read): FILD/FIDIV rounded to the float; a mech's armour location 0 (current HP rounded to a float, then FDIVR; MechArmor's GetCurHP/GetMaxHP called directly, the armour pointer MAMech +0x1e4 pending G05) |
 | `MAPlayer::heat` | `0x000d33f0 Betty::GetHeat` | verified |  |
 | `MAPlayer::bettyUpdate` | `0x000d3ce0 Betty::Update` | fixed | x87/ftol (bytes read): ftol of the threshold below the heat. Review: a request of another kind was kept queued; the original pops the front request whatever its kind (its default case jumps to the same pop_front) |
 | `MAPlayer::pushBettyRequest` | `0x000d3d70 FUN_000d3d70` | verified | push_back |
@@ -289,7 +289,7 @@ nothing sets them.
 | `~GameOptions` | `0x000e53e0 FUN_000e53e0`, `0x000e57a0 FUN_000e57a0` | verified |  |
 | `GameOptions::create`, `get` | `0x000e5590 GameOptions::Create`, `0x000e5620 GameOptions::Get` | verified |  |
 | `GameOptions::loadGameOptIni` | `0x000e5100 GameOptions::LoadGameOptIni` | deviation | no T: drive: the file comes from a source the app may set (none by default, as on a retail console where nothing writes it); "%d" (0x52b09c) |
-| `GameOptions::levelRootField114` | `0x000e5260 FUN_000e5260` | deviation | MARoot +0x114 pending (G27); OpenMA: 0 without a root |
+| `GameOptions::levelMissionType` (was `levelRootField114`) | `0x000e5260 FUN_000e5260` | deviation | the level root's MissionType (MARoot +0x114, unit G27, read directly); OpenMA: 0 without a root or when it is no MARoot |
 | `GameOptions::clearAllowedMechs` | `0x000e5290 FUN_000e5290` | verified | named GameOptions_RefreshHeader by unit G02 |
 | `GameOptions::settingsEntity` | `0x000e54a0 FUN_000e54a0` | deviation | bytes read; OpenMA does not create the World when there is none (the original's World::Get would) |
 | `GameOptions::setPlayerMechUid`, `playerMechUid` | `0x000e57c0 FUN_000e57c0`, `0x000e57e0 GameOptions::GetPlayerMechUID` | verified |  |
@@ -335,9 +335,10 @@ values while pending), G15 (the camera manager, MACameraFree::Move,
 MACameraThird's pitch and heading offset, the camera message's byte, the
 camera's node), G14 (the HUD's constructor and slots 0, 1, 3, 4, 6, 8, 17,
 22, 23 and +0xe4), G43 (the target list), G30 (ChatterBox::PlayEvent,
-IsEventPlaying), G07 (MAMover slots 43-46, the mech armour), G10 (MAFlyer
-slot 47, MAElemental +0x1e8), G05 (MAMech slots 49-58, its move-input test
-0x000f0b40 and fields), G27 (MARoot +0x114).
+IsEventPlaying), G10 (MAFlyer slot 47, MAElemental +0x1e8), G05 (MAMech
+slots 49-58, its move-input test 0x000f0b40 and fields, the armour +0x1e4).
+MAMover's slots 43-46 and MechArmor (G07) and MARoot's MissionType (G27)
+are called directly since the stub sweep after wave 3.
 
 OpenMA: while the HUD is pending a player's HUD is null and counts as made
 (so AttachController does not remake the controller every frame); the

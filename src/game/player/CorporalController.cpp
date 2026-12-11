@@ -166,7 +166,8 @@ void CorporalController::throttleToVehicle() {
     if (m_altMode || isTargetDead())
         return;
     if (dirty(action::Throttle))
-        pending::MAMover_slot45Throttle(m_vehicle, m_events[action::Throttle].value);
+        if (MAMover* mover = asMover(m_vehicle)) // OpenMA: the original calls through a null vehicle
+            mover->setThrottle(m_events[action::Throttle].value); // slot 45 (+0xb4)
 }
 
 // MA 0x00184780 (named VehicleController::OnTwist)
@@ -175,7 +176,8 @@ void CorporalController::twistToVehicle() {
         return;
     if (dirty(action::Twist)) {
         const InputEvent& twist = m_events[action::Twist];
-        pending::MAMover_slot44Twist(m_vehicle, twist.value, twist.releasedSeconds);
+        if (MAMover* mover = asMover(m_vehicle))
+            mover->setTurn(twist.value, twist.releasedSeconds); // slot 44 (+0xb0)
     }
 }
 
@@ -251,7 +253,8 @@ void MoverController::onTurn() {
     if (m_altMode || isTargetDead())
         return;
     if (dirty(action::Lateral))
-        pending::MAMover_slot46Turn(m_vehicle, m_events[action::Lateral].value);
+        if (MAMover* mover = asMover(m_vehicle))
+            mover->slot46(m_events[action::Lateral].value); // slot 46 (+0xb8)
 }
 
 // MA 0x00184780
@@ -264,7 +267,8 @@ void MoverController::onSpecial() {
     if (m_altMode || isTargetDead())
         return;
     if (dirty(action::Special) && m_events[action::Special].wasPressed())
-        pending::MAMover_deactivateDefense(m_vehicle, 1, 0);
+        if (MAMover* mover = asMover(m_vehicle))
+            mover->setDefense(true, false); // slot 43 (+0xac)
 }
 
 } // namespace ma::game

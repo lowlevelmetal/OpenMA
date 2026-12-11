@@ -3,6 +3,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "fmt/IniFile.h"
+#include "game/mission/MARoot.h"
 #include "game/player/G03Pending.h"
 #include "game/player/MechAssaultSettings.h"
 #include "game/world/MAEntityLibrary.h"
@@ -113,12 +114,12 @@ MoeEntity* GameOptions::settingsEntity() {
 }
 
 // MA 0x000e5260
-std::uint32_t GameOptions::levelRootField114() {
+std::uint32_t GameOptions::levelMissionType() {
     engine::MoeEntityLibrary* level = World::get().levelLibrary();
-    MoeEntity* root = level != nullptr ? level->root() : nullptr;
-    if (root == nullptr)
-        return 0; // OpenMA: the original reads through a null root
-    return pending::MARoot_field114(root);
+    // OpenMA: the original reads +0x114 of whatever the root is, a null one
+    // included.
+    const MARoot* root = MARoot::from(level != nullptr ? level->root() : nullptr);
+    return root != nullptr ? static_cast<std::uint32_t>(root->missionType()) : 0;
 }
 
 // MA 0x000e57c0
