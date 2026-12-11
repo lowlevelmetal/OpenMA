@@ -25,21 +25,6 @@ bool Drive_FreeBytes(std::string_view /*drive*/, std::uint64_t* /*freeBytes*/) {
     return false;
 }
 
-// --- G36 ---------------------------------------------------------------------------------------------
-
-void MsnSound_SetIndex(GoGuiComponent* /*sound*/, int /*index*/) {
-    MA_PENDING(0x000adbf0, "MAComponentMsnSound slot 22");
-}
-
-std::uint32_t MsnSound_Play(GoGuiComponent* /*sound*/) {
-    MA_PENDING(0x000add70, "MAComponentMsnSound slot 24");
-    return 0;
-}
-
-void MsnSound_Stop(GoGuiComponent* /*sound*/) {
-    MA_PENDING(0x000adc30, "MAComponentMsnSound slot 25");
-}
-
 // --- G40 / G41 ---------------------------------------------------------------------------------------
 
 int CD1Net_GameType() {

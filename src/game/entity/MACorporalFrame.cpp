@@ -1164,10 +1164,10 @@ X87 MACorporal::selectedGroupValue() {
 }
 
 // MA 0x000e6180
-void MACorporal::countSelectedBarrels() {
-    if (m_weaponLoadout)
-        (void)loadoutOf(m_weaponLoadout)
-            ->countActiveBarrels(m_selectedWeaponGroup, false, false); // MA 0x000c58f0
+std::int32_t MACorporal::countSelectedBarrels() {
+    if (!m_weaponLoadout)
+        return 0;
+    return loadoutOf(m_weaponLoadout)->countActiveBarrels(m_selectedWeaponGroup, false, false); // MA 0x000c58f0
 }
 
 // MA 0x000e61a0

@@ -9,12 +9,12 @@
 // Reads and writes of other units' objects' fields go through stubs too,
 // cited with the owning class's constructor (or the function the field
 // belongs to) and the offset, so that the owner finds them the same way.
-// Most are the GoGui component classes of unit G36, whose objects the front
-// end makes (DBNodeDB::createNode) and fills: MAComponentMsnSound (MA
-// 0x000adca0). The classes of the merged units (E06's text, fonts, 2D layer and movies, G01's
-// music, G03's options and players, G27's game types and objectives, G29's
-// winner, G34's and G35's components and the controller monitor) are called
-// directly.
+// The GoGui component classes the front end makes (DBNodeDB::createNode) and
+// fills are called directly since their units landed (G35's list, G36's
+// briefing voice), as are the classes of the other merged units (E06's text,
+// fonts, 2D layer and movies, G01's music, G03's options and players, G27's
+// game types and objectives, G29's winner, G34's components and the
+// controller monitor).
 
 #include "core/LaunchData.h"
 #include "core/X87.h"
@@ -59,11 +59,6 @@ void App_LaunchDashboardMemory();
 // when the drive does not answer (XAPI, replaced). The save drive U: is
 // unit G33's save store (savegames::freeBytes).
 bool Drive_FreeBytes(std::string_view drive, std::uint64_t* freeBytes);
-
-// --- G36: MAComponentMsnSound (MA 0x000adca0) ----------------------------------------------------
-void MsnSound_SetIndex(GoGuiComponent* sound, int index); // slot 22 (+0x58), MA 0x000adbf0
-std::uint32_t MsnSound_Play(GoGuiComponent* sound);       // slot 24 (+0x60), MA 0x000add70
-void MsnSound_Stop(GoGuiComponent* sound);                // slot 25 (+0x64), MA 0x000adc30
 
 // --- G40 / G41: the network game (CD1Net, MA 0x001b0600 CD1Net::Get) ------------------------------
 int CD1Net_GameType();        // +0x350

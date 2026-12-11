@@ -24,7 +24,7 @@ controller is unplugged.
 | `src/game/gui/ComponentColor.h/.cpp` | 71 / 58 | P | 0x00087fd0, 0x00088460 (moe's), 0x0008c8c0, 0x0008f3e0, 0x000d4ef0 |
 | `src/game/gui/ControllerMonitor.h/.cpp` | 138 / 286 | P | 0x000c39f0-0x000c3d79 (but 0x000c3a60) |
 | `src/game/gui/RegisterG34.cpp`, `G34.regunit` | 46 / 1 | P | 0x00234780-0x00234813, 0x00234d20-0x00234d73, 0x00234f20-0x00234f33, 0x002351a0-0x002351d3 |
-| `src/game/gui/G34Pending.h/.cpp` | 114 / 256 | O | the pending stubs (PLAN 4.7), with the stand-in factories of the component classes of units G35-G37 |
+| `src/game/gui/G34Pending.h/.cpp` | 110 / 202 | O | the pending stubs (PLAN 4.7), with the stand-in factories of the component classes of units G35 and G37 |
 | `tests/game/gui/test_gui_components.cpp`, `GuiTestSupport.h` | 536 / 63 | O | unit tests |
 | `tests/game/gui/test_retail_gui.cpp` | 201 | O | every retail `.ggf` component of these classes, gated on `OPENMA_GAME_DATA` |
 
@@ -310,15 +310,15 @@ FSIN/FCOS/FPATAN.
 
 ## Pending calls (unit G34Pending)
 
-G21 (the powerup icons), G41 (the
-active port mask), and the create functions of the 30 component classes of
-units G35 (MAComponentCheck, Cycle, CycleArrow, CycleMechs, CycleMission,
+G41 (the active port mask), and the create functions of the 9 component
+classes of unit G37 (MAComponentCompass, Damage, Directicator, HUDArrow,
+Link, Radar, StatText, TargetingModeIndicator, Wep); units G35's twelve
+(MAComponentCheck, Cycle, CycleArrow, CycleMechs, CycleMission,
 CycleSelectionMovie/Sprite/Text, List, MechSelectionProfile, Slider,
-SliderArrow), G36 (MAComponent3D, FrameRateGraph, MsnImage, MsnMovie,
-MsnSound, RHUD, Sound, SpriteStat, StatSwipe) and G37 (MAComponentCompass,
-Damage, Directicator, HUDArrow, Link, Radar, StatText,
-TargetingModeIndicator, Wep). The forms hold them (105 MAComponentSound in
-the retail `.ggf` files, the main menu's among them) and a stream with a
+SliderArrow) and G36's nine (MAComponent3D, FrameRateGraph, MsnImage,
+MsnMovie, MsnSound, RHUD, Sound, SpriteStat, StatSwipe) had stand-ins too
+until they landed. The forms hold them
+(the HUD's radar and texts, the menus' barrels) and a stream with a
 class the registry cannot make loads nothing (MA 0x0002c1f0), so until
 those units land each is registered with a stub factory that makes its
 nearest ancestor ported here (MAComponent, MAComponentDebugText,

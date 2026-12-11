@@ -19,52 +19,7 @@ std::uint32_t ActivePortMask() {
     return 0;
 }
 
-// --- G35 / G36 / G37 ------------------------------------------------------------------------------
-
-std::unique_ptr<engine::RuntimeObj> MAComponent3D_Create() {
-    MA_PENDING(0x000b2d00, "MAComponent3D::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentFrameRateGraph_Create() {
-    MA_PENDING(0x000b3e10, "MAComponentFrameRateGraph::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentMsnImage_Create() {
-    MA_PENDING(0x000ae350, "MAComponentMsnImage::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentMsnMovie_Create() {
-    MA_PENDING(0x000adf90, "MAComponentMsnMovie::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentMsnSound_Create() {
-    MA_PENDING(0x000add10, "MAComponentMsnSound::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentRHUD_Create() {
-    MA_PENDING(0x000b22c0, "MAComponentRHUD::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentSound_Create() {
-    MA_PENDING(0x000bcaf0, "MAComponentSound::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentSpriteStat_Create() {
-    MA_PENDING(0x000afa20, "MAComponentSpriteStat::Create");
-    return MAComponentSprite::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentStatSwipe_Create() {
-    MA_PENDING(0x000aef00, "MAComponentStatSwipe::Create");
-    return MAComponentSprite::create();
-}
+// --- G37 ----------------------------------------------------------------------------------------
 
 std::unique_ptr<engine::RuntimeObj> MAComponentCompass_Create() {
     MA_PENDING(0x000be5f0, "MAComponentCompass::Create");
@@ -112,15 +67,6 @@ std::unique_ptr<engine::RuntimeObj> MAComponentWep_Create() {
 }
 
 void registerPendingComponentClasses(engine::Registry& registry) {
-    registry.setFactory(engine::classId("MAComponent3D"), &MAComponent3D_Create);
-    registry.setFactory(engine::classId("MAComponentFrameRateGraph"), &MAComponentFrameRateGraph_Create);
-    registry.setFactory(engine::classId("MAComponentMsnImage"), &MAComponentMsnImage_Create);
-    registry.setFactory(engine::classId("MAComponentMsnMovie"), &MAComponentMsnMovie_Create);
-    registry.setFactory(engine::classId("MAComponentMsnSound"), &MAComponentMsnSound_Create);
-    registry.setFactory(engine::classId("MAComponentRHUD"), &MAComponentRHUD_Create);
-    registry.setFactory(engine::classId("MAComponentSound"), &MAComponentSound_Create);
-    registry.setFactory(engine::classId("MAComponentSpriteStat"), &MAComponentSpriteStat_Create);
-    registry.setFactory(engine::classId("MAComponentStatSwipe"), &MAComponentStatSwipe_Create);
     registry.setFactory(engine::classId("MAComponentCompass"), &MAComponentCompass_Create);
     registry.setFactory(engine::classId("MAComponentDamage"), &MAComponentDamage_Create);
     registry.setFactory(engine::classId("MAComponentDirecticator"), &MAComponentDirecticator_Create);
