@@ -271,6 +271,33 @@ TEST(G05Mech, GroundThrottleRunning) {
     EXPECT_FALSE(m.running());
 }
 
+// MA 0x000f01e0: the wanted animation follows the drive's target speed
+// (the body's +0x8c state), not the speed the body has reached.
+TEST(G05Mech, WantedAnimationFollowsTargetSpeed) {
+    BodyMech m;
+    engine::MoePhysicsBody* body = m.physicsBody();
+    body->setMaxSpeed(10.0f);
+    body->targetState().setSpeed(6.0f);
+    body->state().setSpeed(0.0f);
+    EXPECT_EQ(m.wantedAnimation(), mech_anim::Walk);
+    body->targetState().setSpeed(-6.0f);
+    EXPECT_EQ(m.wantedAnimation(), mech_anim::Back);
+    body->targetState().setSpeed(0.0f);
+    body->state().setSpeed(6.0f);
+    EXPECT_EQ(m.wantedAnimation(), mech_anim::Base);
+    // A NaN ratio stands (FCOMP 0.01; TEST AH,0x41: not greater).
+    body->targetState().setSpeed(std::numeric_limits<float>::quiet_NaN());
+    EXPECT_EQ(m.wantedAnimation(), mech_anim::Base);
+}
+
+// MA 0x000f2050: a NaN direction falls to the left, as the listing's
+// ordered comparisons decide (sideways unless |x| < |z|, right only for x > 0).
+TEST(G05Mech, FallDirectionNaN) {
+    BodyMech m;
+    const float nan = std::numeric_limits<float>::quiet_NaN();
+    EXPECT_EQ(m.chooseFallDirection(Vec3{nan, nan, nan}), 0);
+}
+
 // MA 0x000f0960 MAMech::UpdateLegDamageSpeed and MA 0x000eee80: a lost leg
 // gimps the mech (75 % of its speed cap) and maps the walk set.
 TEST(G05Mech, LegDamage) {

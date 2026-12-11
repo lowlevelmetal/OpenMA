@@ -114,8 +114,8 @@ the executable (0x34bf28-0x34c337 the animation table, 0x34c338-0x34c36b,
 | `MAMech::syncModelToBody` | `0x000ef960` (slot 21) | verified | listing: the torso node's rotation from the torso body (each angle float(a * deg-to-rad)); an ankle twisted beyond 1 degree keeps its pitch and roll (GetEuler) with the twist as yaw; unless the static-model flag: the position when it moved (NearlyEqual 0.0002 with the previous state; in a network game also against the node) and the body's rotation; a zone-allowed position kept, its y when on the ground |
 | `MAMech::updateSunShadow` | `0x000ef730` (named maybe_MAMech__DebugDraw) | verified | listing: shadows on and a sun light; every tenth frame (a function static) a 100 m pick from the node's bound centre against the light's direction (MADirectionalLight +0xa0, pending G19); an effect, a projectile or a corporal not casting shadows in the way leaves everything (the counter not reset); the scale fades by 0.1 to 0.5 in shadow and back to 1 (then the scale bit cleared) out of it. Name corrected: no debug drawing |
 | `MAMech::updateAfterStep` | `0x000f4870` (slot 30) | verified | outside the editor, up and alive: UpdateAnimState, the ankles, the footfalls; a new state plays its animation (slot 3) at its natural speed, the handle kept at +0xb0. OpenMA: nothing without a body |
-| `MAMech::wantedAnimation` | `0x000f01e0` | verified | decomp: the ratio speed / max speed stored; \|ratio\| <= 0.01: stand or turn (\|yaw rate\| >= 1); walk / run by the running flag; back; but for type 22 the gimp set, jump, landing, getup |
-| `MAMech::updateAnimState` | `0x000f22f0` (named maybe_MAMech__UpdateAnimPlaybackRate) | verified | decomp: the links of the same leg set by direction; the type-22 fallback along link 3; the landings and getups back to the leg set's stand (landings clear the just-landed byte); the stand's synch point 0.5 / 0 / -1, the walk-stand and back-stand sides by the progress past 0.5. Name corrected: it picks the next state |
+| `MAMech::wantedAnimation` | `0x000f01e0` | fixed | listing: the ratio of the drive's target speed (the body's +0x8c state; review fix: the port read the current state's speed) to the maximum speed, a float local; not \|ratio\| > 0.01 (NaN too): stand or turn (\|yaw rate\| >= 1, ordered; review fix: NaN polarity of both compares); walk / run by the running flag; back; but for type 22 the gimp set, jump, landing, getup |
+| `MAMech::updateAnimState` | `0x000f22f0` (named maybe_MAMech__UpdateAnimPlaybackRate) | fixed | listing: the links of the same leg set by direction; the type-22 fallback along link 3; the landings and getups back to the leg set's stand (landings clear the just-landed byte); the stand's synch point 0.5 (turn progress <= 0.5, the double 0x2ecec0; review fix: the port had < 0.5) / 0 / -1 (switch table 0xf25d4/0xf25e4 read), the walk-stand and back-stand sides by the progress past 0.5. Name corrected: it picks the next state |
 | `MAMech::updateAnimationState` | `0x000f0030` (named maybe_MAMech__UpdateAnimationState) | verified | the getup byte; no turning while getting up, landing in place, or just landed without move input |
 | `MAMech::applyAnimSpeed` | `0x000f25f0 MAMech::ApplyAnimSpeed` | verified | listing: the turns zero the vector (each * 0) and go to 0xf02f0; the percent of the max speed clamped to the band (unrounded), v = float(pct * 0.01 * max); the vector normalized (MA 0x00037c50) and scaled; natural = float(table * 0.01), times float(\|float(max / own)\|) when the 'Mech's own is not 0; rate float(\|float(v / natural)\|); the 'Mech's own when the table's is 0; slot 10 |
 | `MAMech::updateTurnAnimSpeed` | `0x000f02f0` | verified | listing: the yaw rate's percent of the maximum rotation speed (stored), its sign as an integer, \|p\| raised to the band's minimum, capped at its maximum; speed float(sign * p * 0.01 * max rotation); no fallback to the 'Mech's natural speed |
@@ -124,8 +124,8 @@ the executable (0x34bf28-0x34c337 the animation table, 0x34c338-0x34c36b,
 | `MAMech::startFall` | `0x000efbf0 MAMech::StartFall` | verified | listing: see the comment; the cases left (-90, left limits, turn -100), right (+90, right limits, +100), forward, back (+180, back limits, -100), any other direction does nothing more; the push's Euler takes the pitch and roll in degrees unconverted (as listed); dir * 25 with the free y kept when not upward; the getup at float(game time + 2.75) but never for types 21 and 22 |
 | `MAMech::endFall` | `0x000f00e0` | verified | listing: drive on, throttle 0, the free x and z 0, the body's saved limits and the torso's settings; a frozen mech or a network player's stops steering to an angle (body and torso) |
 | `MAMech::tryGetUp` | `0x000f21b0 MAMech::TryGetUp` | verified | ftol: listing: before the getup time the throttle ftol(target speed / cap * 95) and the free x, z float(* 0.95); after: a death fall without hit points starts the post-fall delay float(float(ms) * 0.001 + game time); another fall with a getup animation gets up (+0.1 s) |
-| `MAMech::chooseFallDirection` | `0x000f2050` (named maybe_MAMech__ChooseFallDirection) | verified | decomp: the direction through the transposed rotation of the body's angles; sideways when \|x\| >= \|z\|; forward always after a right fall (+0x8c0 == 1) and for type 14 |
-| `MAMech::playHitReaction` | `0x000eecf0 MAMech::PlayHitReaction` | verified | decomp: two function statics (0x387eb8, 0x387eb4) from the first light hit: weight * 0.5, speed + speed; "hitright", "hitleft", "hitfront", "hitback" played (slot 3) for the sides hit |
+| `MAMech::chooseFallDirection` | `0x000f2050` (named maybe_MAMech__ChooseFallDirection) | fixed | listing: the direction through the transposed rotation of the body's angles; sideways unless \|x\| < \|z\| (the rounded \|z\|), right only for x > 0, forward only for z > 0 (review fix: NaN polarity of the three compares, a NaN direction falls left); forward always after a right fall (+0x8c0 == 1) and for type 14 |
+| `MAMech::playHitReaction` | `0x000eecf0 MAMech::PlayHitReaction` | verified | listing: two function statics (0x387eb8, 0x387eb4, guard 0x387ebc) set on the function's first call, light or not: weight * 0.5, speed + speed; "hitright", "hitleft", "hitfront", "hitback" played (slot 3) for the sides hit |
 | `MAMech::rayHitsSelf` | `0x000f2cc0` | verified | decomp: picks of 100 every 0.25 along the ray (Ray::PointAt, Ray::Set) up to 20; true when the hit node or an ancestor is the mech's node |
 | `MAMech::onProjectileHit` | `0x000f3050 MAMech::OnProjectileHit` (slot 48) | verified | listing: see the comment; the knockdown roll on the game RNG (RandFloatRange(0, 100) <= chance, ordered), never for a remote mech in a network game; the hit sides from the velocity in the body's frame (front/back) and the cross product's y in the torso's frame (right/left; MA 0x00048f60, only y read); a mech without a torso node has the torso body's state overwritten by the body's (as listed); light below 120 |
 | `MAMech::updateFootfallSounds` | `0x000f44e0 MAMech::UpdateFootfallSounds` | verified | listing: the left lift stored as a float, the right compared unrounded; the ground and terrain clearances stored; a foot down within 0.5 of the ground: the footprint and the effect within 0.5 of the terrain, the rumble (1, 0.35, 60 ms) with quiet music and under 3 s of moving, the footstep at volume 1 or 0.6352 (moving over 3 s), * 0.6352 under music; the moving time. OpenMA: nothing without both ankles |
@@ -233,16 +233,21 @@ ComputeJumpReference, SetThrottle (slot 49), SyncModelToBody,
 UpdateSunShadow, BodyCheckBuilding, TryGetUp, StartFall (with its jump
 table 0xeffdc), ApplyAnimSpeed, UpdateTurnAnimSpeed, UpdateAnkleTwist,
 OnProjectileHit (with the cross product 0x48f60), HandleMessage,
-PostDamage, ComputeStompDamage, Stomp, UpdateFootfallSounds and
-UpdateLegDamageSpeed; the primary and secondary vtables (0x2fda38-0x2fdb3b,
-slots 0-58) and the animation table's numbers (0x34bf28) against the
-header and the code. Five comparisons had the wrong NaN polarity (the rows
-marked fixed); the rest matched.
+PostDamage, ComputeStompDamage, Stomp, UpdateFootfallSounds,
+UpdateLegDamageSpeed, WantedAnimation, UpdateAnimState (with its switch
+tables), ChooseFallDirection, UpdateAnimationState, PlayHitReaction,
+OnDestroyedMsg, OnRemove and the constructor's initial values; the primary
+and secondary vtables (0x2fda38-0x2fdb3b, slots 0-58) and the animation
+table's numbers (0x34bf28) against the header and the code. WantedAnimation
+read the current speed where the original reads the drive's target speed,
+UpdateAnimState's turn midpoint excluded 0.5, and ten comparisons in seven
+functions had the wrong NaN polarity (the rows marked fixed); the rest
+matched.
 
 ## Summary
 
 86 rows (covering the 104 functions of the unit but the seven not ported,
 plus 0xf5f30 and 0xf6150 from no unit and the copies 0xef1b0, 0xf1010 and
-0xf0730): verified 77, fixed 5, deviation 2, inferred 0, open 0, openma 2;
+0xf0730): verified 74, fixed 8, deviation 2, inferred 0, open 0, openma 2;
 not ported 7 (editor 2, STLport 3, the bogus 0xf5230, the padding
 0xf06c3); missing 4.

@@ -88,19 +88,20 @@ bool isPlayerExactly(const MoeEntity* e) {
 
 // --- the animation's choice ---------------------------------------------------------------
 
-// MA 0x000f01e0: stand (|speed| within 1 % of the maximum; turning when the
-// yaw rate is 1 or more), walk or run (the running flag), or back; then,
-// but for the type-22 mech, the gimp set, the jump, the landing (forward
-// with move input) and the getting up.
+// MA 0x000f01e0: stand (the target speed within 1 % of the maximum; turning
+// when the yaw rate is 1 or more), walk or run (the running flag), or back;
+// then, but for the type-22 mech, the gimp set, the jump, the landing
+// (forward with move input) and the getting up. The listing's comparisons:
+// a NaN ratio stands, a NaN yaw rate does not turn.
 std::int32_t MAMech::wantedAnimation() const {
-    const X87 speed = m_body->state().getSpeed(); // MA 0x0021b0b0
+    const X87 speed = m_body->targetState().getSpeed(); // the drive's target (+0x8c), MA 0x0021b0b0
     const float max = m_body->maxSpeed();
     const float ratio = max == 0.0f ? 0.0f : static_cast<float>(speed / max);
-    const float yawRate = m_body->state().yawRate;
+    const float yawRate = m_body->state().yawRate; // +0x84
     std::int32_t wanted;
-    if (math::abs(ratio) <= 0.01f)
-        wanted = math::abs(yawRate) < 1.0 ? mech_anim::Base : mech_anim::Turn;
-    else if (0.0f <= ratio)
+    if (!(math::abs(ratio) > kHundredth)) // MA 0x001f5870, 0x002f5c84
+        wanted = math::abs(yawRate) >= 1.0 ? mech_anim::Turn : mech_anim::Base;
+    else if (!(ratio < 0.0f))
         wanted = m_running ? mech_anim::Run : mech_anim::Walk;
     else
         wanted = mech_anim::Back;
@@ -178,7 +179,9 @@ void MAMech::updateAnimState() {
         if (model != nullptr) {
             const std::int32_t stand = m_animHandles[0];
             if (cur == mech_anim::Turn) {
-                if (progress < 0.5f) {
+                // At or before the turn's midpoint (MA 0x002ecec0, the double 0.5;
+                // TEST AH,0x41 / JP: equal counts, NaN does not).
+                if (progress <= 0.5) {
                     model->setSynchPoint(stand, 0.5f); // slot 12
                     return;
                 }
@@ -525,12 +528,14 @@ std::int32_t MAMech::chooseFallDirection(const Vec3& direction) const {
     Mat44 m = t.matrix();       // MA 0x001f55e0
     m.transpose();              // MA 0x001f6520
     m.transformPointInPlace(d); // MA 0x001f6670
+    // The listing's comparisons, NaN included: sideways unless |x| < |z|;
+    // right only for x > 0, forward only for z > 0.
     const float az = static_cast<float>(math::abs(d.z));
     std::int32_t dir;
-    if (az <= math::abs(d.x))
-        dir = d.x <= 0.0f ? 0 : 1;
+    if (!(math::abs(d.x) < az))
+        dir = d.x > 0.0f ? 1 : 0;
     else
-        dir = d.z <= 0.0f ? 3 : 2;
+        dir = d.z > 0.0f ? 2 : 3;
     if (m_fallDirection == 1 || m_mechType == mech_type::FallsForward)
         dir = 2;
     return dir;
@@ -540,8 +545,8 @@ std::int32_t MAMech::chooseFallDirection(const Vec3& direction) const {
 
 // MA 0x000eecf0 MAMech::PlayHitReaction(light): the hit animations of the
 // sides hit at the mech's weight and speed, or (a light hit) at half the
-// weight and twice the speed of the first mech that ever took a light hit
-// (two function statics set once).
+// weight and twice the speed of the mech this function first ran for (two
+// function statics, set on the first call whatever the hit).
 void MAMech::playHitReaction(bool light) {
     static const float s_lightWeight = static_cast<float>(static_cast<X87>(m_hitWeight) * 0.5); // 0x00387eb8
     static const float s_lightSpeed =
