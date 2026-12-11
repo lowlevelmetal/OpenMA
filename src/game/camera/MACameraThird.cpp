@@ -12,14 +12,16 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/sound/SoundMgr.h"
-#include "game/camera/G15Pending.h"
 #include "game/camera/MACameraNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/frontend/MenuInput.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/structures/MABuilding.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -27,8 +29,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-
-namespace pending = g15_pending;
 
 namespace {
 
@@ -159,7 +159,7 @@ bool MACameraThird::setFollowTorso(bool on) {
     }
     MoeEntity* target = followTarget(); // slot 25
     if (target != nullptr && target->isKindOf(classId("MAMech")) &&
-        pending::MAMech_torsoNode(target) != nullptr) {
+        (asMech(target) != nullptr ? asMech(target)->torsoNode() : nullptr) != nullptr) {
         m_followTorso = on;
         return true;
     }
@@ -296,7 +296,7 @@ std::int32_t MACameraThird::playerMechType() const {
     MoeEntity* mech = m_library != nullptr ? m_library->findTemplate(mechUid) : nullptr; // MA 0x0006c280
     if (mech == nullptr || !mech->isKindOf(classId("MAMech")))
         return 0;
-    return pending::MAMech_mechType(mech);
+    return asMech(mech)->mechType();
 }
 
 // MA 0x000e3110 MACameraThird::UpdateView (camera.md 4.3). The float
@@ -323,7 +323,8 @@ void MACameraThird::updateView(std::uint32_t /*dtMs*/) {
         else
             m_targetHeading = m_defaultHeading;
         if (m_followTorso && m_followHeading)
-            m_targetHeading = static_cast<float>(pending::MAMech_torsoTwist(corporal) + m_targetHeading);
+            m_targetHeading = static_cast<float>(
+                (asMech(corporal) != nullptr ? asMech(corporal)->torsoTwist() : X87{0}) + m_targetHeading);
         // 2. The difference, not wrapped to +-180.
         const float from = static_cast<float>(math::wrapDegrees360(m_currentHeading));
         const float diff = static_cast<float>(math::wrapDegrees360(m_targetHeading) - from);
@@ -362,7 +363,8 @@ void MACameraThird::updateView(std::uint32_t /*dtMs*/) {
         const X87 heading = corporal->heading();
         X87 lookHeading = heading;
         if (m_followTorso)
-            lookHeading = pending::MAMech_torsoTwist(corporal) + static_cast<float>(heading);
+            lookHeading = (asMech(corporal) != nullptr ? asMech(corporal)->torsoTwist() : X87{0}) +
+                          static_cast<float>(heading);
         lookAt = rotateY(lookAt, static_cast<float>(lookHeading * kDegToRad));
         const Vec3 at2 = corporal->position();
         lookAt.x = static_cast<float>(static_cast<X87>(lookAt.x) + at2.x);
@@ -404,7 +406,8 @@ void MACameraThird::updateView(std::uint32_t /*dtMs*/) {
         // only; the camera slides along the arm to the closest point.
         Vec3 origin = corporal->position();
         if (m_followTorso) {
-            if (engine::SceneNode* torso = pending::MAMech_torsoNode(corporal))
+            if (engine::SceneNode* torso =
+                    (asMech(corporal) != nullptr ? asMech(corporal)->torsoNode() : nullptr))
                 origin = torso->worldPosition(); // MA 0x0004c900
         }
         filter = CameraRayFilter(true);
@@ -454,7 +457,7 @@ void MACameraThird::updateView(std::uint32_t /*dtMs*/) {
     }
     // 17-19. The ground under the camera (the terrain's height, or a hit of a
     // ray down from 17 above it when higher) and 2 units of clearance.
-    float ground = static_cast<float>(pending::MATerrain_heightXZ(eye.x, eye.z)); // MA 0x000de970
+    float ground = static_cast<float>(MATerrain::getHeightXZ(eye.x, eye.z)); // MA 0x000de970
     Ray probe;
     probe.origin = Vec3{eye.x, static_cast<float>(static_cast<X87>(eye.y) + kGroundProbeRise), eye.z};
     probe.dir = Vec3{0.0f, -0.999999f, 0.001f};
@@ -542,9 +545,9 @@ void MACameraThird::restoreBlockers() {
     for (const Blocker& b : m_blockers) {
         auto* owner = static_cast<MoeEntity*>(b.node->owner()); // +0x150
         if (owner != nullptr && owner->isKindOf(classId("MABuilding"))) {
-            if (engine::SceneNode* node = pending::MABuilding_node244(owner))
+            if (engine::SceneNode* node = static_cast<MABuilding*>(owner)->interiorNode())
                 node->setVisible(b.node244Visible, 1); // MA 0x0004c180
-            if (engine::SceneNode* node = pending::MABuilding_node250(owner))
+            if (engine::SceneNode* node = static_cast<MABuilding*>(owner)->lightsNode())
                 node->setVisible(b.node250Visible, 1);
         }
         b.node->setRenderState(b.state); // slot 15 (+0x3c)
@@ -604,8 +607,8 @@ void MACameraThird::makeBlockersTransparent() {
         state.bits |= engine::MaterialRenderState::kTwoSided;
         Blocker record;
         if (owner->isKindOf(classId("MABuilding"))) {
-            engine::SceneNode* node250 = pending::MABuilding_node250(owner);
-            engine::SceneNode* node244 = pending::MABuilding_node244(owner);
+            engine::SceneNode* node250 = static_cast<MABuilding*>(owner)->lightsNode();
+            engine::SceneNode* node244 = static_cast<MABuilding*>(owner)->interiorNode();
             record.node250Visible = node250 != nullptr && (node250->flags() & 1u) != 0;
             record.node244Visible = node244 != nullptr && (node244->flags() & 1u) != 0;
             if (node250 != nullptr)

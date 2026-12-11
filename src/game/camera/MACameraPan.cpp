@@ -8,13 +8,14 @@
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/sound/SoundMgr.h"
-#include "game/camera/G15Pending.h"
+#include "game/ai/MAWaypointGroup.h"
 #include "game/camera/MACameraNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MADummyObj.h"
 #include "game/frontend/MenuInput.h"
 #include "game/mech/MAMessages.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -22,8 +23,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-
-namespace pending = g15_pending;
 
 namespace {
 
@@ -103,8 +102,8 @@ bool MACameraPan::activate() {
     m_startPosition = m_position;
     m_waypoints = findChildOfClass(classId("MAWaypointGroup")); // MA 0x0006d6f0
     if (m_useSpline && m_waypoints != nullptr) {
-        m_points.push_back(m_startPosition);                                // MA 0x00067c40
-        if (!pending::MAWaypointGroup_collectPoints(m_waypoints, m_points)) // MA 0x00177550
+        m_points.push_back(m_startPosition);                                               // MA 0x00067c40
+        if (!static_cast<const MAWaypointGroup*>(m_waypoints)->collectPositions(m_points)) // MA 0x00177550
             m_useSpline = false;
         if (m_points.size() == 2)
             m_useSpline = false;
@@ -210,7 +209,7 @@ void MACameraPan::debugCameraInput() {
         if (y < 0.0)
             m_position.y = 0.0f;
     }
-    const X87 ground = pending::MATerrain_heightXZ(m_position.x, m_position.z); // MA 0x000de970
+    const X87 ground = MATerrain::getHeightXZ(m_position.x, m_position.z); // MA 0x000de970
     const X87 low = 5.0f + ground;
     if (m_position.y < low)
         m_position.y = static_cast<float>(low);
@@ -223,7 +222,7 @@ void MACameraPan::debugCameraInput() {
 void MACameraPan::moveToWaypoint() {
     if (m_waypoints == nullptr)
         return;
-    MoeEntity* waypoint = pending::MAWaypointGroup_current(m_waypoints); // +0xa4
+    MoeEntity* waypoint = static_cast<MAWaypointGroup*>(m_waypoints)->currentWaypoint(); // +0xa4
     if (waypoint == nullptr)
         return;
     const Vec3 to = waypointPosition(waypoint); // slot 24 (+0x60)
@@ -245,7 +244,7 @@ void MACameraPan::moveToWaypoint() {
     const X87 along = (dir.z * rz + ry * dir.y) + rx * dir.x;
     if (along < 0.0) {
         m_position = to;
-        pending::MAWaypointGroup_advance(m_waypoints); // MA 0x00177110
+        static_cast<MAWaypointGroup*>(m_waypoints)->nextWaypoint(); // MA 0x00177110
     }
 }
 
@@ -447,7 +446,7 @@ void MACameraPan::startSequence(std::int32_t slot, const std::vector<std::uint32
     m_travelled = 0.0f;
     if (m_waypoints == nullptr)
         return;
-    pending::MAWaypointGroup_restart(m_waypoints); // MA 0x00177200
+    static_cast<MAWaypointGroup*>(m_waypoints)->startRoute(); // MA 0x00177200
     if (m_useSpline) {
         splineSegment(m_points, m_segment, &m_control);
         m_segmentLength = static_cast<float>(arcLength(0.0f, 1.0f, kSegmentTolerance));

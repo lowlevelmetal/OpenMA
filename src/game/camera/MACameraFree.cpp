@@ -4,16 +4,14 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/scene/SceneNode.h"
-#include "game/camera/G15Pending.h"
 #include "game/camera/MACameraNode.h"
 #include "game/entity/MADummyObj.h"
+#include "game/world/terrain/MATerrain.h"
 
 namespace ma::game {
 
 using engine::classId;
 using engine::MoeEntity;
-
-namespace pending = g15_pending;
 
 // MA 0x0013eb40 MACameraFree::MACameraFree
 MACameraFree::MACameraFree() = default;
@@ -106,8 +104,8 @@ void MACameraFree::move(float forward, float lateral, float up, float yaw, float
     const X87 z2 = static_cast<X87>(sz) + u.z;
     Vec3 next{static_cast<float>(static_cast<X87>(x2) + right.x), static_cast<float>(y2 + right.y),
               static_cast<float>(z2 + right.z)};
-    if (pending::MATerrain_heightXZ(next.x, next.z) + kMinClearance > next.y) // MA 0x000de970
-        next.y = static_cast<float>(pending::MATerrain_heightXZ(next.x, next.z) + kMinClearance);
+    if (MATerrain::getHeightXZ(next.x, next.z) + kMinClearance > next.y) // MA 0x000de970
+        next.y = static_cast<float>(MATerrain::getHeightXZ(next.x, next.z) + kMinClearance);
     m_node->setPositionChecked(next); // slot 30 (+0x78)
     float y = 0.0f;
     float p = 0.0f;

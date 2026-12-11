@@ -7,13 +7,15 @@
 #include "engine/scene/CameraController.h"
 #include "engine/scene/SceneMgr.h"
 #include "game/camera/CameraManager.h"
-#include "game/camera/G15Pending.h"
 #include "game/camera/MACameraActiveMsg.h"
 #include "game/camera/MACameraNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/gui/ComponentColor.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
+#include "game/world/sky/MASky.h"
+#include "game/world/sky/MASky2.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -21,8 +23,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-
-namespace pending = g15_pending;
 
 namespace {
 
@@ -304,14 +304,15 @@ void MACamera::onViewBegin() {
     MoeEntity* sky = m_library != nullptr ? m_library->findByUid(m_skyUid, true) : nullptr;
     if (sky != nullptr) {
         if (sky->isExactly(classId("MASky")))
-            pending::MASky_viewBegin(sky); // MA 0x0012dd90
+            static_cast<MASky*>(sky)->updateSkyTransform(); // MA 0x0012dd90
         else if (sky->isExactly(classId("MASky2")))
-            pending::MASky2_viewBegin(sky); // MA 0x0011ade0
+            static_cast<MASky2*>(sky)->updateSkyTransform(); // MA 0x0011ade0
     }
     drawOwnerHUDMarkers(true);
     MoeEntity* environment = m_library != nullptr ? m_library->findByUid(m_environmentUid, true) : nullptr;
     if (environment != nullptr)
-        pending::MAEnvironment_viewBegin(environment, this); // MA 0x000d6280
+        static_cast<MAEnvironment*>(environment)
+            ->attachPrecipitationToCamera(this->renderNode()); // MA 0x000d6280
 }
 
 // MA 0x001405b0 MACamera::OnViewEnd

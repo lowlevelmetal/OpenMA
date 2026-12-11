@@ -4,9 +4,9 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/sound/SoundMgr.h"
-#include "game/camera/G15Pending.h"
 #include "game/camera/MACameraNode.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMech.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
 
@@ -15,8 +15,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-
-namespace pending = g15_pending;
 
 // MA 0x000e18d0 MACameraFirst::MACameraFirst
 MACameraFirst::MACameraFirst() {
@@ -74,7 +72,8 @@ void MACameraFirst::updateView(std::uint32_t /*dtMs*/) {
         auto* corporal = static_cast<MACorporal*>(target);
         if (target->isKindOf(classId("MAMech"))) {
             m_targetHeading = static_cast<float>(corporal->heading() + m_defaultHeading); // MA 0x000e7760
-            m_targetHeading = static_cast<float>(pending::MAMech_torsoTwist(target) + m_targetHeading);
+            m_targetHeading = static_cast<float>(
+                (asMech(target) != nullptr ? asMech(target)->torsoTwist() : X87{0}) + m_targetHeading);
         } else {
             m_targetHeading = static_cast<float>(corporal->heading() + m_defaultHeading);
         }
