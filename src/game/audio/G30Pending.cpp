@@ -6,23 +6,11 @@
 
 namespace ma::game::pendingG30 {
 
-// --- G07 / G11 ---------------------------------------------------------------------
+// --- G11 ---------------------------------------------------------------------------
 
-void* MAMover_GetAIBrain(engine::MoeEntity* /*unit*/) {
-    MA_PENDING(0x00105c20, "MAMover slot 42 (+0xa8, the AI brain)");
-    return nullptr;
-}
-
-bool AIBrain_IsAlerted(void* /*brain*/) {
+bool AIBrain_IsAlerted(MAAIBrain* /*brain*/) {
     MA_PENDING(0x0018a230, "MAAIBrain +0x84 (alerted)");
     return false;
-}
-
-// --- G27 ---------------------------------------------------------------------------
-
-std::int32_t MARoot_MusicType(engine::MoeEntity* /*root*/) {
-    MA_PENDING(0x000fe5c0, "MARoot +0x118 (MusicType)");
-    return 0;
 }
 
 // --- G18 ---------------------------------------------------------------------------

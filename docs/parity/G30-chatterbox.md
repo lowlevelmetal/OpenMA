@@ -19,10 +19,10 @@ the Chatter classes'.
 | `src/game/audio/ChatterBox.h/.cpp` | 186 / 429 | P | ChatterBox (0x68 bytes), ChatterBoxDB, Path::StripLastDirectory; OpenMA: the editor's choice sink, `_splitpath` |
 | `src/game/audio/EventInstance.h/.cpp` | 96 / 434 | P | EventInstance (0x34 bytes) |
 | `src/game/audio/ChatterSample.h/.cpp` | 90 / 94 | P | ChatterSample (0x24 bytes) |
-| `src/game/audio/MusicController.h/.cpp` | 92 / 167 | P | MusicController (0x40 bytes, embedded in the Game at +0x88) |
+| `src/game/audio/MusicController.h/.cpp` | 92 / 176 | P | MusicController (0x40 bytes, embedded in the Game at +0x88) |
 | `src/game/audio/BlobShadowHandler.h/.cpp` | 67 / 103 | P | the scene renderer's shadow handler (vtable 0x3025ac, 0xc bytes) |
 | `src/game/audio/RegisterG30.cpp`, `G30.regunit` | 26 / 1 | P | the seven classes' factories |
-| `src/game/audio/G30Pending.h/.cpp` | 85 / 92 | O | the stubs of G30's calls into code not ported yet |
+| `src/game/audio/G30Pending.h/.cpp` | 69 / 58 | O | the stubs of G30's calls into code not ported yet |
 | `tests/game/audio/*` | 1078 | O | unit tests; `test_retail_chatter.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0xd11a0-0xd234a, 0x1167b0-0x116c2f,
@@ -174,13 +174,13 @@ blended one: see Missing).
 | `EventInstance::update` | `0x00183880 EventInstance::Update` | verified | per sample: start when `(float)now - start >= delay`; playing/paused polled (the stream's answer over the voice's); ended (started, not this frame): Auto Mute undone, detached, deleted, erased in place, the wave's children started when its first child is a wave; alive with a voice: listener, fixed position, or the owner's (node world position, else MACorporal::GetPosition; the body's velocity) also on its mix voice; the start frame: Auto Mute ducks all but itself, Start; slot 12; over when empty, or after the maximum duration (double time, strictly greater) |
 | (same) | | deviation | OpenMA: the original visits a sample stopped for a lost owner again at once; a sample that has not started yet then loops forever (the console would hang). The port moves on after the second visit (identical whenever the original ends the sample). Without a level library the original leaves the position unset; the port's is zero |
 | `MusicController::MusicController` | `0x00181480 MusicController::MusicController` | verified | 400, {0.5, 1, 10}, {0, 49, INT_MAX}, dynamic, enabled, levels and themes as listed in the header |
-| `MusicController::gatherNearbyObjects` | `0x001814e0 MusicController::GatherNearbyObjects` | verified | GameOptions +0x124 and +0x84 (G03 pending), the World's SDS (+0x18) sphere query around the first local player's vehicle |
+| `MusicController::gatherNearbyObjects` | `0x001814e0 MusicController::GatherNearbyObjects` | verified | GameOptions +0x124 and +0x84 (G03), the World's SDS (+0x18) sphere query around the first local player's vehicle |
 | `MusicController::setEnabled` | `0x00181570 MusicController::SetEnabled` | verified | |
-| `MusicController::threatWeight` | `0x00181580 MusicController::ThreatWeight` | verified | the node's owner; MAMover, nation, brain (slot 42, G07/G11 pending) alerted (+0x84); MATank 3, MAFlyer 2, MAMech 50, else loadout != 0 |
+| `MusicController::threatWeight` | `0x00181580 MusicController::ThreatWeight` | verified | the node's owner; MAMover, nation, brain (slot 42, G07's `brain`, asked twice, called directly) alerted (+0x84, MAAIBrain, G11 pending); MATank 3, MAFlyer 2, MAMech 50, else loadout != 0 |
 | `MusicController::switchTo` | `0x00181670 MusicController::SwitchTo` | verified | same level and theme, or `msNow - lastSwitch < minimum` (unsigned): false; "%cLevel%d"; the table 0x34da34 |
 | (same) | | openma | a level past the table's three entries gets 0 (the original reads past it; ComputeThreatLevel never gives one) |
 | `MusicController::computeThreatLevel` | `0x00181730 MusicController::ComputeThreatLevel` | verified | the sum against the thresholds, first `sum <= threshold` |
-| `MusicController::update` | `0x001817c0 MusicController::Update` | verified | multiplayer turns it off; off: the event stopped; the theme from the level root's MusicType (+0x118, G27 pending); not dynamic: SwitchTo(fixed); x87: `now < hold[level] + lastEval` (double vs the unrounded float sum) waits; the time stored as a float; the static vector 0x389318 (atexit MA 0x00238270) cleared and filled |
+| `MusicController::update` | `0x001817c0 MusicController::Update` | verified | multiplayer turns it off; off: the event stopped; the theme from the level root's MusicType (+0x118, G27's MARoot, read directly; OpenMA: 0 when the root is no MARoot); not dynamic: SwitchTo(fixed); x87: `now < hold[level] + lastEval` (double vs the unrounded float sum) waits; the time stored as a float; the static vector 0x389318 (atexit MA 0x00238270) cleared and filled |
 | `engine::SceneShadowHandler::SceneShadowHandler`, `~SceneShadowHandler` (unit E08's header) | `0x00116910`, `0x00116920` (deleting) | verified | the base of vtable 0x3025a4 |
 | `BlobShadowHandler::BlobShadowHandler` | `0x00116990` (unnamed) | verified | alpha 0.3f; Renderer::Get, FindMaterial("tmpdev/blob/blob.mat") |
 | `BlobShadowHandler::~BlobShadowHandler` | `0x00116940`, `0x00116a00` (deleting) | verified | the material released (slot 14); OpenMA: only when there is one |
@@ -210,9 +210,7 @@ Ray and ftol.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x000e5620`, `0x000d2e70`, `0x000d2880` | the music's player, vehicle and multiplayer flag: until they land the music stays at level 1 of the mission's theme | unit G03 |
-| `0x000fe5c0` (+0x118) | the mission's MusicType: until MARoot lands every mission plays the "G" theme | unit G27 |
-| slot 42, `0x0018a230` (+0x84) | the units' AI brains and their alert flag (threat weights) | units G07, G11 |
+| `0x0018a230` (+0x84) | the AI brains (MAMover's slot 42 hands them out; MAMech and the flyers override it) and their alert flag (threat weights) | units G05, G10, G11 |
 | `0x000cc060`, `0x00182c10`, `0x00196610`, `0x0018d870`, `0x0018d890` | the blob-shadow decals: the handler claims projected shadows but draws nothing until the decal manager lands; the decal should then follow the blended node position in drawn frames (PLAN 4.11) | units G09, G11, G17 |
 | `0x000d4ee0` (+0x1ec) | the weather's shadow alpha | unit G18 |
 | the editor's attribute interface (+0xc) | Declare/Set/GetAttribute of every Chatter class (editor only) | not ported |
@@ -251,6 +249,6 @@ ChatterObj, 720 waves (281 localized, 69 with a Start Time, all resolved),
 ## Summary
 
 90 rows (covering the 149 functions): verified 82, fixed 2, deviation 4,
-inferred 0, open 0, openma 2; missing 7. The two fixed rows came from the
+inferred 0, open 0, openma 2; missing 5. The two fixed rows came from the
 review: EventInstance::Stop's NaN polarity and the speaker levels of a wave
 whose own event is a 3D event.

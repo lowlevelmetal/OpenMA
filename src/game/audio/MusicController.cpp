@@ -12,6 +12,7 @@
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
 #include "game/mech/MAMover.h"
+#include "game/mission/MARoot.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
@@ -76,9 +77,10 @@ std::int32_t MusicController::threatWeight(void* object, engine::MoeEntity* vehi
     if (nation == vehicleNation || nation == 6 || nation == 0)
         return 0;
     // The AI brain (MAMover's slot 42, +0xa8), asked twice, and its alert flag.
-    if (pending::MAMover_GetAIBrain(unit) == nullptr)
+    auto* mover = static_cast<MAMover*>(unit);
+    if (mover->brain() == nullptr)
         return 0;
-    if (!pending::AIBrain_IsAlerted(pending::MAMover_GetAIBrain(unit)))
+    if (!pending::AIBrain_IsAlerted(mover->brain()))
         return 0;
     if (unit->isKindOf(engine::classId("MATank")))
         return 3;
@@ -149,8 +151,11 @@ void MusicController::update() {
     if (m_theme == -1) {
         // The mission root's MusicType (+0x118): the root of the World's
         // level library (+0x98, its +0x08).
+        // OpenMA: 0 ("G") without a root or when it is none; the original
+        // reads the field whatever the root is.
         engine::MoeEntityLibrary* library = World::get().levelLibrary();
-        m_theme = pending::MARoot_MusicType(library != nullptr ? library->root() : nullptr);
+        const MARoot* root = MARoot::from(library != nullptr ? library->root() : nullptr);
+        m_theme = root != nullptr ? root->musicType() : 0;
     }
     if (!m_dynamic) {
         switchTo(m_fixedLevel, m_theme);

@@ -7,14 +7,12 @@
 // replaces the stub's callers with the real call and deletes the stub;
 // search for "MA_PENDING(0x<address>".
 //
-// What the neutral values leave working: without GameOptions, PlayerList
-// and MAPlayer (unit G03) the music controller finds no player and stays at
-// level 1 of the mission's theme; without MARoot (G27) the theme is "G";
-// without MAMover's AI brain (G07, G11) no unit is a threat. Without the
-// decal manager (G09) the blob shadows draw nothing; without MAEnvironment
-// (G18) their alpha stays 0.3. The World, MACorporal, the sound manager, the
-// scene nodes and the renderer (units G02, G04, E02, E07, E03) are called
-// directly.
+// What the neutral values leave working: without the AI brains (G11) no unit
+// is a threat to the music controller. Without the decal manager (G09) the
+// blob shadows draw nothing; without MAEnvironment (G18) their alpha stays
+// 0.3. The World, MACorporal, the sound manager, the scene nodes, the
+// renderer, GameOptions and the players, MAMover and MARoot (units G02, G03,
+// G04, G07, G27, E02, E07, E03) are called directly.
 
 #include "core/Vector.h"
 
@@ -29,20 +27,16 @@ class MoeEntity;
 class mgMaterialBase;
 } // namespace ma::engine
 
+namespace ma::game {
+class MAAIBrain; // G11
+} // namespace ma::game
+
 namespace ma::game::pendingG30 {
 
-// --- G07 / G11: the AI brain ---------------------------------------------------------------
-// MAMover's slot 42 (+0xa8; MA 0x00105c20 "none" in MAMover, overridden by
-// the units with a brain): the unit's MAAIBrain. Neutral: none.
-void* MAMover_GetAIBrain(engine::MoeEntity* unit);
+// --- G11: the AI brain --------------------------------------------------------------------
 // MAAIBrain +0x84 (MA 0x0018a230 MAAIBrain::MAAIBrain, unit G11): whether
 // the brain is alerted. Neutral: false.
-bool AIBrain_IsAlerted(void* brain);
-
-// --- G27: MARoot ---------------------------------------------------------------------------
-// MARoot +0x118 (MA 0x000fe5c0 MARoot::MARoot): the mission's MusicType
-// (1 "A", 2 "W", other "G"). Neutral: 0.
-std::int32_t MARoot_MusicType(engine::MoeEntity* root);
+bool AIBrain_IsAlerted(MAAIBrain* brain);
 
 // --- G18: MAEnvironment --------------------------------------------------------------------
 // MA 0x000d4ee0 MAEnvironment::Get (0x387d00; MA 0x000d6e60 its
