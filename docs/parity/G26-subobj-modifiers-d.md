@@ -218,6 +218,38 @@ to an mgFX node, and the plain node was read past its end, which crashed
 `test_game` whenever earlier tests had left the heap dirty (the suite run in
 one process; ctest runs each test alone).
 
+## Review
+
+An independent review re-read these functions with REA, the assembly for
+each: the Physics constructor 0x15fa90 (it stores nothing at +0x354..+0x36c
+or +0x3a0: the saved position, the mode and Velocity are left unset, as the
+deviation row says), Reset 0x15fb90, CopyFrom 0x15f9a0, Start 0x160040,
+StepRotation 0x1601e0, CheckKillHeight 0x160390, UpdateSmallDebris 0x160490,
+UpdateLargeDebris 0x1605d0, Update 0x1606d0, LoadProperties 0x160fa0 (its
+tail leaves AL as the parent's answer), the message receiver 0x15f970,
+Blink's constructor 0x161890, Reset 0x161b60, Update 0x161d80 and CopyFrom
+0x161a10, Orient's Update 0x1628e0 and CopyFrom 0x162620, Rotate's
+constructor 0x163330, Update 0x1638c0 and CopyFrom 0x163260, Sound's
+constructor 0x164a90, OnRemove 0x1647a0, Update 0x1648e0, ShouldRun 0x164a30
+and CopyFrom 0x164e60, and the shared slots 0x1440e0, 0x1647d0, 0x143510,
+0x120790, 0x120940 and 0x1433e0 (each forwards to the parent's or answers
+true); the pseudocode of SaveProperties 0x160790 and 0x164ef0 (Delay from
+the StartTime +0x74) and of LoadProperties 0x162150, 0x162d60, 0x164080 and
+0x1652b0 (keys, offsets, Variant types, defaults); the five vtables 0x30bd80,
+0x30c100, 0x30c388, 0x30c4dc and 0x30c994 slot by slot, including the
+interfaces at +0x20, +0x24 and +0xc4; the constants 0x30c060, 0x30c064,
+0x34d2a8, 0x2e8678, 0x2ea128, 0x2e8dc0, 0x2e83ac and the keys 0x30c4ac..; the
+class-id globals against the registry (0x38905c.., 0x388de8 MAEffect,
+0x387e8c MAMech, 0x388da0 MABuildingDestroyed, 0x387df4 MACorporal). Every
+branch polarity (the `test ah` idioms, NaN included), every float store and
+the operation order matched the port; no defect was found.
+
+Frame rate (port plan 4.11): the fade writes the node's render-state alpha
+once per game frame, and nothing blends it between game frames, so at drawn
+rates above 30 Hz the alpha steps once per game frame. The blend of render
+states belongs to the scene nodes (E07), not to this unit; the game logic
+does not read the drawn value.
+
 ## Summary
 
 66 rows (covering the 76 functions of the unit, the five static
