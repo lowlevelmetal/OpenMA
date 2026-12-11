@@ -4,6 +4,7 @@
 #include "engine/core/GameTimer.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MADummyObj.h"
+#include "game/mech/MechArmor.h"
 #include "game/mission/G27Pending.h"
 #include "moe/PropertyBag.h"
 
@@ -203,7 +204,10 @@ bool MAResourceUpdate::inside(MoeEntity* entity) {
             const auto r = static_cast<std::uint32_t>(rate);
             const std::uint32_t sign = rate < 0 ? 0xffffffffu : 0u;
             const auto amount = static_cast<std::int32_t>((r ^ sign) - sign); // CDQ/XOR/SUB
-            pending::MechArmor_ApplyDamage(entity, amount, -1, -1);           // MA 0x001052f0
+            // OpenMA: a mech without armour takes nothing (the original's
+            // mechs always have it).
+            if (MechArmor* armor = pending::MAMech_Armor(entity)) // +0x1e4
+                armor->applyDamage(amount, -1, -1);               // MA 0x001052f0
         }
         break;
     case JumpJetCharge:

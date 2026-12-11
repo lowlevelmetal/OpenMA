@@ -22,15 +22,15 @@ MATemplate, MarkerInfo and the art department's ArtTestEntity.
 | `src/game/mission/MARoot.h/.cpp` | 129 / 297 | M | MARoot (0x11c bytes, 24 slots); OpenMA: `MissionHeader`, `headerOf` |
 | `src/game/mission/MAGroup.h/.cpp` | 45 / 44 | P | MAGroup (0x98 bytes) |
 | `src/game/mission/MAObjectiveType.h/.cpp` | 78 / 111 | P | MAObjectiveType (0xa0 bytes), its list 0x00389238 |
-| `src/game/mission/MAResourceUpdate.h/.cpp` | 148 / 248 | P | MAResourceUpdate (0xc8 bytes), its list 0x0038924c |
-| `src/game/mission/MALevelStart.h/.cpp` | 81 / 129 | P | MALevelStart (0xb0 bytes, 26 slots), the start points 0x00389270 |
+| `src/game/mission/MAResourceUpdate.h/.cpp` | 148 / 252 | P | MAResourceUpdate (0xc8 bytes), its list 0x0038924c |
+| `src/game/mission/MALevelStart.h/.cpp` | 81 / 128 | P | MALevelStart (0xb0 bytes, 26 slots), the start points 0x00389270 |
 | `src/game/mission/MALevelChange.h/.cpp` | 75 / 110 | P | MALevelChange (0xb8 bytes, 26 slots) |
 | `src/game/mission/MATemplate.h/.cpp` | 43 / 54 | P | MATemplate (0x98 bytes) |
 | `src/game/mission/MarkerInfo.h/.cpp` | 69 / 62 | P | MarkerInfo (0x80 bytes, 21 slots) |
 | `src/game/mission/ArtTestEntity.h/.cpp` | 76 / 76 | P | ArtTestEntity (0x18c bytes, 42 slots), the art test list 0x00388ab0 |
 | `src/game/mission/PropertyHelpers.h` | 21 | P | the loaders' string rule (up to the first NUL) |
 | `src/game/mission/RegisterG27.cpp`, `G27.regunit` | 38 / 1 | P | the nine classes' factories |
-| `src/game/mission/G27Pending.h/.cpp` | 89 / 116 | O | the stubs of G27's calls into code not ported yet |
+| `src/game/mission/G27Pending.h/.cpp` | 44 / 51 | O | the stubs of G27's calls into code not ported yet |
 | `tests/game/mission/*` | 991 | O | unit tests; `test_retail_mission.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0xfc1a0-0xfd3a5, 0xfd3d0-0xfdcc5, 0xfdea0-0xfe20d,
@@ -95,7 +95,7 @@ MALevelStart's debug helper (slot 19), drawn from the current state.
 | `MissionState::variable`, `setVariable`, `variableName`, `setVariableName` | the arrays 0x00388670 and 0x00387ed0 | openma | accessors for the triggers, actions and menus; out of range: 0 and nothing; names copied with strncpy's rule |
 | `MAGlobalStats::get` | `0x00103100 MAGlobalStats::Get` | deviation | 8 TimeLeft (World's net hook slot 15, MA 0x000c72a0), 9 Alive (MA 0x00103090, G28), 10 Dead (players - Alive), else the stored value. OpenMA: an index outside 0-10 gives 0 |
 | `MAGlobalStats::set` | `0x00103150 MAGlobalStats::Set` | deviation | stores at index (8-10 included), answers as Get. OpenMA: out of range nothing is stored |
-| `MANationStats::get` | `0x00103200` (named maybe_MANationStats::Get) | verified | statistic 24 starts from MAObjectiveType::CountForNation; each player of the nation (+0x90) adds its statistics object's slot 0 (G03, pending) |
+| `MANationStats::get` | `0x00103200` (named maybe_MANationStats::Get) | verified | statistic 24 starts from MAObjectiveType::CountForNation; each player of the nation (+0x90) adds its statistics object's slot 0 (G03, called directly; 0 for a player without statistics) |
 | `MANationStats::isNationPresent` | `0x001031a0` (unnamed) | verified | some player of the nation |
 | `mp_game_type::name` | `0x000fdeb0 MPGameType::GetName` | verified | assembly read: the jump table 0x000fdf74 gives text ids 0x7d07, 0x7da3, 0x7d10, 0x7da2, 0x7d11, 0x7da4, 0x7d0d, 0x7d12, 0x7da5, 0x7d0f, 0x7d0a, 0x7d0c, 0x7d13; any other type the empty string 0x0052ab14 |
 | `mp_game_type::teamName` | `0x000fdfb0` (unnamed) | verified | type 2: text 0x7d90 for team 0, 0x7d8f otherwise; else Nation::TeamName (G04) |
@@ -108,8 +108,8 @@ MALevelStart's debug helper (slot 19), drawn from the current state.
 | `ResourceCache::findAndClone` | `0x000fc630 ResourceCache::FindAndClone` | verified | the cached tree's CloneTree (slot 7) |
 | `ResourceCache::instantiateNode` | `0x000fc7e0 ResourceCache::InstantiateNode` | verified | CRC 0: null; a clone of the cached tree, else SceneMgr::LoadNodeFile(path, flags 1), not cached. OpenMA: null without a scene manager or before its Init made the node factory (Init fails while the animation manager, E10, is pending) |
 | `ResourceCache::preloadNodeByPath`, `preloadNode` | `0x000fced0 ResourceCache::PreloadNodeByPath`, `0x000fcb90 ResourceCache::PreloadNode` | verified | the CRC is not checked here; cached: true; LoadNodeFile(flags 0), the node cached. OpenMA: without a scene manager with a node factory it fails (as above) |
-| `ResourceCache::instantiateEffect` | `0x000fc680 ResourceCache::InstantiateEffect` | verified | CRC 0: null; a clone of the cached effect; else a new mgFX::SceneNode (E12, pending) loads the file, returned uncached, deleted when the load fails |
-| `ResourceCache::preloadEffect` | `0x000fcc10 ResourceCache::PreloadEffect` | deviation | CRC 0: false; cached: true; else a new mgFX::SceneNode loads the file and is cached; a failed load deletes it and answers false. OpenMA: while mgFX is pending (no node can be made) an existing file counts as preloaded, as a successful load would |
+| `ResourceCache::instantiateEffect` | `0x000fc680 ResourceCache::InstantiateEffect` | verified | CRC 0: null; a clone of the cached effect; else a new mgFX::SceneNode (E12, called directly: 0x1a0 bytes from the "mgFX\SceneNode" heap with the World's renderer +0x28, scene +0x14 and effects manager +0x1c) loads the file (Load(path, 0)), returned uncached, deleted when the load fails |
+| `ResourceCache::preloadEffect` | `0x000fcc10 ResourceCache::PreloadEffect` (assembly) | verified | CRC 0: false; cached: true; else a new mgFX::SceneNode (as above) loads the file and is cached; a failed load deletes it (slot 0) and answers false. The OpenMA deviation while mgFX was pending (an existing file counted as preloaded) is gone |
 | `ResourceCache::loadMtb` | `0x000fd190 ResourceCache::LoadMTB` | verified | CRC 0: false; cached: true; a new MAEntityLibrary (0x74 bytes, MA 0x001818d0) receives LoadAndFlatten's reference (no content cache) as its root and is cached; a failed load deletes the library |
 | `ResourceCache::instantiateMtb` | `0x000fd290 ResourceCache::InstantiateMTB` | verified | assembly read: CRC 0: null; cached: the target library's CloneTree of the cached root; else LoadAndFlatten into the target library with the content cache, not cached |
 | `ResourceCache::loadFile` | `0x000fc9b0 ResourceCache::LoadFile` | verified | the library's template library becomes the World's global one; MoeEntityLibrary::Load; FrameHashTable::Get around it while activating (0x00387aed) |
@@ -175,7 +175,7 @@ MALevelStart's debug helper (slot 19), drawn from the current state.
 | `MALevelStart::typeName`, `classInfo` | `0x0017a380`, `0x0017a350` | verified | "Level Start Point (Multiplayer)" |
 | `MALevelStart::activate`, `onRemove` | `0x0017a7c0 MALevelStart::Activate`, `0x0017a760 MALevelStart::OnRemove` | verified | the UID appended to / its first entry erased from the start points 0x00389270 |
 | `MALevelStart::copyFrom` | `0x0017a420 MALevelStart::CopyFrom` | deviation | without keepIdentity distance, orientation, team; then MADummyObj's; guard as above |
-| `MALevelStart::drawHelper` | `0x0017a620` (unnamed) | verified | assembly read: RenderHelper (G01) circle at the position, radius RandomDistance, 20 segments, colour bytes 00 ff ff 40; an arrow along SetEuler(orientation, 0, 0), length 10, size 1, colour bytes ff ff 00 ff (E06, pending) |
+| `MALevelStart::drawHelper` | `0x0017a620` (unnamed) | verified | assembly read: RenderHelper::Get once (MA 0x00011900), its sphere (MA 0x0004aea0) at the position, radius RandomDistance, 20 segments, colour bytes 00 ff ff 40; an arrow (MA 0x0004aac0) along SetEuler(orientation, 0, 0), length 10, size 1, colour bytes ff ff 00 ff (E06, called directly) |
 | `MALevelStart::saveProperties`, `loadProperties` | `0x0017a830`, `0x0017aa50` | verified | StartOrientation, RandomDistance (float), TeamIndex (int32), then MADummyObj's |
 | `MALevelStart::spawnPoints`, `orientationOf`, `randomDistanceOf`, `teamIndexOf` | the vector 0x00389270 and the fields +0xa4, +0xa8, +0xac | openma | for G02's respawn code; another class gives 0 |
 | `MALevelChange::MALevelChange` | `0x0017b8a0 MALevelChange::MALevelChange` | verified | radius 5.0f, NextMission "", no vehicle; flags & ~0x8 \| 0x500 |
@@ -225,12 +225,12 @@ address):
 
 | MA | Owner | Called by | Neutral value |
 | --- | --- | --- | --- |
-| the players' vector 0x00387cf4 (`0x00235320`), `0x000d2770 PlayerList::GetPlayer`, MAPlayer +0xec slot 0 (`0x000d3fe0`), `0x000d2880 MAPlayer::GetVehicle` | G03 | the nation statistics, Dead | 0 players, null, 0 |
-| `0x00103090` (CountLivingMechs) | G28 | Alive, Dead | 0 |
-| `0x000ef030`, `0x000ef050 MAMech::SetHeat`, MAMech +0x598, +0x590, +0x50c, +0x514 (`0x000f43b0`) | G05 | the resource zones | nothing, 0 |
-| `0x001052f0 MechArmor::ApplyDamage` | G07 | the armour pads | nothing |
-| `0x0020ea10 mgFX::SceneNode::SceneNode`, `0x0020e660 mgFX::SceneNode::Load` | E12 | InstantiateEffect, PreloadEffect | null (see PreloadEffect) |
-| `0x00011900 RenderHelper::Get`, `0x0004aea0`, `0x0004aac0` | G01, E06 | MALevelStart::DrawHelper | nothing |
+| `0x000ef030`, `0x000ef050 MAMech::SetHeat`, MAMech +0x598, +0x590, +0x50c, +0x514 (`0x000f43b0`), the armour +0x1e4 (`0x000f3cd0`) | G05 | the resource zones, the armour pads (MechArmor::ApplyDamage, G07, is called directly on it) | nothing, 0, none |
+
+Since the stub sweep after wave 3 the players and their statistics (G03),
+MechArmor::ApplyDamage (G07), the mgFX scene node (E12) and the render
+helper (E06) are called directly, as is G28's count of the living mechs
+(0x00103090).
 
 Calls into G02 (the World, Game::RequestLevelChange, World::TrackItPlayerStats,
 the MAEntityLibrary), G04 (MAEntity, MADummyObj, MACorporal, the nations),
@@ -278,5 +278,5 @@ once and cloned into a level library.
 ## Summary
 
 117 rows (covering 159 of the unit's 162 functions and the three it took
-from STL): verified 87, fixed 0, deviation 25, inferred 0, open 2, openma 3;
+from STL): verified 89, fixed 0, deviation 24, inferred 0, open 1, openma 3;
 not ported 2 (the editor's choice lists); missing 1 (reassigned to E04).

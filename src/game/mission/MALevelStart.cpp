@@ -2,7 +2,7 @@
 
 #include "core/Transform.h"
 #include "engine/bootstrap/Registry.h"
-#include "game/mission/G27Pending.h"
+#include "engine/sprite/RenderHelper.h"
 #include "moe/PropertyBag.h"
 
 #include <algorithm>
@@ -12,8 +12,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-
-namespace pending = g27_pending;
 
 namespace {
 
@@ -97,10 +95,11 @@ void MALevelStart::copyFrom(const MoeEntity& src, bool keepIdentity) {
 // MA 0x0017a620 (unnamed). The colours are the bytes the original stores
 // (B, G, R, A in memory): 00 ff ff 40 and ff ff 00 ff.
 void MALevelStart::drawHelper() {
-    pending::RenderHelper_DrawCircle(m_position, m_randomDistance, 20, 0x40ffff00u);
+    engine::RenderHelper* helper = engine::RenderHelper::get();                     // MA 0x00011900
+    helper->drawSphere(m_position, m_randomDistance, 20, {0x00, 0xff, 0xff, 0x40}); // MA 0x0004aea0
     Transform rotation;
-    rotation.setEuler(m_startOrientation, 0.0f, 0.0f); // MA 0x001f56c0
-    pending::RenderHelper_DrawArrow(m_position, rotation, 10.0f, 1.0f, 0xff00ffffu);
+    rotation.setEuler(m_startOrientation, 0.0f, 0.0f);                              // MA 0x001f56c0
+    helper->drawArrow(m_position, rotation, 10.0f, 1.0f, {0xff, 0xff, 0x00, 0xff}); // MA 0x0004aac0
 }
 
 // MA 0x0017a350 MALevelStart::GetClassInfo

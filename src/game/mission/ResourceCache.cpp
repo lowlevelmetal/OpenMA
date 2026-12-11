@@ -3,12 +3,12 @@
 #include "core/StringUtil.h"
 #include "engine/core/FrameHashTable.h"
 #include "engine/core/ResourceCache.h"
+#include "engine/fx/FxSceneNode.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoeSubObject.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
-#include "game/mission/G27Pending.h"
 #include "game/world/Game.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/MAEntityLibrary.h"
@@ -23,8 +23,6 @@ using engine::MoeEntity;
 using engine::MoeEntityLibrary;
 using engine::SceneNode;
 
-namespace pending = g27_pending;
-
 namespace {
 
 // The cached tree under `crc`, null when there is none.
@@ -32,6 +30,15 @@ template <class Map>
 auto findCached(const Map& map, std::uint32_t crc) -> typename Map::mapped_type const* {
     const auto it = map.find(crc);
     return it == map.end() ? nullptr : &it->second;
+}
+
+// MA 0x0020ea10 mgFX::SceneNode::SceneNode (0x1a0 bytes from the
+// "mgFX\SceneNode" heap) with the World's renderer (+0x28, MA 0x000c6eb0),
+// scene (+0x14, MA 0x0002fba0) and effects manager (+0x1c, MA 0x0002fbd0),
+// as InstantiateEffect and PreloadEffect make it.
+engine::mgfx::SceneNode* newEffectNode() {
+    const World& world = World::get();
+    return new engine::mgfx::SceneNode(world.renderer(), world.sceneMgr(), world.fxManager());
 }
 
 // MA 0x000fc5e0 (named maybe_ResourceCache::PreloadCallback): PreActivate
@@ -155,11 +162,8 @@ SceneNode* ResourceCache::instantiateEffect(std::string_view path) {
         return nullptr;
     if (SceneNode* clone = findAndClone(crc))
         return clone;
-    World::get();
-    SceneNode* node = pending::mgFXSceneNode_New(); // MA 0x0020ea10
-    if (node == nullptr)
-        return nullptr;                          // OpenMA: the original loads into it all the same
-    if (pending::mgFXSceneNode_Load(node, path)) // MA 0x0020e660
+    engine::mgfx::SceneNode* node = newEffectNode();
+    if (node->loadEffect(std::string(path).c_str(), false)) // MA 0x0020e660
         return node;
     delete node; // slot 0, the deleting destructor
     return nullptr;
@@ -172,14 +176,8 @@ bool ResourceCache::preloadEffect(std::string_view path) {
         return false;
     if (findCached(m_nodes, crc) != nullptr)
         return true;
-    World::get();
-    SceneNode* node = pending::mgFXSceneNode_New();
-    // OpenMA: while mgFX is pending (E12) an effect that exists counts as
-    // preloaded, so that the activation's preload walk goes on as when the
-    // file loads.
-    if (node == nullptr)
-        return true;
-    if (!pending::mgFXSceneNode_Load(node, path)) {
+    engine::mgfx::SceneNode* node = newEffectNode();
+    if (!node->loadEffect(std::string(path).c_str(), false)) { // MA 0x0020e660
         delete node;
         return false;
     }

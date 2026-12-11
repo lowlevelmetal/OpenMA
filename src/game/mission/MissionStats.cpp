@@ -1,15 +1,13 @@
 #include "game/mission/MissionStats.h"
 
 #include "game/entity/MAEntity.h"
-#include "game/mission/G27Pending.h"
 #include "game/mission/MAObjectiveType.h"
 #include "game/mission/triggers/TriggerHelpers.h"
 #include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 #include "game/world/World.h"
 
 namespace ma::game {
-
-namespace pending = g27_pending;
 
 namespace {
 
@@ -67,7 +65,7 @@ std::int32_t MANationStats::get(std::int32_t stat, std::int32_t nation) {
     for (int i = 0; i < count; ++i) {
         engine::MoeEntity* player = PlayerList::getPlayer(i, nullptr);
         if (playerOfNation(player, nation))
-            total += pending::MAPlayer_GetStat(player, stat);
+            total += player_access::stat(player, stat); // +0xec, slot 0
     }
     return total;
 }
