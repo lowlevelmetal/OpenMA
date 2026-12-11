@@ -312,8 +312,8 @@ nothing sets them.
 
 | MA | What | Verdict |
 | --- | --- | --- |
-| `0x00193e20 FUN_00193e20` | ShieldShader's destructor (vtable 0x00311d64, unit G23's ShieldShader::Create 0x00193ea0): in the wrong unit | not ported |
-| `0x00193e80 FUN_00193e80` | a ShieldShader setter (+0x2c, +0x30; called by unit G23's 0x00146100): in the wrong unit | not ported |
+| `0x00193e20 FUN_00193e20` | ShieldShader's destructor (vtable 0x00311d64, unit G23's ShieldShader::Create 0x00193ea0): moved to unit G23 | ported in G23 (`ShieldShader::~ShieldShader`, [G23](G23-subobj-modifiers-a.md)) |
+| `0x00193e80 FUN_00193e80` | a ShieldShader setter (+0x2c, +0x30; called by unit G23's 0x00146100): moved to unit G23 | ported in G23 (`ShieldShader::setRipple`, [G23](G23-subobj-modifiers-a.md)) |
 | `0x000d3850 FUN_000d3850` | the queue's node allocation (STLport deque): std::deque | replaced |
 | `0x000d38d0 FUN_000d38d0` | the queue's pop_front: std::deque | replaced |
 | `0x000d3ab0 FUN_000d3ab0` | the queue's map set-up: std::deque | replaced |
