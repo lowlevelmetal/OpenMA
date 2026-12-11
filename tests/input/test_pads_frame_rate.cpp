@@ -97,3 +97,23 @@ TEST(PadsFrameRate, ShortPressReachesTheNextGameFrame) {
     pads.layer().update(true);
     EXPECT_EQ(pads.layer().channels().value(kChRightTrigger, 1), 0.0f);
 }
+
+// While OpenMA's pause holds no game frame runs: a click then (the settings
+// page's) is not kept for the first game frame after it, which reads the
+// devices as they are.
+TEST(PadsFrameRate, PressWhileOpenMAIsPausedDoesNotReachTheGame) {
+    Pads pads;
+    pads.layer().frameClock(1.0);
+    KeyboardMouseSample click;
+    click.mouseButtons = 1u << static_cast<int>(platform::MouseButton::Left);
+    const KeyboardMouseSample none;
+    pads.sample(none, {}, 1.0 / 240.0);
+    pads.layer().update(true);
+    InputFocus paused;
+    paused.gameRuns = false;
+    pads.sample(click, {}, 1.0 / 240.0, paused);
+    pads.sample(none, {}, 1.0 / 240.0, paused);
+    pads.sample(none, {}, 1.0 / 240.0); // the pause ends
+    pads.layer().update(true);
+    EXPECT_EQ(pads.layer().channels().value(kChRightTrigger, 1), 0.0f);
+}

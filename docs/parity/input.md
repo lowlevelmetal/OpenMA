@@ -130,7 +130,7 @@ and the driver's dead zone, threshold and channels apply unchanged.
 | OpenMA | What |
 | --- | --- |
 | `input::XInputGamepad`, `XInputPort`, `PortStates` (`XInputState.h`) | the XDK's `XINPUT_GAMEPAD` and a port's connected flag: XInput's replacement |
-| `input::keyboardMouseReport`, `sampleKeyboardMouse`, `MouseStick`, `stickRawFor` | the keyboard and mouse as a controller; the mouse as the right stick (docs/controls.md). `Pads::sample` (frame rate, docs/framerate.md 3.3): the reports a game frame reads cover every drawn frame since the game frame before: the mouse's speed is its motion over that whole time, and a button held at any sample stays pressed until a game frame has read it |
+| `input::keyboardMouseReport`, `sampleKeyboardMouse`, `MouseStick`, `stickRawFor` | the keyboard and mouse as a controller; the mouse as the right stick (docs/controls.md). `Pads::sample` (frame rate, docs/framerate.md 3.3): the reports a game frame reads cover every drawn frame since the game frame before: the mouse's speed is its motion over that whole time, and a button held at any sample stays pressed until a game frame has read it (not across OpenMA's pause, `InputFocus::gameRuns`) |
 | `input::gamepadReport`, `mergeReport`, `assignPadPorts`, `padKey` | SDL gamepads as Xbox controllers, several devices on a port, which pad feeds which port |
 | `input::ControlSettings`, `Source`, `Rebinder`, `defaultKeyBindings`, `defaultPadBindings` | the `[Controls]` settings and the rebinding rules (from OpenMM2's controls page) |
 | `input::Pads` | the four ports per frame, rumble forwarded to the SDL pads (`planRumble`) |

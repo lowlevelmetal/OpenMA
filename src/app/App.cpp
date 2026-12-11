@@ -457,7 +457,8 @@ int run(const CommandLine& cl) {
         ctx.pads.sample(ctx.input, dt,
                         {.active = active,
                          .keyboard = !ImGui::GetIO().WantCaptureKeyboard,
-                         .mouse = !ImGui::GetIO().WantCaptureMouse});
+                         .mouse = !ImGui::GetIO().WantCaptureMouse,
+                         .gameRuns = !ctx.gamePaused});
         {
             const timing::Scope t("update");
             screen->update(ctx, dt);

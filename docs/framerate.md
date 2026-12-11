@@ -76,7 +76,9 @@ The game reads the pads once per game frame (`Input::Update`, MA
 0x0001cf20). The devices are sampled once per drawn frame, so the reports a
 game frame reads cover every drawn frame since the game frame before
 (`Pads::sample`, section 3.3): the mouse's speed over that whole time and
-every button held at any of those samples.
+every button held at any of those samples. While OpenMA's pause holds (no
+game frames) nothing is kept: what was pressed on the settings page (its
+gamepad navigation) does not reach the first game frame after it.
 
 ### Pause, background, minimised, slow machines, blocking work
 

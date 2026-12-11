@@ -46,10 +46,11 @@ void Pads::sample(const KeyboardMouseSample& keyboardMouse,
                   const std::vector<platform::GamepadState>& gamepads, double dt, InputFocus focus) {
     const double seconds = dt > 0.0 ? dt : 0.0;
     m_time += seconds;
-    // A game frame read the last reports (or none has for too long): a new
-    // window starts from the stick that frame saw.
+    // A game frame read the last reports (or none has for too long, or none
+    // runs while OpenMA's pause holds): a new window starts from the stick
+    // that frame saw.
     if (const std::uint64_t polls = m_layer.pad().polls();
-        polls != m_windowPolls || m_windowSeconds >= kMaxWindowSeconds) {
+        polls != m_windowPolls || m_windowSeconds >= kMaxWindowSeconds || !focus.gameRuns) {
         m_windowPolls = polls;
         m_mouse = m_windowMouse;
         m_windowSeconds = 0.0;
