@@ -933,8 +933,10 @@ void MAAIBrain::gatherTargetsWorld(std::vector<MoeEntity*>& out) {
 // (under the rules on the previous attacker below), else +3 for the current
 // target; +6 inside the Engagement Radius; +4 within the selected weapon's
 // range, +2 more under 30 and +1 more under 20. The highest wins; a tie
-// takes the new one when the AI stream's next number is odd. Nothing on a
-// network client (0x00389398 clear), without a state or without a nation.
+// takes the new one when the AI stream's next number is odd. Nothing while
+// the flag 0x00389398 is clear (MAGameState's constructor sets it and no
+// code clears it, so the test never fails in the retail game), without a
+// state or without a nation.
 MoeEntity* MAAIBrain::chooseTarget() {
     if (m_owner == nullptr || m_unit == nullptr)
         return nullptr;

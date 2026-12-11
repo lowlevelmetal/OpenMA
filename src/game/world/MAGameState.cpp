@@ -21,7 +21,7 @@ namespace {
 
 MAGameState* g_instance = nullptr;    // 0x387c2c
 bool g_aiEnabled = true;              // 0x389399
-bool g_flag389398 = true;             // 0x389398 (no reader found)
+bool g_flag389398 = true;             // 0x389398 (read by MAAIBrain::ChooseTarget)
 std::array<float, 28> g_difficulty{}; // 0x389328
 
 // The constants of the schedule.

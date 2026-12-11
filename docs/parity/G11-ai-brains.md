@@ -14,14 +14,14 @@ whose functions lie between the brains).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/ai/MAAIBrain.h/.cpp` | 257 / 1010 | P | MAAIBrain (0x194 bytes, 14 slots) |
-| `src/game/ai/MAMechAIBrain.h/.cpp` | 82 / 357 | P | MAMechAIBrain (0x1f0 bytes) |
+| `src/game/ai/MAAIBrain.h/.cpp` | 257 / 1022 | P | MAAIBrain (0x194 bytes, 14 slots) |
+| `src/game/ai/MAMechAIBrain.h/.cpp` | 82 / 362 | P | MAMechAIBrain (0x1f0 bytes) |
 | `src/game/ai/MAPersonAIBrain.h/.cpp` | 50 / 89 | P | MAPersonAIBrain (0x1b4 bytes) |
-| `src/game/ai/MAFlyerAIBrain.h/.cpp` | 65 / 309 | P | MAFlyerAIBrain (0x1c4 bytes, 15 slots) |
-| `src/game/ai/MATurretAIBrain.h/.cpp` | 45 / 51 | P | MATurretAIBrain (0x1b4 bytes) |
+| `src/game/ai/MAFlyerAIBrain.h/.cpp` | 65 / 310 | P | MAFlyerAIBrain (0x1c4 bytes, 15 slots) |
+| `src/game/ai/MATurretAIBrain.h/.cpp` | 45 / 52 | P | MATurretAIBrain (0x1b4 bytes) |
 | `src/game/ai/MATankAIBrain.h/.cpp` | 44 / 124 | P | MATankAIBrain (0x1b0 bytes) |
 | `src/game/ai/MAVehicleAIBrain.h/.cpp` | 37 / 70 | P | MAVehicleAIBrain (0x1a8 bytes) |
-| `src/game/ai/MAPathDB.h/.cpp` | 105 / 172 | P | MAPathDB (0xb8 bytes, 24 slots) |
+| `src/game/ai/MAPathDB.h/.cpp` | 105 / 173 | P | MAPathDB (0xb8 bytes, 24 slots) |
 | `src/game/ai/MAPathGraph.h/.cpp` | 36 / 11 | P | MAPathGraph (0x3c bytes; the build not ported) |
 | `src/game/ai/DecalBase.h/.cpp` | 54 / 50 | P | the decals' base (vtable 0x0031185c) |
 | `src/game/ai/AIStates.h`, `AIClassIds.h` | 24 / 38 | P | the brains' AddSubState helper, the class ids |
@@ -110,7 +110,7 @@ is pending) and reaches it through stubs.
 | `MAAIBrain::gatherTargets` | `0x0018c0d0 MAAIBrain::GatherTargets` | verified | nation 5 takes the tracked movers (with a node, not destroyed mechs); the others ask the world |
 | `MAAIBrain::gatherTargetsWorld` | `0x0018bf60 maybe_MAAIBrain::GatherTargetsWorld` | verified | the world's spatial database (unit G28's accessor) within the larger radius; movers of another nation (not 0) |
 | (std::vector push_back) | `0x0018bf20 maybe_MAAIBrain::TargetList_PushBack` | verified | replaced by `std::vector` |
-| `MAAIBrain::chooseTarget` | `0x0018c1b0 MAAIBrain::ChooseTarget` | verified | the score of ai.md 2.3 read in assembly: the target re-resolved per candidate, the attacker rules, the range from the selected group's barrel (+0xf8) against Vector3::Length; the tie draw from the AI stream only on equal scores |
+| `MAAIBrain::chooseTarget` | `0x0018c1b0 MAAIBrain::ChooseTarget` | verified | the score of ai.md 2.3 read in assembly: the target re-resolved per candidate, the attacker rules, the range from the selected group's barrel (+0xf8) against Vector3::Length; the tie draw from the AI stream only on equal scores; the flag 0x00389398 it tests is written only by MAGameState's constructor (set), so that test never fails |
 | `MAMechAIBrain::MAMechAIBrain` | `0x00189220 MAMechAIBrain::MAMechAIBrain` | verified | the tactic 6; the states keyed MAPatrol, MADefend, MAFollow, 0 |
 | `MAMechAIBrain::~MAMechAIBrain` | `0x001894c0`, `0x001891b0` | verified | 0x001891b0 is filed with unit G21 by the plan; it only runs MAAIBrain's destructor |
 | `MAMechAIBrain::attach` | `0x001894e0 maybe_MAMechAIBrain::Attach` | verified | |
@@ -129,7 +129,7 @@ is pending) and reaches it through stubs.
 | `MAFlyerAIBrain::MAFlyerAIBrain` / `~` | `0x0018ca70`, `0x0018cce0`, `0x0018ca60` | verified | height 15, throttle mode 3, climbing |
 | `MAFlyerAIBrain::attach` | `0x0018cd00` (unnamed) | verified | the dropship's landing state (MoeAIState's allocator) |
 | `MAFlyerAIBrain::afterMove` | `0x0018cdf0` (unnamed) | verified | slot 14 |
-| `MAFlyerAIBrain::moveTo` | `0x0018d3c0` (unnamed) | verified | read in assembly; the steered-around obstacle is the helper's +0x54 (brain +0x80); the probe's hit point and distance from MAWpnGrp::SelectTarget's record; the flyer kinds' bytes +0x3ac, +0x3cc, +0x3cd, +0x445, +0x447 named by their use (inferred) |
+| `MAFlyerAIBrain::moveTo` | `0x0018d3c0` (unnamed) | verified | read in assembly; the steered-around obstacle is the helper's +0x54 (brain +0x80); the probe's hit point and distance from MAWpnGrp::SelectTarget's record; the flyer kinds' bytes +0x3ac, +0x3cc, +0x3cd, +0x445, +0x447 named by their use (inferred); the steering parameters' jump byte is left unset by the original (false here) |
 | `MAFlyerAIBrain::setHeight` | `0x0018ce00` (unnamed) | verified | the target's ground height (body +0x70), the 25 and 10 minimums, the clear line at 100 and at half the drop when more than 15 |
 | `MAFlyerAIBrain::climbPlane` / `climbDropship` / `climbHelicopter` | `0x0018d010`, `0x0018d130`, `0x0018d270` | verified | the tables 0x0034dab8-0x0034dacc (10, 0.5 each); the distance stored before the half |
 | `MATurretAIBrain::MATurretAIBrain` / `~` | `0x00190650`, `0x001907c0`, `0x00190610` | verified | patrol and attack (key 0) |
@@ -139,7 +139,7 @@ is pending) and reaches it through stubs.
 | `MATankAIBrain::attach` | `0x001908e0` (unnamed) | verified | |
 | `MATankAIBrain::refresh` | `0x00190920` (unnamed) | verified | |
 | `MATankAIBrain::selectWeaponGroup` | `0x00190c60` (unnamed) | verified | the barrels' priority (+0x114) within range, else the longest range |
-| `MATankAIBrain::moveTo` | `0x00190ba0` (unnamed) | verified | |
+| `MATankAIBrain::moveTo` | `0x00190ba0` (unnamed) | verified | the steering parameters' jump byte is left unset by the original (false here) |
 | `MAVehicleAIBrain::MAVehicleAIBrain` / `~` | `0x00190e90`, `0x00190fe0`, `0x00190e30` | verified | driving (0), follow (MAFollow) |
 | `MAVehicleAIBrain::attach` | `0x00190e40` (unnamed) | verified | |
 | `MAVehicleAIBrain::moveTo` | `0x00191000` (unnamed) | verified | ftol; 30 or 60, a third beyond 45 or 90 degrees (0x002fb20c, 0x00311a5c, 0x002eea64) |
@@ -217,7 +217,8 @@ map nodes, 2453 road map nodes).
 
 ## Summary
 
-80 rows (covering 104 functions: 102 of the unit, Vec3::RotateY and the
-mech brain's destructor body filed with G21): verified 72, fixed 2,
+85 rows (covering 105 functions: 103 of the unit, of which 102 ported and
+the target list's push_back replaced by `std::vector`, then Vec3::RotateY
+and the mech brain's destructor body filed with G21): verified 79, fixed 2,
 deviation 4, inferred 0, open 0, openma 0; already ported elsewhere 2; not
 ported 16 (the build's 15, the STLport helper); missing 1.
