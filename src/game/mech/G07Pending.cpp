@@ -19,12 +19,6 @@ bool Profile_vibrationP2() {
     return false;
 }
 
-// --- G08 -----------------------------------------------------------------------------------------
-
-void MAWeaponLoadout_c6110(MoeEntity* /*loadout*/) {
-    MA_PENDING(0x000c6110, "MAWeaponLoadout (weapon groups after a lost limb)");
-}
-
 // --- G09/G10/G20/G21 -----------------------------------------------------------------------------
 
 std::uint32_t MAProjectile_splashDamage(const MoeEntity* /*p*/) {

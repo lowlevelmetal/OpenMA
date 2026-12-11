@@ -23,7 +23,7 @@ bool MAPlayerHUD_isStickyLock(void* /*hud*/) {
     return false;
 }
 
-const void* PlayerTargeting_getTargetList(void* /*hud*/) {
+TargetList* PlayerTargeting_getTargetList(void* /*hud*/) {
     MA_PENDING(0x00199320, "PlayerTargeting::GetTargetList (slot 13)");
     return nullptr;
 }
@@ -33,92 +33,6 @@ const void* PlayerTargeting_getTargetList(void* /*hud*/) {
 bool MATank_field8a5(const MoeEntity* /*tank*/) {
     MA_PENDING(0x001399e0, "MATank +0x8a5");
     return false;
-}
-
-// --- G08 -----------------------------------------------------------------------------------------
-
-float MAWeaponLoadout_groupMaxRange(MoeEntity* /*loadout*/, std::int32_t /*group*/, std::int32_t /*a*/,
-                                    std::int32_t /*b*/) {
-    MA_PENDING(0x000c5810, "MAWeaponLoadout::GetGroupMaxRange");
-    return 0.0f;
-}
-
-float MAWeaponLoadout_c5760(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
-    MA_PENDING(0x000c5760, "FUN_000c5760");
-    return 0.0f;
-}
-
-void MAWeaponLoadout_countActiveBarrels(MoeEntity* /*loadout*/, std::int32_t /*group*/, std::int32_t /*a*/,
-                                        std::int32_t /*b*/) {
-    MA_PENDING(0x000c58f0, "MAWeaponLoadout::CountActiveBarrels");
-}
-
-float MAWeaponLoadout_c56b0(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
-    MA_PENDING(0x000c56b0, "FUN_000c56b0");
-    return 0.0f;
-}
-
-void MAWeaponLoadout_c5f40(MoeEntity* /*loadout*/, bool /*on*/) {
-    MA_PENDING(0x000c5f40, "FUN_000c5f40");
-}
-
-void MAWeaponLoadout_c6370(MoeEntity* /*loadout*/, std::int32_t /*i*/) {
-    MA_PENDING(0x000c6370, "FUN_000c6370");
-}
-
-void MAWeaponLoadout_c6790(MoeEntity* /*loadout*/, std::int32_t /*i*/) {
-    MA_PENDING(0x000c6790, "FUN_000c6790");
-}
-
-std::uint32_t MAWeaponLoadout_c5240(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
-    MA_PENDING(0x000c5240, "FUN_000c5240");
-    return 0;
-}
-
-std::uint32_t MAWeaponLoadout_c5050(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
-    MA_PENDING(0x000c5050, "FUN_000c5050");
-    return 0;
-}
-
-void MAWeaponLoadout_c67b0(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
-    MA_PENDING(0x000c67b0, "FUN_000c67b0");
-}
-
-bool MAWeaponLoadout_c6b80(MoeEntity* /*loadout*/) {
-    MA_PENDING(0x000c6b80, "FUN_000c6b80");
-    return false;
-}
-
-bool MAWeaponLoadout_c59a0(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
-    MA_PENDING(0x000c59a0, "FUN_000c59a0");
-    return false;
-}
-
-std::uint32_t MAWeaponLoadout_c64e0(MoeEntity* /*loadout*/, const void* /*input*/, std::int32_t /*group*/,
-                                    std::uint32_t /*arg*/) {
-    MA_PENDING(0x000c64e0, "FUN_000c64e0");
-    return 0;
-}
-
-std::uint32_t MAWeaponLoadout_c5dd0(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
-    MA_PENDING(0x000c5dd0, "FUN_000c5dd0");
-    return 0;
-}
-
-float MAWeaponLoadout_c5e80(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
-    MA_PENDING(0x000c5e80, "FUN_000c5e80");
-    return 0.0f;
-}
-
-bool MAWeaponLoadout_fireSalvo(MoeEntity* /*loadout*/, const void* /*targets*/, std::int32_t /*group*/,
-                               std::uint32_t /*mode*/, float /*value*/, bool /*flag*/) {
-    MA_PENDING(0x000c6810, "MAWeaponLoadout::FireSalvo");
-    return false;
-}
-
-void MAWeaponLoadout_setClassEffects(MoeEntity* /*loadout*/, std::int32_t /*group*/, std::uint32_t /*mode*/,
-                                     bool /*firing*/, float /*scale*/) {
-    MA_PENDING(0x000c66a0, "MAWeaponLoadout::SetClassEffects");
 }
 
 // --- G25 -----------------------------------------------------------------------------------------

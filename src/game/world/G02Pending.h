@@ -75,9 +75,7 @@ std::int32_t Profile_CurrentDifficulty();
 // (+0x1c, MA 0x00186c80): its draw, which RenderPlayerHUDs calls.
 void MAPlayerHUD_Draw(MAPlayerHUD* hud);
 
-// --- G08, G11, G17: MACorporal's flags, brains, the terrain ---------------------------------------
-// MA 0x000c6c90 (G08): MACorporal +0x9c bit 19.
-void MACorporal_SetFlag19(MoeEntity* corporal, bool on);
+// --- G11, G17: brains, the terrain ---------------------------------------------------------------
 // MAAIBrain +0x188 (constructor MA 0x0018a230, unit G11): the radius
 // IsNearActiveCamera widens to (the brain is MAMover's slot 42).
 float MAAIBrain_Radius(const MAAIBrain* brain);
@@ -86,9 +84,7 @@ void* Terrain_RenderObject();
 // TerrainSceneNode::setShadowLight (+0x168, unit E13).
 void Terrain_SetShadowLight(engine::SceneNode* light); // (+0x98)->+0x168
 
-// --- G08 weapons ---------------------------------------------------------------------------------
-// MA 0x00109b30 (G08): stops the player's weapons before a vehicle swap.
-void Weapons_StopPlayer(int playerIndex);
+// --- G43: weapon group references ---------------------------------------------------------------
 // MAWpnGrpRef (MA 0x00127c60): its group template UID +0x74 and the values
 // +0x78/+0x7c/+0x80 copied to the MAWpnGrp (MA 0x001132f0: +0xac, +0xa8,
 // +0xb0); MAWpnGrp +0xa0, the barrel template.

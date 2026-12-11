@@ -29,10 +29,6 @@ void MAPlayerHUD_Draw(MAPlayerHUD* /*hud*/) {
     MA_PENDING(0x00186c80, "MAPlayerHUD slot 7 (the draw)");
 }
 
-void MACorporal_SetFlag19(MoeEntity* /*corporal*/, bool /*on*/) {
-    MA_PENDING(0x000c6c90, "MACorporal +0x9c bit 19 (0xc6c90)");
-}
-
 float MAAIBrain_Radius(const MAAIBrain* /*brain*/) {
     MA_PENDING(0x0018a230, "MAAIBrain +0x188");
     return {};
@@ -45,10 +41,6 @@ void* Terrain_RenderObject() {
 
 void Terrain_SetShadowLight(engine::SceneNode* /*light*/) {
     MA_PENDING(0x000debc0, "MATerrain (+0x98)->+0x168");
-}
-
-void Weapons_StopPlayer(int /*playerIndex*/) {
-    MA_PENDING(0x00109b30, "G08 0x109b30");
 }
 
 std::uint32_t MAWpnGrpRef_GroupTemplate(MoeEntity* /*ref*/) {

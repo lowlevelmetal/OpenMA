@@ -37,6 +37,7 @@
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/Game.h"
 #include "game/world/MAGame.h"
@@ -166,7 +167,7 @@ void App::sessionEnd() {
 // loadouts' flag 0x00384970 cleared.
 void App::endSessionFlags() {
     app_state::clearWord35126c();
-    pending::MAWeaponLoadout_ClearRefreshFlag();
+    MAWeaponLoadout::setRefreshAll(false); // 0x00384970 (MA 0x000c62a0 reads it)
 }
 
 // --- LoadLevel ----------------------------------------------------------------------------------

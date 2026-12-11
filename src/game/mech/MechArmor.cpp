@@ -14,6 +14,7 @@
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/GameRandom.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
@@ -314,8 +315,8 @@ bool MechArmor::destroyArmLocation(std::int32_t location, SceneNode* /*node*/, M
     // animation node (the original calls it unchecked).
     if (mechNode->type() == engine::SceneNodeType::AnimNode)
         static_cast<engine::AnimNode*>(mechNode)->bindBones();
-    if (MoeEntity* loadout = m_owner->weaponLoadout())
-        pending::MAWeaponLoadout_c6110(loadout);
+    if (MAWeaponLoadout* loadout = asWeaponLoadout(m_owner->weaponLoadout()))
+        loadout->updateDamagedBarrels(); // MA 0x000c6110
     return true;
 }
 

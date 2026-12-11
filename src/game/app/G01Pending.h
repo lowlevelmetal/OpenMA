@@ -53,10 +53,6 @@ void StreamIO_EnableOpenLog(bool on);
 void StreamIO_SetOpenLogCallback(void (*callback)(std::uint32_t mode, const char* path), std::uint32_t arg);
 void ContentCache_Clear();
 
-// --- G08: weapons -----------------------------------------------------------------------------
-// The flag 0x384970 MA 0x000c62a0 (MAWeaponLoadout::Update) reads: cleared at the end of a session.
-void MAWeaponLoadout_ClearRefreshFlag();
-
 // --- G15: cameras, the load log ----------------------------------------------------------------
 // MA 0x00011820 CameraManager::Get, MA 0x000dcfe0 CameraManager::FindDefaultCamera, MA 0x000dd6c0
 // CameraManager::InitPlayerCameras.

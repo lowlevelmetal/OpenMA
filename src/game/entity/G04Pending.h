@@ -33,6 +33,10 @@ class SceneNode;
 class Terrain;
 } // namespace ma::engine
 
+namespace ma::game {
+class TargetList;
+} // namespace ma::game
+
 namespace ma::game::g04_pending {
 
 // --- G14: the aim object SetWeaponTrigger is handed ------------------------------------------
@@ -47,38 +51,12 @@ void MAPlayerHUD_endStickyLock(void* hud);
 bool MAPlayerHUD_isStickyLock(void* hud);
 // MA 0x00199320 PlayerTargeting::GetTargetList (slot 13, +0x34): the
 // target list at +0x3c; null while pending.
-const void* PlayerTargeting_getTargetList(void* hud);
+TargetList* PlayerTargeting_getTargetList(void* hud);
 
 // --- G10: MATank --------------------------------------------------------------------------
 // MATank +0x8a5 (constructor MA 0x001399e0): a byte; a ramming mech plays
 // "Bld-Metal Hits" on a tank only while it is 0.
 bool MATank_field8a5(const engine::MoeEntity* tank);
-
-// --- G08: the weapon loadout ----------------------------------------------------------------
-// MAWeaponLoadout methods (the loadout is MACorporal +0xbc).
-float MAWeaponLoadout_groupMaxRange(engine::MoeEntity* loadout, std::int32_t group, std::int32_t a,
-                                    std::int32_t b);                         // MA 0x000c5810
-float MAWeaponLoadout_c5760(engine::MoeEntity* loadout, std::int32_t group); // MA 0x000c5760
-void MAWeaponLoadout_countActiveBarrels(engine::MoeEntity* loadout, std::int32_t group, std::int32_t a,
-                                        std::int32_t b);                             // MA 0x000c58f0
-float MAWeaponLoadout_c56b0(engine::MoeEntity* loadout, std::int32_t group);         // MA 0x000c56b0
-void MAWeaponLoadout_c5f40(engine::MoeEntity* loadout, bool on);                     // MA 0x000c5f40
-void MAWeaponLoadout_c6370(engine::MoeEntity* loadout, std::int32_t i);              // MA 0x000c6370
-void MAWeaponLoadout_c6790(engine::MoeEntity* loadout, std::int32_t i);              // MA 0x000c6790
-std::uint32_t MAWeaponLoadout_c5240(engine::MoeEntity* loadout, std::int32_t group); // MA 0x000c5240
-std::uint32_t MAWeaponLoadout_c5050(engine::MoeEntity* loadout, std::int32_t group); // MA 0x000c5050
-void MAWeaponLoadout_c67b0(engine::MoeEntity* loadout, std::int32_t group);          // MA 0x000c67b0
-bool MAWeaponLoadout_c6b80(engine::MoeEntity* loadout);                              // MA 0x000c6b80
-bool MAWeaponLoadout_c59a0(engine::MoeEntity* loadout, std::int32_t group);          // MA 0x000c59a0
-std::uint32_t MAWeaponLoadout_c64e0(engine::MoeEntity* loadout, const void* input, std::int32_t group,
-                                    std::uint32_t arg);                              // MA 0x000c64e0
-std::uint32_t MAWeaponLoadout_c5dd0(engine::MoeEntity* loadout, std::int32_t group); // MA 0x000c5dd0
-float MAWeaponLoadout_c5e80(engine::MoeEntity* loadout, std::int32_t group);         // MA 0x000c5e80
-// MA 0x000c6810 MAWeaponLoadout::FireSalvo(targets, group, mode, value, flag)
-bool MAWeaponLoadout_fireSalvo(engine::MoeEntity* loadout, const void* targets, std::int32_t group,
-                               std::uint32_t mode, float value, bool flag);
-void MAWeaponLoadout_setClassEffects(engine::MoeEntity* loadout, std::int32_t group, std::uint32_t mode,
-                                     bool firing, float scale); // MA 0x000c66a0
 
 // --- G25: MAModSubObjectState ----------------------------------------------------------------
 // MAModSubObjectState +0xe0 (constructor in unit G25): its flags (0x200000

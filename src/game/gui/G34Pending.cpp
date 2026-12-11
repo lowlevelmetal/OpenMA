@@ -26,18 +26,6 @@ engine::mgTexture* PowerupIcons_Texture(std::int32_t /*index*/) {
     return nullptr;
 }
 
-// --- G08 ----------------------------------------------------------------------------------------
-
-std::int32_t MAWeaponLoadout_CurrentAmmo(MoeEntity* /*loadout*/, std::int32_t /*type*/) {
-    MA_PENDING(0x000c5c90, "MAWeaponLoadout current ammunition");
-    return 0;
-}
-
-std::int32_t MAWeaponLoadout_MaxAmmo(MoeEntity* /*loadout*/, std::int32_t /*type*/) {
-    MA_PENDING(0x000c5d30, "MAWeaponLoadout maximum ammunition");
-    return 0;
-}
-
 // --- G35 / G36 / G37 ------------------------------------------------------------------------------
 
 std::unique_ptr<engine::RuntimeObj> MAComponentCheck_Create() {

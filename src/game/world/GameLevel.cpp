@@ -19,6 +19,7 @@
 #include "game/player/MAPlayer.h"
 #include "game/player/MechAssaultSettings.h"
 #include "game/player/PlayerAccess.h"
+#include "game/weapons/MABarrel.h"
 #include "game/world/BlobShadow.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -250,7 +251,7 @@ MoeEntity* Game::spawnPlayerVehicle(std::int32_t player, bool respawn, std::uint
     MoeEntity* playerEntity = PlayerList::getPlayer(player, respawn ? nullptr : lib);
     if (playerEntity == nullptr)
         return nullptr;
-    pending::Weapons_StopPlayer(player_access::index(playerEntity));
+    MABarrel::clearPlayerCharge(player_access::index(playerEntity)); // MA 0x00109b30
     if (input::InputLayer* input = World::inputLayer())
         input->rumble().stopPort(player_access::port(playerEntity));
     MoeEntity* old = player_access::vehicle(playerEntity);

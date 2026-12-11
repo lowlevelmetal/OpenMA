@@ -346,6 +346,12 @@ public:
     // set to `on`. MAModSubObjectMoeEFX::Update (G23) and
     // MAPowerupDrop::SpawnPowerups (G21) call it.
     void setFlag12(bool on);
+    // MA 0x000c6c90 MACorporal::SetFlag19, emitted among the weapon
+    // loadout's code (game/weapons/CorporalFlag19.cpp, unit G08): bit 19 of
+    // the flags (+0x9c, Flag80000: OnRemove destroys the node's tree) set to
+    // `on`. World::DetachForVehicleSwap (G02) and a sub-object modifier
+    // (G23) call it.
+    void setFlag19(bool on);
     const CorporalPhysicsInfo* physicsInfo() const { return m_physicsInfo.get(); }
     engine::SceneNode* sceneNode() const { return m_node; }
     std::int32_t collisionType() const { return m_collisionType; }

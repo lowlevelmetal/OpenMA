@@ -13,8 +13,8 @@
 // What the neutral values leave working: the components load, initialise,
 // update, walk their forms and draw through the 2D layer, the text writer and
 // the movies (unit E06), with the players, GameOptions (G03), MAMech (G05),
-// MechArmor (G07) and ChatterBox (G30) called directly. Without the weapon
-// loadout (G08) the ammunition bars read nothing; without the powerups (G21) the
+// MechArmor (G07), ChatterBox (G30) and the weapon loadout (G08) called
+// directly. Without the powerups (G21) the
 // powerup icon has no texture; without the active port mask (G41) the
 // controller monitor's network check finds no active port. Without units G35
 // to G37 their component classes are made as their nearest ported ancestor.
@@ -46,13 +46,6 @@ std::uint32_t ActivePortMask();
 // MA 0x000cf000 (unnamed): the texture of HUD icon `index` (the table
 // 0x387c40), with a reference added (its slot 9). Neutral: none.
 engine::mgTexture* PowerupIcons_Texture(std::int32_t index);
-
-// --- G08: the weapon loadout's ammunition for the HUD bars ------------------------------------------
-// MA 0x000c5c90, MA 0x000c5d30 (unnamed): the weapon loadout's current and
-// maximum ammunition of weapon type `type` (0 primary ... 3 defensive).
-// Neutral: 0.
-std::int32_t MAWeaponLoadout_CurrentAmmo(MoeEntity* loadout, std::int32_t type);
-std::int32_t MAWeaponLoadout_MaxAmmo(MoeEntity* loadout, std::int32_t type);
 
 // --- G35 / G36 / G37: the other component classes -------------------------------------------------
 // The create functions (the RuntimeClass descriptors' factories) of the

@@ -9,6 +9,7 @@
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
 
@@ -190,16 +191,17 @@ void MAComponentHealth::fill(std::int32_t* length) {
 void MAComponentHealth::fillAmmo(std::int32_t* length) const {
     if (m_vehicle == nullptr || !m_vehicle->isKindOf(class_ids::MACorporal()))
         return;
-    engine::MoeEntity* loadout = static_cast<const MACorporal*>(m_vehicle)->weaponLoadout(); // +0xbc
+    const MAWeaponLoadout* loadout =
+        asWeaponLoadout(static_cast<const MACorporal*>(m_vehicle)->weaponLoadout()); // +0xbc
     if (loadout == nullptr)
         return;
     if (m_indicator < kAmmoPrimary || m_indicator > kAmmoDefensive)
         return;
     const std::int32_t type = m_indicator - kAmmoPrimary;
-    const std::int32_t maximum = pending::MAWeaponLoadout_MaxAmmo(loadout, type);
+    const std::int32_t maximum = loadout->groupMaxAmmo(type); // MA 0x000c5d30
     if (maximum == 0)
         return;
-    *length = div32(mul32(pending::MAWeaponLoadout_CurrentAmmo(loadout, type), *length), maximum);
+    *length = div32(mul32(loadout->groupCurrentAmmo(type), *length), maximum); // MA 0x000c5c90
 }
 
 } // namespace ma::game
