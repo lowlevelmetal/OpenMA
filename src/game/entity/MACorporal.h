@@ -19,6 +19,7 @@
 #include "engine/scene/Subject.h"
 #include "game/entity/G04Types.h"
 #include "game/entity/MAEntity.h"
+#include "game/world/roads/RoadDef.h"
 
 #include <cstdint>
 #include <memory>
@@ -453,7 +454,7 @@ protected:
     float m_burnStartHitPoints = 0; // +0x15c (not set by the constructor)
     // +0x160: the road nodes (the tools build fills it); its STLport helpers
     // (MA 0x000e9ae0, 0x000ea320, 0x000eb130, 0x000eb230) are std::vector's.
-    std::vector<RoadNode*> m_roadNodes;
+    std::vector<RoadNode> m_roadNodes;
     bool m_hasRoads = false;              // +0x16c a .road file exists
     bool m_isBridge = false;              // +0x16d the model path names a bridge
     bool m_forceLandHeight = false;       // +0x16e flag 0x400 at load

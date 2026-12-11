@@ -92,13 +92,5 @@ MAEnvironment* MAEnvironment_Get();
 // MA 0x000d4e00 MAEnvironment::GetDirectionalColor: its four floats (+0xa8).
 std::array<float, 4> MAEnvironment_GetDirectionalColor(MAEnvironment* environment);
 
-// --- G13: the Variant conversions of a Transform ------------------------------------
-// MA 0x0011d640 (unnamed): a type-14 Variant holding the transform.
-// Neutral: a None Variant.
-moe::Variant Variant_fromTransform(const Transform& transform);
-// MA 0x0011eff0 (unnamed): the type-14 Variant's transform (converting other
-// types first). Neutral: the identity Euler form.
-Transform Variant_asTransform(const moe::Variant& value);
-
 } // namespace pendingG22
 } // namespace ma::game

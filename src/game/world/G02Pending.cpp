@@ -54,15 +54,6 @@ std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* /*group*/) {
     return {};
 }
 
-void Roads_Setup(MoeEntity* /*root*/) {
-    MA_PENDING(0x0011d7d0, "G13 0x11d7d0 (road setup)");
-}
-
-void* MARoad_11d1c0(MoeEntity* /*road*/) {
-    MA_PENDING(0x0011d1c0, "G13 0x11d1c0");
-    return {};
-}
-
 bool CameraManager_Exists() {
     MA_PENDING(0x00011820, "CameraManager::Get");
     return false;

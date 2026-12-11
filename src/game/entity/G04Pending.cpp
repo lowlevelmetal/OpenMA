@@ -117,8 +117,4 @@ void MAEnvironment_spawnBuildingFire(void* /*environment*/, std::string_view /*p
 
 // --- G13 -----------------------------------------------------------------------------------------
 
-void RoadDef_parseRoadsSection(std::vector<RoadNode*>& /*nodes*/, std::uint32_t /*ownerUid*/) {
-    MA_PENDING(0x0011faa0, "RoadDef::ParseRoadsSection");
-}
-
 } // namespace ma::game::g04_pending

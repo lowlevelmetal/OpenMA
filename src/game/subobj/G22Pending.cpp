@@ -65,20 +65,4 @@ std::array<float, 4> MAEnvironment_GetDirectionalColor(MAEnvironment* environmen
     return {};
 }
 
-// --- G13 ---------------------------------------------------------------------------
-
-moe::Variant Variant_fromTransform(const Transform& transform) {
-    (void)transform;
-    MA_PENDING(0x0011d640, "Variant::Variant(Transform)");
-    return {};
-}
-
-Transform Variant_asTransform(const moe::Variant& value) {
-    (void)value;
-    MA_PENDING(0x0011eff0, "Variant::AsTransform");
-    Transform t;
-    t.setIdentityEuler();
-    return t;
-}
-
 } // namespace ma::game::pendingG22

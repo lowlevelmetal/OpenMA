@@ -98,9 +98,4 @@ void* MAEnvironment_get();
 void MAEnvironment_spawnBuildingFire(void* environment, std::string_view path, const Vec3& local,
                                      engine::SceneNode* node);
 
-// --- G13: roads ------------------------------------------------------------------------------
-// MA 0x0011faa0 RoadDef::ParseRoadsSection, MA 0x0011d280 RoadNode::Transform
-// (the tools build only; nothing in retail reaches them).
-void RoadDef_parseRoadsSection(std::vector<RoadNode*>& nodes, std::uint32_t ownerUid);
-
 } // namespace ma::game::g04_pending

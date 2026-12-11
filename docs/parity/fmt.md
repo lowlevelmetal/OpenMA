@@ -45,7 +45,7 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | `src/fmt/Material.{h,cpp}` | 187 + 447 | F | `.mat` |
 | `src/fmt/SceneFile.{h,cpp}` | 239 + 605 | F | `.node`, `.bv` |
 | `src/fmt/MovieDesc.{h,cpp}` | 93 + 202 | F | `.mgv` |
-| `src/fmt/RoadFile.{h,cpp}` | 69 + 148 | F | `.road` |
+| `src/fmt/RoadFile.{h,cpp}` | 78 + 160 | F | `.road` |
 | `src/fmt/PathGraph.{h,cpp}` | 62 + 100 | F | `.map` |
 | `src/fmt/EffectFile.{h,cpp}` | 99 + 166 | F | `.cfx` |
 | `src/fmt/MissionTables.{h,cpp}` | 104 + 156 | F | campaign.ini, MissionTitles.txt, MissionList.ini, MissionEntryTable.ini |
@@ -172,7 +172,7 @@ texture format table at `0x345c58` (read by `mgD3DTexture::LoadMGP`
 | `loadSprite` | `0x208250 SpriteMovie::Load`, `0x208080 LoadFrames`, `0x207ce0 ParseSize` | verified | frame textures named |
 | `fmt::readMovieDesc(span)` | | deviation | bytes in (`IniFile::Load` and the folder push are the caller's) |
 | `fmt::readRoadFile` | `0x11ff30 RoadDef::Load` | deviation | a missing `[attachments]` `nPoints` reads none (the original's count is uninitialised); an `nPoints` above the file's line count fails (the original pushes that many rays, repeating the last); a missing `model` key fails (the original reads through a null pointer) |
-| `parseRoads` (RoadFile.cpp) | `0x11faa0 RoadDef::ParseRoadsSection` | verified | an error empties the points |
+| `fmt::readRoadsSection` | `0x11faa0 RoadDef::ParseRoadsSection` | verified | an error empties the points (readRoadFile; the function itself leaves those read so far and says why); public for the game part (unit G13's `parseRoadNodes`) |
 | `parseType`, `parseFlags` | `0x11d590`, `0x11d1e0` | verified | |
 | `fmt::RoadFile::modelPath` | `0x11e890 RoadDef::ReadModelPath` | fixed | the rain test is a parameter; an empty value gives an empty path (review fix: it gave the folder) |
 | `fmt::readPathGraph` | `0x21ae50 MoePathGraph::Load`, `0x21a990 ReadQuadrants`, `0x21aca0 ReadNodes` | verified | ids not linked (the runtime's) |

@@ -17,6 +17,7 @@
 #include "game/world/Game.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
+#include "game/world/roads/MARoad.h"
 
 #include <bit>
 
@@ -76,7 +77,7 @@ bool BlobShadow::setShadowTypeCB(MoeEntity& entity, bool alternate) {
     if (!entity.isKindOf(class_ids::MAEntity()) || entity_access::shadowReceiverType(&entity) != 1)
         return true;
     if (entity.isKindOf(class_ids::MARoad())) {
-        if (auto* node = static_cast<SceneNode*>(pending::MARoad_11d1c0(&entity)))
+        if (SceneNode* node = static_cast<MARoad&>(entity).modelNode()) // MA 0x0011d1c0
             node->setShadowType(alternate ? 1 : 5);
     }
     if (entity.isKindOf(class_ids::MACorporal())) {

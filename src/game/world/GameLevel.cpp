@@ -28,6 +28,7 @@
 #include "game/world/GameClassIds.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
+#include "game/world/roads/RoadDef.h"
 #include "input/InputLayer.h"
 
 #include <array>
@@ -147,7 +148,7 @@ bool Game::initLevel() {
     setActivating(false);
     engine::FrameHashTable::get();
     World::bindSubObjects(library());
-    pending::Roads_Setup(root);
+    linkRoads(root); // MA 0x0011d7d0
     g_levelChange = false;
     setUnloading(false);
     g_respawnMask = 0;

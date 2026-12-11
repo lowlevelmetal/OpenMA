@@ -29,7 +29,8 @@ namespace ma::game {
 
 using engine::mgMesh;
 using engine::SoundVoice;
-// Unit G13: the road nodes of a .road file (0x54 bytes each).
-class RoadNode;
+// Unit G13: the road nodes of a .road file (0x54 bytes each;
+// game/world/roads/RoadDef.h).
+struct RoadNode;
 
 } // namespace ma::game

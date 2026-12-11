@@ -15,6 +15,7 @@
 #include "engine/sound/SoundVoice.h"
 #include "engine/sprite/RenderHelper.h"
 #include "engine/sprite/Sprite2DMgr.h"
+#include "fmt/IniFile.h"
 #include "game/entity/G04Pending.h"
 #include "game/fx/Decal.h"
 #include "game/mech/MAMover.h"
@@ -710,8 +711,17 @@ bool MACorporal::loadRoadNodes() {
         if (fileExists(road)) {
             m_hasRoads = true;
             constexpr bool kToolsBuild = false; // MA 0x005254b4
-            if (kToolsBuild)
-                pending::RoadDef_parseRoadsSection(m_roadNodes, m_uid);
+            fmt::IniFile ini;
+            if (kToolsBuild && loadIniFile(ini, road)) { // MA 0x001ff510
+                m_roadNodes.clear();
+                parseRoadNodes(ini, m_roadNodes, m_uid); // MA 0x0011faa0
+                Transform rotation;
+                rotation.setEuler(static_cast<float>(static_cast<X87>(bodyAngles().x) * kDegToRad), 0.0f,
+                                  0.0f); // MA 0x001f56c0
+                const Vec3 position = bodyPosition();
+                for (RoadNode& node : m_roadNodes)
+                    node.ray.transform(position, rotation); // MA 0x0011d280
+            }
         }
     }
     return m_hasRoads;
