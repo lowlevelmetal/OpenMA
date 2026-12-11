@@ -148,7 +148,7 @@ protected:
     // until the flyer is destroyed).
     MADestroyedMsg m_crashMsg{static_cast<engine::MoeMsgReceiver*>(nullptr), nullptr};
     bool m_crashing = false;     // +0x444
-    bool m_orderCrash = false;   // +0x445
+    bool m_orderCrash = false;   // +0x445 (not set by the constructor)
     bool m_orderLand = false;    // +0x446
     bool m_orderTakeOff = false; // +0x447
 };
