@@ -161,7 +161,8 @@ public:
     static std::uint32_t lastInputTime();
     static void setLastInputTime(std::uint32_t ms);
     // 0x0038495d: the controller monitor watches the active ports (true) or
-    // the local players' pads (false, set by checkControllers).
+    // the local players' pads (false, set by checkControllers); the flag is
+    // the monitor's (ControllerMonitor::networkCheck, unit G34).
     static bool monitorWatchesPorts();
     static void setMonitorWatchesPorts(bool on);
 

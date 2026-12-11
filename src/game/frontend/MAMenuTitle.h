@@ -24,6 +24,10 @@
 #include <cstdint>
 #include <memory>
 
+namespace ma::engine {
+class Movie;
+} // namespace ma::engine
+
 namespace ma::vfs {
 class FileCache;
 } // namespace ma::vfs
@@ -70,12 +74,12 @@ public:
     // destroyed, then MAGoGuiDispatch::Close.
     void close() override;
 
-    MovieDesc* movie() const { return m_movie; }
+    engine::Movie* movie() const { return m_movie; }
     bool commonCached() const { return m_commonCached; }
 
 private:
-    MovieDesc* m_movie = nullptr; // +0x50, owned
-    bool m_commonCached = false;  // +0x54
+    engine::Movie* m_movie = nullptr; // +0x50, owned
+    bool m_commonCached = false;      // +0x54
 };
 
 class MAMenuTitle2 : public MAGoGuiDispatch {

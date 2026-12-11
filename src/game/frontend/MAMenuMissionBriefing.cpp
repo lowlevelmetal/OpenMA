@@ -6,12 +6,14 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/gogui/GoGuiManager.h"
+#include "game/app/Launch.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/G32Pending.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MenuInput.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentImage.h"
+#include "game/player/GameOptions.h"
 
 #include <cstdio>
 #include <span>
@@ -32,9 +34,42 @@ void setFlag(GoGuiComponent* c, std::uint32_t flag, bool on) {
 
 void stopVoiceEvent() {
     if (g_voice != 0) {
-        ChatterBox::get()->stopEvent(g_voice); // MA 0x000d2220, 0x000d1290 // MA 0x000d2220, MA 0x000d1290
+        ChatterBox::get()->stopEvent(g_voice); // MA 0x000d2220, MA 0x000d1290
         g_voice = 0;
     }
+}
+
+// The briefing's texts are MAComponentDebugTexts (classify keeps only
+// those). OpenMA: a missing text, which the original calls through, does
+// nothing and counts as typed but not skipped.
+// MA 0x0008d2b0 MAComponentDebugText::SetText (slot 22)
+void setText(GoGuiComponent* c, std::uint32_t id) {
+    if (MAComponentDebugText* t = MAComponentDebugText::from(c))
+        t->setText(id);
+}
+// MA 0x0008c840
+bool typingDone(GoGuiComponent* c) {
+    const MAComponentDebugText* t = MAComponentDebugText::from(c);
+    return t == nullptr || t->isTypingDone();
+}
+// MA 0x0008c860
+bool typingSkippedAndDone(GoGuiComponent* c) {
+    const MAComponentDebugText* t = MAComponentDebugText::from(c);
+    return t != nullptr && t->isTypingSkippedAndDone();
+}
+// MA 0x0008ce60
+void restartTyping(GoGuiComponent* c) {
+    if (MAComponentDebugText* t = MAComponentDebugText::from(c))
+        t->restartTyping();
+}
+// The bytes +0xc0 (typing done) and +0xc1 (typing skipped), written directly.
+void setTypingDone(GoGuiComponent* c, bool on) {
+    if (MAComponentDebugText* t = MAComponentDebugText::from(c))
+        t->setTypingDone(on);
+}
+void setTypingSkipped(GoGuiComponent* c, bool on) {
+    if (MAComponentDebugText* t = MAComponentDebugText::from(c))
+        t->setTypingSkipped(on);
 }
 
 } // namespace
@@ -73,19 +108,19 @@ void MAMenuMissionBriefing::onGameStart() {
 
 // MA 0x00087370
 void MAMenuMissionBriefing::setTexts() {
-    const std::int32_t base = pending::GameOptions_BriefingTextBase(); // +0xa0
+    const auto base = static_cast<std::int32_t>(GameOptions::get().titleText()); // +0xa0
     if (text(1) != nullptr)
-        pending::Text_SetText(text(1), static_cast<std::uint32_t>(base)); // slot 22
+        setText(text(1), static_cast<std::uint32_t>(base)); // slot 22
     std::int32_t id = base;
     for (int tab = 2; tab <= 5; ++tab) {
         id += 2;
         if (GoGuiComponent* t = text(tab)) {
             setFlag(t, GoGuiComponent::kVisible, false);
-            pending::Text_SetText(t, static_cast<std::uint32_t>(id));
+            setText(t, static_cast<std::uint32_t>(id));
         }
     }
     if (text(6) != nullptr)
-        pending::Text_SetText(text(6), static_cast<std::uint32_t>(base + 1));
+        setText(text(6), static_cast<std::uint32_t>(base + 1));
 }
 
 // MA 0x000873e0
@@ -121,12 +156,12 @@ bool MAMenuMissionBriefing::objectiveDone() {
     GoGuiComponent* typing = text(m_current + 1); // +0x58 + current * 4
     GoGuiComponent* description = text(6);
     bool counting = false;
-    if (pending::Text_IsTypingFinished(typing)) {                    // MA 0x0008c840
-        if (pending::Text_IsTypingFinishedAndEnabled(description)) { // MA 0x0008c860
-            pending::Text_SetTypingEnabled(description, false);      // +0xc1
-            pending::Text_RestartTyping(description);                // MA 0x0008ce60
+    if (typingDone(typing)) {                     // MA 0x0008c840
+        if (typingSkippedAndDone(description)) {  // MA 0x0008c860
+            setTypingSkipped(description, false); // +0xc1
+            restartTyping(description);           // MA 0x0008ce60
             setFlag(description, GoGuiComponent::kVisible, true);
-        } else if (pending::Text_IsTypingFinished(description)) {
+        } else if (typingDone(description)) {
             // FLD double frameDt, FSUBR float hold, FSTP float.
             m_hold = static_cast<float>(static_cast<X87>(m_hold) - engine::gameTimer().frameDt());
             counting = true;
@@ -162,7 +197,7 @@ void MAMenuMissionBriefing::playVoice() {
 void MAMenuMissionBriefing::showObjective(int index) {
     if (m_image == nullptr)
         return;
-    const std::uint32_t mission = pending::GameOptions_MissionNumber(); // +0x94
+    const std::uint32_t mission = GameOptions::get().missionNumber(); // +0x94
     char path[64];
     if (index == 0)
         std::snprintf(path, sizeof path, "\\Sprites\\mission\\SelectMission%.2d.tif",
@@ -170,21 +205,23 @@ void MAMenuMissionBriefing::showObjective(int index) {
     else
         std::snprintf(path, sizeof path, "\\Sprites\\MissionBriefing\\M%.2d_OBJ%.2d.tif",
                       static_cast<int>(mission), index);
-    pending::Image_SetTexture(m_image, path); // MA 0x0008f380
+    // OpenMA: classify keeps only an MAComponentImage here.
+    if (MAComponentImage* image = MAComponentImage::from(m_image))
+        image->setTexture(path); // MA 0x0008f380
 }
 
 // MA 0x000876a0
 void MAMenuMissionBriefing::showCurrent() {
     if (GoGuiComponent* typing = text(m_current + 1)) {
         setFlag(typing, GoGuiComponent::kVisible, true);
-        pending::Text_RestartTyping(typing);
+        restartTyping(typing);
     }
     if (GoGuiComponent* description = text(6)) {
-        const std::int32_t base = pending::GameOptions_BriefingTextBase();
-        pending::Text_SetText(description, static_cast<std::uint32_t>(base + 1 + m_current * 2));
+        const auto base = static_cast<std::int32_t>(GameOptions::get().titleText()); // +0xa0
+        setText(description, static_cast<std::uint32_t>(base + 1 + m_current * 2));
         showObjective(m_current);
-        pending::Text_SetTypingEnabled(description, true); // +0xc1
-        pending::Text_SetTypingStarted(description, true); // +0xc0
+        setTypingSkipped(description, true); // +0xc1
+        setTypingDone(description, true);    // +0xc0
         setFlag(description, GoGuiComponent::kVisible, false);
     }
 }
@@ -192,7 +229,7 @@ void MAMenuMissionBriefing::showCurrent() {
 // MA 0x00087710 MAMenuMissionBriefing::Open
 void MAMenuMissionBriefing::open() {
     m_voicePlayed = false;
-    m_count = pending::GameOptions_FeObjectiveCount(); // +0x98
+    m_count = static_cast<std::int32_t>(GameOptions::get().feObjectiveCount()); // +0x98
     if (m_form == nullptr) {
         m_form = loadForm("menus\\MissionBriefing\\MissionBriefing.ggf");
         if (m_form != nullptr && m_form->root() != nullptr) // OpenMA: the original reads it regardless
@@ -219,14 +256,14 @@ void MAMenuMissionBriefing::open() {
 // MA 0x000877b0 (named maybe_MAMenuMissionBriefing::Finish)
 void MAMenuMissionBriefing::finishCurrent() {
     if (GoGuiComponent* typing = text(m_current + 1)) {
-        pending::Text_SetTypingStarted(typing, true);
-        pending::Text_SetTypingEnabled(typing, true);
-        pending::Text_SetTypingStarted(typing, true);
+        setTypingDone(typing, true);    // +0xc0
+        setTypingSkipped(typing, true); // +0xc1
+        setTypingDone(typing, true);
     }
     if (GoGuiComponent* description = text(6)) {
-        pending::Text_SetTypingStarted(description, true);
-        pending::Text_SetTypingEnabled(description, true);
-        pending::Text_SetTypingStarted(description, true);
+        setTypingDone(description, true);
+        setTypingSkipped(description, true);
+        setTypingDone(description, true);
         setFlag(description, GoGuiComponent::kVisible, false);
     }
     ++m_current;
@@ -270,8 +307,8 @@ std::uint32_t MAMenuMissionBriefing::update() {
             if (i != m_selected) {
                 m_selected = i;
                 if (GoGuiComponent* description = text(6)) {
-                    const std::int32_t base = pending::GameOptions_BriefingTextBase();
-                    pending::Text_SetText(description, static_cast<std::uint32_t>(base + i * 2 + 1));
+                    const auto base = static_cast<std::int32_t>(GameOptions::get().titleText()); // +0xa0
+                    setText(description, static_cast<std::uint32_t>(base + i * 2 + 1));
                 }
                 showObjective(i);
             }
@@ -284,7 +321,7 @@ std::uint32_t MAMenuMissionBriefing::update() {
             return engine::kCommandNone;
         pending::Campaign_SetMissionSelect(true); // 0x00383c88
         const std::byte on{1};
-        pending::LaunchStore_get().set("mission_sel", std::span<const std::byte>(&on, 1));
+        launch::store().set("mission_sel", std::span<const std::byte>(&on, 1));
         return engine::kCommandReject;
     }
     return MAGoGuiDispatch::update();

@@ -103,7 +103,7 @@ Names corrected (for `local/re/names/_merged.tsv`):
 | `0x00082fb0` | maybe_MASingleHUDScreen::UpdateWaitList | MASingleHUDScreen::UpdateWaitList | confirmed |
 | `0x00083140` | maybe_MASingleHUDScreen::Slot27 | MASingleHUDScreen::SetMessageForm | slot 27 |
 | `0x000834e0` | maybe_MASingleHUDScreen::Helper_834e0 | MASingleHUDScreen::UpdateObjectiveText | |
-| `0x00083860` | FUN_00083860 | MASingleHUDScreen::QueueMessage | called by GameSession (0x000124e0) |
+| `0x00083860` | FUN_00083860 | MASingleHUDScreen::QueueMessage | called by the App's ForwardToHudScreen (0x000124e0) |
 | `0x000872c0` | maybe_MAMenuMissionBriefing::OnGameStart | MAMenuMissionBriefing::StopVoice | stops the briefing voice event; the front-end loop calls it at Game (4) |
 | `0x00087370`, `0x000873e0`, `0x00087530`, `0x000875a0`, `0x000876a0` | maybe_MAMenuMissionBriefing::Helper_* | MAMenuMissionBriefing::SetTexts, Classify, ClassifyTree, PlayVoice, ShowCurrent | |
 | `0x00087450` | maybe_MAMenuMissionBriefing::IsVoiceDone | MAMenuMissionBriefing::ObjectiveDone | the typing and the 2 s hold, not the voice |
@@ -141,10 +141,10 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `~MAGoGuiDispatch` | `0x00086470 MAGoGuiDispatch::dtor`, `0x000868b0` (deleting) | deviation | the base's; OpenMA also destroys a controller-removed form still up (the original leaves it) |
 | `runtimeClass`, `staticClassId`, `description` | `0x00086210`, id global 0x003838f0, `0x00086460` | verified | "Mech Assault Base Dispatch" |
 | `process` | `0x00086270 MAGoGuiDispatch::Process` | verified | slot 19, slot 5; overlay up: its form's slot 15, only 4 passes |
-| `checkControllers` | `0x000862b0 MAGoGuiDispatch::CheckControllers` | verified | the local count re-read each round; 0x0038495d = 0 |
+| `checkControllers` | `0x000862b0 MAGoGuiDispatch::CheckControllers` | fixed | the local count re-read each round; each local player's input connected (MA 0x000d3460, unit G03, called directly); 0x0038495d = 0. The byte is the controller monitor's (`ControllerMonitor::setNetworkCheck`, unit G34): the first port kept a copy of its own that the monitor never read |
 | `renderControllerRemoved`, `controllerRemovedShown` | `0x00086300`, `0x00086320` | verified | |
 | `updateBackgroundForm` | `0x00086330` (named RenderFEBackground) | verified | slot 15 on the background form |
-| `controllerMonitor` | `0x00086350 MAGoGuiDispatch::GetControllerMonitor` | verified | made once (unit G34's object, pending) |
+| `controllerMonitor` | `0x00086350 MAGoGuiDispatch::GetControllerMonitor` | verified | made once: unit G34's ControllerMonitor, whose constructor stores the singleton 0x00383900 too (`ControllerMonitor::instance`); its HasForm, Attach, Update and the form's clearing (MA 0x000119d0) called directly by dismissControllerRemoved, close and handleControllerRemoved |
 | `render` | `0x00086480 MAGoGuiDispatch::Render` | verified | GoGuiDispatch::Render, then the overlay's form |
 | `dismissControllerRemoved` | `0x000864a0` | verified | |
 | `close` | `0x000864e0 MAGoGuiDispatch::Close` | verified | the overlay dismissed (inline), every form's tree released (the end read each round) |
@@ -157,7 +157,7 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `update` | `0x00086ba0 MAGoGuiDispatch::Update` | verified | `45000 < now - last` unsigned; MAGenericLoadingScreen; the forms after a button's command |
 | `bindMenuButtons` | `0x00086220` (named ResetInputRepeat; assembly) | verified | |
 | `showPopup`, `messageBox` | `0x00086150 MAGoGuiDispatch::ShowPopup`, `0x000861a0 MAGoGuiDispatch::MessageBox` | verified | the heading's text first; 0 gives no text |
-| `menuDevice`, `lastInputTime`, `monitorWatchesPorts` | 0x003838f8, 0x003838f4, 0x0038495d | openma | the globals |
+| `menuDevice`, `lastInputTime`, `monitorWatchesPorts` | 0x003838f8, 0x003838f4, 0x0038495d | openma | the globals (the last one the controller monitor's) |
 | `onHighlight`, `canGoBack`, `onActivate`, `preRenderForm`, `postRenderForm` | slots 18 `0x00011b40`, 20 `0x00011690`, 21 `0x001a9f80`, 22 and 23 `0x00011b30` | verified | defaults |
 | `menu_input::bind`, `pressed`, `released` | `0x0001c460 InputBinding::Bind`, `0x0001c440 Input::GetButtonState`, the inline stamp tests | openma | the input foundation's table through World::inputLayer; without one an entry never pressed |
 
@@ -167,7 +167,7 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | --- | --- | --- | --- |
 | `MAFrontEndManager::MAFrontEndManager` | `0x000812c0 MAFrontEndManager::ctor` | verified | |
 | `~MAFrontEndManager` | `0x000812e0 MAFrontEndManager::dtor`, `0x000813d0` (deleting) | verified | the background form, then the GoGuiManager |
-| `start` | `0x000813f0` | verified | a title launch's class (0x00365378, pending) when registered; else "menu_start" (removed) when registered; else MAMenuTitle; after the first time MAMenuMain |
+| `start` | `0x000813f0` | verified | a title launch's class (0x00365378, pending) when registered; else "menu_start" (removed) of the App's launch store (`launch::store`, unit G01) when registered; else MAMenuTitle; after the first time MAMenuMain |
 | `openHud` | `0x00081330 MAFrontEndManager::OpenHUD` | verified | |
 | `MenuClassList::init`, `free`, `push`, `bytes` | `0x00081340`, `0x00081380`, `0x000813b0` | deviation | push refuses past the capacity (the original writes on) |
 
@@ -179,18 +179,18 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `menuFontPath`, `listFontPath` | `0x00084dd0`, `0x00084de0` | verified | |
 | `legendLeft`, `popupRect`, `popupPanel`, `popupHeading`, `popupBody`, `setModalFrameHook`, `setModalOwnFrames` | `0x00084df0`-`0x00084e50` | verified | |
 | `popupRect` | `0x00084e00` | deviation | an index past the five rectangles gives an empty one (the original reads on past its table; every caller asks for 3) |
-| `listFontHeight`, `menuFont` | `0x00084f60` (named GetListFont), `0x00084fc0 MAFrontEnd::GetMenuFont` | verified | fonts pending (unit E06) |
+| `listFontHeight`, `menuFont` | `0x00084f60` (named GetListFont), `0x00084fc0 MAFrontEnd::GetMenuFont` | verified | the World's font manager's LoadFont (MA 0x0021cb90, unit E06), the line height (MA 0x0007b5f0) and the release (slot 3); OpenMA: no font without a font manager |
 | `findLegend` | `0x00085150`, `0x00085100` | verified | exact class GoGuiComponent, `_stricmp` "legend", the tab id; the result through the global 0x00383898 |
 | `createTextForm` | `0x000851a0 MAFrontEnd::CreateTextForm` | verified | a MAComponentDebugText appended to the root; text, font (menu font for null), colour of state 1 with its alpha (byte * 1/255 rounded once) |
-| (same) | | deviation | null when the class cannot be made (the original faults); G34's fields through stubs |
+| (same) | | deviation | null when the class cannot be made (the original faults); the fields written through `MAComponentDebugText`'s members (unit G34), nothing for another class |
 | `createButtonLegend` | `0x00085280 MAFrontEnd::CreateButtonLegend` | verified | the legend found or made (tab id, "legend", appended to the root); width + 24 with a sprite; the text in the list font right aligned (2, 0) at (right - width, y, width + 1, h); the 32 x 32 image at (left, fontHeight / 2 - 16 + y); returns left - 20 |
-| `createPopupForm` | `0x000854c0 MAFrontEnd::CreatePopupForm` (assembly) | verified | the root; the dim overlay (640 x 480, black, alpha 1, blending 1, no frame); the panel; the layout (halves toward zero); heading (32 high, heading font, centred) and body; the legend from the right edge (textW - 11 + textX) in the bits' order 1, 2, 4, 8, 0x10, 0x20, 0x80, 0x40 with texts 8, 0xb9, 5, 0x1c, 0xba, 0x10, 0x7d8a, 0x7d8a and sprites a, a, a, b, b, b, x, b in (0x80, 0x80, 0x80, 0x80); the layout globals stored unless the font fails |
-| `renderModalFrame` | `0x00085000` (assembly) | verified | clear (0x16, 0, 1.0f, 0), begin; the owner's slot 7; phase 1; the form's slot 10; the owner's overlay; phase 2; end, flush, present |
+| `createPopupForm` | `0x000854c0 MAFrontEnd::CreatePopupForm` (assembly) | verified | the components' fields through G34's members; the legend's text writer on the stack (E06); the root; the dim overlay (640 x 480, black, alpha 1, blending 1, no frame); the panel; the layout (halves toward zero); heading (32 high, heading font, centred) and body; the legend from the right edge (textW - 11 + textX) in the bits' order 1, 2, 4, 8, 0x10, 0x20, 0x80, 0x40 with texts 8, 0xb9, 5, 0x1c, 0xba, 0x10, 0x7d8a, 0x7d8a and sprites a, a, a, b, b, b, x, b in (0x80, 0x80, 0x80, 0x80); the layout globals stored unless the font fails |
+| `renderModalFrame` | `0x00085000` (assembly) | verified | clear (0x16, 0, 1.0f, 0), begin; the owner's slot 7; phase 1; the form's slot 10; the owner's overlay; phase 2; end, flush (Sprite2DMgr::FlushAll, E06), present |
 | (same) | | deviation | without a renderer nothing is drawn (the original has one) |
 | `runModalMessageBox` | `0x00085d20 MAFrontEnd::RunModalMessageBox` | verified | own frames unless a network game's host byte, a hook and no override; MANetDispatch owners check their controllers; the A/Start (0x100: Start only), B/Back, B, X edges on the port with their sounds; 1, 2, 0x40, 0x80 |
 | (same) | | open | the loop owns the frame (Timer::Tick(1), Input::Update, present) as in the original; OpenMA's app must pump its events inside it (the same holds for unit G02's error screen) |
 | `saveMenuStateForRelaunch` | `0x000814b0 MAFrontEnd::SaveMenuStateForRelaunch` | verified | "menu_start" MAMenuMain when missing; a campaign start queues {2, MAPlayerProfileCampaignSelect, MAMenuMain}; the profiles' names; a network game's queue {3, Login or Lan, NetSelect, Main}, start Lobby / LanList / NetNewGame by mode and +0x85, the recent players (Live), the masks, mode and slots |
-| `relaunchXbe` | `0x00081810 MAFrontEnd::RelaunchXbe` | verified | "cmd" (with its NUL) when not empty; the store serialised; the relaunch is the app's (pending) |
+| `relaunchXbe` | `0x00081810 MAFrontEnd::RelaunchXbe` | fixed | "cmd" (with its NUL) when not empty; the store serialised; XLaunchNewImage is the App's relaunch request (`launch::requestRelaunch`, unit G01, the data none when the store does not serialise). The first port wrote a store of its own (a stub of LaunchStore::Get) and asked nothing; the App asked for the relaunch with its own store, which lacked the menus |
 | `constructAllGuiClasses` | `0x000818e0` (named Startup) | deviation | the 87 classes in the original's order (MAPlayerProfileCampaignSelect twice); only classes whose factory is ported are made |
 
 ### MAMenuMain
@@ -200,7 +200,7 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `MAMenuMain::MAMenuMain`, `create`, `~MAMenuMain` | `0x00084b70`, `0x00084d60`, `0x00084a50`, `0x00084b90` | verified | background shown; the form destroyed |
 | `runtimeClass`, `description` | `0x00084a40`, `0x00084ab0` | verified | "Mech Assault Main Menu" |
 | (not overridden) | `0x00084ad0` (named MAMenuMain::Update), `0x00084ac0` (named MAMenuMain::Close) | verified | jumps to 0x00086ba0 and 0x000864e0, shared by other screens' vtables |
-| `open` | `0x00084bb0 MAMenuMain::Open` (assembly) | verified | no back sound; the music's slot 6 (1); 0x00383a75; options +0x84 0, +0x85 1; the form once (attract on, tab 5 hidden unless 0x00383878); MAGoGuiDispatch::Open; focus |
+| `open` | `0x00084bb0 MAMenuMain::Open` (assembly) | verified | no back sound; the front-end music's (0x0035242c, the App's `app_state::frontEndMusic`, unit G01) slot 6, Play(1), when there is one; 0x00383a75; options +0x84 0, +0x85 1; the form once (attract on, tab 5 hidden unless 0x00383878); MAGoGuiDispatch::Open; focus |
 | `onActivate` | `0x00084c60 MAMenuMain::OnActivate` (assembly) | verified | the reroutes; the message box (0x7e10, 0x7ce0, 0x41, 200 high, opaque) and the dashboard (pending) on 0x40 |
 | `hasEnoughFreeSpace` | `0x00084ae0 MAMenuMain::HasEnoughFreeSpace` | verified | the save drive's queries pending (XAPI replaced) |
 
@@ -210,8 +210,8 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | --- | --- | --- | --- |
 | `MAMenuTitle::MAMenuTitle`, `create`, `~MAMenuTitle` | `0x0008ffe0`, `0x00090130`, `0x000901a0`, `0x00090210` | verified | not kept on the back stack; the movie stopped and destroyed |
 | `runtimeClass`, `description` | `0x0008ffd0`, `0x00090000` | verified | |
-| `open` | `0x00090010 MAMenuTitle::Open` | verified | the movie pending (unit E06) |
-| `close`, `update`, `renderUnderlay` | `0x00090080`, `0x000900b0`, `0x00090100` | verified | |
+| `open` | `0x00090010 MAMenuTitle::Open` | verified | MovieManager::Get(0) and its descriptor load (unit E06), Play(0) (slot 3) |
+| `close`, `update`, `renderUnderlay` | `0x00090080`, `0x000900b0`, `0x00090100` | verified | the movie's slots 2 (Unload) and 0, 20, 11, 6 (Stop), 12 and 22 (`engine::Movie`) |
 | `MAMenuTitle2::MAMenuTitle2`, `create`, `~MAMenuTitle2` | `0x000879b0`, `0x00087ab0`, `0x00087a50`, `0x00087b10` | verified | the timeout 0x3c23d70a; locked; no attract; not kept |
 | `runtimeClass`, `description` | `0x000879a0`, `0x00087a40` | verified | |
 | `open` | `0x00087b30 MAMenuTitle2::Open` (assembly) | verified | tabs 5 and 4 (in the data a MAComponentHealth and a MAComponentColorOverlay); the bar's +0xb0 1000 and +0xb4 ftol(progress * 10.0f); the start time as a float |
@@ -226,7 +226,7 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `onGameStart` | `0x000872c0` | verified | |
 | `setTexts`, `classify`, `classifyTree` | `0x00087370`, `0x000873e0`, `0x00087530` | verified | ids base, base + 2i for tabs 2-5 (hidden), base + 1; the sibling's subtree first, then down the children |
 | `objectiveDone` | `0x00087450` (assembly) | verified | `hold - frameDt` stored as a float, done at or below 0 ordered |
-| `close`, `playVoice`, `showObjective`, `showCurrent`, `open`, `finishCurrent`, `onAccept` | `0x00087560`, `0x000875a0`, `0x000875f0`, `0x000876a0`, `0x00087710`, `0x000877b0`, `0x00087830` | verified | `%.2d` paths |
+| `close`, `playVoice`, `showObjective`, `showCurrent`, `open`, `finishCurrent`, `onAccept` | `0x00087560`, `0x000875a0`, `0x000875f0`, `0x000876a0`, `0x00087710`, `0x000877b0`, `0x00087830` | verified | `%.2d` paths; GameOptions +0x94, +0x98, +0xa0 (G03); the texts' SetText, RestartTyping and their bytes +0xc0 (done) and +0xc1 (skipped, which G32 had called "started" and "enabled"), the image's SetTexture (G34) called directly; a missing text does nothing (the original calls through it) |
 | `update` | `0x00087860 MAMenuMissionBriefing::Update` (assembly) | verified | the B latch; the typing or the pick; B/Back released with 0x00383a74: notify 2, RequestPop, 0x00383c88 and "mission_sel" (one byte 1), 2 |
 | `text` | | deviation | tabs past 6 give null (the original reads on into +0x70) |
 
@@ -252,7 +252,7 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `setTimerText` | `0x00082da0` (assembly) | verified | |
 | `queueMessage`, `setMessageForm`, `close` | `0x00083860`, `0x00083140`, `0x000831d0` | verified | Close does not call MAGoGuiDispatch::Close |
 | `open` | `0x000839b0 MASingleHUDScreen::Open` | verified | the Live icon (renderer slot 16); single/multi HUD by the local count; the clock (0, 40, 640, 400) centred, white at 0x80; Objectives (initialised, enabled, shown; the first text among the root's children, hidden); a network game's scoreboard popup and wait form (ref id 100, column 200); the status popup; the hook; the pause request |
-| `updateObjectiveText` | `0x000834e0` (assembly) | verified | |
+| `updateObjectiveText` | `0x000834e0` (assembly) | verified | MissionObjectives (unit G27): the current one (0x00387ec8) and its record's enabled (+0x0c), complete (+0x58) and description text (+0x14; G32's stub called the three +0x00, +0x4c, +0x08 from 0x0038869c) read directly; the text's SetText, SetTextW, alphas and typing byte (G34) |
 | `update` | `0x00084510 MASingleHUDScreen::Update` (assembly) | verified | the scoreboard and wait list; the message form's update; the status timeout (GetTickCount replaced); the clock and the time-limit voice-overs; the forms; the objective text; a modal message's dismissal, else START on a local player's port answers MAMenuPause |
 | `renderUnderlay` | `0x00083020` (assembly) | verified | |
 | `buildScoreboard`, `updateScoreboard`, `updateWaitList` | `0x00082c30`, `0x000840e0`, `0x00082fb0` | verified | |
@@ -282,8 +282,8 @@ is another unit's object; other units' screens and components call them.
 | --- | --- | --- | --- |
 | `frontend::setFormEnabled` | `0x00082e80` (named maybe_MASingleHUDScreen::Helper_82e80) | verified | a form's flag 2 set or cleared (called by unit G39's screens) |
 | `frontend::listRowCount` | `0x00082ea0` (named maybe_MASingleHUDScreen::Helper_82ea0) | verified | a MAComponentList's (+0x98 - +0x94) / 0x14 (the field read pending, unit G35) |
-| `frontend::setTextColour` | `0x00084e60` (named maybe_MAFrontEnd::Helper_84e60) | verified | a MAComponentDebugText's colour of a state (+0xde + 4s .. +0xe1 + 4s) and alpha (+0xf8 + 4s) (pending, unit G34) |
-| `frontend::setOverlayColour` | `0x00084eb0` (named maybe_MAFrontEnd::Helper_84eb0) | verified | a MAComponentColorOverlay's colour (+0x99..+0x9c) and alpha (+0xa0) (pending, unit G34) |
+| `frontend::setTextColour` | `0x00084e60` (named maybe_MAFrontEnd::Helper_84e60) | verified | a MAComponentDebugText's colour of a state (+0xde + 4s .. +0xe1 + 4s) and alpha (+0xf8 + 4s) (`setStateColour`, unit G34); nothing for another class |
+| `frontend::setOverlayColour` | `0x00084eb0` (named maybe_MAFrontEnd::Helper_84eb0) | verified | ported by unit G34 as MAComponentColorOverlay::SetOverlayColor (its record's "Reassigned"); this calls it; nothing for another class |
 
 ### Not ported
 
@@ -295,10 +295,15 @@ is another unit's object; other units' screens and components call them.
 ## Missing
 
 Nothing of the unit is missing. Its calls into units not ported yet go
-through `src/game/frontend/G32Pending.cpp` (G01, G03, G27, G30, G33-G36,
-G40, G41, E06, and the launch store's process instance and the XAPI
-replacements).
+through `src/game/frontend/G32Pending.cpp` (G33, G35, G36, G40, G41, the
+launch data's type and title menu, and the XAPI replacements: the
+dashboard, the save drive's queries). Since the stub sweep after wave 3 the
+text, fonts, writers, 2D layer and movies (E06), the front-end music and the
+launch store and relaunch (G01), GameOptions and the players (G03), the game
+types and objectives (G27), the winning nation (G29's MAActionNationWin
+0x00388b18) and the components and controller monitor (G34) are called
+directly.
 
 ## Summary
 
-Rows: 92. Verified 76, deviation 12, open 1, openma 3.
+Rows: 92. Verified 74, fixed 2, deviation 12, open 1, openma 3.

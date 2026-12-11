@@ -6,15 +6,16 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/gogui/GoGuiRootComponent.h"
-#include "game/frontend/G32Pending.h"
+#include "engine/movie/Movie.h"
+#include "engine/movie/MovieManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MenuInput.h"
+#include "game/gui/MAComponentHealth.h"
 #include "game/world/World.h"
 #include "vfs/FileCache.h"
 
 namespace ma::game {
 
-namespace pending = g32_pending;
 using engine::GoGuiComponent;
 
 namespace {
@@ -52,8 +53,8 @@ MAMenuTitle::MAMenuTitle() {
 // MA 0x000901a0 MAMenuTitle::dtor, MA 0x00090210 MAMenuTitle::ScalarDeletingDtor
 MAMenuTitle::~MAMenuTitle() {
     if (m_movie != nullptr) {
-        pending::Movie_Stop(m_movie);    // slot 2
-        pending::Movie_Destroy(m_movie); // slot 0
+        m_movie->unload(); // slot 2
+        delete m_movie;    // slot 0
         m_movie = nullptr;
     }
 }
@@ -77,9 +78,10 @@ const moe::ClassInfo& MAMenuTitle::runtimeClass() const {
 // MA 0x00090010 MAMenuTitle::Open
 void MAMenuTitle::open() {
     // MA 0x00206640 MovieManager::Get(0), MA 0x002066b0 MovieDesc::Load.
-    const bool loaded = pending::MovieDesc_Load("Movie\\MAIntro\\MAIntro.mgv", &m_movie);
+    const bool loaded =
+        engine::MovieManager::get(nullptr)->loadDescriptor("Movie\\MAIntro\\MAIntro.mgv", &m_movie);
     if (loaded)
-        pending::Movie_Play(m_movie, 0); // slot 3
+        m_movie->play(false); // slot 3
     vfs::FileCache* cache = worldFileCache();
     if (cache != nullptr) {
         cache->request(kCommonArchive, true, false); // MA 0x00021bc0
@@ -95,8 +97,8 @@ void MAMenuTitle::open() {
 // MA 0x00090080 MAMenuTitle::Close
 void MAMenuTitle::close() {
     if (m_movie != nullptr) {
-        pending::Movie_Stop(m_movie);
-        pending::Movie_Destroy(m_movie);
+        m_movie->unload(); // slot 2
+        delete m_movie;    // slot 0
         m_movie = nullptr;
     }
     MAGoGuiDispatch::close();
@@ -107,10 +109,10 @@ std::uint32_t MAMenuTitle::update() {
     const std::uint32_t next = MAMenuTitle2::staticClassId(); // 0x00383918
     if (m_movie == nullptr)
         return next;
-    pending::Movie_Update(m_movie);                                                    // slot 20
-    if ((!m_commonCached || !anyButtonPressed()) && pending::Movie_IsPlaying(m_movie)) // slot 11
+    m_movie->update();                                                    // slot 20
+    if ((!m_commonCached || !anyButtonPressed()) && m_movie->isPlaying()) // slot 11
         return GoGuiDispatch::update();
-    pending::Movie_Slot6(m_movie);
+    m_movie->stop(); // slot 6
     return next;
 }
 
@@ -118,8 +120,8 @@ std::uint32_t MAMenuTitle::update() {
 void MAMenuTitle::renderUnderlay() {
     if (m_movie == nullptr)
         return;
-    pending::Movie_SetRect(m_movie, 0, 0, 0x280, 0x1e0); // slot 12
-    pending::Movie_Render(m_movie);                      // slot 22
+    m_movie->setRect(0, 0, 0x280, 0x1e0); // slot 12
+    m_movie->draw();                      // slot 22
 }
 
 // --- MAMenuTitle2 ---------------------------------------------------------------------------------
@@ -176,8 +178,12 @@ void MAMenuTitle2::open() {
         if (!m_commonCached) {
             setVisible(m_progressBar, true);
             setVisible(m_loadingLabel, true);
-            pending::Health_SetMaximum(m_progressBar, kProgressMax);          // +0xb0
-            pending::Health_SetValue(m_progressBar, progressOf(m_fileCache)); // +0xb4
+            // OpenMA: a bar that is no MAComponentHealth (the data's is one)
+            // takes nothing.
+            if (MAComponentHealth* bar = MAComponentHealth::from(m_progressBar)) {
+                bar->setCustomMax(static_cast<std::uint32_t>(kProgressMax)); // +0xb0
+                bar->setCustomValue(progressOf(m_fileCache));                // +0xb4
+            }
         } else {
             setVisible(m_progressBar, false);
             setVisible(m_loadingLabel, false);
@@ -195,8 +201,8 @@ std::uint32_t MAMenuTitle2::update() {
         if (m_fileCache == nullptr || !m_fileCache->isCached(kCommonArchive)) {
             m_startTime = now;
             const std::int32_t progress = progressOf(m_fileCache);
-            if (m_progressBar != nullptr)
-                pending::Health_SetValue(m_progressBar, progress);
+            if (MAComponentHealth* bar = MAComponentHealth::from(m_progressBar))
+                bar->setCustomValue(progress); // +0xb4
         } else {
             if (m_progressBar != nullptr)
                 setVisible(m_progressBar, false);

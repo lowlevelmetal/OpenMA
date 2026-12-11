@@ -9,6 +9,7 @@
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/audio/ChatterBox.h"
 #include "game/entity/Nation.h"
 #include "game/frontend/FrontEnd.h"
@@ -17,6 +18,8 @@
 #include "game/frontend/MenuInput.h"
 #include "game/frontend/WideText.h"
 #include "game/gui/MAComponentDebugText.h"
+#include "game/mission/MPGameType.h"
+#include "game/mission/MissionState.h"
 #include "game/mission/MissionStats.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
@@ -53,6 +56,38 @@ constexpr float kFiveMinutes = 301.0f;                         // 0x002f08ec
 constexpr float kOneMinute = 61.0f;                            // 0x002f08d8
 constexpr float kThirtySeconds = 31.0f;                        // 0x002f08c4
 
+// The HUD's texts are MAComponentDebugTexts (unit G34) the screen writes.
+// OpenMA: a missing text, which the original calls through, does nothing and
+// counts as typed.
+// MA 0x0008ced0 MAComponentDebugText::SetTextW
+void setTextW(GoGuiComponent* c, std::u16string_view text) {
+    if (MAComponentDebugText* t = MAComponentDebugText::from(c))
+        t->setTextW(text);
+}
+// The six state alphas (+0xf8..+0x10c), written directly.
+void setAllAlphas(GoGuiComponent* c, float alpha) {
+    if (MAComponentDebugText* t = MAComponentDebugText::from(c))
+        t->setAllAlphas(alpha);
+}
+// The typing done byte (+0xc0), written directly.
+void setTypingDone(GoGuiComponent* c, bool on) {
+    if (MAComponentDebugText* t = MAComponentDebugText::from(c))
+        t->setTypingDone(on);
+}
+// MA 0x0008c840
+bool typingDone(GoGuiComponent* c) {
+    const MAComponentDebugText* t = MAComponentDebugText::from(c);
+    return t == nullptr || t->isTypingDone();
+}
+
+// An objective's record (0x00388690 + 0x68 * index). OpenMA: null outside
+// the ten records (the original reads past them).
+const MissionObjective* objectiveRecord(int index) {
+    if (index < 0 || index >= MissionState::kObjectiveCount)
+        return nullptr;
+    return &MissionState::get().objective(index);
+}
+
 // GetTickCount (MA 0x00016876, the kernel's; replaced): milliseconds of the
 // real clock.
 std::uint32_t tickCount() {
@@ -82,8 +117,8 @@ bool addScoreRow(MoeEntity* player, std::vector<ScoreRow>& rows) {
     const int type = pending::CD1Net_GameType(); // CD1Net::Get +0x350
     if (player == nullptr)
         return true;
-    const std::int32_t team = pending::MAPlayer_Nation(player); // +0x90
-    if (pending::MPGameType_IsTeamGame(type)) {
+    const std::int32_t team = player_access::nation(player); // +0x90
+    if (mp_game_type::isTeamGame(type)) {
         const bool listed = std::ranges::any_of(rows, [&](const ScoreRow& r) { return r.team == team; });
         if (!listed)
             rows.push_back({nullptr, team});
@@ -117,9 +152,9 @@ int compareTeams(std::int32_t a, std::int32_t b) {
 
 int compareRows(const ScoreRow& a, const ScoreRow& b) {
     const int type = pending::CD1Net_GameType();
-    const bool scoreLimited = pending::MPGameType_IsScoreLimited(type);
-    const bool grinder = pending::MPGameType_IsGrinder(type);
-    const bool teamGame = pending::MPGameType_IsTeamGame(type);
+    const bool scoreLimited = mp_game_type::isScoreLimited(type);
+    const bool grinder = mp_game_type::isGrinder(type);
+    const bool teamGame = mp_game_type::isTeamGame(type);
     const int first = scoreLimited ? 0x12 : grinder ? 0x13 : 4;
     if (teamGame) {
         if (a.team != b.team) {
@@ -142,23 +177,23 @@ int compareRows(const ScoreRow& a, const ScoreRow& b) {
         if (a.player == nullptr || b.player == nullptr)
             return a.player != nullptr ? 1 : -1;
     }
-    std::int32_t x = pending::MAPlayer_Stat(a.player, first);
-    std::int32_t y = pending::MAPlayer_Stat(b.player, first);
+    std::int32_t x = player_access::stat(a.player, first);
+    std::int32_t y = player_access::stat(b.player, first);
     if (x != y)
         return order(x, y);
     if (scoreLimited || grinder) {
-        x = pending::MAPlayer_Stat(a.player, 4);
-        y = pending::MAPlayer_Stat(b.player, 4);
+        x = player_access::stat(a.player, 4);
+        y = player_access::stat(b.player, 4);
         if (x != y)
             return order(x, y);
     }
-    x = pending::MAPlayer_Stat(a.player, 5);
-    y = pending::MAPlayer_Stat(b.player, 5);
+    x = player_access::stat(a.player, 5);
+    y = player_access::stat(b.player, 5);
     if (x != y)
         return order(y, x);
     // MA 0x00083920 (the wide strings' construction) and wcscmp.
-    const std::u16string nameA = pending::MAPlayer_Name(a.player);
-    const std::u16string nameB = pending::MAPlayer_Name(b.player);
+    const std::u16string nameA = player_access::name(a.player);
+    const std::u16string nameB = player_access::name(b.player);
     const int c = nameA.compare(nameB);
     return c < 0 ? -1 : (c > 0 ? 1 : 0);
 }
@@ -253,12 +288,12 @@ void MASingleHUDScreen::setTimerText(float seconds) {
         return;
     // FCOMP 0.0f, `test ah, 5 / jp`: below 0 (ordered) clears the clock.
     if (seconds < 0.0f) {
-        pending::Text_SetTextW(m_clockText, u""); // the empty string 0x0052ab14
+        setTextW(m_clockText, u""); // the empty string 0x0052ab14
         return;
     }
     const std::int32_t total = ftol32(seconds); // MA 0x001d0a50 _ftol2
     const wide::Arg args[] = {total / 60, total % 60};
-    pending::Text_SetTextW(m_clockText, wide::format(u"%02d:%02d", args)); // 0x002f0754
+    setTextW(m_clockText, wide::format(u"%02d:%02d", args)); // 0x002f0754
 }
 
 // MA 0x00083860
@@ -297,7 +332,8 @@ void MASingleHUDScreen::open() {
             const ColourBytes white{0xff, 0xff, 0xff, 0x80}; // 0x80ffffff
             m_clockText = frontend::createTextForm(m_hudForm, u"", white, nullptr);
             if (m_clockText != nullptr) {
-                pending::Text_SetJustification(m_clockText, 1, 0);
+                if (MAComponentDebugText* clock = MAComponentDebugText::from(m_clockText))
+                    clock->setJustification(1, 0); // +0xd4, +0xd8
                 m_clockText->setViewport({0, 0x28, 0x280, 400});
             }
             MAGoGuiDispatch::open();
@@ -325,8 +361,8 @@ void MASingleHUDScreen::open() {
         PopupStyle style;
         style.panelColour = {0, 0, 0, 200};
         style.height = 400;
-        m_scorePopup = frontend::createPopupForm(
-            std::nullopt, pending::MPGameType_GetName(pending::CD1Net_GameType()), 0, &style, false);
+        m_scorePopup = frontend::createPopupForm(std::nullopt, mp_game_type::name(pending::CD1Net_GameType()),
+                                                 0, &style, false);
         if (engine::DBNode* node =
                 m_scorePopup->createNode(engine::classId("MAComponentList"))) { // 0x0038455c
             m_scoreboard = GoGuiComponent::fromNode(node);
@@ -379,32 +415,37 @@ void MASingleHUDScreen::updateObjectiveText() {
         if (!m_messages.empty()) {
             setFlag(text, GoGuiComponent::kVisible, true);
             m_objectiveAlpha = 1.0f;
-            pending::Text_SetAllAlphas(text, 1.0f);
-            pending::Text_SetTextW(text, m_messages.front());
+            setAllAlphas(text, 1.0f);
+            setTextW(text, m_messages.front());
             m_messages.pop_front();
             return;
         }
         if (GameOptions::get().isMultiplayer())
             return;
-        const int current = pending::Objectives_Current(); // 0x00387ec8
-        if (m_objectiveShown == current || !pending::Objectives_IsShown(current) ||
-            pending::Objectives_IsDone(current))
+        // MissionObjectives (unit G27): the current one (0x00387ec8) and its
+        // record's enabled (+0x0c), complete (+0x58) and description text
+        // (+0x14).
+        const MissionState& objectives = MissionState::get();
+        const int current = objectives.currentObjective();
+        const MissionObjective* record = objectiveRecord(current);
+        if (m_objectiveShown == current || record == nullptr || !record->enabled || record->complete)
             return;
         m_objectiveShown = current;
         setFlag(text, GoGuiComponent::kVisible, true);
         m_objectiveAlpha = 1.0f;
-        pending::Text_SetAllAlphas(text, 1.0f);
-        pending::Text_SetText(text, pending::Objectives_TextId(m_objectiveShown)); // slot 22
+        setAllAlphas(text, 1.0f);
+        if (MAComponentDebugText* t = MAComponentDebugText::from(text))
+            t->setText(objectiveRecord(m_objectiveShown)->descId); // slot 22
         return;
     }
-    if (m_objectiveShown != pending::Objectives_Current() || !m_messages.empty())
-        pending::Text_SetTypingStarted(text, true); // +0xc0
+    if (m_objectiveShown != MissionState::get().currentObjective() || !m_messages.empty())
+        setTypingDone(text, true); // +0xc0
     if (!g_objectiveHoldSet) {
         g_objectiveHoldSet = true;
         g_objectiveHold = kObjectiveHold;
     }
     const std::size_t queued = m_messages.size(); // MA 0x000831b0
-    if (!pending::Text_IsTypingFinished(text)) {  // MA 0x0008c840
+    if (!typingDone(text)) {                      // MA 0x0008c840
         // Still typing: the hold starts again, shorter with a long queue.
         g_objectiveHold = kObjectiveHold;
         if (queued > 25)
@@ -430,7 +471,7 @@ void MASingleHUDScreen::updateObjectiveText() {
         rate = kFadeRateShort;
     // FMUL double dt, FSUBR float alpha, FST float.
     m_objectiveAlpha = static_cast<float>(static_cast<X87>(m_objectiveAlpha) - rate * dt);
-    pending::Text_SetAllAlphas(text, m_objectiveAlpha);
+    setAllAlphas(text, m_objectiveAlpha);
     // `test ah, 0x41 / jp`: hidden at or below 0 (ordered).
     if (m_objectiveAlpha <= 0.0f)
         setFlag(text, GoGuiComponent::kVisible, false);
@@ -513,8 +554,8 @@ std::uint32_t MASingleHUDScreen::update() {
         if (m_objectiveText != nullptr && !multiplayer) {
             setFlag(m_objectiveText, GoGuiComponent::kVisible, true);
             m_objectiveAlpha = 1.0f;
-            pending::Text_SetAllAlphas(m_objectiveText, 1.0f);
-            pending::Text_SetTypingStarted(m_objectiveText, true);
+            setAllAlphas(m_objectiveText, 1.0f);
+            setTypingDone(m_objectiveText, true); // +0xc0
         }
         break;
     }
@@ -538,18 +579,22 @@ void MASingleHUDScreen::renderUnderlay() {
         m_liveIcon->getSize(&w, &h); // slot 3
         const engine::GoGuiRect source{0, 0, w, h};
         const engine::GoGuiRect destination{0x250 - w, 0x24, w, h};
-        pending::Sprite2D_DrawTexture(m_liveIcon, source, destination, ColourBytes{0, 0x80, 0x80, 0xff}, 2);
+        const std::int32_t from[4] = {source.x, source.y, source.width, source.height};
+        const std::int32_t to[4] = {destination.x, destination.y, destination.width, destination.height};
+        engine::Sprite2DMgr::get()->drawTexture(m_liveIcon, from, to,
+                                                engine::packColor({0, 0x80, 0x80, 0xff}),
+                                                2); // MA 0x000111d0, MA 0x00048d00
     }
 }
 
 // MA 0x00082c30 MASingleHUDScreen::BuildScoreboard
 void MASingleHUDScreen::buildScoreboard(GoGuiComponent* list, int gameType) {
-    const bool scoreLimited = pending::MPGameType_IsScoreLimited(gameType);
-    const bool grinder = pending::MPGameType_IsGrinder(gameType);
+    const bool scoreLimited = mp_game_type::isScoreLimited(gameType);
+    const bool grinder = mp_game_type::isGrinder(gameType);
     const auto header = [&](int column, std::uint32_t textId) {
         pending::List_SetHeader(list, column, World::get().getText(textId)); // MA 0x000cb1e0
     };
-    if (pending::MPGameType_IsTerritories(gameType)) {
+    if (mp_game_type::isTerritories(gameType)) {
         pending::List_SetColumnWidth(list, 0, 0xb4);
         pending::List_SetColumnWidth(list, 1, 0x50);
         header(0, 0x7d1c);
@@ -585,7 +630,7 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
         return;
     std::vector<ScoreRow> rows;
     std::vector<std::int32_t> teams;
-    const bool territories = pending::MPGameType_IsTerritories(gameType);
+    const bool territories = mp_game_type::isTerritories(gameType);
     if (!territories) {
         for (int i = 0; i < static_cast<int>(PlayerList::players().size()); ++i)
             addScoreRow(PlayerList::getPlayer(i, nullptr), rows);
@@ -598,7 +643,7 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
             MoeEntity* player = PlayerList::getPlayer(i, nullptr);
             if (player == nullptr)
                 continue;
-            const std::int32_t team = nation::toTeamIndex(pending::MAPlayer_Nation(player));
+            const std::int32_t team = nation::toTeamIndex(player_access::nation(player));
             if (std::ranges::find(teams, team) == teams.end())
                 teams.push_back(team);
         }
@@ -608,17 +653,16 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
     pending::List_Clear(list);
     if (territories) {
         for (const std::int32_t team : teams) {
-            const std::uintptr_t row =
-                pending::List_AddRow(list, pending::MPGameType_TeamLabel(team, gameType));
+            const std::uintptr_t row = pending::List_AddRow(list, mp_game_type::teamName(team, gameType));
             const std::int32_t held = MANationStats::get(0x18, (nation::fromTeamIndex(team)));
             pending::List_SetCell(list, row, 1, decimal(held));
             pending::List_SetRowColour(list, row, -1);
         }
         return;
     }
-    const bool scoreLimited = pending::MPGameType_IsScoreLimited(gameType);
-    const bool grinder = pending::MPGameType_IsGrinder(gameType);
-    pending::MPGameType_IsTeamGame(gameType); // asked, the answer unused
+    const bool scoreLimited = mp_game_type::isScoreLimited(gameType);
+    const bool grinder = mp_game_type::isGrinder(gameType);
+    (void)mp_game_type::isTeamGame(gameType); // asked, the answer unused
     int first = 4;
     int second = 5;
     if (scoreLimited) {
@@ -629,17 +673,15 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
         second = 4;
     }
     const auto stat = [](const ScoreRow& r, int which) {
-        return r.player == nullptr ? MANationStats::get(which, r.team)
-                                   : pending::MAPlayer_Stat(r.player, which);
+        return r.player == nullptr ? MANationStats::get(which, r.team) : player_access::stat(r.player, which);
     };
     for (const ScoreRow& r : rows) {
         std::u16string name = r.player != nullptr ? u"  " : u"";
         const std::u16string label = r.player == nullptr ? nation::teamName(nation::toTeamIndex(r.team))
-                                                         : pending::MAPlayer_Name(r.player);
+                                                         : player_access::name(r.player);
         name += label.substr(0, 0x14); // wcsncat, 20 characters
         const std::uintptr_t row = pending::List_AddRow(list, name);
-        pending::List_SetRowColour(list, row,
-                                   r.player == nullptr ? -1 : pending::MAPlayer_ColourIndex(r.player));
+        pending::List_SetRowColour(list, row, r.player == nullptr ? -1 : player_access::index(r.player));
         const std::u16string firstText = decimal(stat(r, first));
         pending::List_SetCell(list, row, 1, gameType == 6 ? std::u16string(u" ") : firstText);
         pending::List_SetCell(list, row, 2, decimal(stat(r, second)));

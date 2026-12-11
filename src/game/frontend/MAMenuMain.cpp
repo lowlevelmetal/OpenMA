@@ -5,9 +5,12 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/gogui/GoGuiRootComponent.h"
+#include "engine/sound/SoundStream.h"
+#include "game/app/App.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/G32Pending.h"
 #include "game/frontend/MAGoGuiDispatch.h"
+#include "game/player/GameOptions.h"
 
 namespace ma::game {
 
@@ -57,10 +60,11 @@ const moe::ClassInfo& MAMenuMain::runtimeClass() const {
 // MA 0x00084bb0 MAMenuMain::Open (assembly read)
 void MAMenuMain::open() {
     m_backSound = false;
-    pending::FrontEndMusic_Slot6(1); // 0x0035242c, when there is one
+    if (engine::SoundStream* music = app_state::frontEndMusic()) // 0x0035242c
+        music->play(true);                                       // slot 6 (+0x18) with 1
     pending::Campaign_SetFlag383a75(true);
-    pending::GameOptions_SetMultiplayer(false); // +0x84
-    pending::GameOptions_SetByte85(true);       // +0x85
+    GameOptions::get().setMultiplayer(false); // +0x84
+    GameOptions::get().setByte85(true);       // +0x85
     if (m_form != nullptr) {
         MAGoGuiDispatch::open();
         focusFirstComponent();

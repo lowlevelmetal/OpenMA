@@ -17,7 +17,6 @@ using ColourBytes = std::array<std::uint8_t, 4>;
 
 // The class of the opaque objects other units own and the front end holds.
 class ControllerMonitor; // unit G34's controller-removed watcher (0x1c bytes, MA 0x000c3a90)
-class MovieDesc;         // unit E06's movie (MA 0x002066b0 MovieDesc::Load)
 class NetPlayerRecord;   // unit G40's record of a network player
 
 // The 1/255 the front end converts alpha bytes with (the float at

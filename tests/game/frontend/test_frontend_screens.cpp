@@ -6,6 +6,8 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
+#include "engine/text/TextWriter.h"
+#include "game/app/Launch.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/G32Pending.h"
 #include "game/frontend/MAFrontEndManager.h"
@@ -99,8 +101,9 @@ TEST_F(FrontEndTest, LegendsAreFoundAndMade) {
     std::unique_ptr<GoGuiForm> form(frontend::createPopupForm(std::nullopt, std::nullopt, 0, nullptr, false));
     EXPECT_EQ(frontend::findLegend(form.get(), 0), nullptr);
     const GoGuiRect row{74, 377, 492, 32};
-    const int next = frontend::createButtonLegend(row, form.get(), nullptr, u"OK", 555, 16, nullptr, 7, {});
-    // The text width is pending (0): the entry ends 20 pixels left.
+    engine::TextWriter writer; // without a font: MA 0x0007ad70 measures 0
+    const int next = frontend::createButtonLegend(row, form.get(), &writer, u"OK", 555, 16, nullptr, 7, {});
+    // The text is 0 wide: the entry ends 20 pixels left.
     EXPECT_EQ(next, 535);
     GoGuiComponent* legend = frontend::findLegend(form.get(), 7);
     ASSERT_NE(legend, nullptr);
@@ -111,7 +114,7 @@ TEST_F(FrontEndTest, LegendsAreFoundAndMade) {
     legend->setDescription("LEGEND");
     EXPECT_EQ(frontend::findLegend(form.get(), 7), legend);
     // A second entry with the tab id reuses it.
-    frontend::createButtonLegend(row, form.get(), nullptr, u"Back", next, 16, nullptr, 7, {});
+    frontend::createButtonLegend(row, form.get(), &writer, u"Back", next, 16, nullptr, 7, {});
     int legends = 0;
     for (engine::DBNode* n = form->firstNode(); n; n = n->nextNode())
         legends += n->classId() == GoGuiComponent::staticClassId();
@@ -137,7 +140,7 @@ TEST(FrontEndMenuList, CountThenIds) {
 
 // MA 0x000814b0: the menu to come back to, and the campaign's queue.
 TEST_F(FrontEndTest, RelaunchKeepsTheMenus) {
-    LaunchData& store = g32_pending::LaunchStore_get();
+    LaunchData& store = launch::store();
     store.clear();
     frontend::saveMenuStateForRelaunch();
     ASSERT_TRUE(store.has("menu_start"));
@@ -154,13 +157,15 @@ TEST_F(FrontEndTest, RelaunchKeepsTheMenus) {
     EXPECT_EQ(u32At(*queued, 1), engine::classId("MAPlayerProfileCampaignSelect"));
     EXPECT_EQ(u32At(*queued, 2), engine::classId("MAMenuMain"));
     EXPECT_EQ(store.cmdString(), "-quick");
-    store.clear();
+    // The relaunch is the App's (unit G01), asked for with the serialised store.
+    EXPECT_TRUE(launch::relaunchRequested());
+    launch::reset();
 }
 
 // MA 0x000813f0: the first start opens the title (or the launch data's
 // menu, once); later starts open the main menu.
 TEST_F(FrontEndTest, TheMenuStackStartsAtTheTitle) {
-    LaunchData& store = g32_pending::LaunchStore_get();
+    LaunchData& store = launch::store();
     store.clear();
     MAFrontEndManager::setStartedOnce(false);
     {

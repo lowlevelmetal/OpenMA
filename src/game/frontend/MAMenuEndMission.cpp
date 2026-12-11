@@ -9,8 +9,12 @@
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/frontend/WideText.h"
+#include "game/gui/MAComponentDebugText.h"
+#include "game/mission/MPGameType.h"
+#include "game/mission/actions/MAActionNationWin.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/player/PlayerAccess.h"
 #include "game/world/World.h"
 
 namespace ma::game {
@@ -52,15 +56,15 @@ const moe::ClassInfo& MAMenuEndMission::runtimeClass() const {
 
 // MA 0x00086db0 MAMenuEndMission::OnAccept
 void MAMenuEndMission::onAccept(GoGuiComponent* /*component*/) {
-    pending::GameOptions_SetByte86(true);
+    GameOptions::get().setByte86(true); // +0x86
 }
 
 // MA 0x00086dc0 MAMenuEndMission::BuildResultText
 void MAMenuEndMission::buildResultText() {
     const int type = pending::CD1Net_GameType();
-    const std::int32_t winner = pending::MissionResult_Winner(); // 0x00388b18
+    const std::int32_t winner = MAActionNationWin::winningNation(); // 0x00388b18
     const std::int32_t winningTeam = nation::toTeamIndex(winner);
-    const bool teamGame = pending::MPGameType_IsTeamGame(type);
+    const bool teamGame = mp_game_type::isTeamGame(type); // MA 0x000fe180
     std::u16string line = u" ";
     const auto said = [](std::uint32_t textId, std::u16string_view arg) {
         const std::u16string fmt = World::get().getText(textId);
@@ -73,8 +77,8 @@ void MAMenuEndMission::buildResultText() {
             if (winner != 0) {
                 for (int i = 0; i < static_cast<int>(PlayerList::players().size()); ++i) {
                     engine::MoeEntity* player = PlayerList::getPlayer(i, nullptr);
-                    if (player != nullptr && pending::MAPlayer_Nation(player) == winner) {
-                        line = said(0x7db7, pending::MAPlayer_Name(player)); // MA 0x000d25d0
+                    if (player != nullptr && player_access::nation(player) == winner) { // +0x90
+                        line = said(0x7db7, player_access::name(player));               // MA 0x000d25d0
                         found = true;
                         break;
                     }
@@ -96,8 +100,9 @@ void MAMenuEndMission::buildResultText() {
             line = said(0x7dc0, nation::name(winner)); // MA 0x00103490
         }
     }
-    if (m_resultText != nullptr) // OpenMA: the original faults without one
-        pending::Text_SetTextW(m_resultText, line);
+    // OpenMA: the original faults without a text.
+    if (MAComponentDebugText* text = MAComponentDebugText::from(m_resultText))
+        text->setTextW(line); // MA 0x0008ced0
 }
 
 // MA 0x00086f60 (named maybe_MAMenuEndMission::Helper_86f60)
@@ -119,8 +124,8 @@ void MAMenuEndMission::buildScoreboard() {
     const int type = pending::CD1Net_GameType();
     MASingleHUDScreen::buildScoreboard(m_scoreboard, type);
     const engine::GoGuiRect top = frontend::popupRect(3);
-    if (type == 2 && nation::toTeamIndex(pending::MissionResult_Winner()) < 0)
-        pending::MissionResult_SetWinner(1);
+    if (type == 2 && nation::toTeamIndex(MAActionNationWin::winningNation()) < 0) // 0x00388b18
+        MAActionNationWin::setWinningNation(1);
     const ColourBytes grey{0x80, 0x80, 0x80, 0xff}; // 0xff808080
     m_resultText = frontend::createTextForm(m_form, u" ", grey, nullptr);
     if (m_resultText == nullptr)
@@ -149,7 +154,7 @@ void MAMenuEndMission::open() {
         // are none (they live in the form).
         m_scoreboard = nullptr;
         m_resultText = nullptr;
-        const std::int32_t reason = pending::GameOptions_MissionEndReason(); // +0x11c
+        const std::int32_t reason = GameOptions::get().missionEndRequest(); // +0x11c
         if (reason == 1)
             m_form = loadForm("Menus\\MissionFailed\\failed.ggf");
         else if (reason == 2)
@@ -159,10 +164,10 @@ void MAMenuEndMission::open() {
     }
     MAGoGuiDispatch::open();
     MASingleHUDScreen::updateScoreboard(m_scoreboard, pending::CD1Net_GameType());
-    if (pending::GameOptions_MissionEndReason() == 3)
+    if (GameOptions::get().missionEndRequest() == 3) // +0x11c
         buildResultText();
     focusFirstComponent();
-    pending::GameOptions_SetByte86(false);
+    GameOptions::get().setByte86(false); // +0x86
 }
 
 } // namespace ma::game

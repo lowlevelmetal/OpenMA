@@ -13,13 +13,17 @@
 #include "engine/gogui/GoGuiRootComponent.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/sound/SoundMgr.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "engine/text/TextManager.h"
 #include "engine/text/TextWriter.h"
 #include "engine/text/mgFont.h"
+#include "game/app/Launch.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/G32Pending.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/frontend/MenuInput.h"
+#include "game/gui/MAComponentColorOverlay.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentHealth.h"
 #include "game/gui/MAComponentImage.h"
@@ -51,6 +55,13 @@ PopupStyle::PopupStyle()
 namespace frontend {
 
 namespace {
+
+// MA 0x0021cb90 FontManager::LoadFont(path, &font, 0) on the World's font
+// manager (+0x30, MA 0x0007b3e0). OpenMA: false without a font manager.
+bool loadFont(std::string_view path, engine::mgFont** out) {
+    engine::FontManager* fonts = World::get().fontManager();
+    return fonts != nullptr && fonts->loadFont(path, out, false);
+}
 
 // The last popup's layout and pieces (0x003838a0..0x003838ec, 0x00383884,
 // 0x00383888, 0x0038388c, 0x00383890).
@@ -205,30 +216,35 @@ int listRowCount(GoGuiComponent* list) {
     return pending::List_RowCount(list);
 }
 
-// MA 0x00084e60
+// MA 0x00084e60. OpenMA: nothing for a component that is no text (the
+// original writes its fields).
 void setTextColour(GoGuiComponent* text, const ColourBytes& colour, int state) {
-    pending::Text_SetFontColour(text, state, colour, alphaOf(colour));
+    if (MAComponentDebugText* t = MAComponentDebugText::from(text))
+        t->setStateColour(static_cast<std::size_t>(state), colour, alphaOf(colour)); // +0xde, +0xf8
 }
 
-// MA 0x00084eb0
+// MA 0x00084eb0: ported with the class as MAComponentColorOverlay::
+// SetOverlayColor (unit G34). OpenMA: nothing for a component that is no
+// colour overlay.
 void setOverlayColour(GoGuiComponent* overlay, const ColourBytes& colour) {
-    pending::ColorOverlay_SetColour(overlay, colour, alphaOf(colour));
+    if (MAComponentColorOverlay* o = MAComponentColorOverlay::from(overlay))
+        o->setOverlayColour(colour);
 }
 
 // MA 0x00084f60 (named MAFrontEnd::GetListFont)
 int listFontHeight() {
     engine::mgFont* font = nullptr;
-    if (!pending::FontManager_LoadFont(kListFontPath, &font) || font == nullptr)
+    if (!loadFont(kListFontPath, &font) || font == nullptr)
         return 0;
-    const int height = pending::Font_LineHeight(font);
-    pending::Font_Release(font);
+    const int height = font->lineHeight(); // MA 0x0007b5f0
+    font->release();                       // slot 3 (+0x0c)
     return height;
 }
 
 // MA 0x00084fc0 MAFrontEnd::GetMenuFont
 bool menuFont(engine::mgFont** out) {
     engine::mgFont* font = nullptr;
-    if (!pending::FontManager_LoadFont(kMenuFontPath, &font) || font == nullptr)
+    if (!loadFont(kMenuFontPath, &font) || font == nullptr)
         return false;
     *out = font;
     return true;
@@ -251,10 +267,13 @@ GoGuiComponent* createTextForm(GoGuiForm* form, std::u16string_view text, const 
         return nullptr; // OpenMA: the original faults
     appendChild(form->root(), node);
     GoGuiComponent* component = GoGuiComponent::fromNode(node);
-    pending::Text_SetTextW(component, text);
-    pending::Text_SetFontPath(component, fontPath != nullptr ? fontPath : kMenuFontPath);
-    // The normal state's colour (state 1: +0xe2..+0xe5, +0xfc).
-    pending::Text_SetFontColour(component, engine::GoGuiComponent::kStateNormal, colour, alphaOf(colour));
+    // OpenMA: a component that is no text (none is) is left as it is.
+    if (MAComponentDebugText* t = MAComponentDebugText::from(component)) {
+        t->setTextW(text); // MA 0x0008ced0
+        t->setFontPath(fontPath != nullptr ? fontPath : kMenuFontPath);
+        // The normal state's colour (state 1: +0xe2..+0xe5, +0xfc).
+        t->setStateColour(engine::GoGuiComponent::kStateNormal, colour, alphaOf(colour));
+    }
     return component;
 }
 
@@ -273,7 +292,7 @@ int createButtonLegend(const GoGuiRect& row, GoGuiForm* form, engine::TextWriter
         node->setId(form->nextFreeId());
         appendChild(form->root(), node);
     }
-    int width = pending::TextWriter_TextWidth(writer, text); // MA 0x0007ad70
+    int width = engine::measureTextWidth(*writer, text); // MA 0x0007ad70
     if (sprite != nullptr)
         width += 0x18;
     const int y = row.y;
@@ -283,12 +302,14 @@ int createButtonLegend(const GoGuiRect& row, GoGuiForm* form, engine::TextWriter
     if (label != nullptr) {
         appendChild(legend, label);
         setViewport(label, left, y, (right - left) + 1, height);
-        pending::Text_SetJustification(label, 2, 0); // right, top
+        if (MAComponentDebugText* t = MAComponentDebugText::from(label))
+            t->setJustification(2, 0); // right, top (+0xd4, +0xd8)
         if (sprite != nullptr) {
             if (DBNode* node = makeNode(form, classIdOf("MAComponentImage"))) { // 0x00383a88
                 appendChild(label, node);
                 GoGuiComponent* image = GoGuiComponent::fromNode(node);
-                pending::Image_SetTextureName(image, sprite);
+                if (MAComponentImage* i = MAComponentImage::from(image))
+                    i->setTextureName(sprite); // +0x94
                 setViewport(image, left, fontHeight / 2 - 0x10 + y, 0x20, 0x20);
             }
         }
@@ -315,13 +336,11 @@ GoGuiForm* createPopupForm(const std::optional<std::u16string>& body,
             appendChild(root, node);
             GoGuiComponent* overlay = GoGuiComponent::fromNode(node);
             setViewport(overlay, 0, 0, kScreenWidth, kScreenHeight);
-            pending::OverlaySettings o;
-            o.colour = {0, 0, 0, 0xff};
-            o.alpha = 1.0f;
-            o.blending = 1;
-            o.frame = false;
-            o.setFrameFields = false;
-            pending::ColorOverlay_Set(overlay, o);
+            if (MAComponentColorOverlay* o = MAComponentColorOverlay::from(overlay)) {
+                o->setOverlay({0, 0, 0, 0xff}, 1.0f); // +0x99, +0xa0
+                o->setBlending(1);                    // +0xb8
+                o->setFrameEnabled(false);            // +0xa4
+            }
         }
     }
     GoGuiComponent* panel = nullptr;
@@ -346,23 +365,20 @@ GoGuiForm* createPopupForm(const std::optional<std::u16string>& body,
     const int legendY = bodyH + bodyY + 0xd;
     if (panel != nullptr) {
         setViewport(panel, x0, y0, s.width, s.height);
-        pending::OverlaySettings o;
-        o.colour = s.panelColour;
-        o.blending = s.blending;
-        o.frame = s.frame;
-        o.alpha = alphaOf(s.panelColour);
-        o.frameColour = s.frameColour;
-        o.inset = s.inset;
-        o.thickness = s.thickness;
-        o.frameAlpha = alphaOf(s.frameColour);
-        pending::ColorOverlay_Set(panel, o);
+        if (MAComponentColorOverlay* o = MAComponentColorOverlay::from(panel)) {
+            o->setOverlay(s.panelColour, alphaOf(s.panelColour));                          // +0x99, +0xa0
+            o->setBlending(s.blending);                                                    // +0xb8
+            o->setFrameEnabled(s.frame);                                                   // +0xa4
+            o->setFrameStyle(s.inset, s.thickness, s.frameColour, alphaOf(s.frameColour)); // +0xa8..+0xb4
+        }
     }
     g_popupHeading = nullptr;
     if (heading) {
         g_popupHeading = createTextForm(form, *heading, s.headingColour, kHeadingFontPath);
         if (g_popupHeading != nullptr) {
             setViewport(g_popupHeading, textX, textY, textW, 0x20);
-            pending::Text_SetJustification(g_popupHeading, 1, 0); // centred, top
+            if (MAComponentDebugText* t = MAComponentDebugText::from(g_popupHeading))
+                t->setJustification(1, 0); // centred, top
         }
     }
     g_popupBody = nullptr;
@@ -370,18 +386,20 @@ GoGuiForm* createPopupForm(const std::optional<std::u16string>& body,
         g_popupBody = createTextForm(form, *body, s.bodyColour, nullptr);
         if (g_popupBody != nullptr) {
             setViewport(g_popupBody, textX, bodyY, textW, bodyH);
-            pending::Text_SetJustification(g_popupBody, 1, 0);
+            if (MAComponentDebugText* t = MAComponentDebugText::from(g_popupBody))
+                t->setJustification(1, 0);
         }
     }
     int right = textW - 0xb + textX;
     if (legendButtons != 0) {
         engine::mgFont* font = nullptr;
-        if (!pending::FontManager_LoadFont(kMenuFontPath, &font) || font == nullptr)
-            return form; // the layout is not recorded
-        const int fontHeight = pending::Font_LineHeight(font);
-        engine::TextWriter* writer = pending::TextWriter_Create();
-        pending::TextWriter_SetFont(writer, font);
-        pending::Font_Release(font);
+        if (!loadFont(kMenuFontPath, &font) || font == nullptr)
+            return form;                           // the layout is not recorded
+        const int fontHeight = font->lineHeight(); // MA 0x0007b5f0
+        engine::TextWriter writerOnStack;          // MA 0x0007b4d0
+        engine::TextWriter* writer = &writerOnStack;
+        writer->setFont(font); // MA 0x0007b540
+        font->release();       // slot 3 (+0x0c)
         const GoGuiRect row{textX, legendY, textW, 0x20};
         const ColourBytes grey{0x80, 0x80, 0x80, 0x80};
         const auto entry = [&](std::uint32_t textId, const char* sprite) {
@@ -403,7 +421,7 @@ GoGuiForm* createPopupForm(const std::optional<std::u16string>& body,
             entry(0x7d8a, kButtonX);
         if ((legendButtons & kPopupB4) != 0)
             entry(0x7d8a, kButtonB);
-        pending::TextWriter_Destroy(writer);
+        // MA 0x0007b380: the writer's destructor at the block's end.
     }
     g_popupRects[0] = {x0, y0, s.width, s.height};
     g_popupRects[1] = {textX, textY, textW, textH};
@@ -446,8 +464,8 @@ bool renderModalFrame(std::uint32_t& result, bool controllerRemoved, engine::GoG
     if (!ask(2))
         return false;
     if (renderer != nullptr)
-        renderer->endScene(); // slot 20
-    pending::Sprite2D_FlushAll();
+        renderer->endScene();               // slot 20
+    engine::Sprite2DMgr::get()->flushAll(); // MA 0x000111d0, MA 0x00048960
     if (renderer != nullptr)
         renderer->present(); // slot 22
     return true;
@@ -552,7 +570,7 @@ std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::option
 
 // MA 0x000814b0 MAFrontEnd::SaveMenuStateForRelaunch
 void saveMenuStateForRelaunch() {
-    LaunchData& store = pending::LaunchStore_get();
+    LaunchData& store = launch::store();
     if (!store.has("menu_start")) {
         store.set("menu_start", u32Bytes(classIdOf("MAMenuMain"))); // 0x00383874
     } else {
@@ -576,7 +594,7 @@ void saveMenuStateForRelaunch() {
             store.set(std::format("recent_plr{}", i), recent[i]); // MA 0x00200d70 "recent_plr%d"
         queued = queuedMenus({"MAMenuOnlineLogin", "MAMenuNetSelect", "MAMenuMain"});
         startId = classIdOf("MAMenuOnlineLobby"); // 0x00383b64
-    } else if (!pending::GameOptions_Byte85()) {
+    } else if (!GameOptions::get().byte85()) {    // +0x85
         queued = queuedMenus({"MAMenuNetLan", "MAMenuNetSelect", "MAMenuMain"});
         startId = classIdOf("MAMenuNetLanList"); // 0x00383b4c
     } else {
@@ -594,16 +612,15 @@ void saveMenuStateForRelaunch() {
 
 // MA 0x00081810 MAFrontEnd::RelaunchXbe
 void relaunchXbe(std::string_view cmd) {
-    LaunchData& store = pending::LaunchStore_get();
+    LaunchData& store = launch::store();
     if (!cmd.empty())
         store.setString("cmd", cmd); // with its NUL
     saveMenuStateForRelaunch();
     const std::optional<std::vector<std::byte>> blob = store.serialize(); // MA 0x00021f60
-    if (!blob) {
-        pending::App_LaunchNewImage(nullptr);
-        return;
-    }
-    pending::App_LaunchNewImage(&*blob);
+    // MA 0x00016636 XLaunchNewImageA("d:\\default.xbe", data), the data
+    // none when the store does not serialise: the App's soft relaunch at the
+    // end of the game frame (unit G01).
+    launch::requestRelaunch(blob);
 }
 
 // MA 0x000818e0 (named maybe_MAFrontEnd::Startup)

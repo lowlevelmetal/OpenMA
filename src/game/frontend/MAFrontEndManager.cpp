@@ -3,6 +3,7 @@
 #include "core/LaunchData.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/gogui/GoGuiDispatch.h"
+#include "game/app/Launch.h"
 #include "game/frontend/G32Pending.h"
 #include "game/frontend/MASingleHUDScreen.h"
 
@@ -44,7 +45,7 @@ void MAFrontEndManager::start() {
         return;
     }
     g_startedOnce = true;
-    LaunchData& store = pending::LaunchStore_get();
+    LaunchData& store = launch::store(); // MA 0x00022660 LaunchStore::Get
     if (pending::LaunchStore_launchType() == 2) {
         // Launched by another title: the first dword of its launch data
         // (0x00365378).

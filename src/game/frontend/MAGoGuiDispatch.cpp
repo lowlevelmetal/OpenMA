@@ -9,7 +9,6 @@
 #include "engine/gogui/GoGuiManager.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/FrontEnd.h"
-#include "game/frontend/G32Pending.h"
 #include "game/frontend/MenuInput.h"
 #include "game/gui/ControllerMonitor.h"
 #include "game/player/MAPlayer.h"
@@ -18,16 +17,13 @@
 
 namespace ma::game {
 
-namespace pending = g32_pending;
 using engine::GoGuiComponent;
 using engine::GoGuiForm;
 
 namespace {
 
-int g_menuDevice = 0;                             // 0x003838f8
-std::uint32_t g_lastInputTime = 0;                // 0x003838f4
-bool g_monitorWatchesPorts = false;               // 0x0038495d
-ControllerMonitor* g_controllerMonitor = nullptr; // 0x00383900
+int g_menuDevice = 0;              // 0x003838f8
+std::uint32_t g_lastInputTime = 0; // 0x003838f4
 
 // The input channels the handles read (input::Channel).
 constexpr int kStart = input::kChStart;
@@ -60,10 +56,10 @@ void MAGoGuiDispatch::setLastInputTime(std::uint32_t ms) {
     g_lastInputTime = ms;
 }
 bool MAGoGuiDispatch::monitorWatchesPorts() {
-    return g_monitorWatchesPorts;
+    return ControllerMonitor::networkCheck();
 }
 void MAGoGuiDispatch::setMonitorWatchesPorts(bool on) {
-    g_monitorWatchesPorts = on;
+    ControllerMonitor::setNetworkCheck(on);
 }
 
 // MA 0x000863c0 MAGoGuiDispatch::ctor
@@ -114,12 +110,12 @@ void MAGoGuiDispatch::checkControllers() {
     int i = 0;
     if (PlayerList::countLocal() <= 0)
         return;
-    while (pending::PlayerList_LocalPadConnected(i)) { // MA 0x000d3460
+    while (PlayerList::localInputConnected(i)) { // MA 0x000d3460
         ++i;
         if (PlayerList::countLocal() <= i)
             return;
     }
-    g_monitorWatchesPorts = false;
+    ControllerMonitor::setNetworkCheck(false); // 0x0038495d
     m_controllerRemoved = true;
 }
 
@@ -137,9 +133,11 @@ void MAGoGuiDispatch::updateBackgroundForm() {
 
 // MA 0x00086350 MAGoGuiDispatch::GetControllerMonitor
 ControllerMonitor* MAGoGuiDispatch::controllerMonitor() {
-    if (g_controllerMonitor == nullptr)
-        g_controllerMonitor = pending::ControllerMonitor_Create(); // new(0x1c), MA 0x000c3a90
-    return g_controllerMonitor;
+    // The singleton 0x00383900 (unit G34's ControllerMonitor::instance; its
+    // constructor stores it there too), made once and kept for good.
+    if (ControllerMonitor::instance() == nullptr)
+        new ControllerMonitor(); // new(0x1c), MA 0x000c3a90
+    return ControllerMonitor::instance();
 }
 
 // MA 0x00086480 MAGoGuiDispatch::Render
@@ -155,7 +153,7 @@ void MAGoGuiDispatch::dismissControllerRemoved() {
     if (monitor == nullptr)
         return;
     m_controllerRemoved = false;
-    pending::ControllerMonitor_ClearForm(monitor); // MA 0x000119d0
+    monitor->clearForm(); // MA 0x000119d0
     if (m_controllerRemovedForm != nullptr) {
         removeForm(m_controllerRemovedForm);
         delete m_controllerRemovedForm; // its slot 0 with 1
@@ -168,7 +166,7 @@ void MAGoGuiDispatch::close() {
     if (m_controllerRemoved) {
         if (ControllerMonitor* monitor = controllerMonitor()) {
             m_controllerRemoved = false;
-            pending::ControllerMonitor_ClearForm(monitor); // MA 0x000119d0
+            monitor->clearForm(); // MA 0x000119d0
             if (m_controllerRemovedForm != nullptr) {
                 removeForm(m_controllerRemovedForm);
                 delete m_controllerRemovedForm;
@@ -266,18 +264,18 @@ void MAGoGuiDispatch::handleControllerRemoved() {
     ControllerMonitor* monitor = controllerMonitor();
     if (monitor == nullptr)
         return;
-    if (!pending::ControllerMonitor_HasForm(monitor) || m_controllerRemovedForm == nullptr) {
+    if (!monitor->hasForm() || m_controllerRemovedForm == nullptr) { // MA 0x000c39f0
         if (m_controllerRemovedForm == nullptr) {
-            pending::ControllerMonitor_ClearForm(monitor); // MA 0x000119d0
+            monitor->clearForm(); // MA 0x000119d0
             m_controllerRemovedForm = loadForm("menus\\pause\\p_ControllerRemoved.ggf");
         }
-        pending::ControllerMonitor_SetForm(monitor, m_controllerRemovedForm); // MA 0x000c3d20
+        monitor->attach(m_controllerRemovedForm); // MA 0x000c3d20
         if (m_controllerRemovedForm != nullptr) {
             engine::DBNode::initializeTree(m_controllerRemovedForm->root()); // MA 0x00022c10
             removeForm(m_controllerRemovedForm); // drawn and updated apart from the list
         }
     }
-    if (pending::ControllerMonitor_HasForm(monitor) && pending::ControllerMonitor_PadsBack(monitor))
+    if (monitor->hasForm() && monitor->update()) // MA 0x000c39f0, MA 0x000c3cb0
         dismissControllerRemoved();
 }
 
