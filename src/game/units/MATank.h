@@ -66,7 +66,7 @@ public:
     // slot 41 (+0xa4) MA 0x00139eb0 (unnamed; OpenMA: MATank::PostDamage)
     void postDamage(const engine::MoeMsg& msg) override;
     // slot 42 (+0xa8) MA 0x001113f0: the brain (+0x1e4).
-    MAAIBrain* brain() override { return m_brain; }
+    MAAIBrain* brain() override { return m_brain.get(); }
 
     // --- property interface (+0x20, vtable 0x00306b94) ---------------------------
     // slot 0 MA 0x0013a1e0 MATank::SaveProperties
@@ -102,7 +102,7 @@ public:
 protected:
     // +0x1e4: the MATankAIBrain (embedded in the original; unit G11 owns the
     // class, null while it is pending).
-    MAAIBrain* m_brain = nullptr;
+    std::unique_ptr<MAAIBrain> m_brain;
     float m_tankEngageRadius = 100.0f;         // +0x394 EngageRadius (MAMover's +0x1a0 takes it when 0)
     float m_firingArc = 15.0f;                 // +0x398 FiringArc
     bool m_slowToFire = false;                 // +0x39c SlowToFire

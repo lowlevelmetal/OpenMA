@@ -65,7 +65,7 @@ public:
     // slot 26 (+0x68) MA 0x00138140: the brain's slot 10 (MA 0x00190620).
     std::int32_t slot26() override;
     // slot 42 (+0xa8) MA 0x001113f0: the brain (+0x1e4).
-    MAAIBrain* brain() override { return m_brain; }
+    MAAIBrain* brain() override { return m_brain.get(); }
 
     // --- property interface (+0x20, vtable 0x00306790) ---------------------------
     // slot 0 MA 0x00138a70 MATurret::SaveProperties
@@ -99,7 +99,7 @@ public:
 protected:
     // +0x1e4: the MATurretAIBrain (embedded in the original; unit G11 owns the
     // class, null while it is pending).
-    MAAIBrain* m_brain = nullptr;
+    std::unique_ptr<MAAIBrain> m_brain;
     engine::MoePhysicsBody m_turretBody;       // +0x398 the yaw (its max rotation speed is TurretSpeed)
     engine::SceneNode* m_turretNode = nullptr; // +0x60c
     engine::MoePhysicsBody m_barrelBody;       // +0x610 the pitch

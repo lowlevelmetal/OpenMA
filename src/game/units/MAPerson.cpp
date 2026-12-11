@@ -9,9 +9,11 @@
 #include "engine/scene/AnimNode.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/BoundingVolume.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAPersonAIBrain.h"
 #include "game/mech/MAMessages.h"
-#include "game/units/G10Pending.h"
 #include "game/units/UnitHelpers.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "moe/PropertyBag.h"
 
 #include <memory>
@@ -22,8 +24,6 @@ using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
 using moe::Variant;
-namespace pending = g10_pending;
-
 namespace {
 
 // MA 0x002fcba8: the share of the node's bounding sphere a person's own
@@ -56,10 +56,10 @@ MAPerson* asPerson(MoeEntity* entity) {
 
 // MA 0x00110640 MAPerson::MAPerson
 MAPerson::MAPerson() {
-    m_brain = pending::MAPersonAIBrain_create(this); // MA 0x0018c4e0, embedded at +0x238
-    m_corporalFlags |= corporal_flag::StaticModel;   // 0x1000
-    m_collisionType = 2;                             // +0xb4
-    m_flags |= engine::moe_flag::Group;              // MoeEntity's 0x8, cleared by MAMover's constructor
+    m_brain = std::make_unique<MAPersonAIBrain>(); // MA 0x0018c4e0, embedded at +0x238
+    m_corporalFlags |= corporal_flag::StaticModel; // 0x1000
+    m_collisionType = 2;                           // +0xb4
+    m_flags |= engine::moe_flag::Group;            // MoeEntity's 0x8, cleared by MAMover's constructor
 }
 
 // MA 0x00110d20 MAPerson::Create
@@ -70,7 +70,7 @@ std::unique_ptr<MoeEntity> MAPerson::create() {
 // MA 0x00110320 (the destructor), MA 0x00110730 (scalar deleting), MA
 // 0x00110630 (the observer's thunk)
 MAPerson::~MAPerson() {
-    pending::MAPersonAIBrain_destroy(m_brain); // MA 0x0018c4d0
+    m_brain.reset(); // MA 0x0018c4d0
 }
 
 // MA 0x00110310 MAPerson::GetClassInfo
@@ -146,7 +146,7 @@ bool MAPerson::activate() {
     }
     if (m_engageRadius == 0.0f)
         m_engageRadius = m_personEngageRadius;
-    if (!pending::MAPersonAIBrain_attach(m_brain, this)) // brain slot 5, MA 0x0018c9f0
+    if (!m_brain->attach(this)) // brain slot 5, MA 0x0018c9f0
         return false;
     if (m_node != nullptr) {
         const engine::Sphere& world = m_node->worldSphere(); // node +0xd8
@@ -167,8 +167,8 @@ bool MAPerson::activate() {
 // MA 0x001104d0 MAPerson::Update: the brain runs before the body steps.
 void MAPerson::update(std::uint32_t dtMs) {
     m_corporalFlags = (m_corporalFlags & ~kSoldierFlag) | (m_isSoldier ? kSoldierFlag : 0u);
-    pending::MAAIBrain_update(m_brain); // brain slot 6, MA 0x0018bc90
-    MAMover::update(dtMs);              // MA 0x00107410
+    m_brain->update();     // brain slot 6, MA 0x0018bc90
+    MAMover::update(dtMs); // MA 0x00107410
 }
 
 // MA 0x00110a80 (OpenMA: MAPerson::UpdateAnimation), MACorporal::Update's
@@ -190,8 +190,8 @@ void MAPerson::updateAfterStep(std::uint32_t /*dtMs*/) {
     if (body == nullptr) // OpenMA: a model always has a body in the original
         return;
     const auto angle = static_cast<float>(
-        pending::headingDelta_114070(body->state().heading, body->targetState().heading)); // MA 0x00114070
-    auto speedFrac = static_cast<float>(body->state().getSpeed());                         // MA 0x0021b0b0
+        MAWpnGrp::angleDifference(body->state().heading, body->targetState().heading)); // MA 0x00114070
+    auto speedFrac = static_cast<float>(body->state().getSpeed());                      // MA 0x0021b0b0
     const X87 targetSpeed = body->targetState().getSpeed();
     float targetFrac = 0.0f;
     if (body->maxSpeed() == kZero) {
@@ -203,11 +203,11 @@ void MAPerson::updateAfterStep(std::uint32_t /*dtMs*/) {
     }
 
     const std::int32_t previous = m_animState;
-    if (pending::MAPersonAIBrain_fired(m_brain)) {
+    if (static_cast<const MAPersonAIBrain*>(m_brain.get())->m_fired) {
         m_animState = person_anim::Firing;
-        pending::MAPersonAIBrain_clearFired(m_brain);
-    } else if (m_isSoldier && pending::MAAIBrain_target(m_brain) != nullptr &&
-               math::abs(speedFrac) <= m_walkThreshold && math::abs(angle) < kFirePoseArc) {
+        static_cast<MAPersonAIBrain*>(m_brain.get())->m_fired = false;
+    } else if (m_isSoldier && m_brain->m_target != nullptr && math::abs(speedFrac) <= m_walkThreshold &&
+               math::abs(angle) < kFirePoseArc) {
         m_animState = person_anim::FirePose;
     } else if (math::abs(speedFrac) > m_walkThreshold) {
         m_animState = math::abs(targetFrac) > m_runThreshold ? person_anim::Run : person_anim::Walk;

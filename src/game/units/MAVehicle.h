@@ -61,7 +61,7 @@ public:
     // slot 41 (+0xa4) MA 0x0013b250 MAVehicle::PostDamage
     void postDamage(const engine::MoeMsg& msg) override;
     // slot 42 (+0xa8) MA 0x001113f0: the brain (+0x1e4).
-    MAAIBrain* brain() override { return m_brain; }
+    MAAIBrain* brain() override { return m_brain.get(); }
 
     // --- message receiver (+0x24, vtable 0x00306cfc) -----------------------------
     // slot 0 MA 0x0013b7d0 (unnamed; OpenMA: MAVehicle::OnMessage): a
@@ -90,7 +90,7 @@ public:
 protected:
     // +0x1e4: the MAVehicleAIBrain (embedded in the original; unit G11 owns
     // the class, null while it is pending).
-    MAAIBrain* m_brain = nullptr;
+    std::unique_ptr<MAAIBrain> m_brain;
     // +0x38c: the destroyed message kept for the landing (MADestroyedMsg(0, 0)
     // until a 'Mech kicks the vehicle).
     MADestroyedMsg m_kickMsg{static_cast<engine::MoeMsgReceiver*>(nullptr), nullptr};

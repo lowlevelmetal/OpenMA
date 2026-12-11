@@ -8,6 +8,7 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeMsg.h"
 #include "engine/physics/MoePhysicsBody.h"
+#include "game/ai/MAFlyerAIBrain.h"
 #include "game/bootstrap/RegisterAll.h"
 #include "game/mech/MAMessages.h"
 #include "game/units/MAFlyer.h"
@@ -167,12 +168,12 @@ TEST(G10Flyer, HelicopterHoverBob) {
 }
 
 // MA 0x00111c10: moving, a helicopter steering to its angles that crossed
-// the height its brain holds (brain +0x1ac; 0 while unit G11 is pending)
-// stops at it; the roll steers to the yaw fraction times -40 above 5 degrees
-// per second.
+// the height its brain holds (brain +0x1ac, set to 0 here) stops at it; the roll steers to the yaw fraction
+// times -40 above 5 degrees per second.
 TEST(G10Flyer, HelicopterHeightHoldAndBank) {
     TestFlyer f;
     f.setHelicopter(true);
+    static_cast<MAFlyerAIBrain*>(f.brain())->m_height = 0.0f;
     engine::MoePhysicsBody* body = f.physicsBody();
     body->setMaxRotationSpeed(90.0f);
     body->state().yawRate = 30.0f;

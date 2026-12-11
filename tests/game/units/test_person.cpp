@@ -65,9 +65,9 @@ TEST(G10Person, Constructor) {
     EXPECT_EQ(p.classInfo()->name, "MAPerson");
     EXPECT_TRUE(p.isKindOf(classId("MAMover")));
     EXPECT_STREQ(p.typeName(), "Civilian"); // MA 0x00110510
-    // MA 0x00110390 (slot 42): the brain (unit G11, null while pending).
-    EXPECT_EQ(p.brain(), nullptr);
-    EXPECT_TRUE(pending::wasReported(0x0018c4e0));
+    // MA 0x00110390 (slot 42): the brain, the embedded MAPersonAIBrain (MA
+    // 0x0018c4e0, unit G11).
+    EXPECT_NE(p.brain(), nullptr);
 }
 
 // MA 0x00110d20 MAPerson::Create through the registry's factory.

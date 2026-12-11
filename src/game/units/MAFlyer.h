@@ -64,7 +64,7 @@ public:
     void postDamage(const engine::MoeMsg& msg) override;
     // slot 42 (+0xa8) MA 0x001113f0 (MATurret, MATank and MAVehicle share
     // it): the brain (+0x1e4).
-    MAAIBrain* brain() override { return m_brain; }
+    MAAIBrain* brain() override { return m_brain.get(); }
     // slot 44 (+0xb0) MA 0x00112190 (OpenMA: MAFlyer::SetTurn)(fraction,
     // unused): in the air and not steering to an angle, the body's yaw turn
     // percent ftol(fraction * 100) (clamped).
@@ -131,7 +131,7 @@ public:
 protected:
     // +0x1e4: the MAFlyerAIBrain (embedded in the original; unit G11 owns the
     // class, null while it is pending).
-    MAAIBrain* m_brain = nullptr;
+    std::unique_ptr<MAAIBrain> m_brain;
     float m_flyerEngageRadius = 100.0f; // +0x3a8 EngageRadius (MAMover's +0x1a0 takes it when 0)
     bool m_isHelicopter = false;        // +0x3ac IsHelicopter
     float m_bobPhase = 0.0f;            // +0x3b0 the hover bob's phase (radians)

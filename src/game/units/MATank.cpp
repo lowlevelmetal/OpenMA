@@ -5,8 +5,9 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeMsg.h"
 #include "engine/scene/SceneNode.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MATankAIBrain.h"
 #include "game/mech/MAMessages.h"
-#include "game/units/G10Pending.h"
 #include "game/units/UnitHelpers.h"
 #include "moe/PropertyBag.h"
 
@@ -17,8 +18,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-namespace pending = g10_pending;
-
 namespace {
 
 // MA 0x002ea128: degrees to radians.
@@ -39,7 +38,7 @@ const MATank* asTank(const MoeEntity* entity) {
 // MA 0x001399e0 MATank::MATank (assembly read: the turret body is +0x3b0, the
 // barrel's +0x62c)
 MATank::MATank() {
-    m_brain = pending::MATankAIBrain_create(this);    // MA 0x00190940, embedded at +0x1e4
+    m_brain = std::make_unique<MATankAIBrain>();      // MA 0x00190940, embedded at +0x1e4
     m_flags |= engine::moe_flag::Group;               // MoeEntity's 0x8
     m_corporalFlags |= corporal_flag::AlignToTerrain; // 0x800
     m_collisionType = 2;                              // +0xb4
@@ -57,7 +56,7 @@ std::unique_ptr<MoeEntity> MATank::create() {
 // MA 0x00139770 (the destructor), MA 0x00139b30 (scalar deleting), MA
 // 0x001399d0 (the observer's thunk)
 MATank::~MATank() {
-    pending::MATankAIBrain_destroy(m_brain); // MA 0x001908d0
+    m_brain.reset(); // MA 0x001908d0
 }
 
 // MA 0x00139760 MATank::GetClassInfo
@@ -152,14 +151,14 @@ bool MATank::activate() {
     m_barrelBody.setFrozen(true); // +0x892
     if (m_engageRadius == 0.0f)
         m_engageRadius = m_tankEngageRadius;
-    return pending::MATankAIBrain_attach(m_brain, this); // brain slot 5, MA 0x001908e0
+    return m_brain->attach(this); // brain slot 5, MA 0x001908e0
 }
 
 // MA 0x00139920 MATank::Update: the brain runs after the body stepped; the
 // turret's and the barrel's bodies step after the brain.
 void MATank::update(std::uint32_t dtMs) {
-    MAMover::update(dtMs);              // MA 0x00107410
-    pending::MAAIBrain_update(m_brain); // brain slot 6, MA 0x0018bc90
+    MAMover::update(dtMs); // MA 0x00107410
+    m_brain->update();     // brain slot 6, MA 0x0018bc90
     m_tiltedThisFrame = false;
     m_turretBody.step(dtMs); // MA 0x00219d60
     m_barrelBody.step(dtMs);

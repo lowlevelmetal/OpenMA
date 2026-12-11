@@ -8,7 +8,8 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/BoundingVolume.h"
-#include "game/units/G10Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAFlyerAIBrain.h"
 #include "game/units/UnitHelpers.h"
 #include "moe/PropertyBag.h"
 
@@ -20,8 +21,6 @@ using engine::classId;
 using engine::MoeEntity;
 using engine::MoePhysicsBody;
 using moe::Variant;
-namespace pending = g10_pending;
-
 namespace {
 
 // MA 0x002e83ac, 0x002e95d0
@@ -86,9 +85,9 @@ MAFlyer* asFlyer(MoeEntity* entity) {
 
 // MA 0x001115f0 MAFlyer::MAFlyer
 MAFlyer::MAFlyer() {
-    m_brain = pending::MAFlyerAIBrain_create(this); // MA 0x0018ca70, embedded at +0x1e4
-    m_flags |= engine::moe_flag::Group;             // MoeEntity's 0x8
-    m_collisionType = 2;                            // +0xb4
+    m_brain = std::make_unique<MAFlyerAIBrain>(); // MA 0x0018ca70, embedded at +0x1e4
+    m_flags |= engine::moe_flag::Group;           // MoeEntity's 0x8
+    m_collisionType = 2;                          // +0xb4
 }
 
 // MA 0x001122e0 MAFlyer::Create
@@ -100,7 +99,7 @@ std::unique_ptr<MoeEntity> MAFlyer::create() {
 // 0x001115e0 (the observer's thunk): the message's destructor (MA
 // 0x00186f40), then the brain's.
 MAFlyer::~MAFlyer() {
-    pending::MAFlyerAIBrain_destroy(m_brain); // MA 0x0018ca60
+    m_brain.reset(); // MA 0x0018ca60
 }
 
 // MA 0x00111360 MAFlyer::GetClassInfo
@@ -194,7 +193,7 @@ bool MAFlyer::activate() {
             m_isHelicopter = false;
         }
     }
-    if (!pending::MAFlyerAIBrain_attach(m_brain, this)) // brain slot 5, MA 0x0018cd00
+    if (!m_brain->attach(this)) // brain slot 5, MA 0x0018cd00
         return false;
     if (m_body != nullptr) {
         m_body->setGravityDisabled(true);
@@ -211,8 +210,8 @@ bool MAFlyer::activate() {
 // destroyed message to MACorporal::OnMessage); then the helicopter's or the
 // plane's flight.
 void MAFlyer::update(std::uint32_t dtMs) {
-    MAMover::update(dtMs);              // MA 0x00107410
-    pending::MAAIBrain_update(m_brain); // brain slot 6, MA 0x0018bc90
+    MAMover::update(dtMs); // MA 0x00107410
+    m_brain->update();     // brain slot 6, MA 0x0018bc90
     if (m_crashing && m_body != nullptr && !m_body->isAirborne(m_body->state()))
         MACorporal::handleMessage(m_crashMsg); // MA 0x00130940 (MACorporal::OnMessage's copy)
     if (m_isHelicopter)
@@ -271,7 +270,7 @@ void MAFlyer::updateHelicopter() {
     m_bobbing = false;
     if (!m_isHelicopter || !body->steerToAngle())
         return;
-    const float hold = pending::MAFlyerAIBrain_holdHeight(m_brain);
+    const float hold = static_cast<const MAFlyerAIBrain*>(m_brain.get())->m_height;
     const int now = static_cast<X87>(state.position.y) - hold < 0.0 ? -1 : 1;
     const int before = static_cast<X87>(body->prevState().position.y) - hold < 0.0 ? -1 : 1;
     if (now != before) {
@@ -359,8 +358,8 @@ void MAFlyer::handleMessage(engine::MoeMsg& msg) {
 // velocity.
 void MAFlyer::startCrash(const engine::MoeMsg& msg) {
     m_hitPoints = 0;
-    updateHitPercent();                            // MA 0x00103330
-    pending::MAAIBrain_setEnabled(m_brain, false); // MAFlyer +0x268
+    updateHitPercent();       // MA 0x00103330
+    m_brain->m_awake = false; // MAFlyer +0x268
     if (const MADestroyedMsg* destroyed = MADestroyedMsg::from(msg))
         m_crashMsg = *destroyed; // +0x04 .. +0x6c copied
     m_crashMsg.setSender(this);

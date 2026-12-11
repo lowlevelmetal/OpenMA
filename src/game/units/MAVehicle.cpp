@@ -6,7 +6,8 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/BoundingVolume.h"
-#include "game/units/G10Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAVehicleAIBrain.h"
 #include "game/units/UnitHelpers.h"
 #include "game/world/GameRandom.h"
 #include "moe/PropertyBag.h"
@@ -18,8 +19,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-namespace pending = g10_pending;
-
 namespace {
 
 // MA 0x0013af70: the corporal's flags an activated vehicle sets (0x40
@@ -49,7 +48,7 @@ MAVehicle* asVehicle(MoeEntity* entity) {
 
 // MA 0x0013b090 MAVehicle::MAVehicle
 MAVehicle::MAVehicle() {
-    m_brain = pending::MAVehicleAIBrain_create(this); // MA 0x00190e90, embedded at +0x1e4
+    m_brain = std::make_unique<MAVehicleAIBrain>(); // MA 0x00190e90, embedded at +0x1e4
     m_corporalFlags |= corporal_flag::StaticModel | corporal_flag::AlignToTerrain; // 0x1800
     m_flags |= engine::moe_flag::Group;                                            // MoeEntity's 0x8
     m_collisionType = 2;                                                           // +0xb4
@@ -63,7 +62,7 @@ std::unique_ptr<MoeEntity> MAVehicle::create() {
 // MA 0x0013aef0 (the destructor), MA 0x0013b140 (scalar deleting), MA
 // 0x0013b080 (the observer's thunk)
 MAVehicle::~MAVehicle() {
-    pending::MAVehicleAIBrain_destroy(m_brain); // MA 0x00190e30
+    m_brain.reset(); // MA 0x00190e30
 }
 
 // MA 0x0013aee0 MAVehicle::GetClassInfo
@@ -112,7 +111,7 @@ void MAVehicle::copyFrom(const MoeEntity& src, bool keepIdentity) {
 bool MAVehicle::activate() {
     if (!MAMover::activate()) // MA 0x00107470
         return false;
-    if (!pending::MAVehicleAIBrain_attach(m_brain, this)) // brain slot 5, MA 0x00190e40
+    if (!m_brain->attach(this)) // brain slot 5, MA 0x00190e40
         return false;
     m_corporalFlags |= kActivatedFlags;
     return true;
@@ -120,8 +119,8 @@ bool MAVehicle::activate() {
 
 // MA 0x0013b1f0 MAVehicle::Update: the brain runs after the body stepped.
 void MAVehicle::update(std::uint32_t dtMs) {
-    MAMover::update(dtMs);              // MA 0x00107410
-    pending::MAAIBrain_update(m_brain); // brain slot 6, MA 0x0018bc90
+    MAMover::update(dtMs); // MA 0x00107410
+    m_brain->update();     // brain slot 6, MA 0x0018bc90
     if (m_kicked && m_body != nullptr && !m_body->isAirborne(m_body->state()) &&
         !(m_corporalFlags & corporal_flag::Dying))
         MACorporal::handleMessage(m_kickMsg); // MA 0x00130940
@@ -163,8 +162,8 @@ void MAVehicle::onDestroyedMessage(const engine::MoeMsg& msg) {
         return;
     }
     m_hitPoints = 0;
-    updateHitPercent();                            // MA 0x00103330
-    pending::MAAIBrain_setEnabled(m_brain, false); // MAVehicle +0x268
+    updateHitPercent();       // MA 0x00103330
+    m_brain->m_awake = false; // MAVehicle +0x268
     if (const MADestroyedMsg* destroyed = MADestroyedMsg::from(msg))
         m_kickMsg = *destroyed; // MA 0x000f0730
     m_kickMsg.setSender(this);  // MA 0x00071670
@@ -187,7 +186,7 @@ void MAVehicle::onDestroyedMessage(const engine::MoeMsg& msg) {
     Vec3 push = kicker->state().velocity;
     const auto turn =
         static_cast<float>(GameRandom::get().randFloatRange(kKickTurnMin, kKickTurnMax)); // MA 0x001f7110
-    push = rotateY(push, turn);                                             // MA 0x00037d00
+    push = rotateY(push, turn);                                                           // MA 0x00037d00
     const float mass = kicker->mass();                                                    // body +0x13c
     const X87 lift = static_cast<X87>(mass) * kLiftShare * kicker->state().getSpeed();
     const X87 share = static_cast<X87>(mass) * kPushShare;

@@ -41,8 +41,9 @@ public:
     void addSoldierStates(engine::MoeEntity* person);
 
     // --- fields (offsets of the original) -----------------------------------------------
-    bool m_byte194 = false;                    // +0x194 (no reader in this unit)
-    Vec3 m_targetPosition;                     // +0x198 the target's body at the last refresh
+    bool m_fired = false;  // +0x194 set by the attack states when they fire; MAPerson's animation update
+                           // starts the firing animation and clears it
+    Vec3 m_targetPosition; // +0x198 the target's body at the last refresh
     engine::MoeEntity* m_lastTarget = nullptr; // +0x1a4
     std::uint32_t m_unknown1a8[3] = {};        // +0x1a8..+0x1b0 (no reader in this unit)
 };

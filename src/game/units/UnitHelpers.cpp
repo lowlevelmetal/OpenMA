@@ -6,7 +6,7 @@
 #include "engine/scene/SceneNode.h"
 #include "game/mech/MAMover.h"
 #include "game/subobj/MAModSubObject.h"
-#include "game/units/G10Pending.h"
+#include "game/subobj/MAModSubObjectState.h"
 
 namespace ma::game {
 
@@ -52,7 +52,7 @@ bool unitFindTrackNodes(MoeEntity& entity, engine::SceneNode*& turretNode, engin
     if (!entity.isKindOf(classId("MAModSubObjectState"))) // 0x00389044
         return true;
     auto& state = static_cast<MAModSubObject&>(entity); // MAModSubObjectState : MAModSubObject
-    const std::uint32_t flags = g10_pending::MAModSubObjectState_flags(&entity);
+    const std::uint32_t flags = static_cast<const MAModSubObjectState*>(&entity)->subObjState();
     if ((flags & 1u) != 0)
         turretNode = state.node(); // slot 29 (+0x74)
     if ((flags & 2u) != 0)

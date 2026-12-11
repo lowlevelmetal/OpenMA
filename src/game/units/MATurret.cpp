@@ -4,10 +4,12 @@
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/scene/SceneNode.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MATurretAIBrain.h"
 #include "game/player/GameOptions.h"
-#include "game/units/G10Pending.h"
 #include "game/units/UnitHelpers.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "moe/PropertyBag.h"
 
 #include <memory>
@@ -17,8 +19,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-namespace pending = g10_pending;
-
 namespace {
 
 // MA 0x00306af4: a full turn; a smaller turret arc limits the yaw.
@@ -52,7 +52,7 @@ MATurret* asTurret(MoeEntity* entity) {
 
 // MA 0x001381b0 MATurret::MATurret
 MATurret::MATurret() {
-    m_brain = pending::MATurretAIBrain_create(this);  // MA 0x00190650, embedded at +0x1e4
+    m_brain = std::make_unique<MATurretAIBrain>();    // MA 0x00190650, embedded at +0x1e4
     m_flags |= engine::moe_flag::Group;               // MoeEntity's 0x8
     m_collisionType = 2;                              // +0xb4
     m_turretBody.setMaxRotationSpeed(kRotationSpeed); // MA 0x00216f90
@@ -70,7 +70,7 @@ std::unique_ptr<MoeEntity> MATurret::create() {
 // 0x001381a0 (the observer's thunk): the bodies' destructors (members), then
 // the brain's.
 MATurret::~MATurret() {
-    pending::MATurretAIBrain_destroy(m_brain); // MA 0x00190610
+    m_brain.reset(); // MA 0x00190610
 }
 
 // MA 0x00137eb0 MATurret::GetClassInfo
@@ -91,7 +91,7 @@ const char* MATurret::typeName() const {
 
 // MA 0x00138140
 std::int32_t MATurret::slot26() {
-    return pending::MATurretAIBrain_slot10(m_brain); // brain slot 10, MA 0x00190620
+    return m_brain->aimState(); // brain slot 10, MA 0x00190620
 }
 
 // MA 0x00138150
@@ -186,7 +186,7 @@ bool MATurret::activate() {
     if (!(m_corporalFlags & corporal_flag::ForceLandHeight) &&
         m_body != nullptr) { // OpenMA: the body checked
         const Vec3 at = m_body->state().position;
-        if (pending::MATerrain_getHeight(at) > static_cast<X87>(at.y)) // MA 0x000de590
+        if (MATerrain::getHeight(at) > static_cast<X87>(at.y)) // MA 0x000de590
             m_body->setTerrainFollow(false);
     }
     m_corporalFlags &= ~corporal_flag::NotStaticModel; // 0x2000
@@ -197,13 +197,13 @@ bool MATurret::activate() {
         else
             (void)world.netTrackEntity(this, 0); // MA 0x000c7210
     }
-    return pending::MATurretAIBrain_attach(m_brain, this); // brain slot 5, MA 0x001907e0
+    return m_brain->attach(this); // brain slot 5, MA 0x001907e0
 }
 
 // MA 0x001380e0 MATurret::Update: the brain runs before the bodies step.
 void MATurret::update(std::uint32_t dtMs) {
-    pending::MAAIBrain_update(m_brain); // brain slot 6, MA 0x0018bc90
-    m_turretBody.step(dtMs);            // MA 0x00219d60
+    m_brain->update();       // brain slot 6, MA 0x0018bc90
+    m_turretBody.step(dtMs); // MA 0x00219d60
     if (m_barrelNode != nullptr)
         m_barrelBody.step(dtMs);
     MAMover::update(dtMs); // MA 0x00107410

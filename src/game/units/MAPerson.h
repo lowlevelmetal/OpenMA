@@ -83,7 +83,7 @@ public:
     // MAMover's.
     void postDamage(const engine::MoeMsg& msg) override;
     // slot 42 (+0xa8) MA 0x00110390: the brain (+0x238).
-    MAAIBrain* brain() override { return m_brain; }
+    MAAIBrain* brain() override { return m_brain.get(); }
 
     // --- property interface (+0x20, vtable 0x00301df0) ---------------------------
     // slot 0 MA 0x00110dd0 MAPerson::SaveProperties
@@ -132,7 +132,7 @@ protected:
     std::array<std::int32_t, person_anim::Count> m_animHandles{-1, -1, -1, -1, -1, -1, -1, -1};
     // +0x238: the MAPersonAIBrain (embedded in the original; unit G11 owns
     // the class, null while it is pending).
-    MAAIBrain* m_brain = nullptr;
+    std::unique_ptr<MAAIBrain> m_brain;
     bool m_isSoldier = false;            // +0x3f0 PersonIsSoldier
     float m_personEngageRadius = 100.0f; // +0x3f4 EngageRadius (MAMover's +0x1a0 takes it when 0)
     float m_engageArc = 45.0f;           // +0x3f8 EngageArc
