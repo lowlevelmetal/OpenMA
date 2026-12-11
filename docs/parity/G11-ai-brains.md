@@ -23,7 +23,6 @@ whose functions lie between the brains).
 | `src/game/ai/MAVehicleAIBrain.h/.cpp` | 37 / 70 | P | MAVehicleAIBrain (0x1a8 bytes) |
 | `src/game/ai/MAPathDB.h/.cpp` | 105 / 173 | P | MAPathDB (0xb8 bytes, 24 slots) |
 | `src/game/ai/MAPathGraph.h/.cpp` | 36 / 11 | P | MAPathGraph (0x3c bytes; the build not ported) |
-| `src/game/ai/DecalBase.h/.cpp` | 54 / 50 | P | the decals' base (vtable 0x0031185c) |
 | `src/game/ai/AIStates.h`, `AIClassIds.h` | 24 / 38 | P | the brains' AddSubState helper, the class ids |
 | `src/game/ai/RegisterG11.cpp`, `G11.regunit` | 16 / 1 | P | MAPathDB's factory |
 | `src/game/ai/G11Pending.h/.cpp` | 267 / 421 | O | the stubs of G11's calls into code not ported yet |
@@ -143,11 +142,6 @@ is pending) and reaches it through stubs.
 | `MAVehicleAIBrain::MAVehicleAIBrain` / `~` | `0x00190e90`, `0x00190fe0`, `0x00190e30` | verified | driving (0), follow (MAFollow) |
 | `MAVehicleAIBrain::attach` | `0x00190e40` (unnamed) | verified | |
 | `MAVehicleAIBrain::moveTo` | `0x00191000` (unnamed) | verified | ftol; 30 or 60, a third beyond 45 or 90 degrees (0x002fb20c, 0x00311a5c, 0x002eea64) |
-| `DecalBase::DecalBase` | `0x0018d8b0` (unnamed) | verified | the base's vtable |
-| `DecalBase::notify` | `0x0018d840` (unnamed) | verified | event 2 forgets the node |
-| `DecalBase::setVisible` | `0x0018d870` (unnamed) | verified | SceneNode::SetVisible(visible, 1) |
-| `DecalBase::draw` | `0x0018d890` (unnamed) | deviation | the node's render item (+0x160) slot 1; OpenMA reaches the item through `getInterface(1)` |
-| `DecalBase::setManager` | `0x0018d860` (unnamed) | verified | the static 0x00389440 |
 | `engine::vec3RotateY` | `0x00037d00 Vec3::RotateY` | verified | foundation-owned (core) but missing; ported next to RotateX in engine/render/VectorOps |
 
 ## Already ported elsewhere
@@ -156,6 +150,7 @@ is pending) and reaches it through stubs.
 | --- | --- |
 | `0x0018d830` (ICF `return 0.0f`) | the controllers' getters, `src/game/player/PlayerController.h` |
 | `0x0018d8c0` (SceneObserver's destructor body) | `src/engine/scene/Subject.h` |
+| `0x0018d840`, `0x0018d860`, `0x0018d870`, `0x0018d890`, `0x0018d8b0` (the decals' base, vtable 0x0031185c) | unit G09's `Decal` (`src/game/fx/Decal.h`); unit G11 ported them too and its copy was dropped at the wave-4 merge |
 
 ## Not ported
 
@@ -186,7 +181,7 @@ is pending) and reaches it through stubs.
 | `MAAIBrain_Radius` | G02 | the brain's +0x188 in MAGameState::IsNearActiveCamera |
 | `AIBrain_IsAlerted` | G30 | the brain's +0x84 in the music controller |
 | `MAAIBrain_AiEnabled`, `MAAIBrain_SetAiEnabled` | G29 | the brain's +0x84 in MAActionAI |
-| `ShadowDecal_SetVisible`, `ShadowDecal_Draw` | G30 | `DecalBase::setVisible`, `draw` (the blob shadow's decal is unit G09's, whose base is DecalBase) |
+| `ShadowDecal_SetVisible`, `ShadowDecal_Draw` | G30 | unit G09's `Decal::setVisible`, `draw` (the blob shadow's decal is unit G09's) |
 
 ## Missing
 
@@ -217,8 +212,10 @@ map nodes, 2453 road map nodes).
 
 ## Summary
 
-85 rows (covering 105 functions: 103 of the unit, of which 102 ported and
-the target list's push_back replaced by `std::vector`, then Vec3::RotateY
-and the mech brain's destructor body filed with G21): verified 79, fixed 2,
-deviation 4, inferred 0, open 0, openma 0; already ported elsewhere 2; not
+80 rows (covering 100 functions: 103 of the unit, of which 97 ported here,
+the target list's push_back replaced by `std::vector` and the decals' base's
+five functions ported by unit G09, then Vec3::RotateY and the mech brain's
+destructor body filed with G21): verified 75, fixed 2, deviation 3, inferred
+0, open 0, openma 0; already ported elsewhere 7 (unit G11's copy of the
+decals' base was dropped at the wave-4 merge in favour of unit G09's); not
 ported 16 (the build's 15, the STLport helper); missing 1.

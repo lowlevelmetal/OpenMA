@@ -15,7 +15,6 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
-#include "game/ai/DecalBase.h"
 #include "game/ai/MAAIBrain.h"
 #include "game/ai/MAFlyerAIBrain.h"
 #include "game/ai/MAMechAIBrain.h"
@@ -586,27 +585,6 @@ TEST(G11TankBrain, AttachAndMove) {
     EXPECT_EQ(brain.m_radius, 150.0f);
     EXPECT_EQ(brain.m_int194, 2);
     EXPECT_EQ(brain.selectWeaponGroup(), nullptr) << "no loadout";
-}
-
-// The decals' base (MA 0x0018d840, 0x0018d870, 0x0018d860).
-TEST(G11Decal, NodeObserver) {
-    engine::SceneNode node;
-    DecalBase decal;
-    decal.setNode(&node);
-    decal.setVisible(false);
-    EXPECT_EQ(node.flags() & 0x3u, 0u);
-    decal.setVisible(true);
-    EXPECT_EQ(node.flags() & 0x3u, 0x3u);
-    EXPECT_TRUE(decal.notify(nullptr, 1));
-    EXPECT_EQ(decal.node(), &node);
-    EXPECT_TRUE(decal.notify(nullptr, 2));
-    EXPECT_EQ(decal.node(), nullptr) << "Destroyed forgets the node";
-    decal.setVisible(true);
-    decal.draw();
-    int manager = 0;
-    DecalBase::setManager(&manager);
-    EXPECT_EQ(DecalBase::manager(), &manager);
-    DecalBase::setManager(nullptr);
 }
 
 // MA 0x00037d00 Vec3::RotateY (engine's VectorOps): the angle's SinCos
