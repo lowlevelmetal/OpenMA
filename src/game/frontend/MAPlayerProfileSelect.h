@@ -86,6 +86,11 @@ public:
     static void setReturnToCampaign(bool on);
     // 0x00383c89: the barrel lists at least one save.
     static bool hasProfiles();
+    // OpenMA: the screen's globals as a new process has them (0x00383c88,
+    // 0x00383c89 and the name last shown 0x00383c90 zero, the buffer
+    // 0x00383b88 empty); the soft relaunch runs it, as the original's
+    // XLaunchNewImage started on a zeroed .bss.
+    static void resetProcessState();
 
     engine::GoGuiForm* form() const { return m_form; }
 
@@ -147,6 +152,9 @@ public:
 
     // 0x0034b650: set -1 by Open (no reader found).
     static std::int32_t field34b650();
+    // OpenMA: 0x00384100 false and 0x0034b650 -1 (its static value), as a
+    // new process has them (see MAPlayerProfileCampaignSelect's).
+    static void resetProcessState();
 
 private:
     engine::GoGuiForm* m_form = nullptr;        // +0x50, owned

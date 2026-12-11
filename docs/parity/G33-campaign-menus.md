@@ -184,7 +184,8 @@ float 1.5259022e-05f, rounded once by the FSTP of the argument.
 | MAMenuNewMission boilerplate, `open`, `onAccept` | `0x000a3f40`, `0x000a3f80`, `0x000a3ea0`, `0x000a3f60`, `0x000a3e90`, `0x000a3f00`, `0x000a3f10`, `0x000a3ff0` (assembly read) | verified | the campaign made inactive; \Missions\%s.wdf into GameOptions +0x00 and the header |
 | MAMenuConfirmRestart / Quit / MechSelection | `0x00096d70`, `0x00096e30`, `0x00096da0`, `0x00096eb0`, `0x00096d60`, `0x00096d90`, `0x00096e00`; `0x00096f40`, `0x00097000`, `0x00096f70`, `0x00097080`, `0x00096f30`, `0x00096f60`, `0x00096fd0`; `0x000a2ce0`, `0x000a2da0`, `0x000a2d10`, `0x000a2e10`, `0x000a2cd0`, `0x000a2d00`, `0x000a2d70` | verified | |
 | `MAMenuConfirmRestart::onActivate` | `0x00096ed0 OnActivate` (assembly read) | verified | tab 2 answers 2 (the tab id left in EAX); tab 1 end request 3; others the restart and "mretry" |
-| `registerG33`, `resetG33ProcessState` | the 24 StaticInit_Register_* stubs (0x002347a0, 0x002348e0, 0x00234920-0x00234a80, 0x00234bc0-0x00234c00, 0x00234c40-0x00234d00) | verified | factories; the reset is a new process's zeroed data |
+| `registerG33` | the 24 StaticInit_Register_* stubs (0x002347a0, 0x002348e0, 0x00234920-0x00234a80, 0x00234bc0-0x00234c00, 0x00234c40-0x00234d00) | verified | factories |
+| `resetG33ProcessState` | the unit's zeroed and static data at a process's start (0x00383c88, 0x00383c89, 0x00383c90, 0x00383b88, 0x00384100, 0x003841b4, 0x00383da0; 0x0034b650 -1, 0x0034b18c 1) | fixed | registerG33 runs it at every boot and relaunch (the original relaunches after every mission): the profiles, the names, the campaign's globals, the movie file and the screens' globals. It reset only the first four before the review: the objectives' last focus (0x003841b4) survived the relaunch, so the first objective focused in the next mission did not count as a change and its voice did not play (MA 0x000a2450) |
 
 ## Not ported (replaced)
 
@@ -249,4 +250,4 @@ and the U: free space by the save store.
 
 ## Summary
 
-Rows: 92. Verified 81, fixed 0, deviation 10, inferred 0, open 0, openma 1. Missing: 0.
+Rows: 93. Verified 81, fixed 1, deviation 10, inferred 0, open 0, openma 1. Missing: 0.

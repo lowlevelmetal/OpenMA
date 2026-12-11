@@ -4,9 +4,10 @@
 // its id global) are the registry's, in their slots.
 //
 // It also gives the unit's process state its value at a process's start:
-// the profiles, their names and the campaign's globals are zero-initialised
-// data in the original, which a relaunch starts again with (the save
-// games on U: and the utility drive's files outlive it).
+// the profiles, their names, the campaign's and the screens' globals are
+// zero-initialised (or statically initialised) data in the original, which
+// a relaunch starts again with (the save games on U: and the utility
+// drive's files outlive it).
 #include "engine/bootstrap/Registry.h"
 #include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MACampaignMovie.h"
@@ -27,7 +28,11 @@ void resetG33ProcessState() {
     profiles::reset();
     campaign::reset();
     MACampaignMovie::setMovieFile("");
-    MAPlayerProfileCampaignSelect::setReturnToCampaign(false);
+    MAPlayerProfileCampaignSelect::resetProcessState();
+    MAPlayerProfileSelect::resetProcessState();
+    MAMenuObjectives::resetProcessState();
+    MAMenuMechStats::resetProcessState();
+    MAMenuCredits::setCarryFraction(true); // 0x0034b18c's static value
 }
 
 void registerG33(engine::Registry& registry) {

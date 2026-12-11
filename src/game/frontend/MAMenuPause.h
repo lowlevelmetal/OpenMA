@@ -101,6 +101,10 @@ public:
 
     // 0x003841b4: the tab that had the focus at the last UpdateForm.
     static std::uint32_t lastFocusTab();
+    // OpenMA: 0x003841b4 zero, as a new process has it: after the relaunch
+    // that follows every mission the first objective focused counts as a
+    // change, so its voice plays.
+    static void resetProcessState();
 
     std::int32_t selected() const { return m_selected; }
 

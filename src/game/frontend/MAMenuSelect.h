@@ -76,6 +76,8 @@ public:
 
     // 0x00383da0: the last form path.
     static const std::string& formPath();
+    // OpenMA: 0x00383da0 empty, as a new process has it.
+    static void resetProcessState();
 
 private:
     engine::GoGuiForm* m_form = nullptr; // +0x50, owned

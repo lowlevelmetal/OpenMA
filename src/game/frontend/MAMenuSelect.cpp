@@ -103,6 +103,9 @@ std::uint32_t MAMenuMechSelect::update() {
 const std::string& MAMenuMechStats::formPath() {
     return g_mechStatsForm;
 }
+void MAMenuMechStats::resetProcessState() {
+    g_mechStatsForm.clear();
+}
 
 // MA 0x00096c30 MAMenuMechStats::ctor
 MAMenuMechStats::MAMenuMechStats() {

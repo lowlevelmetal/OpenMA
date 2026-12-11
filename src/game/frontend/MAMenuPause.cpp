@@ -264,6 +264,9 @@ std::uint32_t MAMenuPause::update() {
 std::uint32_t MAMenuObjectives::lastFocusTab() {
     return g_lastFocusTab;
 }
+void MAMenuObjectives::resetProcessState() {
+    g_lastFocusTab = 0;
+}
 
 // MA 0x000a1ff0 MAMenuObjectives::ctor
 MAMenuObjectives::MAMenuObjectives() : m_white(menu_input::bind(input::kChWhite, 0)) {

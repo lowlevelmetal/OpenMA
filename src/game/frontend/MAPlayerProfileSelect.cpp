@@ -208,6 +208,12 @@ void MAPlayerProfileCampaignSelect::setReturnToCampaign(bool on) {
 bool MAPlayerProfileCampaignSelect::hasProfiles() {
     return g_hasProfiles;
 }
+void MAPlayerProfileCampaignSelect::resetProcessState() {
+    g_returnToCampaign = false;
+    g_hasProfiles = false;
+    g_shownName.clear();
+    g_buffer383b88.clear();
+}
 
 // MA 0x00095470 MAPlayerProfileCampaignSelect::ctor
 MAPlayerProfileCampaignSelect::MAPlayerProfileCampaignSelect() : m_y(menu_input::bind(0, 0)) {
@@ -359,6 +365,10 @@ std::uint32_t MAPlayerProfileCampaignSelect::onActivate(GoGuiComponent* componen
 
 std::int32_t MAPlayerProfileSelect::field34b650() {
     return g_setupLast;
+}
+void MAPlayerProfileSelect::resetProcessState() {
+    g_setupHasProfiles = false;
+    g_setupLast = -1;
 }
 
 // MA 0x00098e30 MAPlayerProfileSelect::ctor

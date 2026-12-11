@@ -11,6 +11,8 @@
 #include "game/frontend/MAMenuConfirm.h"
 #include "game/frontend/MAMenuCredits.h"
 #include "game/frontend/MAMenuMissionBriefing.h"
+#include "game/frontend/MAMenuPause.h"
+#include "game/frontend/MAMenuSelect.h"
 #include "game/frontend/MAPlayerProfileSelect.h"
 #include "game/frontend/MAPlayerSetup.h"
 #include "game/frontend/PlayerProfile.h"
@@ -25,6 +27,11 @@
 
 using namespace ma;
 using namespace ma::game;
+
+namespace ma::game {
+// RegisterG33.cpp: the unit's globals as a new process has them.
+void resetG33ProcessState();
+} // namespace ma::game
 
 namespace {
 
@@ -328,6 +335,58 @@ TEST_F(CampaignTest, CreditsScrollTwentyFourLinesASecond) {
     EXPECT_EQ(credits.scrollStep(), 0);
     EXPECT_EQ(credits.offset(), 0);
     EXPECT_EQ(credits.fraction(), 0.0f);
+
+    // One game frame (two NTSC fields): 0.8008 of a line, carried in the
+    // float fraction until a whole line is due.
+    const double dt = 1001.0 / 30000.0;
+    engine::gameTimer().step(dt, 0.0);
+    ASSERT_EQ(engine::gameTimer().frameDt(), dt);
+    EXPECT_EQ(credits.scrollStep(), 0);
+    const double first = ((1.0 / 20.0) * dt) * 480.0;
+    EXPECT_EQ(credits.fraction(), static_cast<float>(first));
+    EXPECT_EQ(credits.scrollStep(), -1); // the components move up a line
+    EXPECT_EQ(credits.fraction(),
+              static_cast<float>(first + static_cast<double>(static_cast<float>(first)) - 1.0));
+    EXPECT_EQ(credits.offset(), 1);
+
+    // A second of game frames scrolls 24 lines; a page (480 lines) takes
+    // the page time, 20 seconds, then the next page starts at line 0.
+    std::int32_t lines = 1;
+    for (int frame = 2; frame < 30; ++frame)
+        lines -= credits.scrollStep();
+    EXPECT_EQ(lines, 24);
+    EXPECT_EQ(credits.offset(), 24);
+    for (int frame = 30; frame < 600; ++frame)
+        lines -= credits.scrollStep();
+    EXPECT_EQ(lines, 480);
+    EXPECT_EQ(credits.page(), 1);
+    EXPECT_EQ(credits.offset(), 0);
+
+    // Without the carry (0x0034b18c clear) the fraction is dropped each
+    // frame and nothing ever moves at 30 frames a second.
+    MAMenuCredits plain;
+    MAMenuCredits::setCarryFraction(false);
+    for (int frame = 0; frame < 30; ++frame)
+        EXPECT_EQ(plain.scrollStep(), 0);
+    EXPECT_EQ(plain.fraction(), 0.0f);
+    MAMenuCredits::setCarryFraction(true);
+    engine::gameTimer() = Timer();
+}
+
+// RegisterG33's reset at every boot and relaunch (OpenMA): the screens'
+// globals start again as the original's zeroed and static data, so the
+// first objective focused after a mission's relaunch counts as a change
+// (MA 0x000a2450 plays its voice) and the briefing's return flag is gone.
+TEST_F(CampaignTest, RelaunchStartsTheScreensGlobalsAgain) {
+    MAPlayerProfileCampaignSelect::setReturnToCampaign(true);
+    MAMenuCredits::setCarryFraction(false);
+    resetG33ProcessState();
+    EXPECT_FALSE(MAPlayerProfileCampaignSelect::returnToCampaign());
+    EXPECT_FALSE(MAPlayerProfileCampaignSelect::hasProfiles());
+    EXPECT_TRUE(MAMenuCredits::carryFraction());
+    EXPECT_EQ(MAMenuObjectives::lastFocusTab(), 0u);
+    EXPECT_EQ(MAPlayerProfileSelect::field34b650(), -1);
+    EXPECT_TRUE(MAMenuMechStats::formPath().empty());
 }
 
 // MA 0x00095ec0 / MA 0x00095dc0 (0x00383c88): the briefing's back button
