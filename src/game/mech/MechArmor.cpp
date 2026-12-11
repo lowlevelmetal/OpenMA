@@ -242,7 +242,7 @@ bool MechArmor::isVibrationEnabled() const {
     MoeEntity* player = m_owner->parent();
     if (player != nullptr && player->isKindOf(classId("MAPlayer")) &&
         pending::MAMech_playerRumbleOn(m_owner)) {
-        if (pending::MAPlayer_getLocalIndex(player, pending::MAPlayer_index(player)) > 0)
+        if (player_access::localIndex(player) > 0) // MA 0x000d2700
             return pending::Profile_vibrationP2(); // 0x00384b0d
     }
     return first;
@@ -253,7 +253,8 @@ void MechArmor::damageRumble(std::int32_t amount) {
     if (!isVibrationEnabled())
         return;
     MoeEntity* player = m_owner->parent();
-    if (player == nullptr || !player->isKindOf(classId("MAPlayer")) || !pending::MAPlayer_rumbleOn(player))
+    if (player == nullptr || !player->isKindOf(classId("MAPlayer")) ||
+        !player_access::isLocal(player)) // +0xc2
         return;
     const std::int32_t port = player_access::port(player);
     if (port <= -1 || amount <= 0xa0)
@@ -396,7 +397,7 @@ void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int
     const bool underPlayer = player != nullptr && player->isKindOf(classId("MAPlayer"));
     if (GameOptions::get().isMultiplayer() && underPlayer) {
         const X87 since =
-            engine::gameTimer().gameTime() - static_cast<X87>(pending::MAPlayer_lastDamageTime(player));
+            engine::gameTimer().gameTime() - static_cast<X87>(player_access::respawnTime(player)); // +0xe8
         if (since < kNetDamageCooldown)
             return;
     }
@@ -447,7 +448,7 @@ void MechArmor::damageFromMessage(const engine::MoeMsg& msg) {
         attacker = pending::MAProjectile_playerIndex(sender);
         if (attacker >= 0) {
             if (MoeEntity* p = PlayerList::getPlayer(attacker, nullptr))
-                pending::MAPlayer_incrementStat(p, 0x11);
+                player_access::addStat(p, 0x11, 1); // inlined: slot 0, slot 1 with one more, slot 0
         }
     } else if (sender->isExactly(classId("MABuildingDestroyed"))) {
         amount = ftolU32(static_cast<X87>(pending::MABuildingDestroyed_damageRate(sender)) *
@@ -463,7 +464,7 @@ void MechArmor::damageFromMessage(const engine::MoeMsg& msg) {
     } else if (sender->isExactly(classId("MAMech"))) {
         MoeEntity* owner = sender->parent();
         if (owner != nullptr && owner->isExactly(classId("MAPlayer")))
-            attacker = pending::MAPlayer_index(owner);
+            attacker = player_access::index(owner); // +0xa8
     }
     // A player's mech in single player: the difficulty's row 5 (MA
     // 0x00181b00 MADifficulty::GetScale(5, 4)) times the amount read as

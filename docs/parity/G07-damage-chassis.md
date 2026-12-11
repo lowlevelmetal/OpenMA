@@ -14,12 +14,12 @@ MAGroundProbeFilter; the damage (0x65) and destroyed (0x66) messages.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/mech/MAMover.h/.cpp` | 214 / 648 | P | MAMover (0x1e4 bytes, 47 slots), MAGameState's UID list helper |
-| `src/game/mech/MechArmor.h/.cpp` | 167 / 479 | P | MechArmor (0x7c bytes at MAMech +0x1e4), ArmorLocation's layout |
-| `src/game/mech/MAPhysicsBody.h/.cpp` | 152 / 603 | P | MAPhysicsBody (0x2a4 bytes, 8 slots), MAGroundProbeFilter |
+| `src/game/mech/MAMover.h/.cpp` | 218 / 650 | P | MAMover (0x1e4 bytes, 47 slots), MAGameState's UID list helper |
+| `src/game/mech/MechArmor.h/.cpp` | 167 / 487 | P | MechArmor (0x7c bytes at MAMech +0x1e4), ArmorLocation's layout |
+| `src/game/mech/MAPhysicsBody.h/.cpp` | 152 / 618 | P | MAPhysicsBody (0x2a4 bytes, 8 slots), MAGroundProbeFilter |
 | `src/game/mech/MAMessages.h/.cpp` | 87 / 84 | P | MADamageMsg, MADestroyedMsg (0x6c bytes each) |
 | `src/game/mech/RegisterG07.cpp`, `G07.regunit` | 15 / 1 | P | MAMover's factory |
-| `src/game/mech/G07Pending.h/.cpp` | 172 / 271 | O | the stubs of G07's calls into code not ported yet |
+| `src/game/mech/G07Pending.h/.cpp` | 134 / 203 | O | the stubs of G07's calls into code not ported yet |
 | `tests/game/mech/*` | 905 | O | unit tests (no retail data: the classes' retail users are stand-ins yet) |
 
 Original address ranges: 0xf10d0-0xf10ee, 0x104bb0-0x104cb0,
@@ -68,8 +68,8 @@ polarities noted per row. The constants were read from the executable
 | `MechArmor::findLocationStateCallback` | `0x00104c20 MechArmor::FindLocationStateCallback` | verified | decomp: an MAModSubObjectState whose flags (+0xe0, unit G25) carry the location's bit is kept in 0x388b24, false stops the walk; locations 0 and 1 share 0x800, 5 tests bit 15 |
 | `MechArmor::applyTemplateCB` | `0x00104ca0` | verified | the entity's library (+0x68) applies its template; true |
 | `MechArmor::locationFromNodeMask` | `0x00104cd0 MechArmor::LocationFromNodeMask` | verified | the first of 0x800, 0x1000, 0x2000, 0x4000, 0x8000; -1 |
-| `MechArmor::isVibrationEnabled` | `0x00104d20 MechArmor::IsVibrationEnabled` | verified | 0x38637d read first; under an MAPlayer whose MAMech rumble byte (0xef5c0) is on and whose local index (0xd2700 of its +0xa8) is above 0: 0x384b0d |
-| `MechArmor::damageRumble` | `0x00104d70 MechArmor::DamageRumble` | verified | x87/ftol: the amount capped at 300 above 160; strength = float(amount * 0.0033333334f) stored, duration = ftol(strength * 400.0f); Rumble::Start(port, 1, strength, 100 (unused), duration, 0) through the input layer at the game's ms |
+| `MechArmor::isVibrationEnabled` | `0x00104d20 MechArmor::IsVibrationEnabled` | verified | 0x38637d read first; under an MAPlayer whose MAMech rumble byte (0xef5c0) is on and whose local index (0xd2700 of its +0xa8, `MAPlayer::localIndex`, unit G03, called directly) is above 0: 0x384b0d |
+| `MechArmor::damageRumble` | `0x00104d70 MechArmor::DamageRumble` | verified | the player's +0xc2 (G03's `isLocal`: a human on this console; G07 had called it the rumble byte); x87/ftol: the amount capped at 300 above 160; strength = float(amount * 0.0033333334f) stored, duration = ftol(strength * 400.0f); Rumble::Start(port, 1, strength, 100 (unused), duration, 0) through the input layer at the game's ms |
 | `MechArmor::setMaxHitPoints`, `setHitPoints` | `0x00104e00 SetMaxHP`, `0x00104e30 SetCurHP` | verified | 0..5; the percentage hit points * 100 / maximum in 32-bit integers (SetCurHP computes it twice, the same). OpenMA: a maximum of 0 (a division fault) gives 0, as MAEntity's |
 | `MechArmor::maxHitPoints`, `percent`, `hitPoints` | `0x00104e70 GetMaxHP`, `0x00104e90 GetPercent`, `0x00104eb0 GetCurHP` | verified | -1, 0, -1 outside 0..5 |
 | `MechArmor::findStateForHitNodeCallback` | `0x00104ed0 MechArmor::FindStateForHitNodeCallback` | verified | decomp: a state modifier with a bit in 0xf800 and a node (slot 29) that is the hit node or one of its ancestors (SceneNode +4) gives its flags to 0x388b20 |
@@ -80,8 +80,8 @@ polarities noted per row. The constants were read from the executable
 | `MechArmor::damageLocationWith` | `0x001051a0` | verified | decomp: a location with hit points takes ArmorLocation::Damage (its answer dropped); left at 0: DestroyArmLocation's answer |
 | `MechArmor::setLocationHitPoints` | `0x00105200` | verified | assembly: location 0 needs no state; another must find its state (else false); a location with hit points takes the value and value * 100 / max; at 0 DestroyArmLocation(location, node, state) |
 | `MechArmor::damageLocation` | `0x00105290 MechArmor::DamageLocation` | verified | decomp: as 0x105200's search, then 0x1051a0 |
-| `MechArmor::applyDamage` | `0x001052f0 MechArmor::ApplyDamage` | verified | x87/ftol: assembly read. The port (0xef5f0) first; nothing at or below 0; the limb {4, 5, 2, 3}[GameRandom::Get()->Next() & 3] is drawn **before** the network checks (mech.md said CRT rand(): it is the game RNG); network: only the host, and a player's mech ignores hits within 0.3f s of the player's +0xe8 (`!(t - last < 0.3)`, NaN applies); the front torso takes the damage when its hit points are not 0 (had > 0 remembered); the limb for a mech without a player, or in a network game for a leg draw (> 1); the rumble above 160 without a cap, unless the tag is -1, with the strength stored as a float in the argument slot; network: the damage report (0xc7350: the attacker's vehicle, the mech, front, the limb's hit points or -1, the limb) when the front had hit points, and when that destroyed the front: +0x110 = attacker, the kill report (0xc72b0) unless type 0x16, the destroyed report (0xc7330(mech, 1, 1, 0, attacker, -1)) |
-| `MechArmor::damageFromMessage` | `0x00105530` (named MAMover::PreDamageLocations; ECX is the armour) | verified | x87/ftol: the default amount ftol(impact +0x4c); projectile (exactly): splash +0x1f0 or +0x218, attacker +0x258, a player's statistic 0x11 incremented (slot 0, slot 1, slot 0 again); MABuildingDestroyed / MACorporalDestroyed (exactly): ftol(rate * frameDt (double)), attacker +0x110; MAEffect (kind): splash +0x190 or +0x220, attacker +0x22c; MAMech (exactly) under an exact MAPlayer: its +0xa8. Single player, the receiver a 'Mech under a player: ftol(GetScale(5, 4) * amount as unsigned (+2^32 when negative)); ApplyDamage(amount, attacker, 1). OpenMA: a null sender (a crash) applies the default |
+| `MechArmor::applyDamage` | `0x001052f0 MechArmor::ApplyDamage` | verified | x87/ftol: assembly read. The port (0xef5f0) first; nothing at or below 0; the limb {4, 5, 2, 3}[GameRandom::Get()->Next() & 3] is drawn **before** the network checks (mech.md said CRT rand(): it is the game RNG); network: only the host, and a player's mech ignores hits within 0.3f s of the player's +0xe8 (G03's `respawnTime`; `!(t - last < 0.3)`, NaN applies); the front torso takes the damage when its hit points are not 0 (had > 0 remembered); the limb for a mech without a player, or in a network game for a leg draw (> 1); the rumble above 160 without a cap, unless the tag is -1, with the strength stored as a float in the argument slot; network: the damage report (0xc7350: the attacker's vehicle, the mech, front, the limb's hit points or -1, the limb) when the front had hit points, and when that destroyed the front: +0x110 = attacker, the kill report (0xc72b0) unless type 0x16, the destroyed report (0xc7330(mech, 1, 1, 0, attacker, -1)) |
+| `MechArmor::damageFromMessage` | `0x00105530` (named MAMover::PreDamageLocations; ECX is the armour) | verified | x87/ftol: the default amount ftol(impact +0x4c); projectile (exactly): splash +0x1f0 or +0x218, attacker +0x258, a player's statistic 0x11 incremented (slot 0, slot 1, slot 0 again: AddStat's body, `player_access::addStat`); MABuildingDestroyed / MACorporalDestroyed (exactly): ftol(rate * frameDt (double)), attacker +0x110; MAEffect (kind): splash +0x190 or +0x220, attacker +0x22c; MAMech (exactly) under an exact MAPlayer: its +0xa8. Single player, the receiver a 'Mech under a player: ftol(GetScale(5, 4) * amount as unsigned (+2^32 when negative)); ApplyDamage(amount, attacker, 1). OpenMA: a null sender (a crash) applies the default |
 | `MAMover::MAMover` | `0x00105ca0 MAMover::MAMover` | verified | decomp: flags (& ~0xc) \| 0x13; 100, 0, 0, 20, 10, zeros to +0x1c0, 0.5, 0, (+0x1cc not set), 0, 1.0, 0, 0, 0; MoeEntity flag 0x8 cleared; MoeEntity::SetCollidable(1) (not the slot), the node's bits when there is a node |
 | `MAMover::create` | `0x00107040 MAMover::Create` | deviation | the C++ allocator instead of the "Moe\MoeEntity" heap: memory only |
 | `MAMover::~MAMover` | `0x00105710`, `0x00105dd0` (scalar deleting), `0x00105c90` (the observer's slot 0 thunk) | verified | |
@@ -97,7 +97,8 @@ polarities noted per row. The constants were read from the executable
 | `MAMover::setDefense` | `0x00107320` (named MAMover::DeactivateDefense; slot 43) | verified | x87: assembly read. Nothing in the editor (0x368630); a local change in a network game is reported (0xc72d0(mover, on)); recharging: "Wpn-TooFast-Defensive" (0x300778); no hit points: nothing; off: recharging, end = float(gameTime + recharge); on: already on is too fast, else PowerUpSound and end = float(gameTime + duration); then type 1 SpawnShield, 2 SetCloak, 4 SetJammer. Name corrected: it switches on as well as off |
 | `MAMover::setTurn` | `0x001067d0` (slot 44) | verified | ftol: with a body not steering to an angle and not airborne: SetTurnPercent(ftol(fraction * 100.0f), 0, 0, 1); the second argument unused |
 | `MAMover::setThrottle` | `0x00106820` (slot 45) | verified | ftol: SetThrottlePercent(ftol(fraction * 100.0f), 1) under the same conditions |
-| `MAMover::slot46` | `0x00011b30` (slot 46) | verified | no-op |
+| `MAMover::slot46` | `0x00011b30` (slot 46) | fixed | no-op; its one argument is the lateral input as a float (MoverController::OnTurn 0x00184ff0 stores it with FSTP; MAMech's 0x000ef160 forwards it): the first port declared an untyped word |
+| `MAMover::setEngageRadius` | +0x1a0 written by MAActionAttribute's "Engage Radius" (0x0016e7a0, unit G29) | openma | the field write as a member |
 | `MAMover::saveProperties` | `0x00107570 MAMover::SaveProperties` | verified | decomp: BaseAccuracy, AccuracyBonus, AccuracyTimeout, AccuracyRadius, AccuracyOverrideRadius (float), m_bAIEnabled, OverrideEnable (int32 bits), EngageRadius, DisengageRadius, PreferredRange (float), ShieldUID (uint32), DefensiveDuration, DefenseRechargeTime (float), DefenseType (int32), FireTime, FireDelay (float), ShieldUID again; then MACorporal's |
 | `MAMover::loadProperties` | `0x00107fe0 MAMover::LoadProperties` | verified | decomp: the same keys in the same order, each with the current value as its default (ShieldUID read twice); then MACorporal's |
 | `MAMover::setBaseAccuracy` | `0x00105bd0` | verified | decomp: 100 when above 100, then 0 when below 0 (NaN stays) |
@@ -126,12 +127,12 @@ polarities noted per row. The constants were read from the executable
 | `MAPhysicsBody::applyCorrectionSpeed` | `0x001876f0` (slot 7) | verified | x87: the dot (fy*vy + fz*vz) + fx*vx; the speed negated when < 0; MAMech::ApplyAnimSpeed |
 | `MAPhysicsBody::inImpassableZone` | `0x00187110` | verified | MATerrainInfo zone (0, 0) at x, z |
 | `MAPhysicsBody::setSlopeContact`, `setPush` | `0x00187140 MAPhysicsBody::AddSlopeContact`, `0x00187170` | verified | the flag and the direction (+0x294), the other flag cleared |
-| `MAPhysicsBody::terrainSlopeNormal` | `0x001873e0 MAPhysicsBody::TerrainSlopeNormal` | verified | x87: assembly read (cdecl): heights at x+d, x-d, z+d (each rounded) and z-d (unrounded); s = float(2d), b = float(h1 - h2), e = h3 - h4; (float(e*0 - s*b), float(s*s), float(b*0 - e*s)) normalized |
+| `MAPhysicsBody::terrainSlopeNormal` | `0x001873e0 MAPhysicsBody::TerrainSlopeNormal` | verified | x87: assembly read (cdecl): heights (Terrain::GetHeight, unit E13, on the terrain global 0x387d38, which MATerrain makes: pending G17; 0 without it) at x+d, x-d, z+d (each rounded) and z-d (unrounded; GetHeight answers a float, so all four are); s = float(2d), b = float(h1 - h2), e = h3 - h4; (float(e*0 - s*b), float(s*s), float(b*0 - e*s)) normalized |
 | `MAPhysicsBody::isOnGround` | `0x00187520 MAPhysicsBody::IsOnGround` | verified | x87: y - MATerrain::GetHeight < 0.05f (0x2e854c) |
 | `MAPhysicsBody::computeZoneMask` | `0x00187550` | verified | assembly read: layer 0; a player's layer 8; non-flyer movers layers 1, 4 (not tank +0x8a5, not player), 7 (not player); non-mechs also 6 (not player), 2, 3 (not tank +0x8a5); valid also without terrain info. OpenMA: a missing parent (a crash) is no player |
 | `MAPhysicsBody::zoneMask` | `0x001880b0` | verified | |
 | `MAPhysicsBody::isZoneAllowed` | `0x001880d0` | verified | decomp: false where mask & zone, or for a tank with +0x8a5 on zone-less ground |
-| `MAPhysicsBody::resolveSteepSlope` | `0x00187790 MAPhysicsBody::ResolveSteepSlope` | verified | x87 review (fastlen3, transc), assembly read: Terrain::GetHeightAndNormal then TerrainSlopeNormal(6.0f) (the first's normal overwritten), or the contact's normal; horizontal = float(SqrtClamped(float(nx² + nz²))); slope = float(Atan2(horizontal, ny) * 57.29578f); \|slope\| > 7.0f or a contact; r = (0, float(c*ny - s*h), float(c*h + s*ny)) with SinCos(pi/2); heading float(Atan2(nx, nz)); q = (float(rz*sh + rx*ch), ry, rz*ch - rx*sh **unrounded in the dot, stored rounded**); dot (qy*vy + qz*vz) + qx*vx <= 0 or a contact; speed float(50 * t), 70 unless `< 70`; q normalized, x and y float(q*k*dt) unrounded in between, z float(float(q*k)*dt); FastLength3(x, 0, z) != 0 as "moved"; ResolveContacts; pos += q; terrain height unless a contact; time = float(dt + time); after a move the contact clears and a zero FastLength3 zeroes the time. ulp-level: FSIN/FCOS/FPATAN through core::math |
+| `MAPhysicsBody::resolveSteepSlope` | `0x00187790 MAPhysicsBody::ResolveSteepSlope` | verified | x87 review (fastlen3, transc), assembly read: Terrain::GetHeightAndNormal (E13, called directly, with a copy of the position) then TerrainSlopeNormal(6.0f) (the first's normal overwritten), or the contact's normal; horizontal = float(SqrtClamped(float(nx² + nz²))); slope = float(Atan2(horizontal, ny) * 57.29578f); \|slope\| > 7.0f or a contact; r = (0, float(c*ny - s*h), float(c*h + s*ny)) with SinCos(pi/2); heading float(Atan2(nx, nz)); q = (float(rz*sh + rx*ch), ry, rz*ch - rx*sh **unrounded in the dot, stored rounded**); dot (qy*vy + qz*vz) + qx*vx <= 0 or a contact; speed float(50 * t), 70 unless `< 70`; q normalized, x and y float(q*k*dt) unrounded in between, z float(float(q*k)*dt); FastLength3(x, 0, z) != 0 as "moved"; ResolveContacts; pos += q; terrain height unless a contact; time = float(dt + time); after a move the contact clears and a zero FastLength3 zeroes the time. ulp-level: FSIN/FCOS/FPATAN through core::math |
 | `MAPhysicsBody::applyPush` | `0x00187aa0` | verified | x87: assembly read: x rounded before its sum (float(dx*k*dt)), y unrounded, z float(dz*k) then * dt unrounded; the push cleared always |
 | `MAPhysicsBody::pushOffMover` | `0x00187b80 MAPhysicsBody::PushOffMover` | verified | assembly read: a mover hit with distance < 2.0f: unless an MATank with +0x8a5 or a crusher (+0x9c bit 6), push away level (Vec3::Sub, y = 0, normalized); true for any mover within 2. OpenMA: a mover without a body pushes nothing |
 | `MAPhysicsBody::pushOffBuilding` | `0x00187c60 MAPhysicsBody::PushOffBuilding` | verified | assembly read: only an exact MAMech steering to an angle, not under an exact MAPlayer; an MABuilding (kind) that is no bridge, distance < 2.0f. OpenMA: an ownerless node (a crash) is no building |
@@ -147,20 +148,20 @@ and not in the unit.
 
 | MA | Owner | Called by | Neutral value |
 | --- | --- | --- | --- |
-| `0x000e5620 GameOptions::Get` +0x84, `0x000d2770 PlayerList::GetPlayer`, `0x000d2880`, `0x000d2700`, `0x000d2390`, MAPlayer +0xa8, +0xc2, +0xe8, +0xec (`0x000d3fe0`), the profile bytes 0x38637d/0x384b0d | G03 | MechArmor, MAMover | single player, none, -1, false, 0 |
+| the profile bytes 0x38637d/0x384b0d | G03 (the profile blocks are G33's) | MechArmor | false |
 | `0x000ef5c0`, `0x000ef5f0`, `0x000eeef0`, `0x000f25f0 MAMech::ApplyAnimSpeed`, `0x000f15d0 MAMech::Stomp`, MAMech +0x970/+0x974/+0x4bc and slot 57 (`0x000f3cd0`), `0x000f5f30` (no unit) | G05 | MechArmor, MAPhysicsBody | true, -1, 0, the vector unchanged, nothing, 0, false |
 | `0x000c6110` | G08 | DestroyArmLocation | nothing |
 | MAProjectile +0x1f0/+0x218/+0x228/+0x258 (`0x00128ee0`) | G09 | the damage readers | 0, -1 |
 | MATurret +0x890, MATank +0x8a5 (`0x001381b0`, `0x001399e0`) | G10 | Activate, the zones, the pushes | 0, false |
 | MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | nothing; 0 |
-| `0x000de590 MATerrain::GetHeight`, `0x000de9d0 GetNormal`, `0x0013b9f0 MATerrainInfo::Get`, `0x0013baa0`, `0x0013ba70`, `0x0013bb00`, TerrainLayer +0x10 | G17 | MAPhysicsBody | 0, (0, 1, 0), none (no zones) |
-| `0x000628a0 Terrain::GetHeight`, `0x00062ad0 GetHeightAndNormal` | E13 | TerrainSlopeNormal, ResolveSteepSlope | 0, the normal unchanged |
+| `0x000de590 MATerrain::GetHeight`, `0x000de9d0 GetNormal`, `0x0013b9f0 MATerrainInfo::Get`, `0x0013baa0`, `0x0013ba70`, `0x0013bb00`, TerrainLayer +0x10, the terrain global 0x387d38 (`0x000dea40 MATerrain::Activate`) | G17 | MAPhysicsBody | 0, (0, 1, 0), none (no zones); without the terrain global the heights are 0 and the normal unchanged |
 | MABuildingDestroyed +0x194 (`0x00126fd0`), MAEffect +0x190/+0x220/+0x22c (`0x001309f0`), MAEffectShield +0x230 (`0x00130180`), MARubble +0x230 (`0x0012faa0`), MACorporalDestroyed +0x190 (`0x0017aca0`) | G20/G21 | the damage readers, SpawnShield | 0, -1 |
 | MAModSubObjectState +0xe0 (`0x0015d530`) | G25 | the armour's callbacks | 0 |
 | `0x00195180 MAMsg::IsValid` | G28 | the messages' slot 1 | MoeMsg's check |
-| `0x000d2220 ChatterBox::Get`, `0x000d2060 PlayEvent` | G30 | the defense sounds | nothing |
 
-Called directly: MACorporal (G04: Update, Activate, Preload, CopyFromTemplate,
+Called directly: GameOptions, the player list and MAPlayer's members (G03,
+through `PlayerAccess.h`), ChatterBox (G30), Terrain::GetHeight and
+GetHeightAndNormal (E13), MACorporal (G04: Update, Activate, Preload, CopyFromTemplate,
 Save/LoadProperties, PreDamage, the flags, the body, the last attacker),
 MAEntity::TakeDamage and ActivateCB, MAModSubObject::GetNode (G22), the
 World (G02: SpawnTemplate, RemoveModifiersUnderNode, ReportError, the net
@@ -223,6 +224,6 @@ and without gravity, GetGroundHeight's resting rule, the probe filter.
 
 ## Summary
 
-84 rows (covering the 87 functions of the unit and ArmorLocation's two,
-0x189ed0 and 0x189ef0, moved from G11 at review): verified 77, fixed 0,
-deviation 5, inferred 0, open 0, openma 2; not ported 0; missing 3.
+85 rows (covering the 87 functions of the unit and ArmorLocation's two,
+0x189ed0 and 0x189ef0, moved from G11 at review): verified 77, fixed 1,
+deviation 4, inferred 0, open 0, openma 3; not ported 0; missing 3.

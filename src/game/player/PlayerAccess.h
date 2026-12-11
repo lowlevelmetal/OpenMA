@@ -11,8 +11,10 @@
 
 #include "core/Vector.h"
 #include "game/player/MAPlayer.h"
+#include "game/player/PlayerStats.h"
 
 #include <cstdint>
+#include <string>
 
 namespace ma::game::player_access {
 
@@ -31,9 +33,25 @@ inline void destroyHUD(engine::MoeEntity* p) {
     if (MAPlayer* m = asMAPlayer(p))
         m->destroyHUD();
 }
+// +0x90: MAEntity's nation.
+inline std::int32_t nation(const engine::MoeEntity* p) {
+    const MAPlayer* m = asMAPlayer(p);
+    return m != nullptr ? m->nation() : 0;
+}
+// MA 0x000d25d0 (OpenMA: Name): +0xc8, the name a network game gives.
+inline std::u16string name(const engine::MoeEntity* p) {
+    const MAPlayer* m = asMAPlayer(p);
+    return m != nullptr ? m->name() : std::u16string();
+}
 inline std::int32_t index(const engine::MoeEntity* p) { // +0xa8
     const MAPlayer* m = asMAPlayer(p);
     return m != nullptr ? m->index() : MAPlayer::kMaxPlayers;
+}
+// MA 0x000d2700 MAPlayer::GetLocalIndex (the original passes +0xa8, which
+// it ignores)
+inline std::int32_t localIndex(const engine::MoeEntity* p) {
+    const MAPlayer* m = asMAPlayer(p);
+    return m != nullptr ? m->localIndex() : 0;
 }
 inline std::uint32_t cameraUid(engine::MoeEntity* p) { // +0xac
     const MAPlayer* m = asMAPlayer(p);
@@ -63,6 +81,10 @@ inline void setDeathPosition(engine::MoeEntity* p, const Vec3& position) { // +0
     if (MAPlayer* m = asMAPlayer(p))
         m->setDeathPosition(position);
 }
+inline float respawnTime(const engine::MoeEntity* p) { // +0xe8
+    const MAPlayer* m = asMAPlayer(p);
+    return m != nullptr ? m->respawnTime() : 0.0f;
+}
 inline void setRespawnTime(engine::MoeEntity* p, float time) { // +0xe8
     if (MAPlayer* m = asMAPlayer(p))
         m->setRespawnTime(time);
@@ -74,6 +96,11 @@ inline MAPlayerHUD* hud(engine::MoeEntity* p) { // +0xf4
 inline std::uint32_t loadoutTemplate(engine::MoeEntity* p) { // +0x194
     const MAPlayer* m = asMAPlayer(p);
     return m != nullptr ? m->loadoutTemplate() : 0;
+}
+// +0xec slot 0 (MA 0x00102f70): statistic `stat`; 0 without statistics.
+inline std::int32_t stat(engine::MoeEntity* p, std::int32_t stat) {
+    const MAPlayer* m = asMAPlayer(p);
+    return m != nullptr && m->stats() != nullptr ? m->stats()->get(stat) : 0;
 }
 // MA 0x000e5850 MAPlayer::AddStat (inlined by its callers in places)
 inline void addStat(engine::MoeEntity* p, std::int32_t stat, std::int32_t amount) {

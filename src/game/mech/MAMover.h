@@ -101,8 +101,10 @@ public:
     // slot 45 (+0xb4) MA 0x00106820 (unnamed; OpenMA: MAMover::SetThrottle)(
     // fraction): the same with the body's throttle percent.
     virtual void setThrottle(float fraction);
-    // slot 46 (+0xb8) MA 0x00011b30 (no-op).
-    virtual void slot46(std::uint32_t /*unused*/) {}
+    // slot 46 (+0xb8) MA 0x00011b30 (no-op): the lateral (turn) input, a
+    // float (MoverController::OnTurn MA 0x00184ff0 passes it; MAMech's MA
+    // 0x000ef160 forwards it to its slot 51 or 52).
+    virtual void slot46(float /*lateral*/) {}
 
     // --- property interface (+0x20, vtable 0x0030004c) -----------------------
     // slot 0 MA 0x00107570 MAMover::SaveProperties
@@ -158,6 +160,8 @@ public:
     float accuracyRadius() const { return m_accuracyRadius; }
     float accuracyOverrideRadius() const { return m_accuracyOverrideRadius; }
     float engageRadius() const { return m_engageRadius; }
+    // +0x1a0 written directly by MAActionAttribute's "Engage Radius" (unit G29).
+    void setEngageRadius(float radius) { m_engageRadius = radius; }
     float disengageRadius() const { return m_disengageRadius; }
     float preferredRange() const { return m_preferredRange; }
     float fireTime() const { return m_fireTime; }

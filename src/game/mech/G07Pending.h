@@ -19,6 +19,7 @@ namespace ma::engine {
 class MoeEntity;
 class MoeMsg;
 class SceneNode;
+class Terrain;
 } // namespace ma::engine
 
 namespace ma::game {
@@ -27,22 +28,7 @@ class MAAIBrain;
 
 namespace ma::game::g07_pending {
 
-// --- G03: game options, the players, the profile -------------------------------------------
-// MA 0x000d2700 MAPlayer::GetLocalIndex(index): 0 while pending.
-std::int32_t MAPlayer_getLocalIndex(engine::MoeEntity* player, std::int32_t index);
-// MAPlayer +0xa8 (constructor MA 0x000d3fe0): the player's index; -1 while
-// pending.
-std::int32_t MAPlayer_index(const engine::MoeEntity* player);
-// MAPlayer +0xc2 (constructor MA 0x000d3fe0): a byte the damage rumble
-// requires (the player's rumble on); false while pending.
-bool MAPlayer_rumbleOn(const engine::MoeEntity* player);
-// MAPlayer +0xe8 (constructor MA 0x000d3fe0): the game time (s) MechArmor's
-// network cooldown measures from; 0 while pending.
-float MAPlayer_lastDamageTime(const engine::MoeEntity* player);
-// MAPlayer +0xec (constructor MA 0x000d3fe0): the statistics object; its
-// slot 0 reads a statistic, slot 1 writes one. Adds one to `stat` and reads
-// it once more (the original's third call, whose answer is dropped).
-void MAPlayer_incrementStat(engine::MoeEntity* player, std::int32_t stat);
+// --- G03: the profile -----------------------------------------------------------------------
 // 0x0038637d and 0x00384b0d: the Vibration byte of the first and second
 // player's profile (local/re/maps/input.md 6); false while pending.
 bool Profile_vibrationP1();
@@ -134,12 +120,11 @@ const void* MATerrainInfo_layer(void* info, std::int32_t a, std::int32_t n);
 std::uint32_t TerrainLayer_bits(const void* layer);
 // MA 0x0013bb00 (unnamed): the zone bits at (x, z); 0 while pending.
 std::uint32_t MATerrainInfo_zoneBitsAt(void* info, float x, float z);
-// MA 0x000628a0 Terrain::GetHeight(position) on the terrain 0x00387d38:
-// 0 while pending.
-X87 Terrain_getHeight(const Vec3& position);
-// MA 0x00062ad0 Terrain::GetHeightAndNormal(position, normal) on the
-// terrain 0x00387d38: leaves the normal as it is while pending.
-X87 Terrain_getHeightAndNormal(const Vec3& position, Vec3& normal);
+// MA 0x00387d38: the terrain (engine::Terrain) MATerrain::Activate (MA
+// 0x000dea40, unit G17) makes and stores; Terrain::GetHeight (MA 0x000628a0)
+// and GetHeightAndNormal (MA 0x00062ad0) are called on it directly. Null
+// while pending.
+engine::Terrain* Terrain_instance();
 
 // --- G25: MAModSubObjectState -----------------------------------------------------------------
 // MAModSubObjectState +0xe0 (class of unit G25): its flags (0x800..0x8000

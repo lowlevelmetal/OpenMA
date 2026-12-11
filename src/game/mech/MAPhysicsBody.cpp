@@ -10,6 +10,7 @@
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "engine/terrain/Terrain.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAMover.h"
@@ -57,6 +58,14 @@ constexpr float kSlopeNormalY = 0.9f;
 constexpr float kFreeRiseLimit = 2.0f;
 // MA 0x002e8dc4: -1, the backwards sign of the animation speed.
 constexpr float kMinusOne = -1.0f;
+
+// MA 0x000628a0 Terrain::GetHeight on the terrain global (0x00387d38), which
+// writes the height into the point it is given. OpenMA: 0 without a terrain
+// (MATerrain, unit G17, makes it; the original has one in every level).
+float terrainHeight(Vec3& probe) {
+    const engine::Terrain* terrain = pending::Terrain_instance();
+    return terrain != nullptr ? terrain->getHeight(probe) : 0.0f;
+}
 
 bool isOwnerExactly(const MoeEntity* owner, const char* name) {
     return owner != nullptr && owner->isExactly(classId(name));
@@ -134,16 +143,16 @@ Vec3& MAPhysicsBody::groundNormal(Vec3& out, const engine::MoeMotionState& state
 // normalized.
 void MAPhysicsBody::terrainSlopeNormal(const Vec3& pos, Vec3& out, float d) {
     Vec3 p{static_cast<float>(static_cast<X87>(d) + pos.x), pos.y, pos.z};
-    const auto hxPlus = static_cast<float>(pending::Terrain_getHeight(p));
+    const float hxPlus = terrainHeight(p);
     p.x = static_cast<float>(static_cast<X87>(pos.x) - d);
-    const auto hxMinus = static_cast<float>(pending::Terrain_getHeight(p));
+    const float hxMinus = terrainHeight(p);
     p.x = pos.x;
     p.z = static_cast<float>(static_cast<X87>(d) + pos.z);
-    const auto hzPlus = static_cast<float>(pending::Terrain_getHeight(p));
+    const float hzPlus = terrainHeight(p);
     p.z = static_cast<float>(static_cast<X87>(pos.z) - d);
     const auto span = static_cast<float>(static_cast<X87>(d) + d);
     const auto b = static_cast<float>(static_cast<X87>(hxPlus) - hxMinus);
-    const X87 e = static_cast<X87>(hzPlus) - pending::Terrain_getHeight(p);
+    const X87 e = static_cast<X87>(hzPlus) - terrainHeight(p);
     Vec3 n{static_cast<float>(e * 0.0f - static_cast<X87>(span) * b),
            static_cast<float>(static_cast<X87>(span) * span),
            static_cast<float>(static_cast<X87>(b) * 0.0f - e * span)};
@@ -384,10 +393,15 @@ X87 MAPhysicsBody::groundHeight(const Vec3& pos) {
 // grows by dt, and goes back to 0 when the contacts stopped the slide. The
 // slope contact is cleared.
 void MAPhysicsBody::resolveSteepSlope(Vec3& pos, Vec3& vel, float slideTime, float dt) {
-    // The terrain's normal (Terrain::GetHeightAndNormal, the height dropped)
-    // is replaced by TerrainSlopeNormal's at once.
+    // The terrain's normal (MA 0x00062ad0 Terrain::GetHeightAndNormal on the
+    // terrain global with a copy of the position, the height dropped) is
+    // replaced by TerrainSlopeNormal's at once. OpenMA: without a terrain
+    // (unit G17) nothing is asked.
     Vec3 normal;
-    (void)pending::Terrain_getHeightAndNormal(pos, normal);
+    if (const engine::Terrain* terrain = pending::Terrain_instance()) {
+        Vec3 probe = pos;
+        (void)terrain->getHeightAndNormal(probe, normal);
+    }
     terrainSlopeNormal(pos, normal, 6.0f);
     if (m_slopeContact)
         normal = m_pushDir;

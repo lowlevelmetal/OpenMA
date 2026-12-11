@@ -9,30 +9,6 @@ using engine::MoeEntity;
 
 // --- G03 -----------------------------------------------------------------------------------------
 
-std::int32_t MAPlayer_getLocalIndex(MoeEntity* /*player*/, std::int32_t /*index*/) {
-    MA_PENDING(0x000d2700, "MAPlayer::GetLocalIndex");
-    return 0;
-}
-
-std::int32_t MAPlayer_index(const MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xa8 (index)");
-    return -1;
-}
-
-bool MAPlayer_rumbleOn(const MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xc2 (rumble on)");
-    return false;
-}
-
-float MAPlayer_lastDamageTime(const MoeEntity* /*player*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xe8 (last damage time)");
-    return 0.0f;
-}
-
-void MAPlayer_incrementStat(MoeEntity* /*player*/, std::int32_t /*stat*/) {
-    MA_PENDING(0x000d3fe0, "MAPlayer +0xec (statistics, slots 0 and 1)");
-}
-
 bool Profile_vibrationP1() {
     MA_PENDING(0x0038637d, "profile Vibration byte (player 1)");
     return false;
@@ -212,14 +188,9 @@ std::uint32_t MATerrainInfo_zoneBitsAt(void* /*info*/, float /*x*/, float /*z*/)
     return 0;
 }
 
-X87 Terrain_getHeight(const Vec3& /*position*/) {
-    MA_PENDING(0x000628a0, "Terrain::GetHeight");
-    return 0.0;
-}
-
-X87 Terrain_getHeightAndNormal(const Vec3& /*position*/, Vec3& /*normal*/) {
-    MA_PENDING(0x00062ad0, "Terrain::GetHeightAndNormal");
-    return 0.0;
+engine::Terrain* Terrain_instance() {
+    MA_PENDING(0x000dea40, "the terrain global 0x387d38 (MATerrain::Activate)");
+    return nullptr;
 }
 
 // --- G25 -----------------------------------------------------------------------------------------
