@@ -305,6 +305,18 @@ subtree after its update: its matrices as they are now are the previous ones
 of the game frame its changes belong to (tests/engine/scene
 `SwitchNodes.ANewlySelectedChildIsDrawnFromWhereItIsNow`).
 
+Checked on the retail data with a running level (tests/game/units
+`RetailPersonAnimation`): a Mission01 person driven forward walks and then
+runs with its animations, the walk's progress following the game clock and
+the leg bones posed in every game frame, and the player's 'Mech walks with
+the rate ApplyAnimSpeed gives; the drawn frames blend the bones. The
+people's `.node` files put their bones in the near LOD only (`first_switch
+100`, `last_switch` 200 or 250; the other LODs are single meshes), so beyond
+100 units from the camera a person is drawn in one pose, sliding, as the
+original draws it (SelectLOD `0x000579f0` takes the camera node's position,
+`0x0004c200`, in the cull pass `0x0004ec70`; BuildThresholds `0x00057bd0`
+scales nothing).
+
 ## Owned elsewhere, replaced or reassigned
 
 | MA | What | Where |
