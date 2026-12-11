@@ -17,6 +17,8 @@ kicks over; MAElemental, the debug-driven walker.
 | `src/game/units/MAPerson.h/.cpp` | | P | MAPerson (0x404 bytes, 47 slots) |
 | `src/game/units/MAFlyer.h/.cpp` | | P | MAFlyer (0x448 bytes, 48 slots) |
 | `src/game/units/MAElemental.h/.cpp` | | P | MAElemental (0x208 bytes, 47 slots) |
+| `src/game/units/MATurret.h/.cpp` | | P | MATurret (0x8ac bytes, 47 slots) |
+| `src/game/units/MATank.h/.cpp` | | P | MATank (0x8a8 bytes, 47 slots) |
 | `src/game/units/UnitHelpers.h/.cpp` | | P | the slot bodies the unit vtables share (0x137910, 0x137f50, 0x137980), the turret and tank track-node callbacks |
 | `src/game/units/RegisterG10.cpp`, `G10.regunit` | | P | the factories |
 | `src/game/units/G10Pending.h/.cpp` | | O | the stubs of G10's calls into code not ported yet |
@@ -31,7 +33,8 @@ Original address ranges: 0x110310-0x110397, 0x110440-0x1108bd,
 Classes (vtables read from the executable's index): MAPerson (0x301df8,
 0x301de0 at +0x98, 0x301de8 at +0x24, 0x301df0 at +0x20), MAFlyer
 (0x301fa8, 0x301f8c, 0x301f94, 0x301f9c), MAElemental (0x3066a8, 0x306690,
-0x306698, 0x3066a0).
+0x306698, 0x3066a0), MATurret (0x306798, 0x306780, 0x306788, 0x306790),
+MATank (0x306ba0, 0x306b84, 0x306b8c, 0x306b94).
 
 The brains are unit G11's: each unit's constructor builds its brain in place
 in the original (MAPerson at +0x238, the others at +0x1e4) and calls its
@@ -104,12 +107,38 @@ and the comparison polarities are noted per row.
 | `MAElemental::handleMessage` | `0x00137c20` (receiver slot 0) | verified | decomp: MACorporal::OnMessage, then type 0x67 to the debug drive (MA 0x00137a70, unit G03's `debugDriveUpdate`, which now reads +0x1e8 through `runThreshold`; its stub removed) |
 | (inherited) | `0x001378c0`, `0x001378d0` (property slots) | verified | 5-byte jumps to MAMover::SaveProperties / LoadProperties (Ghidra shows the targets' bodies) |
 | `registerG10` | `0x00235a50 StaticInit_Register_MAElemental` | verified | slot 203 |
+| `MATurret::MATurret` | `0x001381b0 MATurret::MATurret` | verified | decomp: MAMover's; the brain (MA 0x00190650, pending); the turret body (+0x398, MA 0x00217d90); +0x60c = 0; the barrel body (+0x610); +0x89c = +0x8a0 = 1000; +0x884 = 0; +0x888 = 0; +0x88c = 270, +0x894 = 90, +0x898 = 10, +0x8a4 = 20, +0x8a8 = -20; MoeEntity flag 0x8; +0xb4 = 2; both bodies SetMaxRotationSpeed(120), SetMaxRotationAccel(1000). +0x890 is not set (OpenMA: 0; LoadProperties always sets it) |
+| `MATurret::create` | `0x001389c0 MATurret::Create` | deviation | the C++ allocator (0x8ac bytes from the "Moe\MoeEntity" heap in the original) |
+| `MATurret::~MATurret` | `0x00137ec0`, `0x001382e0` (scalar deleting), `0x001381a0` (observer thunk) | verified | the bodies', the brain's (MA 0x00190610, pending), MAMover's |
+| `MATurret::classInfo`, `typeName` | `0x00137eb0 MATurret::GetClassInfo`, `0x00138130` | verified | 0x0034cc50; "Turret" |
+| `MATurret::isValidParent` | `0x00137f50` | verified | as MAPerson's |
+| `MATurret::update` | `0x001380e0 MATurret::Update` | verified | decomp: brain slot 6 (pending), the turret body's Step, the barrel body's when +0x884 is set, MAMover::Update |
+| `MATurret::slot26` | `0x00138140` | verified | decomp: a jump to the brain's slot 10 (MA 0x00190620, pending: 0) |
+| `MATurret::findTrackNodesCallback`, `unitFindTrackNodes` | `0x00138150 MATurret::FindTrackNodesCallback` | verified | decomp: kind of MAModSubObjectState (and not null): its +0xe0 (pending: 0) bit 0 gives slot 29's node to +0x60c, bit 1 to +0x884; true |
+| `MATurret::activate` | `0x00138300` (named maybe_MATurret::Activate) | verified | assembly: MAMover::Activate; TraversePostOrderThis(0x00138150, this, null); turret body SetSteerToAngle(1), +0x5fe (frozen) = 1; barrel body SetSteerToAngle(0), +0x876 = 1; arc < 360.0f (ordered): +0x600 = 1 (limited), SetAngleLimits(0, float(arc * -0.5f), float(arc * 0.5f)) (0x002ea0dc, 0x002e9e64); a parent kind of MACorporal: IgnoreCollisionsWith; without the corporal's 0x400: MATerrain::GetHeight (MA 0x000de590, unit G17, pending: 0) of the body's position above its y (ordered): SetTerrainFollow(0); 0x2000 cleared; GameOptions +0x84: a client sets MoeEntity's 0x30000, the host NetTrackEntity(this, 0) (MA 0x000c7210); brain slot 5 (pending: true). OpenMA: the terrain test skipped without a body |
+| `MATurret::syncModelToBody` | `0x001387c0` | verified | assembly: MACorporal's (false: false); a turret node equal to the barrel node: SetEuler(turret heading, barrel pitch, turret roll) each float(deg * 0.017453292f) (0x002ea128) through slot 13, true; else the turret body's three angles through slot 13; a barrel node with the barrel body steering to angles: its three angles through slot 31 (the checked SetRotation) |
+| `MATurret::copyFrom` | `0x00138910 MATurret::CopyFrom` | verified | decomp: +0x88c, +0x898, +0x890, +0x894, +0x89c, +0x8a0, +0x888, +0x8a8, +0x8a4; the turret body's SetMaxRotationSpeed(source's +0x4b8); MAMover's. OpenMA: guarded |
+| `MATurret::saveProperties`, `loadProperties` | `0x00138a70 MATurret::SaveProperties`, `0x001390c0 MATurret::LoadProperties` | verified | decomp: TurretArc (default 360), TurretSpeed (the turret body's max rotation speed, default 120), TurretRadius (100), AquireArc (120), MinPitch, MaxPitch, FiringArc (current), AquireTime (uint32, 1000), DisengageTime (uint32, 5000), SpotLightTurret (int32, current); then MAMover's. MAMover::Activate (unit G07) now reads TurretRadius directly (its stub removed) |
+| `MATank::MATank` | `0x001399e0 MATank::MATank` | verified | assembly: MAMover's; the brain (MA 0x00190940, pending); +0x394 = 100, +0x398 = 15, +0x39c = 0, +0x3a0 = 0, +0x3a4 = 0.01, +0x3a8 = 70, +0x3ac = 0; the turret body (+0x3b0); +0x624 = 0, +0x628 = 270; the barrel body (+0x62c); MoeEntity flag 0x8; +0x8a0 = 0, +0x8a4 = +0x8a5 = 0; the corporal's 0x800; +0xb4 = 2; turret body 120 / 1000, barrel body 10 / 1000 |
+| `MATank::create` | `0x0013a130 MATank::Create` | deviation | the C++ allocator (0x8a8 bytes from the "Moe\MoeEntity" heap in the original) |
+| `MATank::~MATank` | `0x00139770`, `0x00139b30` (scalar deleting), `0x001399d0` (observer thunk) | verified | the bodies', the brain's (MA 0x001908d0, pending), MAMover's |
+| `MATank::classInfo`, `typeName` | `0x00139760 MATank::GetClassInfo`, `0x00139970` | verified | 0x0034cc78; "Tank" (0x00306cd8) |
+| `MATank::isValidParent` | `0x00137910` | verified | as MAFlyer's |
+| `MATank::update` | `0x00139920 MATank::Update` | verified | decomp: MAMover::Update, brain slot 6 (pending), +0x8a4 = 0, the turret's then the barrel's Step |
+| `MATank::findTrackNodesCallback` | `0x00139980 MATank::FindTrackNodesCallback` | verified | decomp: as MATurret's with +0x624 and +0x8a0 |
+| `MATank::activate` | `0x00139b50 MATank::Activate` | verified | decomp: MAMover::Activate; the track nodes; both bodies SetSteerToAngle(1) and frozen (+0x616, +0x892); +0x1a0 == 0 takes +0x394; brain slot 5 (pending: true) |
+| `MATank::syncModelToBody` | `0x00139fa0` | verified | assembly: MACorporal's (false: false); the turret node's Transform::GetEuler (MA 0x001f5750) outputs, its yaw replaced by float(turret heading * 0.017453292f), SetEuler through slot 13; the barrel node's, its pitch replaced by float(barrel pitch * k), slot 13 |
+| `MATank::postDamage` | `0x00139eb0` | verified | assembly: no sender entity: ApplyImpact(false); exactly MAProjectile: unless +0x8a5 or +0x8a4, AlignToNormal(msg +0x28, the impact's +0x10) and +0x8a4 = 1; kind of MAPerson or MARubble or exactly MAPowerUp: nothing; else ApplyImpact(true); MAMover::PostDamage |
+| `MATank::copyFrom` | `0x0013a080 MATank::CopyFrom` | verified | decomp: +0x628, +0x398, +0x3a8, +0x394, the turret body's max rotation speed (+0x4d0), +0x3ac, +0x8a5, +0x39c, +0x3a0, +0x3a4; MAMover's. OpenMA: guarded |
+| `MATank::saveProperties`, `loadProperties` | `0x0013a1e0 MATank::SaveProperties`, `0x0013a840 MATank::LoadProperties` | verified | decomp: TurretArc (default 360), TurretSpeed (120, the turret body), EngageRadius, FiringArc (current), IsBoat (0), SlowToFire (0), MaxFireSpeed, AtSpeedTime, EvasionArc (current), EvasionShot (0); then MAMover's |
+| `MATank::isBoat` | (field +0x8a5) | verified | MAPhysicsBody's zones and pushes (unit G07) and MACorporal::ApplyDamage's ram sound (unit G04) read it directly now (their stubs removed) |
+| `registerG10` | `0x00235a70 StaticInit_Register_MATurret`, `0x00235a90 StaticInit_Register_MATank` | verified | slots 204, 205 |
 
 ## Missing
 
 | MA | What porting it needs |
 | --- | --- |
-| `0x001103a0`, `0x001108c0`, `0x00110960`; `0x00111400`, `0x001117e0`, `0x00111940`; `0x00137930`, `0x00137950`, `0x00137960` | the editor's attribute slots (not ported) |
+| `0x001103a0`, `0x001108c0`, `0x00110960`; `0x00111400`, `0x001117e0`, `0x00111940`; `0x00137930`, `0x00137950`, `0x00137960`; `0x00137f90`, `0x00138460`, `0x00138620`; `0x00139800`, `0x00139bd0`, `0x00139d60` | the editor's attribute slots (not ported) |
 
 ## Summary
 

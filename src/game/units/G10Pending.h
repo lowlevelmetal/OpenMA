@@ -75,6 +75,10 @@ void MAPersonAIBrain_clearFired(MAAIBrain* brain);
 // height the helicopter holds.
 float MAFlyerAIBrain_holdHeight(const MAAIBrain* brain);
 
+// --- G17: the terrain ---------------------------------------------------------------------------
+// MA 0x000de590 MATerrain::GetHeight(position): 0 while pending.
+X87 MATerrain_getHeight(const Vec3& position);
+
 // --- G25: MAModSubObjectState -----------------------------------------------------------------
 // MAModSubObjectState +0xe0 (constructor MA 0x0015d530): its flags; bit 0
 // marks a turret's (or tank turret's) yaw node, bit 1 its barrel's pitch

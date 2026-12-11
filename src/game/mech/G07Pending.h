@@ -67,7 +67,7 @@ void MAMech_prepareLimb(engine::MoeEntity* mech, engine::MoeEntity* limb);
 // limb was lost.
 void MAWeaponLoadout_c6110(engine::MoeEntity* loadout);
 
-// --- G09/G10/G20/G21: fields of the damage sources and other classes ---------------------
+// --- G09/G20/G21: fields of the damage sources and other classes ---------------------------
 // MAProjectile (constructor MA 0x00128ee0): +0x1f0 splash damage, +0x218
 // direct damage, +0x228 (handed to MAAIBrain::NotifyAttacker), +0x258 the
 // player index of its shooter.
@@ -88,12 +88,6 @@ std::uint32_t MARubble_damage(const engine::MoeEntity* rubble);
 // MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
 float MABuildingDestroyed_damageRate(const engine::MoeEntity* e);
 float MACorporalDestroyed_damageRate(const engine::MoeEntity* e);
-// MATurret +0x890 (constructor MA 0x001381b0): the turret's engagement
-// radius.
-float MATurret_engageRadius(const engine::MoeEntity* turret);
-// MATank +0x8a5 (constructor MA 0x001399e0): a byte that keeps a tank out
-// of zone-less ground and from being pushed (a boat's, by its use).
-bool MATank_field8a5(const engine::MoeEntity* tank);
 
 // --- G11: the AI brain ---------------------------------------------------------------------------
 // MAAIBrain +0x84 (class of unit G11): the brain runs (MAMover's "AI

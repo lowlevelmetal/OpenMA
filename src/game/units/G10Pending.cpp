@@ -111,6 +111,13 @@ float MAFlyerAIBrain_holdHeight(const MAAIBrain* /*brain*/) {
     return 0.0f;
 }
 
+// --- G17 -----------------------------------------------------------------------------------------
+
+X87 MATerrain_getHeight(const Vec3& /*position*/) {
+    MA_PENDING(0x000de590, "MATerrain::GetHeight");
+    return 0.0;
+}
+
 // --- G25 -----------------------------------------------------------------------------------------
 
 std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {

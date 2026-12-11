@@ -201,7 +201,7 @@ MoeImpactInfo::InitFromBody, MoePhysics::DampedSpring 0x00218080), E02 (the
 voice's Release), E08 (Object3D::AddMesh, SceneMgr::CollisionQueryB as
 `collisionPair` with E08's request and hit records) and G22 (MAModSubObject's
 slot 29 GetNode) and G07 (MAPhysicsBody, the damage and destroyed
-messages). OpenMA: before its activation a corporal has no body and keeps
+messages); MATank's IsBoat (+0x8a5, unit G10) since G10 landed. OpenMA: before its activation a corporal has no body and keeps
 its physics info, which answers its position and heading; the code that
 reads or moves the body skips it (or reads the corporal's own position and
 heading, `bodyPosition`/`bodyAngles`), and a modifier that

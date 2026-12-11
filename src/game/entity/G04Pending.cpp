@@ -50,11 +50,6 @@ std::int32_t MAMech_type(const MoeEntity* /*mech*/) {
     return 0;
 }
 
-bool MATank_field8a5(const MoeEntity* /*tank*/) {
-    MA_PENDING(0x001399e0, "MATank +0x8a5");
-    return false;
-}
-
 // --- G08 -----------------------------------------------------------------------------------------
 
 float MAWeaponLoadout_groupMaxRange(MoeEntity* /*loadout*/, std::int32_t /*group*/, std::int32_t /*a*/,

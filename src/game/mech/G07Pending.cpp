@@ -69,7 +69,7 @@ void MAWeaponLoadout_c6110(MoeEntity* /*loadout*/) {
     MA_PENDING(0x000c6110, "MAWeaponLoadout (weapon groups after a lost limb)");
 }
 
-// --- G09/G10/G20/G21 -----------------------------------------------------------------------------
+// --- G09/G20/G21 ---------------------------------------------------------------------------------
 
 std::uint32_t MAProjectile_splashDamage(const MoeEntity* /*p*/) {
     MA_PENDING(0x00128ee0, "MAProjectile +0x1f0 (splash damage)");
@@ -125,15 +125,6 @@ float MACorporalDestroyed_damageRate(const MoeEntity* /*e*/) {
     return 0.0f;
 }
 
-float MATurret_engageRadius(const MoeEntity* /*turret*/) {
-    MA_PENDING(0x001381b0, "MATurret +0x890 (engagement radius)");
-    return 0.0f;
-}
-
-bool MATank_field8a5(const MoeEntity* /*tank*/) {
-    MA_PENDING(0x001399e0, "MATank +0x8a5");
-    return false;
-}
 
 // --- G11 -----------------------------------------------------------------------------------------
 

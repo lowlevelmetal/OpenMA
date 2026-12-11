@@ -15,6 +15,7 @@
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAMover.h"
 #include "game/player/MAPlayer.h"
+#include "game/units/MATank.h"
 #include "game/world/World.h"
 
 namespace ma::game {
@@ -185,7 +186,7 @@ void MAPhysicsBody::computeZoneMask() {
         if (!m_owner->isKindOf(classId("MAFlyer")) && m_owner->isKindOf(classId("MAMover"))) {
             bool tankFlag = false;
             if (m_owner->isExactly(classId("MATank")))
-                tankFlag = pending::MATank_field8a5(m_owner);
+                tankFlag = static_cast<const MATank*>(m_owner)->isBoat(); // MATank +0x8a5 (unit G10)
             layerBits(1, mask);
             if (const void* layer = pending::MATerrainInfo_layer(info, 0, 4); layer && !tankFlag && !player)
                 mask |= pending::TerrainLayer_bits(layer);
@@ -215,7 +216,7 @@ std::uint32_t MAPhysicsBody::zoneMask() {
 bool MAPhysicsBody::isZoneAllowed(const Vec3& pos) {
     bool tankFlag = false;
     if (m_owner->isExactly(classId("MATank")))
-        tankFlag = pending::MATank_field8a5(m_owner);
+        tankFlag = static_cast<const MATank*>(m_owner)->isBoat(); // MATank +0x8a5 (unit G10)
     if (void* info = pending::MATerrainInfo_get()) {
         if (!m_zoneMaskValid)
             computeZoneMask();
@@ -276,7 +277,7 @@ bool MAPhysicsBody::pushOffMover(const engine::SceneQueryResult& hit) {
         return false;
     if (!(hit.distance < kPushReach))
         return false;
-    const bool tankHeld = e->isExactly(classId("MATank")) && pending::MATank_field8a5(e);
+    const bool tankHeld = e->isExactly(classId("MATank")) && static_cast<const MATank*>(e)->isBoat(); // +0x8a5
     auto* other = static_cast<MACorporal*>(e);
     if (!tankHeld && !(other->corporalFlags() & corporal_flag::MechCrush)) {
         engine::MoePhysicsBody* theirs = other->physicsBody();
