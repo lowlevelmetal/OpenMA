@@ -35,14 +35,14 @@ constexpr std::size_t kFireEvery = 50;      // SpawnFires
 
 // MA 0x001a3200 (unnamed): the length of the node's world x axis ((1, 0, 0)
 // through the world matrix's 3x3, Vec3::RotateByMatrix3, then
-// Math::SqrtClamped of ((z z + y y) + x x)).
+// Math::SqrtClamped of float((x x + y y) + z z), read in assembly).
 float xAxisScale(const SceneNode& node) {
     Vec3 axis{1.0f, 0.0f, 0.0f};
     node.world().rotateInPlace(axis); // MA 0x001f6770
     const X87 x = axis.x;
     const X87 y = axis.y;
     const X87 z = axis.z;
-    return static_cast<float>(math::sqrtClamped(static_cast<float>((z * z + y * y) + x * x)));
+    return static_cast<float>(math::sqrtClamped(static_cast<float>((x * x + y * y) + z * z)));
 }
 
 // MA 0x001a2f40 (unnamed): the vertices written into the group's memory

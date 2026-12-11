@@ -56,7 +56,9 @@ Numerics: read in assembly (REA `procedure_assembly`): 0x1271d0, 0x126f10,
 0x1a2e00, 0x1a8900, 0x1a8990, 0x140b0, and in review 0x1a8a30, 0x1a3030,
 0x1a8b00, 0x1a8c00, 0x1a8d70, 0x1a9570, 0x1a9270, 0x1a97b0, 0x1a8fe0,
 0x1a4450, 0x1a4ae0, 0x1a4a20, 0x1a4950, 0x1a4310, 0x1a3130, 0x1a43a0,
-0x118710, 0x37d00. Constants: 0.25 (double 0x304738 compared,
+0x118710, 0x37d00, 0x1a3200, 0x1a3cb0, 0x1a4ee0, 0x18d9a0, 0x18dda0,
+0x18dfb0, 0x18e1c0, 0x117380, 0x1175d0, 0x118420, 0x118b20, 0x117820,
+0x119fc0, 0x1192c0, 0x1271d0, 0x126f10, 0x1a8990. Constants: 0.25 (double 0x304738 compared,
 float 0x2eba2c loaded), 0.1 (0x2e8678), 0.002 (0x304734), 300 (0x304730),
 0.0033333334 (0x300020), 0.9 (0x2fc334), 180 (0x2fd4dc), 1000 (0x2ecebc), 25
 (0x2fd4d8), 0.6 (0x302a58), 0.017453292 (0x2ea128), 57.295776 (0x2f6cc0),
@@ -157,7 +159,8 @@ review read them in assembly and fixed what differed (rows marked fixed).
 | `playGlassHit`, `playConcreteHit`, `spawnFires` | `0x001a3310 Building::PlayGlassHit`, `0x001a33b0`, `0x001a3470 BuildingMeshCut::SpawnFires` | verified | every 30th, 60th, 50th new vertex |
 | `isLargeTriangle` | `0x001a3030` | fixed | x87 read: the same body as 0x001a8a30 (`halfScaledCrossLength`, with the stores listed there), above 1.81 (ordered) |
 | `unpackVertex` | `0x001a2d90` (filed under G42) | verified | only the cutter calls it |
-| `vertexDifference`, `xAxisScale` | `0x001a3130`, `0x001a3200` | verified | x87 read (0x001a3130): a - b, each part an FSUB stored as a float, from the source's packed layout (OpenMA unpacks first: the same values) |
+| `vertexDifference` | `0x001a3130` | verified | x87 read: a - b, each part an FSUB stored as a float, from the source's packed layout (OpenMA unpacks first: the same values) |
+| `xAxisScale` | `0x001a3200` | fixed | x87 read: (1, 0, 0) through the world matrix's 3x3, SqrtClamped(float((x x + y y) + z z)), stored by the constructor at +0x98. The first port summed z first |
 | `building_damage::evalBasis3x4` | `0x001a2e00 BuildingDamage::EvalBasis3x4_SSE` | verified | assembly read: packed SSE, (base + s A) + t B rounded to float per operation; float arithmetic, not X87. Its caller (the shards) is open |
 | `Subdivider::area`, `halfScaledCrossLength` | `0x001a8a30` | fixed | x87 read: (b - a).z, all of c - a, (b - a).x * scale.x, (c - a).y and .z times the scale and the three cross parts are stored as floats, the rest stays on the stack; FastLength3 * 0.5f. The first port rounded every scaled difference |
 | `Subdivider::split` | `0x001a9570` | fixed | x87 read: an area below minArea (ordered) is emitted, NaN goes on; the scaled distance is stored as a float and a triangle beyond radius² (ordered) is emitted, NaN is shaped. The first port had both NaN polarities reversed. (A debug break below 0.01 when 0x00389810 is set; nothing sets it) |
@@ -197,4 +200,4 @@ The stubs this unit's functions replaced: unit G29's `MASpawner_SetEnabled`
 | --- | --- | --- |
 | integration test | damage a Mission01 building until it collapses, dump the hole records | the renderer and the projectile (G09) in a headless world |
 
-Rows: 80. Verified 64, fixed 11, deviation 5, inferred 0, open 0, openma 0. Missing 1.
+Rows: 81. Verified 64, fixed 12, deviation 5, inferred 0, open 0, openma 0. Missing 1.

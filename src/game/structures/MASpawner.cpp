@@ -297,7 +297,7 @@ const moe::ClassInfo* MASpawner::classInfo() const {
 
 // MA 0x001195a0 (unnamed; OpenMA: MASpawner::OnMessage)
 void MASpawner::handleMessage(engine::MoeMsg& msg) {
-    MoeEntity::handleMessage(msg); // MA 0x0006d990
+    MoeEntity::handleMessage(msg); // MA 0x00127bf0, a thunk to MoeEntity's (MA 0x0006d990)
     const std::int32_t type = msg.type();
     if (type == 0x66) {
         if (m_maxActiveSpawners != 0 && m_maxActiveSpawners <= m_activeCount)
