@@ -12,15 +12,15 @@ directicator and the cycle selection components of unit G35 share).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/gui/MAComponentWep.h/.cpp` | 75 / 96 | P | 0x000b3f80-0x000b3fc6, 0x000b4050-0x000b4279, 0x000b42d0-0x000b4377, 0x000b4410-0x000b44c3, vtable 0x2f6e60 |
-| `src/game/gui/MAComponentTargetingModeIndicator.h/.cpp` | 100 / 137 | P | 0x000b44d0-0x000b4566, 0x000b4700-0x000b4a9e, 0x000b5010-0x000b567b, vtable 0x2f72d0 |
-| `src/game/gui/MAComponentStatText.h/.cpp` | 137 / 229 | P | 0x000b5680-0x000b56c6, 0x000b5900-0x000b6037, 0x000b62e0-0x000b67e0, 0x000b6ac0-0x000b707e, vtable 0x2f7380 |
-| `src/game/gui/MAComponentCompass.h/.cpp` | 119 / 170 | P | 0x000bdfa0-0x000bdff6, 0x000be130-0x000be64a, 0x000beb00-0x000befd3, vtable 0x2f89f0 |
-| `src/game/gui/MAComponentDirecticator.h/.cpp` | 114 / 234 | P | 0x000bce30-0x000bd4ca, 0x000bd780-0x000bdab7, 0x000bdc00-0x000bdf92, vtable 0x2f8500 |
-| `src/game/gui/MAComponentRadar.h/.cpp` | 200 / 487 | P | 0x000befe0-0x000bf006, 0x000bf4d0-0x000c0355, 0x000c0970-0x000c0b83, 0x000c11e0-0x000c2476, vtable 0x2f9480 |
-| `src/game/gui/MAComponentHUDArrow.h/.cpp` | 71 / 86 | P | 0x000c2480-0x000c24d6, 0x000c2560-0x000c277e, 0x000c2940-0x000c2b5f, vtable 0x2f95c0 |
-| `src/game/gui/MAComponentDamage.h/.cpp` | 101 / 210 | P | 0x000c2b60-0x000c2c26, 0x000c2c90-0x000c304a, 0x000c30a0-0x000c3293, the table 0x0034bc28, vtable 0x2f9728 |
-| `src/game/gui/MAComponentLink.h/.cpp` | 80 / 108 | P | 0x000c32a0-0x000c35d0, 0x000c36c0-0x000c3874, the global 0x00384950, vtable 0x2f97c8 |
+| `src/game/gui/MAComponentWep.h/.cpp` | 78 / 96 | P | 0x000b3f80-0x000b3fc6, 0x000b4050-0x000b4279, 0x000b42d0-0x000b4377, 0x000b4410-0x000b44c3, vtable 0x2f6e60 |
+| `src/game/gui/MAComponentTargetingModeIndicator.h/.cpp` | 103 / 137 | P | 0x000b44d0-0x000b4566, 0x000b4700-0x000b4a9e, 0x000b5010-0x000b567b, vtable 0x2f72d0 |
+| `src/game/gui/MAComponentStatText.h/.cpp` | 140 / 229 | P | 0x000b5680-0x000b56c6, 0x000b5900-0x000b6037, 0x000b62e0-0x000b67e0, 0x000b6ac0-0x000b707e, vtable 0x2f7380 |
+| `src/game/gui/MAComponentCompass.h/.cpp` | 122 / 170 | P | 0x000bdfa0-0x000bdff6, 0x000be130-0x000be64a, 0x000beb00-0x000befd3, vtable 0x2f89f0 |
+| `src/game/gui/MAComponentDirecticator.h/.cpp` | 117 / 234 | P | 0x000bce30-0x000bd4ca, 0x000bd780-0x000bdab7, 0x000bdc00-0x000bdf92, vtable 0x2f8500 |
+| `src/game/gui/MAComponentRadar.h/.cpp` | 211 / 487 | P | 0x000befe0-0x000bf006, 0x000bf4d0-0x000c0355, 0x000c0970-0x000c0b83, 0x000c11e0-0x000c2476, vtable 0x2f9480 |
+| `src/game/gui/MAComponentHUDArrow.h/.cpp` | 74 / 86 | P | 0x000c2480-0x000c24d6, 0x000c2560-0x000c277e, 0x000c2940-0x000c2b5f, vtable 0x2f95c0 |
+| `src/game/gui/MAComponentDamage.h/.cpp` | 104 / 210 | P | 0x000c2b60-0x000c2c26, 0x000c2c90-0x000c304a, 0x000c30a0-0x000c3293, the table 0x0034bc28, vtable 0x2f9728 |
+| `src/game/gui/MAComponentLink.h/.cpp` | 86 / 108 | P | 0x000c32a0-0x000c35d0, 0x000c36c0-0x000c3874, the global 0x00384950, vtable 0x2f97c8 |
 | `src/game/gui/RegisterG37.cpp`, `G37.regunit` | 41 / 1 | P | 0x00234fa0-0x00234ff3, 0x002350c0-0x00235113, 0x00235140-0x00235193 |
 | `src/game/gui/G37Pending.h/.cpp` | 71 / 64 | O | the pending stubs (PLAN 4.7) |
 | `src/game/gui/MAComponentDebugText.h` (G34's) | | P | the text's fields protected for its subclasses; decideTypingDone callable by them |
@@ -291,6 +291,25 @@ Unit G35 (the cycle selection components) calls the link search
 | MA | What porting it needs |
 | --- | --- |
 | (none) | |
+
+## Review
+
+An independent review re-read these functions with REA (assembly for every
+float store, compare and conversion) against the port and found no
+difference: 0x000bf6a0 and 0x000bfee0 (the x87 review list, including
+Math::SinCos 0x001f5a80's output order: sine to the first pointer, cosine
+to the second), 0x000c1c50, 0x000c1d90, 0x000c20c0, 0x000c2350,
+0x000c2410, 0x000bf510, 0x000bf5a0, 0x000bf950 (the ctor's colours and
+defaults), 0x000be130, 0x000be1c0, 0x000be3c0, 0x000be530, 0x000bcee0,
+0x000bce40, 0x000bd010, 0x000bd1e0, 0x000bd3d0, 0x000b5900, 0x000b5a10
+(with its jump table 0x000b5c50), 0x000b5c60, 0x000b5d30, 0x000b5fc0,
+0x000b4110, 0x000b4520, 0x000b4760, 0x000b48d0, 0x000c2560, 0x000c2940,
+0x000c2bd0 (with its jump table 0x000c2c0c), 0x000c2cb0, 0x000c2d90,
+0x000c2ef0, 0x000c3380, 0x000c33e0, 0x000c3540. The constants 0x002e8dc0,
+0x002e98bc, 0x002ea128, 0x002f94d8, the strings 0x002f6f14 and 0x002f7534,
+the paper doll's table 0x0034bc28 with its strings and the attribute key
+strings were read again as bytes. Coverage (every address of
+`local/re/port/units/G37.tsv` cited in `src/` and listed here): 164 of 164.
 
 ## Summary
 
