@@ -58,10 +58,6 @@ const std::string& MAMech_SkinName(MoeEntity* mech);               // +0x9ac
 void MAMech_SetSkinName(MoeEntity* mech, const std::string& skin); // +0x9ac
 void MAMech_GetMultiplayerSkinName(MoeEntity* mech, int index);    // MA 0x000f4eb0
 
-// --- G08: weapons -----------------------------------------------------------------------------
-// The flag 0x384970 MA 0x000c62a0 (MAWeaponLoadout::Update) reads: cleared at the end of a session.
-void MAWeaponLoadout_ClearRefreshFlag();
-
 // --- G15: cameras, the load log ----------------------------------------------------------------
 // MA 0x00011820 CameraManager::Get, MA 0x000dcfe0 CameraManager::FindDefaultCamera, MA 0x000dd6c0
 // CameraManager::InitPlayerCameras.

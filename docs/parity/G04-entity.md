@@ -176,7 +176,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | `freezeSteer`, `toggleSteer`, `getTargetPoint` | `0x000e7c60`, `0x000e61e0`, `0x000e6580` (slots 34-36) | verified | |
 | `accumulateBounds`, `modelBounds` | `0x000e82f0`, `0x000e9290` | verified | haveOne passed down by value |
 | `setWeaponBits` | `0x000e5920` | verified | |
-| `groupInRange`, `selectedGroupValue`, `countSelectedBarrels`, `groupC56b0`, `releaseTriggers`, `resetWeapons`, `resetWeaponGroups`, `selectedGroupC56b0` | `0x000e6110`, `0x000e6150`, `0x000e6180`, `0x000e61a0`, `0x000e61c0`, `0x000e62a0`, `0x000e62d0`, `0x000e7a90` | verified | the loadout's (G08) pending |
+| `groupInRange`, `selectedGroupValue`, `countSelectedBarrels`, `groupC56b0`, `releaseTriggers`, `resetWeapons`, `resetWeaponGroups`, `selectedGroupC56b0` | `0x000e6110`, `0x000e6150`, `0x000e6180`, `0x000e61a0`, `0x000e61c0`, `0x000e62a0`, `0x000e62d0`, `0x000e7a90` | verified | the loadout's (G08, called directly since it landed) |
 | `notifyWeaponGroupSelected`, `selectWeaponGroup`, `cycleWeaponGroup`, `selectWeaponGroupFor`, `refillWeaponGroups` | `0x000e7d80`, `0x000e90b0`, `0x000e9120`, `0x000e9260`, `0x000e96d0` | verified | the named "MAEntity::" functions read MACorporal's +0xbc and +0x104: they are MACorporal's |
 | `triggerDefensive`, `triggerSelected`, `setWeaponTrigger` | `0x000e9200`, `0x000e9220`, `0x000e7ab0` | fixed | the aim object is the player's HUD (MAPlayerHUD, unit G14; local/re/maps/camera.md 10.4): slots 10-12 are Begin/End/IsStickyLock (0x001852b0, 0x001852c0, 0x001852d0), slot 13 GetTargetList (0x00199320, no arguments). The four values pushed before slot 13 are FireSalvo's (0x000c6810: targets, group, mode, the inverted value, 1) and the three before the second call the network report's (0x000c7370, RET 0x14: this, targets, group, mode, value). The first port read them as slot 13's arguments and inferred a fourth for the report (found in review). x87: 1 / value rounded when value != 0 (NaN divides) |
 | `MACorporal::slot26`, `updateAfterStep`, `slot40`, `postDamage` | `0x00105c20`, `0x00011b30`, `0x000e5fa0`, `0x00011b30` (ICF) | verified | |
@@ -209,8 +209,7 @@ stands in for a class not ported yet has no node. Every call into a unit not
 landed goes through `G04Pending.h` (one stub per target, `MA_PENDING` with
 the target's address): G03
 (GameOptions, MAPlayer), G14 (the HUD's sticky lock and target list), G05
-(MAMech fields), G08
-(the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
+(MAMech fields), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
 damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
 G17/G18/E13 (the terrain, the environment), G11/G13 (the
 path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). The OBB corner

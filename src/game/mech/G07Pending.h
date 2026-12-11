@@ -62,11 +62,6 @@ bool MAMech_slot57(engine::MoeEntity* mech);
 // code): prepares a spawned arm limb from the mech (its model path).
 void MAMech_prepareLimb(engine::MoeEntity* mech, engine::MoeEntity* limb);
 
-// --- G08: the weapon loadout ----------------------------------------------------------------
-// MA 0x000c6110 (unnamed): the loadout walks its weapon groups again after a
-// limb was lost.
-void MAWeaponLoadout_c6110(engine::MoeEntity* loadout);
-
 // --- G09/G10/G20/G21: fields of the damage sources and other classes ---------------------
 // MAProjectile (constructor MA 0x00128ee0): +0x1f0 splash damage, +0x218
 // direct damage, +0x228 (handed to MAAIBrain::NotifyAttacker), +0x258 the

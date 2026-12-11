@@ -334,7 +334,8 @@ bool World::noIterationCB(MoeEntity& entity, MoeEntity* list) {
         // Not collidable: the scene node stays as static geometry and the
         // entity goes.
         if (engine::SceneNode* node = entity_access::sceneNode(&entity)) {
-            pending::MACorporal_SetFlag19(&entity, false);
+            if (MACorporal* corporal = asCorporal(&entity))
+                corporal->setFlag19(false); // MA 0x000c6c90
             node->setOwner(nullptr);
         }
         entity.setPendingDelete(true);

@@ -150,7 +150,6 @@ and not in the unit.
 | --- | --- | --- | --- |
 | the profile bytes 0x38637d/0x384b0d | G03 (the profile blocks are G33's) | MechArmor | false |
 | `0x000ef5c0`, `0x000ef5f0`, `0x000eeef0`, `0x000f25f0 MAMech::ApplyAnimSpeed`, `0x000f15d0 MAMech::Stomp`, MAMech +0x970/+0x974/+0x4bc and slot 57 (`0x000f3cd0`), `0x000f5f30` (no unit) | G05 | MechArmor, MAPhysicsBody | true, -1, 0, the vector unchanged, nothing, 0, false |
-| `0x000c6110` | G08 | DestroyArmLocation | nothing |
 | MAProjectile +0x1f0/+0x218/+0x228/+0x258 (`0x00128ee0`) | G09 | the damage readers | 0, -1 |
 | MATurret +0x890, MATank +0x8a5 (`0x001381b0`, `0x001399e0`) | G10 | Activate, the zones, the pushes | 0, false |
 | MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | nothing; 0 |

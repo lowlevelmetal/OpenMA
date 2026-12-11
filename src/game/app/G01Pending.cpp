@@ -52,12 +52,6 @@ void MAMech_GetMultiplayerSkinName(MoeEntity* /*mech*/, int /*index*/) {
     MA_PENDING(0x000f4eb0, "MAMech::GetMultiplayerSkinName");
 }
 
-// --- G08 ----------------------------------------------------------------------------------------
-
-void MAWeaponLoadout_ClearRefreshFlag() {
-    MA_PENDING(0x000c62a0, "MAWeaponLoadout::Update (its flag 0x384970)");
-}
-
 // --- G15 ----------------------------------------------------------------------------------------
 
 MoeEntity* CameraManager_FindDefaultCamera() {

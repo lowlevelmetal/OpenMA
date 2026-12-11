@@ -16,14 +16,14 @@ unit), which the shot's arc walk calls.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/weapons/MABarrel.h/.cpp` | 370 / 354 | P | MABarrel (0x1bc bytes, 24 slots): constructor, slots, properties |
-| `src/game/weapons/MABarrelFire.cpp` | 1166 | P | MABarrel's firing, charge, effects, burst, rumble, heat, charge table |
-| `src/game/weapons/MAWeaponLoadout.h/.cpp` | 216 / 614 | P | MAWeaponLoadout (0xb8 bytes, 24 slots) |
+| `src/game/weapons/MABarrel.h/.cpp` | 360 / 355 | P | MABarrel (0x1bc bytes, 24 slots): constructor, slots, properties |
+| `src/game/weapons/MABarrelFire.cpp` | 1172 | P | MABarrel's firing, charge, effects, burst, rumble, heat, charge table |
+| `src/game/weapons/MAWeaponLoadout.h/.cpp` | 217 / 623 | P | MAWeaponLoadout (0xb8 bytes, 24 slots) |
 | `src/game/weapons/CorporalFlag19.cpp` | 14 | P | MACorporal::SetFlag19 (declared in G04's `MACorporal.h`) |
 | `src/engine/render/VectorOps.h/.cpp` (one function) | — | P | Vec3::RotateY |
 | `src/game/weapons/RegisterG08.cpp`, `G08.regunit` | 17 / 1 | P | the two factories |
 | `src/game/weapons/G08Pending.h/.cpp` | 144 / 217 | O | the stubs of G08's calls into code not ported yet |
-| `tests/game/weapons/*` | — | O | unit tests and retail tests |
+| `tests/game/weapons/*` | 764 | O | unit tests and retail tests |
 
 Original address ranges: 0xc4f90-0xc4fc6, 0xc5030-0xc6cb0, 0x108b50-0x108b90,
 0x1091f0-0x10955d, 0x109ab0-0x10c225, 0x10c8d0-0x1102d9, 0x2351e0-0x2351f8,

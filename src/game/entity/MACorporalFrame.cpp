@@ -27,9 +27,11 @@
 #include "game/mech/MAPhysicsBody.h"
 #include "game/mission/MAResourceUpdate.h"
 #include "game/player/GameOptions.h"
+#include "game/player/InputEvent.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 
@@ -144,6 +146,12 @@ void attachToTerrain(MoeEntity& e) {
         e.attachTo(terrain, true);
 }
 
+// The corporal's weapon loadout (+0xbc), an MAWeaponLoadout (MACorporal finds
+// it by that class, the Game clones one).
+MAWeaponLoadout* loadoutOf(MoeEntity* loadout) {
+    return asWeaponLoadout(loadout);
+}
+
 } // namespace
 
 // --- update and execute ------------------------------------------------------------------
@@ -152,9 +160,10 @@ void attachToTerrain(MoeEntity& e) {
 void MACorporal::update(std::uint32_t dtMs) {
     if (m_corporalFlags & cf::Removed)
         return;
-    if (m_weaponLoadout && pending::MAWeaponLoadout_c6b80(m_weaponLoadout))
+    if (m_weaponLoadout && loadoutOf(m_weaponLoadout)->downgradeSpentGroups()) // MA 0x000c6b80
         selectWeaponGroup(m_selectedWeaponGroup);
-    if (m_weaponLoadout && pending::MAWeaponLoadout_c59a0(m_weaponLoadout, m_selectedWeaponGroup))
+    if (m_weaponLoadout &&
+        loadoutOf(m_weaponLoadout)->isGroupDisabled(m_selectedWeaponGroup)) // MA 0x000c59a0
         cycleWeaponGroup();
     if (m_weaponBits & 4)
         m_weaponBits &= ~6u;
@@ -1125,33 +1134,34 @@ void MACorporal::setWeaponBits(std::uint32_t bits, std::uint32_t mask, std::uint
 bool MACorporal::groupInRange(std::int32_t group) {
     if (!m_weaponLoadout)
         return false;
-    return pending::MAWeaponLoadout_groupMaxRange(m_weaponLoadout, group, 0, 0) > 0.0f;
+    return loadoutOf(m_weaponLoadout)->groupMaxRange(group, false, false) > 0.0f; // MA 0x000c5810
 }
 
 // MA 0x000e6150
 X87 MACorporal::selectedGroupValue() {
     if (!m_weaponLoadout)
         return 0.0;
-    return pending::MAWeaponLoadout_c5760(m_weaponLoadout, m_selectedWeaponGroup);
+    return loadoutOf(m_weaponLoadout)->groupFuseProgress(m_selectedWeaponGroup); // MA 0x000c5760
 }
 
 // MA 0x000e6180
 void MACorporal::countSelectedBarrels() {
     if (m_weaponLoadout)
-        pending::MAWeaponLoadout_countActiveBarrels(m_weaponLoadout, m_selectedWeaponGroup, 0, 0);
+        (void)loadoutOf(m_weaponLoadout)
+            ->countActiveBarrels(m_selectedWeaponGroup, false, false); // MA 0x000c58f0
 }
 
 // MA 0x000e61a0
 X87 MACorporal::groupC56b0(std::int32_t group) {
     if (!m_weaponLoadout)
         return 0.0;
-    return pending::MAWeaponLoadout_c56b0(m_weaponLoadout, group);
+    return loadoutOf(m_weaponLoadout)->groupRefireProgress(group); // MA 0x000c56b0
 }
 
 // MA 0x000e61c0 (named MAEntity::ReleaseTriggers)
 void MACorporal::releaseTriggers() {
     if (m_weaponLoadout)
-        pending::MAWeaponLoadout_c5f40(m_weaponLoadout, false);
+        loadoutOf(m_weaponLoadout)->releaseTriggers(false); // MA 0x000c5f40
 }
 
 // MA 0x000e62a0
@@ -1159,7 +1169,7 @@ void MACorporal::resetWeapons() {
     if (!m_weaponLoadout)
         return;
     for (std::int32_t i = 0; i < 6; ++i)
-        pending::MAWeaponLoadout_c6370(m_weaponLoadout, i);
+        loadoutOf(m_weaponLoadout)->refillGroup(i); // MA 0x000c6370
 }
 
 // MA 0x000e62d0
@@ -1167,32 +1177,33 @@ void MACorporal::resetWeaponGroups() {
     if (!m_weaponLoadout)
         return;
     for (std::int32_t i = 0; i < 3; ++i)
-        pending::MAWeaponLoadout_c6790(m_weaponLoadout, i);
+        loadoutOf(m_weaponLoadout)->emptyGroup(i); // MA 0x000c6790
 }
 
 // MA 0x000e7a90
 X87 MACorporal::selectedGroupC56b0() {
     if (!m_weaponLoadout)
         return 0.0;
-    return pending::MAWeaponLoadout_c56b0(m_weaponLoadout, m_selectedWeaponGroup);
+    return loadoutOf(m_weaponLoadout)->groupRefireProgress(m_selectedWeaponGroup); // MA 0x000c56b0
 }
 
 // MA 0x000e7d80: a player's corporal tells the player.
 void MACorporal::notifyWeaponGroupSelected() {
     if (!m_parent || !m_parent->isExactly(classId("MAPlayer")))
         return;
-    const std::uint32_t info =
-        m_weaponLoadout ? pending::MAWeaponLoadout_c5240(m_weaponLoadout, m_selectedWeaponGroup) : 0u;
+    const std::uint32_t info = m_weaponLoadout
+                                   ? loadoutOf(m_weaponLoadout)->targetsMultiple(m_selectedWeaponGroup)
+                                   : 0u; // MA 0x000c5240
     player_access::onWeaponGroupSelected(m_parent, m_selectedWeaponGroup, info);
 }
 
 // MA 0x000e90b0 (named MAEntity::SelectWeaponGroup): a group with range is
 // selected (the triggers engaged, flag 2) and the player told.
 bool MACorporal::selectWeaponGroup(std::int32_t group) {
-    if (!m_weaponLoadout || !(pending::MAWeaponLoadout_groupMaxRange(m_weaponLoadout, group, 0, 0) > 0.0f))
+    if (!m_weaponLoadout || !(loadoutOf(m_weaponLoadout)->groupMaxRange(group, false, false) > 0.0f))
         return false;
     if (m_weaponLoadout)
-        pending::MAWeaponLoadout_c5f40(m_weaponLoadout, true);
+        loadoutOf(m_weaponLoadout)->releaseTriggers(true); // MA 0x000c5f40
     m_selectedWeaponGroup = group;
     m_corporalFlags |= cf::WeaponGroupSelected;
     notifyWeaponGroupSelected();
@@ -1214,9 +1225,9 @@ void MACorporal::cycleWeaponGroup() {
         } else {
             g = 0;
         }
-        if (m_weaponLoadout && pending::MAWeaponLoadout_groupMaxRange(m_weaponLoadout, g, 0, 0) > 0.0f) {
+        if (m_weaponLoadout && loadoutOf(m_weaponLoadout)->groupMaxRange(g, false, false) > 0.0f) {
             if (m_weaponLoadout)
-                pending::MAWeaponLoadout_c5f40(m_weaponLoadout, true);
+                loadoutOf(m_weaponLoadout)->releaseTriggers(true);
             m_selectedWeaponGroup = g;
             m_corporalFlags |= cf::WeaponGroupSelected;
             notifyWeaponGroupSelected();
@@ -1240,7 +1251,7 @@ void MACorporal::triggerSelected(const void* input, void* hud) {
 void MACorporal::selectWeaponGroupFor(std::int32_t group) {
     if (!m_weaponLoadout)
         return;
-    pending::MAWeaponLoadout_c67b0(m_weaponLoadout, group);
+    loadoutOf(m_weaponLoadout)->upgradeGroup(group); // MA 0x000c67b0
     selectWeaponGroup(group);
 }
 
@@ -1250,17 +1261,16 @@ void MACorporal::refillWeaponGroups(std::uint32_t count) {
     for (std::int32_t g = 0; g < 3; ++g) {
         if (!m_weaponLoadout)
             continue;
-        const std::uint32_t have = pending::MAWeaponLoadout_c5050(m_weaponLoadout, g);
+        const auto have = static_cast<std::uint32_t>(loadoutOf(m_weaponLoadout)->level(g)); // MA 0x000c5050
         if (have >= count)
             continue;
         std::uint32_t missing = count - have;
         do {
             if (m_weaponLoadout) {
-                pending::MAWeaponLoadout_c67b0(m_weaponLoadout, g);
-                if (m_weaponLoadout &&
-                    pending::MAWeaponLoadout_groupMaxRange(m_weaponLoadout, g, 0, 0) > 0.0f) {
+                loadoutOf(m_weaponLoadout)->upgradeGroup(g); // MA 0x000c67b0
+                if (m_weaponLoadout && loadoutOf(m_weaponLoadout)->groupMaxRange(g, false, false) > 0.0f) {
                     if (m_weaponLoadout)
-                        pending::MAWeaponLoadout_c5f40(m_weaponLoadout, true);
+                        loadoutOf(m_weaponLoadout)->releaseTriggers(true);
                     m_selectedWeaponGroup = g;
                     m_corporalFlags |= cf::WeaponGroupSelected;
                     notifyWeaponGroupSelected();
@@ -1280,7 +1290,11 @@ void MACorporal::refillWeaponGroups(std::uint32_t count) {
 void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t group, std::uint32_t arg) {
     if (!m_weaponLoadout)
         return;
-    std::uint32_t mode = pending::MAWeaponLoadout_c64e0(m_weaponLoadout, input, group, arg);
+    MAWeaponLoadout* loadout = loadoutOf(m_weaponLoadout);
+    // MA 0x000c64e0. OpenMA: no input event answers "held" (the original
+    // reads it unchecked).
+    std::uint32_t mode =
+        input != nullptr ? loadout->triggerMode(*static_cast<const InputEvent*>(input), group, arg != 0) : 1u;
     if (isExactly(classId("MAMech")) && pending::MAMech_isDown(this))
         mode = 2;
     // The trigger value is the float at +4 of the input.
@@ -1291,7 +1305,7 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
     if (!(value == 0.0f)) // NaN divides too
         inverse = static_cast<float>(1.0f / static_cast<X87>(value));
     if (!hud) {
-        pending::MAWeaponLoadout_setClassEffects(m_weaponLoadout, group, mode, !(inverse == 0.0f), 1.0f);
+        loadout->setClassEffects(group, mode, !(inverse == 0.0f), 1.0f); // MA 0x000c66a0
         return;
     }
     const bool pressed = !(value == 0.0f);
@@ -1304,13 +1318,13 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
     std::uint32_t netMode = 0;
     float netValue = 0.0f;
     if (GameOptions::get().isMultiplayer() && !(m_flags & 0x10000u)) {
-        netMode = pending::MAWeaponLoadout_c5dd0(m_weaponLoadout, group);
-        netValue = pending::MAWeaponLoadout_c5e80(m_weaponLoadout, group);
+        netMode = loadout->groupMaxCharge(group);    // MA 0x000c5dd0
+        netValue = loadout->groupMaxFuseTime(group); // MA 0x000c5e80
     }
     // The target list (slot 13) is fetched after the other arguments, as
     // the original evaluates them, and again for the report.
-    const void* targets = pending::PlayerTargeting_getTargetList(hud);
-    if (pending::MAWeaponLoadout_fireSalvo(m_weaponLoadout, targets, group, mode, inverse, true) &&
+    TargetList* targets = pending::PlayerTargeting_getTargetList(hud);
+    if (loadout->fireSalvo(targets, group, mode, inverse, true) && // MA 0x000c6810
         GameOptions::get().isMultiplayer() && !(m_flags & 0x10000u)) {
         World::get().netSendWeaponTrigger(this, pending::PlayerTargeting_getTargetList(hud), group, netMode,
                                           netValue);

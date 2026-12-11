@@ -26,7 +26,7 @@ engine::mgTexture* PowerupIcons_Texture(std::int32_t /*index*/) {
     return nullptr;
 }
 
-// --- G05 / G08 ------------------------------------------------------------------------------------
+// --- G05 -----------------------------------------------------------------------------------------
 
 MechArmor* MAMech_Armor(MoeEntity& /*mech*/) {
     MA_PENDING(0x000f3cd0, "MAMech +0x1e4 (the armour)");
@@ -51,16 +51,6 @@ float MAMech_Float590(MoeEntity& /*mech*/) {
 float MAMech_Float598(MoeEntity& /*mech*/) {
     MA_PENDING(0x000f3cd0, "MAMech +0x598 (heat)");
     return 0.0f;
-}
-
-std::int32_t MAWeaponLoadout_CurrentAmmo(MoeEntity* /*loadout*/, std::int32_t /*type*/) {
-    MA_PENDING(0x000c5c90, "MAWeaponLoadout current ammunition");
-    return 0;
-}
-
-std::int32_t MAWeaponLoadout_MaxAmmo(MoeEntity* /*loadout*/, std::int32_t /*type*/) {
-    MA_PENDING(0x000c5d30, "MAWeaponLoadout maximum ammunition");
-    return 0;
 }
 
 // --- G35 / G36 / G37 ------------------------------------------------------------------------------

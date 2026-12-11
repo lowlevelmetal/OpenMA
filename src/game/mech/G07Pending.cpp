@@ -63,12 +63,6 @@ void MAMech_prepareLimb(MoeEntity* /*mech*/, MoeEntity* /*limb*/) {
     MA_PENDING(0x000f5f30, "MAMech::PrepareLimb");
 }
 
-// --- G08 -----------------------------------------------------------------------------------------
-
-void MAWeaponLoadout_c6110(MoeEntity* /*loadout*/) {
-    MA_PENDING(0x000c6110, "MAWeaponLoadout (weapon groups after a lost limb)");
-}
-
 // --- G09/G10/G20/G21 -----------------------------------------------------------------------------
 
 std::uint32_t MAProjectile_splashDamage(const MoeEntity* /*p*/) {
