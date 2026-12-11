@@ -148,7 +148,8 @@ descriptors' statics 60 / 1 / 50 (0x34bd28..0x34bd30) and 13 / 13 / 1 / 30
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `MACorporalDestroyed::MACorporalDestroyed` | `0x0017aca0` | verified | +0x188..+0x194 0, corporal flag 0x4 cleared, indestructible. +0x195 (fading) is not set by the constructor: OpenMA 0 (inferred: the heap's memory) |
+| `MACorporalDestroyed::MACorporalDestroyed` | `0x0017aca0` | verified | +0x188..+0x194 0, corporal flag 0x4 cleared, indestructible |
+| `MACorporalDestroyed::m_fading` initial value | (none: `0x0017aca0` leaves +0x195 as the heap gave it) | inferred | false at construction; only Update and EnforceWreckLimit write it (to 1), so a non-zero heap byte would make a registered wreck delete itself at its expiry instead of fading |
 | `~MACorporalDestroyed` | `0x0017aec0`, `0x0017ad00`, `0x0017ae00` (thunk) | verified | |
 | `MACorporalDestroyed::create` | `0x0017ae10 MACorporalDestroyed::Create` | deviation | C++ allocator |
 | `classInfo`, `typeName` | `0x0017ac90`, `0x0017ad50` | verified | "Generic 3D Object (Destroyed)" |
@@ -304,7 +305,8 @@ MAPowerUp.
 
 ## Summary
 
-97 rows: verified 88, fixed 0, deviation 9 (the eight Create rows and the
-HUD icons' release loop), inferred 0, open 0, openma 0 (many rows cover
+98 rows: verified 88, fixed 0, deviation 9 (the eight Create rows and the
+HUD icons' release loop), inferred 1 (the wreck's fading flag at
+construction), open 0, openma 0 (many rows cover
 several functions; the 145 functions of the unit's list are all cited, the
 three ported elsewhere included); not ported 1 (0x001891b0, G11's).

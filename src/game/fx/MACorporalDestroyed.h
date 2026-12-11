@@ -97,7 +97,9 @@ protected:
     float m_damageTimer = 0.0f;  // +0x18c DamageTimer (seconds; Activate makes it the end time)
     float m_damageAmount = 0.0f; // +0x190 DamageAmount (per second)
     bool m_registered = false;   // +0x194 a registered wreck
-    // +0x195: fading. Not set by the constructor (OpenMA: false).
+    // +0x195: fading. The constructor (MA 0x0017aca0) does not set it.
+    // inferred: false at construction (nothing in the original clears it
+    // before Update reads it).
     bool m_fading = false;
 };
 
