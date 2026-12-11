@@ -12,9 +12,9 @@
 //
 // What the neutral values leave working: the components load, initialise,
 // update, walk their forms and draw through the 2D layer, the text writer and
-// the movies (unit E06), with the players, GameOptions (G03), MechArmor (G07)
-// and ChatterBox (G30) called directly. Without MAMech (G05) and the weapon
-// loadout (G08) the HUD bars read nothing; without the powerups (G21) the
+// the movies (unit E06), with the players, GameOptions (G03), MAMech (G05),
+// MechArmor (G07) and ChatterBox (G30) called directly. Without the weapon
+// loadout (G08) the ammunition bars read nothing; without the powerups (G21) the
 // powerup icon has no texture; without the active port mask (G41) the
 // controller monitor's network check finds no active port. Without units G35
 // to G37 their component classes are made as their nearest ported ancestor.

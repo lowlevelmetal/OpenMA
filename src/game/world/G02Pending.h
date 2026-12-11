@@ -75,7 +75,7 @@ std::int32_t Profile_CurrentDifficulty();
 // (+0x1c, MA 0x00186c80): its draw, which RenderPlayerHUDs calls.
 void MAPlayerHUD_Draw(MAPlayerHUD* hud);
 
-// --- G05, G08, G11: MACorporal's subclasses, weapons, brains --------------------------------------
+// --- G08, G11, G17: MACorporal's flags, brains, the terrain ---------------------------------------
 // MA 0x000c6c90 (G08): MACorporal +0x9c bit 19.
 void MACorporal_SetFlag19(MoeEntity* corporal, bool on);
 // MAAIBrain +0x188 (constructor MA 0x0018a230, unit G11): the radius

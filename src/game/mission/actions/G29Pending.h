@@ -7,18 +7,18 @@
 // replaces the stub's callers with the real call and deletes the stub;
 // search for "MA_PENDING(0x<address>".
 //
-// Reads and writes of another unit's fields (MAMech +0x598, MAAIBrain
-// +0x84, ...) are stubbed the same way and cited with the constructor of the
+// Reads and writes of another unit's fields (MAAIBrain +0x84, ...) are
+// stubbed the same way and cited with the constructor of the
 // class that owns the field; calls through another unit's vtables are cited
 // with the slot.
 //
-// What the neutral values leave working: without MAMech, MAFlyer, MASpawner
-// and MACamera (G05, G10, G15, G20) those classes are stand-ins and the
-// actions' class tests skip them; without the AI brain (G11) the AI action
-// leaves a mover's brain alone. The World, the Game, MAGameState, MAEntity,
-// MACorporal, the Moe runtime, GameOptions, the players, MAMover and its
-// messages, the triggers and the ChatterBox (units G02, G03, G04, G07, G28,
-// G30, E15) are called directly.
+// What the neutral values leave working: without MAFlyer, MASpawner and
+// MACamera (G10, G15, G20) those classes are stand-ins and the actions'
+// class tests skip them; without the AI brain (G11) the AI action leaves a
+// mover's brain alone. The World, the Game, MAGameState, MAEntity,
+// MACorporal, the Moe runtime, GameOptions, the players, MAMech, MAMover and
+// its messages, the triggers and the ChatterBox (units G02, G03, G04, G05,
+// G07, G28, G30, E15) are called directly.
 
 #include "core/Math.h"
 
