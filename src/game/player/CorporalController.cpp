@@ -5,6 +5,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
 #include "game/entity/MACorporal.h"
+#include "game/hud/MAPlayerHUD.h"
 #include "game/mech/MAMover.h"
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
@@ -80,7 +81,7 @@ void CorporalController::onLookPitch() {
     if (!g_skipPitchCurve)
         target = applyStickCurve(target, kPitchCurve);
     if (m_hud != nullptr)
-        target = static_cast<float>(pending::MAPlayerHUD_inputScale(m_hud) * static_cast<X87>(target));
+        target = static_cast<float>(m_hud->inputScale() * static_cast<X87>(target)); // slot 17 MA 0x00185350
 
     float current = 0.0f;
     if (!(target == 0.0f)) {
@@ -142,7 +143,7 @@ void CorporalController::onSelectMissile() {
 void CorporalController::onFireDefensive() {
     if (m_altMode || isTargetDead() || m_hud == nullptr)
         return;
-    if (pending::MAPlayerHUD_canFire(m_hud) && dirty(action::FireDefensive))
+    if (m_hud->fireEnabled() && dirty(action::FireDefensive)) // slot 23 MA 0x0005bf00
         asCorporal(m_vehicle)->triggerDefensive(&m_events[action::FireDefensive], m_hud);
 }
 
@@ -150,7 +151,7 @@ void CorporalController::onFireDefensive() {
 void CorporalController::onFire() {
     if (m_altMode || isTargetDead() || m_hud == nullptr)
         return;
-    if (pending::MAPlayerHUD_canFire(m_hud) && dirty(action::FireSelected))
+    if (m_hud->fireEnabled() && dirty(action::FireSelected))
         asCorporal(m_vehicle)->triggerSelected(&m_events[action::FireSelected], m_hud);
 }
 

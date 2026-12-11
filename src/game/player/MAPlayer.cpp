@@ -7,6 +7,7 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMech.h"
+#include "game/hud/MAPlayerHUD.h"
 #include "game/mech/MAMover.h"
 #include "game/player/CorporalController.h"
 #include "game/player/G03Pending.h"
@@ -156,7 +157,7 @@ void MAPlayer::onRemove() {
     m_stats.reset();
     m_controller.reset();
     if (m_hud != nullptr) {
-        pending::MAPlayerHUD_destroy(m_hud);
+        delete m_hud; // slot 0 MA 0x00186eb0
         m_hud = nullptr;
     }
     m_hudCreated = false;
@@ -227,11 +228,11 @@ void MAPlayer::onCameraActiveMsg(engine::MoeMsg& msg) {
         // as UID 0.
         m_cameraUid = sender != nullptr ? sender->uid() : 0;
         if (m_hud != nullptr)
-            pending::MAPlayerHUD_setCamera(m_hud, m_cameraUid);
+            m_hud->setCamera(m_cameraUid); // slot 3 MA 0x001850d0
     } else {
         m_cameraUid = 0;
         if (m_hud != nullptr)
-            pending::MAPlayerHUD_setCamera(m_hud, 0);
+            m_hud->setCamera(0);
     }
     if (MoeEntity* v = vehicle()) {
         msg.setReceiver(v);
@@ -243,8 +244,8 @@ void MAPlayer::onCameraActiveMsg(engine::MoeMsg& msg) {
 void MAPlayer::onWeaponGroupSelected(std::int32_t group, std::uint32_t info) {
     if (m_hud == nullptr)
         return;
-    pending::MAPlayerHUD_selectWeaponGroup(m_hud, group);
-    pending::MAPlayerHUD_setWeaponGroupInfo(m_hud, static_cast<std::uint8_t>(info));
+    m_hud->selectWeaponGroup(group);                          // slot 4 MA 0x001995f0
+    m_hud->setSelectedGroup(static_cast<std::uint8_t>(info)); // +0xe4
 }
 
 // MA 0x000d3720 MAPlayer::AttachController
@@ -312,13 +313,9 @@ bool MAPlayer::createHUD(MoeEntity* v) {
         return false;
     const MACorporal* corporal = asCorporal(v);
     if (m_hud == nullptr && corporal != nullptr && corporal->weaponLoadout() != nullptr) {
-        // OpenMA: the HUD is null while unit G14 is pending; the original's
-        // allocation does not fail, and the HUD counts as created.
-        m_hud = pending::MAPlayerHUD_create();
-        if (m_hud != nullptr) {
-            pending::MAPlayerHUD_init(m_hud, library(), World::get().sceneMgr(), m_cameraUid, v);
-            pending::MAPlayerHUD_slot22(m_hud, 1);
-        }
+        m_hud = new MAPlayerHUD();                                       // MA 0x00185190 (0x268 bytes)
+        m_hud->init(library(), World::get().sceneMgr(), m_cameraUid, v); // slot 1 MA 0x00185360
+        m_hud->setFireEnabled(true);                                     // slot 22 MA 0x00185300
         return true;
     }
     return hasMechType16();
@@ -330,7 +327,7 @@ void MAPlayer::updateHUD() {
     if (!kHudEnabled || m_hud == nullptr || v == nullptr || !v->isKindOf(classId("MAMover")))
         return;
     MACorporal* corporal = asCorporal(v);
-    pending::MAPlayerHUD_setGroupInRange(m_hud, corporal->groupInRange(corporal->selectedWeaponGroup()));
+    m_hud->update(corporal->groupInRange(corporal->selectedWeaponGroup())); // slot 6 MA 0x00186bb0
 }
 
 // MA 0x000d24a0
@@ -341,7 +338,7 @@ void MAPlayer::destroyController() {
 // MA 0x000d24e0 (named MAPlayer::DestroyCameraController)
 void MAPlayer::destroyHUD() {
     if (m_hud != nullptr) {
-        pending::MAPlayerHUD_destroy(m_hud);
+        delete m_hud; // slot 0 MA 0x00186eb0
         m_hud = nullptr;
     }
     m_hudCreated = false;
@@ -350,7 +347,7 @@ void MAPlayer::destroyHUD() {
 // MA 0x000d24c0 MAPlayer::DrawHUDMarkers
 void MAPlayer::drawHUDMarkers(std::uint32_t arg) {
     if (m_hud != nullptr)
-        pending::MAPlayerHUD_drawMarkers(m_hud, arg);
+        m_hud->drawMarkers(arg != 0); // slot 8 MA 0x001850c0
 }
 
 // MA 0x000d2540

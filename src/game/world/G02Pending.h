@@ -52,7 +52,6 @@ class PlayerController;
 
 class MAAIBrain; // G11
 class MechArmor; // G07
-class MAPlayerHUD;
 
 namespace g02_pending {
 
@@ -71,9 +70,6 @@ void ContentCache_Clear();
 // MACampaignManager::CreateDefaultProfile sets their defaults) ---------------------
 bool Profile_ExtraMechsUnlocked(int profile);
 std::int32_t Profile_CurrentDifficulty();
-// --- G14: the player's HUD (MA 0x00185190 MAPlayerHUD::MAPlayerHUD), slot 7
-// (+0x1c, MA 0x00186c80): its draw, which RenderPlayerHUDs calls.
-void MAPlayerHUD_Draw(MAPlayerHUD* hud);
 
 // --- G17: the terrain ---------------------------------------------------------------------------------
 void* Terrain_RenderObject();

@@ -9,7 +9,7 @@
 // Reads and writes of other units' objects' fields go through stubs too,
 // cited with the owning class's constructor (or the function the field
 // belongs to) and the offset. Virtual calls into classes that are not ported
-// yet (MAMover, MAFlyer and MAMech slots 43-58, the HUD's slots) are stubs
+// yet (MAMover, MAFlyer and MAMech slots 43-58) are stubs
 // named after the slot's implementation in the class that introduces it.
 
 #include "core/Math.h"
@@ -27,10 +27,6 @@ class SceneNode;
 
 namespace ma::game {
 
-// Unit G14: the player's HUD (MA 0x00185190 MAPlayerHUD::MAPlayerHUD, 0x268
-// bytes, vtable 0x00311590; base PlayerTargeting), MAPlayer +0xf4 and the
-// controllers' aim object (+0x10).
-class MAPlayerHUD;
 // Unit G43: the target list MAPlayer embeds at +0xf8 (0x9c bytes).
 class TargetList;
 class MechArmor; // G07
@@ -68,35 +64,6 @@ void MACameraThird_addHeadingOffset(engine::MoeEntity* camera, float direction);
 // MACameraActiveMsg::MACameraActiveMsg, 0x1c bytes): its byte +0x18, the
 // camera became active.
 bool MACameraActiveMsg_isActive(const engine::MoeMsg& msg);
-
-// --- G14: the HUD -------------------------------------------------------------------------
-// MA 0x00185190 MAPlayerHUD::MAPlayerHUD (operator new 0x268): null while
-// pending.
-MAPlayerHUD* MAPlayerHUD_create();
-// slot 0 (MA 0x00186eb0, the deleting destructor)
-void MAPlayerHUD_destroy(MAPlayerHUD* hud);
-// slot 1 (MA 0x00185360): Init(library, sceneMgr, cameraUid, vehicle)
-void MAPlayerHUD_init(MAPlayerHUD* hud, engine::MoeEntityLibrary* library, engine::SceneMgr* scene,
-                      std::uint32_t cameraUid, engine::MoeEntity* vehicle);
-// slot 3 (MA 0x001850d0): the active camera's UID
-void MAPlayerHUD_setCamera(MAPlayerHUD* hud, std::uint32_t cameraUid);
-// slot 4 (MA 0x001995f0): the selected weapon group
-void MAPlayerHUD_selectWeaponGroup(MAPlayerHUD* hud, std::int32_t group);
-// slot 6 (MA 0x00186bb0): whether the selected group is in range
-void MAPlayerHUD_setGroupInRange(MAPlayerHUD* hud, bool inRange);
-// slot 8 (MA 0x001850c0): the HUD markers' draw
-void MAPlayerHUD_drawMarkers(MAPlayerHUD* hud, std::uint32_t arg);
-// slot 17 (MA 0x00185350 MAPlayerHUD::GetInputScale): the scale of the
-// twist and pitch input (camera.md 15); an x87 return.
-X87 MAPlayerHUD_inputScale(MAPlayerHUD* hud);
-// slot 22 (MA 0x00185300)
-void MAPlayerHUD_slot22(MAPlayerHUD* hud, std::uint32_t value);
-// slot 23: whether the player may fire (MA 0x0005bf00, an /OPT:ICF getter of
-// the byte +0x4 filed with unit E10; cited by the constructor MA 0x00185190
-// so that unit G14 finds it)
-bool MAPlayerHUD_canFire(MAPlayerHUD* hud);
-// +0xe4: the byte OnWeaponGroupSelected stores
-void MAPlayerHUD_setWeaponGroupInfo(MAPlayerHUD* hud, std::uint8_t info);
 
 // --- G43: the target list -------------------------------------------------------------------
 // MA 0x00116640 TargetList::TargetList, MA 0x001166d0 TargetList::~TargetList

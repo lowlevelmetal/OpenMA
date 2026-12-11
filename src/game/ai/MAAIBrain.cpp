@@ -44,9 +44,9 @@ double gameTime() {
 
 // The game state's +0x9f0..+0x9f8 as the floats IsAwake reads: the point of
 // the last loud impact (unit G09's projectiles write it, MA 0x0012ab70; the
-// constructor leaves (10000, 0, 0)). G02 keeps the last two as raw words.
+// constructor leaves (10000, 0, 0)).
 Vec3 loudImpactPoint(const MAGameState& gs) {
-    return {gs.unknown9f0(), std::bit_cast<float>(gs.unknown9f4()), std::bit_cast<float>(gs.unknown9f8())};
+    return gs.lastPlayerImpact();
 }
 
 // (dz*dz + dy*dy) + dx*dx of a - b with the differences unrounded, as the

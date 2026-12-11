@@ -25,12 +25,6 @@ std::int32_t Profile_CurrentDifficulty() {
     return {};
 }
 
-void MAPlayerHUD_Draw(MAPlayerHUD* /*hud*/) {
-    MA_PENDING(0x00186c80, "MAPlayerHUD slot 7 (the draw)");
-}
-
-}
-
 void* Terrain_RenderObject() {
     MA_PENDING(0x000debc0, "MATerrain (0x387d38)");
     return {};

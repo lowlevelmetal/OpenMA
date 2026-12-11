@@ -119,7 +119,7 @@ runtime with the classes not ported standing in as MoeEntity (retail test on Mis
 | `Game::unloadEntityCB` | `0x000cc6b0 Game::UnloadEntityCB` | verified | assembly read: the trigger test is of the reference's parent; a precipitation's node is detached and added to the scene root. |
 | `Game::unloadContinueFilter` | `0x000cbc10 Game::UnloadContinueFilter` | verified |  |
 | `Game::musicController` | `0x000cbdc0` (unnamed; OpenMA: GetMusicController) | verified | Game+0x88. |
-| `Game::renderPlayerHUDs` | `0x000d2b30 Game::RenderPlayerHUDs` | verified | local players' controllers draw (slot 7) while the first corporal child has HP; 0x34bd5c is 1. |
+| `Game::renderPlayerHUDs` | `0x000d2b30 Game::RenderPlayerHUDs` | verified | local players' HUDs draw (MAPlayer +0xf4, MAPlayerHUD slot 7, unit G14: called directly since G14 landed) while the first corporal child has HP; 0x34bd5c is 1. |
 | `Game::refreshTrackedNodeFlags` | `0x000e9820 maybe_Game::RefreshTrackedNodeFlags` | verified | the list 0x387e08/0x387e0c lives here (`game_state::trackNode`); MACorporal (G04, MA 0x000e9e50) fills it. |
 | `BlobShadow::init` | `0x000ccc00 BlobShadow::Init` | verified |  |
 | `BlobShadow::setShadowTypeCB` | `0x000cbd30` (unnamed) | verified |  |

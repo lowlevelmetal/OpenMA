@@ -182,7 +182,7 @@ nothing sets them.
 | `CorporalController::deactivate` | `0x00184150 VehicleController::Deactivate` | verified |  |
 | `CorporalController::onCycleWeapon` | `0x00184170 VehicleController::OnCycleWeapon` | verified | MACorporal::CycleWeaponGroup (unit G04) |
 | `CorporalController::onSelectEnergy`, `onSelectBallistic`, `onSelectMissile` | `0x001841b0 VehicleController::OnSelectEnergy`, `0x001841f0 VehicleController::OnSelectBallistic`, `0x00184230 VehicleController::OnSelectMissile` | verified |  |
-| `CorporalController::onFireDefensive`, `onFire` | `0x00184270 VehicleController::OnFireDefensive`, `0x001842c0 VehicleController::OnFire` | verified | the HUD's slot 23 (pending G14: MA 0x0005bf00, an /OPT:ICF byte getter filed with E10; the stub cites MAPlayerHUD's constructor so that G14 finds it) decides; the event is handed as the trigger input |
+| `CorporalController::onFireDefensive`, `onFire` | `0x00184270 VehicleController::OnFireDefensive`, `0x001842c0 VehicleController::OnFire` | verified | the HUD's slot 23 (MA 0x0005bf00, an /OPT:ICF byte getter of +4; unit G14's PlayerTargeting::fireEnabled since G14 landed) decides; the event is handed as the trigger input |
 | `CorporalController::onToggleSteer` | `0x00184310 VehicleController::OnAltAction28` | verified | MACorporal slot 35 |
 | `CorporalController::isTargetDead` | `0x00184350 VehicleController::IsTargetDead`, `0x00197b30 MechController::IsTargetDead` | deviation | OpenMA: a vehicle that is not an MACorporal (a stand-in) reads as dead; 0x00197b30 is MechControllerBase's copy |
 | `CorporalController::behaviourName` | `0x00184370 FUN_00184370` | verified |  |
@@ -253,7 +253,7 @@ nothing sets them.
 | `MAPlayer::startPowerupTimer` | `0x000d2f90 FUN_000d2f90` | verified | the game time stored as a float |
 | `MAPlayer::powerupTimeLeft` | `0x000d2fe0 FUN_000d2fe0` | verified | x87 (bytes read): duration + start, compared with the double game time |
 | `MAPlayer::hasMechType16` | `0x000d30f0 FUN_000d30f0` | verified |  |
-| `MAPlayer::createHUD` | `0x000d3580 MAPlayer::CreateHUD` | deviation | HUD slot 1 is Init(library, sceneMgr, camera UID, vehicle) (bytes read); OpenMA: while unit G14 is pending the HUD is null and still counts as created (the original's allocation does not fail) |
+| `MAPlayer::createHUD` | `0x000d3580 MAPlayer::CreateHUD` | verified | HUD slot 1 is Init(library, sceneMgr, camera UID, vehicle) (bytes read), then slot 22 (fire enabled); the HUD is unit G14's MAPlayerHUD since G14 landed (until then a null HUD counted as created: a deviation, now gone) |
 | `MAPlayer::attachController` | `0x000d3720 MAPlayer::AttachController` | verified | assembly read: slot 34 with the player index |
 | `MAPlayer::addStat` | `0x000e5850 MAPlayer::AddStat` | verified | (stat, amount): bytes read |
 | `MAPlayer::playHeatCritical`, `playDamageCritical` | `0x000d3200 Betty::PlayHeatCritical`, `0x000d32a0 Betty::PlayDamageCritical` | verified | the time stored as a float; ChatterBox pending |
@@ -333,18 +333,16 @@ through `G03Pending.h` (one stub per target, `MA_PENDING` with the target's
 address): G33 (the profile blocks' invert Y and layouts: a new profile's
 values while pending), G15 (the camera manager, MACameraFree::Move,
 MACameraThird's pitch and heading offset, the camera message's byte, the
-camera's node), G14 (the HUD's constructor and slots 0, 1, 3, 4, 6, 8, 17,
-22, 23 and +0xe4), G43 (the target list), G30 (ChatterBox::PlayEvent,
-IsEventPlaying), G05 (MAMech slots 49-58, its move-input test 0x000f0b40
-and fields, the armour +0x1e4) and G10 (MAFlyer slot 47, MAElemental
-+0x1e8) are called directly since those units landed.
-MAMover's slots 43-46 and MechArmor (G07) and MARoot's MissionType (G27)
-are called directly since the stub sweep after wave 3.
+camera's node), G43 (the target list), G30 (ChatterBox::PlayEvent,
+IsEventPlaying). MAMover's slots 43-46 and MechArmor (G07) and MARoot's
+MissionType (G27) are called directly since the stub sweep after wave 3;
+MAMech (G05: slots 49-58, its move-input test 0x000f0b40 and fields, the
+armour +0x1e4), MAFlyer and MAElemental (G10: slot 47, +0x1e8) and the HUD
+(G14: its constructor, slots 0, 1, 3, 4, 6, 8, 17, 22, 23 and +0xe4) since
+those units landed.
 
-OpenMA: while the HUD is pending a player's HUD is null and counts as made
-(so AttachController does not remake the controller every frame). What
-this record calls the mech's legs (+0x23c, +0x4b0) is MAMech's torso body
-(unit G05).
+What this record calls the mech's legs (+0x23c, +0x4b0) is MAMech's torso
+body (unit G05).
 
 Changes to other units' code at this unit (hand-off):
 
@@ -449,4 +447,4 @@ unknown kind queued where the original pops it (fixed above).
 
 ## Summary
 
-176 rows: verified 155, fixed 2, deviation 18, inferred 0, open 0, openma 1 (many rows cover several functions; the 235 functions of the unit's list are all cited); replaced 1 row group (four STLport deque helpers); not ported 2 (ShieldShader's destructor and setter, unit G23's, in this unit's list by address); missing 1 row (the editor's nine attribute functions).
+176 rows: verified 156, fixed 2, deviation 17, inferred 0, open 0, openma 1 (many rows cover several functions; the 235 functions of the unit's list are all cited); replaced 1 row group (four STLport deque helpers); not ported 2 (ShieldShader's destructor and setter, unit G23's, in this unit's list by address); missing 1 row (the editor's nine attribute functions).

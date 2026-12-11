@@ -33,27 +33,7 @@ class SceneNode;
 class Terrain;
 } // namespace ma::engine
 
-namespace ma::game {
-class TargetList;
-} // namespace ma::game
-
 namespace ma::game::g04_pending {
-
-// --- G14: the aim object SetWeaponTrigger is handed ------------------------------------------
-// The player's HUD (MAPlayerHUD, vtable 0x00311590, or its base
-// PlayerTargeting 0x003126f8; local/re/maps/camera.md 10.4), called through
-// its slots 10-13.
-// MA 0x001852b0 MAPlayerHUD::BeginStickyLock (slot 10, +0x28)
-void MAPlayerHUD_beginStickyLock(void* hud);
-// MA 0x001852c0 MAPlayerHUD::EndStickyLock (slot 11, +0x2c)
-void MAPlayerHUD_endStickyLock(void* hud);
-// MA 0x001852d0 MAPlayerHUD::IsStickyLock (slot 12, +0x30)
-bool MAPlayerHUD_isStickyLock(void* hud);
-// MA 0x00199320 PlayerTargeting::GetTargetList (slot 13, +0x34): the
-// target list at +0x3c; null while pending.
-TargetList* PlayerTargeting_getTargetList(void* hud);
-
-// --- G10: MATank --------------------------------------------------------------------------
 
 // --- G25: MAModSubObjectState ----------------------------------------------------------------
 // MAModSubObjectState +0xe0 (constructor in unit G25): its flags (0x200000
