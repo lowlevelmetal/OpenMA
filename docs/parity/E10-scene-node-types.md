@@ -228,7 +228,8 @@ retail test plays all 30 animations of the Cougar through the node.
 | `SwitchNode::~SwitchNode` | `0x00057f60`, slot 0 `0x00058060` (no Ghidra function; carved), Subject thunk `0x00058050` | verified | `0x00058046` is padding (NOPs) |
 | `addChild`, `clone`, `copyFrom` | slots 1, 8, 9: `0x00058020`, `0x00058230`, `0x00057f80` | verified | SceneNode's AddChild then SetActiveFlag(0); a 0x170-byte block and CopyFrom (unchecked); the index only |
 | `childCount`, `childBegin`, `childNext` | slots 16-18 `0x00058080`, `0x000580b0`, `0x000580f0` | deviation | mode 1: the selected child once, mode 2: all, other modes nothing (begin leaves the iterator). OpenMA ends the walk when the selection is past the children (a LOD switch without children selects 0, see below) |
-| `select`, `setActiveFlag` | `0x00058150 SwitchNode::Select`, `0x00057fb0 SwitchNode::SetActiveFlag` | deviation | on a change: bit 14 cleared on the old subtree and set on the new (through mode-1 children), MarkDirty, slot 29 (false); OpenMA marks nothing for an index past the children |
+| `select`, `setActiveFlag` | `0x00058150 SwitchNode::Select`, `0x00057fb0 SwitchNode::SetActiveFlag` | deviation | on a change: bit 14 cleared on the old subtree and set on the new (through mode-1 children), MarkDirty, slot 29 (false); OpenMA marks nothing for an index past the children. OpenMA (frame rate): after the update the new child's subtree is settled (`settlePreviousWorlds`, see Frame rate below) |
+| `settlePreviousWorlds` | (OpenMA) | openma | PLAN 4.11: `SceneNode::settlePreviousWorld` on a node and its mode-1 subtree |
 | `SwitchLODNode::SwitchLODNode` | `0x00057de0` | verified | enabled, type 8, "SwitchLOD", 40.0f, 300.0f, 0.1f, no thresholds |
 | `SwitchLODNode::~SwitchLODNode` | `0x00057b20`, slot 0 `0x00057bb0`, thunks `0x00057b90`, `0x00057ba0` | verified | |
 | `addChild`, `detach` | slots 1, 2 `0x00057d40`, `0x00057d60` | verified | then BuildThresholds; Detach rebuilds this node's own thresholds (SceneNode::Detach first) |
@@ -292,6 +293,18 @@ scale (+8, written by LightGlow::Render and read only by it), the overlay's
 sprites, the facing node's and the glow's matrices at the drawn world
 position and camera.
 
+A switch's children other than the selected one are not updated (the mode-1
+children), so a child selected again (a LOD the camera comes back to, a
+damage state) keeps the matrices of its last selection until Select's update
+recomputes them. Kept as they were, the previous matrices would make the
+next drawn frames blend the child from where it was left: a person that ran
+a few metres as its far LOD, shown again as its near one, would be drawn
+sliding over from its old place for one game frame (beyond the 10-unit jump
+limit it would only be drawn unblended). Select therefore settles the new
+subtree after its update: its matrices as they are now are the previous ones
+of the game frame its changes belong to (tests/engine/scene
+`SwitchNodes.ANewlySelectedChildIsDrawnFromWhereItIsNow`).
+
 ## Owned elsewhere, replaced or reassigned
 
 | MA | What | Where |
@@ -310,7 +323,7 @@ position and camera.
 
 ## Summary
 
-verified 119, fixed 3, deviation 18, inferred 1, open 0, openma 4 (145
+verified 119, fixed 3, deviation 18, inferred 1, open 0, openma 5 (146
 rows; most rows cover several functions); 5 rows owned elsewhere, replaced
 or reassigned; missing 1.
 

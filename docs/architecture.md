@@ -170,7 +170,10 @@ game frame next to the current one and draw `SceneNode::drawWorld(alpha)`
 ends the nodes' game frame (`SceneNode::finishGameFrame`); the frame driver
 must also end the game frames in which the scene update does not run (the
 game paused), or draw them at alpha 1, so that the last moves are not
-blended again.
+blended again. A switch updates only its selected child, so a child it
+selects again (a LOD, a damage state) starts where Select's update puts it
+(`SceneNode::settlePreviousWorld`) rather than blending from where it was
+left.
 
 The original's cull pass is not only drawing: a LOD switch picks its child
 there and an animation node wakes up there (its next scene update samples
