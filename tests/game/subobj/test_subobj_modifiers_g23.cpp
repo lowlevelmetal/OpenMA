@@ -309,6 +309,23 @@ TEST(SubObjModifiersG23, MoeEFXLoadsCopiesAndResets) {
     EXPECT_EQ(c.spawnedUid(), 0u);
 }
 
+// MA 0x0014bd80 (MoeEFX's slot 2): a template the template library lacks is
+// reported with the label and the UID as its %d prints it, signed.
+TEST(SubObjModifiersG23, MoeEFXReportsAMissingTemplate) {
+    MoeEntityLibrary templates;
+    MoeEntityLibrary lib;
+    lib.setTemplateLibrary(&templates);
+    Probe<MAModSubObjectMoeEFX> m;
+    m.join(lib);
+    std::string error;
+    EXPECT_TRUE(m.validate(nullptr, error)) << "no effect, nothing to find";
+    moe::PropertyBag bag;
+    bag.set("MAEffectID", Variant::makeUInt32(0x80000001u));
+    m.loadProperties(bag);
+    EXPECT_FALSE(m.validate(nullptr, error));
+    EXPECT_EQ(error, "Entity Effect effect template (-2147483647) is missing");
+}
+
 // MA 0x00145bf0 Shield::Start makes the shader; MA 0x00146100 Update decays
 // the ripple by 10 a second and the hit's speed by 1 a second towards the U
 // base; MA 0x00145de0 the hit.

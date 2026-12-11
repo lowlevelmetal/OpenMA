@@ -53,8 +53,10 @@ bool MAModSubObjectMoeEFX::validate(void* context, std::string& error) {
         return false;
     MoeEntityLibrary* templates = library() != nullptr ? library()->templateLibrary() : nullptr; // +0x20
     if (templates != nullptr && m_effectId != 0 && templates->findByUid(m_effectId, true) == nullptr) {
-        // Formatted into the debug text buffer (MA 0x00200d70) and copied.
-        error = std::format("{} effect template ({}) is missing", targetLabel(), m_effectId);
+        // Formatted into the debug text buffer (MA 0x00200d70) and copied;
+        // the format's %d prints the UID signed.
+        error = std::format("{} effect template ({}) is missing", targetLabel(),
+                            static_cast<std::int32_t>(m_effectId));
         return false;
     }
     return true;
@@ -101,16 +103,17 @@ bool MAModSubObjectMoeEFX::preActivate() {
         MoeEntity* spawned = world.spawnTemplate(library(), m_effectId, true, true, false); // MA 0x000cb450
         if (spawned == nullptr) {
             world.reportError(this, std::format("{}: Template ID {} does not exist in the global database",
-                                                targetLabel(), m_effectId)
+                                                targetLabel(), static_cast<std::int32_t>(m_effectId))
                                         .c_str()); // MA 0x000c71b0
             ok = false;
         } else {
             ok = library()->preActivateTree(*spawned); // MA 0x0006be30
             if (!ok) {
                 // The spawn's description (MA 0x0006d9a0), template (MA
-                // 0x0006d530) and type name (slot 4).
+                // 0x0006d530, printed signed by %d) and type name (slot 4).
                 world.reportError(this, std::format("{}: Failed to precache {}({}) {}", targetLabel(),
-                                                    spawned->description(), spawned->templateId(),
+                                                    spawned->description(),
+                                                    static_cast<std::int32_t>(spawned->templateId()),
                                                     spawned->typeName())
                                             .c_str());
             }
