@@ -146,6 +146,21 @@ TEST(StateMapping, FixedStateFogAlphaTestAndPoints) {
     EXPECT_EQ(fixedState(rs).fog.mode, FogMode::None);
 }
 
+TEST(StateMapping, PointSizesStopAtTheNv2asLargestPoint) {
+    // The point size register is u6.3 (MA 0x0026d7f0 limits it to 0x1ff):
+    // POINTSIZE_MAX's default of 64 and anything above draw 63.875 pixels.
+    auto rs = defaults();
+    EXPECT_EQ(DWtoF(rs[D3DRS_POINTSIZE_MAX]), 64.0f);
+    EXPECT_EQ(fixedState(rs).point.maxSize, 63.875f);
+    EXPECT_EQ(kMaxPointSize, 63.875f);
+    rs[D3DRS_POINTSIZE_MAX] = FtoDW(256.0f);
+    EXPECT_EQ(fixedState(rs).point.maxSize, 63.875f);
+    rs[D3DRS_POINTSIZE_MAX] = FtoDW(20.0f);
+    EXPECT_EQ(fixedState(rs).point.maxSize, 20.0f);
+    rs[D3DRS_POINTSIZE_MIN] = FtoDW(2.0f);
+    EXPECT_EQ(fixedState(rs).point.minSize, 2.0f);
+}
+
 TEST(StateMapping, Samplers) {
     std::vector<std::uint32_t> tss(D3DTSS_MAX);
     defaultTextureStageStates(1, tss);

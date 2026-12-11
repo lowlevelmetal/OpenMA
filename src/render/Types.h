@@ -578,7 +578,9 @@ struct AlphaTestState {
 // with distance and keep their size relative to the screen at any
 // resolution. A vertex program's oPts is used as given (POINTSCALEENABLE
 // only applies to the fixed function; inferred, NV2A), so programs pass it
-// to ma_pointSizePixels(). The fixed-function size with scaleEnable is
+// to ma_pointSizePixels(); xgfx holds it, and maxSize, to the NV2A's
+// largest point (63.875 back-buffer pixels, xgfx::kMaxPointSize) first.
+// The fixed-function size with scaleEnable is
 // rhwViewport.height * size * sqrt(1 / (A + B*d + C*d^2)), d the eye
 // distance (ma_pointSize), as Direct3D 8 defines it. spriteEnable replaces
 // the texture coordinates with (0,0)..(1,1) across the point, (0,0) at its

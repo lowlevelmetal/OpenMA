@@ -223,7 +223,9 @@ FixedState fixedState(std::span<const std::uint32_t> rs) {
     }
     f.point.size = DWtoF(rs[D3DRS_POINTSIZE]);
     f.point.minSize = DWtoF(rs[D3DRS_POINTSIZE_MIN]);
-    f.point.maxSize = DWtoF(rs[D3DRS_POINTSIZE_MAX]);
+    // The NV2A draws no point larger than 63.875 back-buffer pixels
+    // (kMaxPointSize; MA 0x0026d7f0), whatever POINTSIZE_MAX says.
+    f.point.maxSize = std::min(DWtoF(rs[D3DRS_POINTSIZE_MAX]), kMaxPointSize);
     f.point.spriteEnable = rs[D3DRS_POINTSPRITEENABLE] != 0;
     f.point.scaleEnable = rs[D3DRS_POINTSCALEENABLE] != 0;
     f.point.scaleA = DWtoF(rs[D3DRS_POINTSCALE_A]);

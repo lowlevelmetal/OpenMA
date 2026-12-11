@@ -13,6 +13,7 @@
 #include "vfs/GameSource.h"
 #include "xgfx/Combiners.h"
 #include "xgfx/EmbeddedShaders.h"
+#include "xgfx/StateMapping.h"
 #include "xgfx/Swizzle.h"
 #include "xgfx/VertexProgram.h"
 #include "xgfx/Xbe.h"
@@ -1042,6 +1043,118 @@ void caseXgfxPoints(Ctx& c) {
         }
         x.SetVertexShader(0);
     }
+    x.Present();
+}
+
+// The NV2A draws no point larger than 63.875 back-buffer pixels (its u6.3
+// point size register; MA 0x0026d7f0 limits what it writes there to 0x1ff):
+// a program's oPts, the fixed function's size and the attenuated size are
+// all held to it in back-buffer pixels, before the scale to the target, so
+// a point the size of the screen height (oPts = c4.x = 480, as the particle
+// program gives a sprite of size 1 at w = 1) is 64/480 of the screen high.
+void caseXgfxPointLimit(Ctx& c) {
+    xgfx::Device& x = c.xgfx();
+    beginXgfx(x, D3DCOLOR_ARGB(255, 0, 0, 0));
+    x.SetRenderState(D3DRS_LIGHTING, 0);
+    x.SetRenderState(D3DRS_ZENABLE, 0);
+    // The particles' states (MA 0x00041f30): point sprites and POINTSCALEENABLE
+    // on; stage 3, where sprites start, passes the diffuse colour. A
+    // POINTSIZE_MAX above the limit does not lift it.
+    stageSelect(x, 3, D3DTA_DIFFUSE, D3DTA_DIFFUSE);
+    x.SetRenderState(D3DRS_POINTSPRITEENABLE, 1);
+    x.SetRenderState(D3DRS_POINTSCALEENABLE, 1);
+    x.SetRenderState(D3DRS_POINTSIZE_MAX, FtoDW(256.0f));
+    const float limitHalf = kMaxPointSize * 0.5f; // 31.94 back-buffer pixels: 15.97 scene pixels
+    // A square point of half-size `half` (back-buffer pixels) at (cx, cy):
+    // its colour 6 pixels inside each edge, black 6 pixels beyond.
+    auto probeSquare = [&](float cx, float cy, float half, D3DCOLOR color, const std::string& what) {
+        const Rgb want = rgbOf(rgbfOf(color));
+        c.probeXgfx(cx, cy, want, what + " centre", 2);
+        const float in = half - 6.0f, out = half + 6.0f;
+        const float dirs[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        for (int k = 0; k < 4; ++k) {
+            const float dx = dirs[k][0], dy = dirs[k][1];
+            c.probeXgfx(cx + dx * in, cy + dy * in, want, std::format("{} inside {}", what, k), 2);
+            c.probeXgfx(cx + dx * out, cy + dy * out, {0, 0, 0}, std::format("{} outside {}", what, k), 2);
+        }
+    };
+
+    // Programs: oPts = c4.x, oD0 = v2, and one without oPts (the point size
+    // register's: POINTSIZE clamped to MIN..MAX without POINTSCALEENABLE).
+    auto program = [&](bool writesPts) {
+        ProgramBuilder p;
+        p.transform(2, 0, 0);
+        nv::Instruction& d0 = p.mac(nv::MacOp::Mov, kV);
+        d0.input = 2;
+        ProgramBuilder::out(d0, nv::Out::D0);
+        ProgramBuilder::out(p.mac(nv::MacOp::Mov, r(2)), nv::Out::Pos);
+        if (writesPts) {
+            nv::Instruction& pts = p.mac(nv::MacOp::Mov, kC);
+            pts.constant = nv::kConstantBias + 4;
+            ProgramBuilder::out(pts, nv::Out::Pts, 8);
+        }
+        p.epilogue();
+        const std::uint32_t decl[] = {D3DVSD_STREAM(0), D3DVSD_REG(0, D3DVSDT_FLOAT3),
+                                      D3DVSD_REG(2, D3DVSDT_D3DCOLOR), D3DVSD_END};
+        const auto words = p.words();
+        std::uint32_t handle = 0;
+        if (!x.CreateVertexShader(decl, words.data(), &handle))
+            c.errors().push_back("CreateVertexShader (point limit): " + x.lastError());
+        return handle;
+    };
+    const std::uint32_t withPts = program(true), withoutPts = program(false);
+    if (!withPts || !withoutPts)
+        return;
+    struct PV {
+        float x, y, z;
+        D3DCOLOR color;
+    };
+    setTransformConstants(x, Mat44::identity());
+    auto drawProgramPoint = [&](std::uint32_t handle, const PV& v, float c4x, float expectedSize,
+                                const char* what) {
+        x.SetVertexShader(handle);
+        const float c4[4] = {c4x, 0.0f, 0.0f, 1.0f};
+        x.SetVertexShaderConstant(4, c4, 1);
+        x.DrawVerticesUP(D3DPT_POINTLIST, 1, &v, sizeof(PV));
+        nv::ExecutionState st = referenceState(x);
+        st.inputs[0] = {v.x, v.y, v.z, 1.0f};
+        st.inputs[2] = float4Of(v.color);
+        nv::execute(*x.vertexProgram(handle), st);
+        probeSquare(st.outputs[nv::Out::Pos][0], st.outputs[nv::Out::Pos][1], expectedSize * 0.5f, v.color,
+                    what);
+    };
+    // 480 back-buffer pixels asked for (960 at a 960-line target): 63.875.
+    drawProgramPoint(withPts, {-4.5f, 2.5f, 10.0f, D3DCOLOR_ARGB(255, 230, 120, 30)}, 480.0f, kMaxPointSize,
+                     "program oPts 480");
+    // A size under the limit is kept and scaled to the target: 20 back-buffer
+    // pixels are 10 scene pixels.
+    drawProgramPoint(withPts, {0.0f, 2.5f, 10.0f, D3DCOLOR_ARGB(255, 60, 200, 90)}, 20.0f, 20.0f,
+                     "program oPts 20");
+    x.SetRenderState(D3DRS_POINTSCALEENABLE, 0);
+    x.SetRenderState(D3DRS_POINTSIZE, FtoDW(200.0f));
+    drawProgramPoint(withoutPts, {4.5f, 2.5f, 10.0f, D3DCOLOR_ARGB(255, 80, 110, 240)}, 0.0f, kMaxPointSize,
+                     "program without oPts, POINTSIZE 200");
+    x.SetVertexShader(0);
+
+    // The fixed function: POINTSIZE 200 without scaling, and about 179 from
+    // POINTSCALEENABLE (480 * 4 / sqrt(C d^2), d the eye distance 10.7).
+    x.SetVertexShader(kFvfXV);
+    const XV fixedPoint = {200, 340, 0.5f, 1, D3DCOLOR_ARGB(255, 240, 220, 40), 0, 0};
+    x.DrawVerticesUP(D3DPT_POINTLIST, 1, &fixedPoint, sizeof(XV));
+    probeSquare(fixedPoint.x, fixedPoint.y, limitHalf, fixedPoint.color, "fixed POINTSIZE 200");
+    x.SetRenderState(D3DRS_POINTSCALEENABLE, 1);
+    x.SetRenderState(D3DRS_POINTSIZE, FtoDW(4.0f));
+    x.SetRenderState(D3DRS_POINTSCALE_A, FtoDW(0.0f));
+    x.SetRenderState(D3DRS_POINTSCALE_B, FtoDW(0.0f));
+    x.SetRenderState(D3DRS_POINTSCALE_C, FtoDW(1.0f));
+    x.SetVertexShader(Fvf::XYZ | Fvf::Diffuse);
+    x.SetTransform(D3DTS_WORLD, Mat44::identity());
+    const PV scaled = {3.0f, -2.5f, 10.0f, D3DCOLOR_ARGB(255, 220, 60, 220)};
+    x.DrawVerticesUP(D3DPT_POINTLIST, 1, &scaled, sizeof(PV));
+    const Vec2 sp = project({scaled.x, scaled.y, scaled.z});
+    probeSquare(sp.x, sp.y, limitHalf, scaled.color, "fixed scaled 179");
+    x.SetRenderState(D3DRS_POINTSCALEENABLE, 0);
+    x.SetRenderState(D3DRS_POINTSPRITEENABLE, 0);
     x.Present();
 }
 
