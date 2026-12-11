@@ -14,6 +14,19 @@
 //
 // A reader tells the two apart by the first dword: below 20 it is a
 // channel record, otherwise the next frame's clock.
+//
+// OpenMA extension (direct mouse aim, MouseAim.h): a recording whose port 0
+// had mouse aim goes on, from the first frame with aim, after the 8-byte tag
+// "OpenMA01" (kExtensionTag, a dword of 0x6e65704f, so the original's reader
+// would take it for a clock), and from there on
+//
+//   a frame's clock has its low dword raised to at least 32 (not 20);
+//   a dword 0-19 is a channel record as before, 20-31 an OpenMA record
+//   {int32 id; float value}: 20 the aim's yaw, 21 its pitch (degrees), 22
+//   its flags (the AimDelta flags as a float), each written when non-zero;
+//   ids 23-31 are reserved (skipped).
+//
+// A recording without mouse aim is the original's format byte for byte.
 
 #include <cstddef>
 #include <cstdint>
@@ -27,6 +40,7 @@
 namespace ma::input {
 
 class ChannelTable;
+struct AimDelta;
 
 // The mode at 0x355c68.
 enum class RecordMode : std::uint8_t { Undecided = 0, Off = 1, Recording = 2, Playing = 3 };
@@ -75,8 +89,21 @@ public:
     double frameTime() const { return m_frameTime; }
 
     // MA 0x0001cdf0 Input::ReadPlaybackRecords, called by Input::Update
-    // after the pads (which it skips while playing back).
+    // after the pads (which it skips while playing back). OpenMA: `aim` is
+    // port 0's mouse aim: recorded when recording, the frame's recorded aim
+    // (or none) when playing back.
+    void recordOrPlayback(ChannelTable& table, AimDelta& aim);
     void recordOrPlayback(ChannelTable& table);
+
+    // The OpenMA extension's tag ("OpenMA01" little-endian), its record
+    // limit (a dword below it is a record) and its record ids.
+    static constexpr std::uint64_t kExtensionTag = 0x3130414d6e65704full;
+    static constexpr std::uint32_t kExtendedRecordLimit = 32;
+    static constexpr std::uint32_t kAimYawRecord = 20;
+    static constexpr std::uint32_t kAimPitchRecord = 21;
+    static constexpr std::uint32_t kAimFlagsRecord = 22;
+    // The stream uses the OpenMA extension (wrote or read its tag).
+    bool extended() const { return m_extended; }
 
     // The recording so far (in-memory recording only).
     std::span<const std::byte> recorded() const { return m_out; }
@@ -89,13 +116,18 @@ public:
     // throws or aborts.
     struct Summary {
         std::size_t frames = 0;
-        std::size_t records = 0;
+        std::size_t records = 0;    // channel records
+        std::size_t aimRecords = 0; // OpenMA records (the extension's)
+        bool extended = false;      // the extension's tag was found
     };
     static bool inspect(std::span<const std::byte> stream, Summary& out, std::string* error = nullptr);
 
 private:
     void decide();
     bool read8(std::uint64_t& out);
+    // read8, passing over the extension's tag (which turns the extension on).
+    bool readEntry(std::uint64_t& out);
+    std::uint32_t recordLimit() const;
 
     RecordMode m_mode = RecordMode::Undecided;
     double m_frameTime = 0.0; // 0x355c70
@@ -105,6 +137,7 @@ private:
     std::vector<std::byte> m_in;                             // playback stream
     std::size_t m_inPos = 0;
     bool m_eof = false;           // feof()
+    bool m_extended = false;      // OpenMA: the stream is past the extension's tag
     std::vector<std::byte> m_out; // in-memory recording
     std::ofstream m_file;         // file recording
 };

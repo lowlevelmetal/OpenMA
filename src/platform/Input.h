@@ -110,6 +110,12 @@ public:
 
     Vec2 mousePosition() const { return m_mousePos; } // window pixels
     Vec2 mouseDelta() const { return m_mouseDelta; }
+    // OpenMA: the mouse's motion this frame as SDL reports it, not scaled to
+    // the window's pixels: in relative mode (setRelativeMouse) the device's
+    // own counts (raw unless setMouseRawInput(false)), +y toward the user.
+    Vec2 mouseCounts() const { return m_mouseCounts; }
+    // The pointer is over the window (SDL's mouse focus).
+    bool mouseInWindow() const { return m_mouseInside; }
     Vec2 mouseWheel() const { return m_wheel; }
     bool mouseDown(MouseButton b) const { return m_mouseButtons & bit(b); }
     bool mousePressed(MouseButton b) const { return m_mousePressed & bit(b); }
@@ -118,7 +124,16 @@ public:
     const std::string& text() const { return m_text; }
     void startTextInput(Window& window);
     void stopTextInput(Window& window);
+    // SDL's relative mouse mode for the window: the cursor hidden and kept
+    // inside, the motion unbounded (mouseCounts).
     static void setRelativeMouse(Window& window, bool enabled);
+    static bool relativeMouse(const Window& window);
+    // OpenMA: relative motion straight from the device (true, SDL's default)
+    // or through the system's pointer speed and acceleration (false).
+    static void setMouseRawInput(bool raw);
+    // Puts the cursor in the middle of the window (only while the window has
+    // the input focus).
+    void centerMouse(Window& window);
     // Moves the pointer by `delta` window pixels, kept inside the window, and
     // the system cursor with it. Only while the window has the input focus.
     void moveMouse(Window& window, Vec2 delta);
@@ -140,7 +155,8 @@ private:
 
     std::bitset<kKeyCount> m_keys, m_keysPressed, m_keysReleased;
     std::vector<Key> m_pressOrder;
-    Vec2 m_mousePos, m_mouseDelta, m_wheel;
+    Vec2 m_mousePos, m_mouseDelta, m_mouseCounts, m_wheel;
+    bool m_mouseInside = false;
     std::uint32_t m_mouseButtons = 0, m_mousePressed = 0;
     std::string m_text;
     std::vector<GamepadState> m_gamepads;

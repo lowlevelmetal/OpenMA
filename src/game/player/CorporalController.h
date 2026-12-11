@@ -16,6 +16,7 @@
 // The handlers do nothing in alt mode (but the steering toggle, which works
 // only there) or while the vehicle is dead (slot 59).
 
+#include "game/player/MouseAim.h"
 #include "game/player/PlayerController.h"
 
 namespace ma::game {
@@ -72,7 +73,8 @@ public:
     // slot 33 (+0x84) MA 0x00184420 (named VehicleController::OnLookPitch):
     // the look pitch (action 5) through the response curve, the HUD's input
     // scale and the smoothing, inverted unless invert Y is on, to the
-    // third-person camera (input.md 5.1).
+    // third-person camera (input.md 5.1). OpenMA: plus the direct mouse
+    // aim's pitch (MouseAim.h).
     void onLookPitch() override;
     // slot 41 (+0xa4) MA 0x00184170: on the press, the next weapon group.
     void onCycleWeapon() override;
@@ -97,6 +99,8 @@ public:
     virtual bool isTargetDead() const;
 
     X87 smoothedPitch() const { return m_smoothedPitch; }
+    // OpenMA: the direct mouse aim waiting to be turned (MouseAim.h).
+    const DirectAim& directAim() const { return m_aim; }
 
 protected:
     // MA 0x00184700 (named VehicleController::OnThrottle), slot 32 of the
@@ -115,6 +119,11 @@ protected:
     std::uint32_t m_field3ac = 0; // +0x3ac (no reader found)
     float m_param3 = 0.3f;        // +0x3b0
     float m_smoothedPitch = 0.0f; // +0x3b4
+    // OpenMA: the direct mouse aim (not in the original's object).
+    DirectAim m_aim;
+    // OpenMA: this frame's direct mouse aim from the input layer (once per
+    // game frame; the HUD's input scale for the aim slow-down).
+    void takeDirectAim();
 };
 
 class FlyerController : public CorporalController {

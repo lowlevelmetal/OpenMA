@@ -87,6 +87,7 @@ void Input::beginFrame() {
     m_keysReleased.reset();
     m_pressOrder.clear();
     m_mouseDelta = {};
+    m_mouseCounts = {};
     m_wheel = {};
     m_mousePressed = 0;
     m_text.clear();
@@ -126,6 +127,7 @@ void Input::handleEvent(const SDL_Event& ev) {
         const float d = density(ev.motion.windowID);
         m_mousePos = {ev.motion.x * d, ev.motion.y * d};
         m_mouseDelta += Vec2{ev.motion.xrel * d, ev.motion.yrel * d};
+        m_mouseCounts += Vec2{ev.motion.xrel, ev.motion.yrel};
         break;
     }
     case SDL_EVENT_MOUSE_BUTTON_DOWN:
@@ -150,6 +152,8 @@ void Input::handleEvent(const SDL_Event& ev) {
         m_keys.reset();
         m_mouseButtons = 0;
         break;
+    case SDL_EVENT_WINDOW_MOUSE_ENTER: m_mouseInside = true; break;
+    case SDL_EVENT_WINDOW_MOUSE_LEAVE: m_mouseInside = false; break;
     default: break;
     }
 }
@@ -252,7 +256,32 @@ void Input::updateDevices() {
 void Input::startTextInput(Window& window) { SDL_StartTextInput(window.sdl()); }
 void Input::stopTextInput(Window& window) { SDL_StopTextInput(window.sdl()); }
 
-void Input::setRelativeMouse(Window& window, bool enabled) { SDL_SetWindowRelativeMouseMode(window.sdl(), enabled); }
+void Input::setRelativeMouse(Window& window, bool enabled) {
+    if (!SDL_SetWindowRelativeMouseMode(window.sdl(), enabled))
+        log::warn("input: cannot {} relative mouse mode: {}", enabled ? "enter" : "leave", SDL_GetError());
+}
+
+bool Input::relativeMouse(const Window& window) {
+    return SDL_GetWindowRelativeMouseMode(window.sdl());
+}
+
+void Input::setMouseRawInput(bool raw) {
+    SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE, raw ? "0" : "1");
+}
+
+void Input::centerMouse(Window& window) {
+    SDL_Window* w = window.sdl();
+    if (!w || (SDL_GetWindowFlags(w) & SDL_WINDOW_INPUT_FOCUS) == 0)
+        return;
+    int width = 0, height = 0;
+    SDL_GetWindowSize(w, &width, &height);
+    if (width <= 0 || height <= 0)
+        return;
+    SDL_WarpMouseInWindow(w, static_cast<float>(width) * 0.5f, static_cast<float>(height) * 0.5f);
+    const float d = SDL_GetWindowPixelDensity(w);
+    m_mousePos = {static_cast<float>(width) * 0.5f * (d > 0.0f ? d : 1.0f),
+                  static_cast<float>(height) * 0.5f * (d > 0.0f ? d : 1.0f)};
+}
 
 void Input::moveMouse(Window& window, Vec2 delta) {
     SDL_Window* w = window.sdl();

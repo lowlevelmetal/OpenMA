@@ -58,7 +58,7 @@ move jump jets, weapon cycling and the special weapon.
 | Xbox control | Keys and mouse |
 | --- | --- |
 | Left stick up / down / left / right | W / S / A / D |
-| Right stick | the mouse (below); I / K / J / L |
+| Right stick | the mouse (direct aim, below); I / K / J / L |
 | Left stick click (jump jets) | Space |
 | Right stick click (special) | right mouse button, Left Shift |
 | Right trigger (fire) | left mouse button, Left Ctrl |
@@ -69,26 +69,159 @@ move jump jets, weapon cycling and the special weapon.
 | B (missile, back) | 3, Backspace |
 | White | Z |
 | Black | C |
-| Start (pause) | Escape |
+| Start (pause) | Escape (B in the menus) |
 | Back | Tab |
 | D-pad | the arrow keys |
 
-Escape is Start: it pauses, and like Start on the Xbox it also confirms
-the message boxes that accept Start. Backspace (B) and Tab (Back) go back.
-F10, F11 and F12 stay OpenMA's (frame counter, full screen, screenshot)
-and cannot be bound.
+Over the HUD Escape is Start: in play it pauses (and frees the mouse,
+below), and like Start on the Xbox it answers the HUD's messages (the
+tutorial's "BASIC CONTROLS" and the like, MASingleHUDScreen's Start or A)
+and pauses during a cut-scene. While a menu has the screen (the front
+end's menus, the pause menu and its pages: any screen but the HUD,
+`game::menuHasScreen`) Escape presses B instead, so it backs out of a menu
+as on a PC instead of accepting the highlighted item as Start would (B
+closes the pause menu: "B Cancel"); Enter (A) accepts, Backspace (B) and
+Tab (Back) go back, the arrows move the highlight. A key keeps the meaning
+it had when it went down until it is released, so the Escape that closes
+the pause menu does not pause again. In the menus the keyboard has no
+Start of its own: A does all Start does there, but for the load log's
+entity-error screen (MA 0x000ddca0, a development screen that only Start
+continues) and a pad's reconnection (Start on the removed pad's port). F10, F11 and F12 stay OpenMA's (frame counter, full
+screen, screenshot) and cannot be bound.
 
-### The mouse as the right stick (OpenMA)
+Movement keys have no ramp: a key deflects its stick axis fully at once.
+The original reads the left stick straight (no curve or smoothing on the
+throttle and the lateral stick, MA 0x00184970 MechController::ReadSticks);
+the walk's speed then ramps through the drive's own acceleration and the
+legs turn toward the new heading at their own rate (MA 0x00184b60
+MechController::UpdateMovement), so a ramp would only add latency. Two
+keys on a diagonal deflect each axis by 1/sqrt(2) (past the dead zone), a
+full deflection in all as a stick's round gate gives, not sqrt(2) of one:
+the length of the left stick's vector is the walk's throttle and, in the
+air, the jump jets' steering speed on both axes, which a square diagonal
+would make 41% faster than the stick can.
 
-The original reads the right stick as a rate: the deflection sets how fast
-the torso twists and the camera pitches, through the game's response curve
-(`v^2 + max(|v| - 0.5, 0)^2`, signed) and its smoothing (toward the target
-at 3.5 per second for the twist and 4 per second for the pitch, dropping at
-once). The mouse therefore drives the stick by its speed:
+The mouse's buttons, its wheel and its motion reach the controller only
+while the game has captured the mouse (below); in the menus the mouse is
+the menus' (`InputLayer::pointer()`).
+
+### Pointer lock
+
+While a mission is played the game captures the mouse: SDL's relative
+mouse mode hides the cursor and keeps it inside the window, and the
+mouse's motion is unbounded (`input::PointerLock`, applied by
+`app::GameScreen`). It is captured exactly while
+
+* the window has the input focus,
+* a game session runs with the HUD as the top screen and no menu, pause,
+  message box or start-of-match wait over it (`game::gameTakesPointer`:
+  `App::phase()` Session, `app_state::paused()` false, the current screen
+  an `MASingleHUDScreen` that holds no pause, MA 0x00082e20, the pause
+  request 0x0038385c not 1, input not blocked, 0x00387cf0),
+* the keyboard's player takes input: a local player on the keyboard's port
+  that is not frozen (a cut-scene freezes the players, CameraManager slot
+  0) and has its camera,
+* no loading screen or modal dialog is up (their pictures come outside the
+  drawn frames: `pictureOutsideDrawFrame` lets the mouse go at once),
+* OpenMA's own interface does not hold the game (`Context::gamePaused`),
+* the keyboard and mouse feed a port, no input recording plays back, and
+  `OPENMA_DEBUG_POINTER_LOCK` is not `0`.
+
+Otherwise the cursor is free: in the menus, the pause menu (Escape), on
+alt-tab and whenever the window loses the focus. Leaving the capture for a
+menu puts the cursor in the middle of the window. Coming back, a mouse
+button held as the game takes the mouse (the click that closed a menu), or
+pressed within 0.25 s after the window got the focus back (the click that
+focused it, which some systems deliver a frame late), is kept from the game
+until it is released; the next click fires. "Raw mouse input" (on by
+default) reads relative motion straight from the device; off, the system's
+pointer speed and acceleration apply (SDL's
+`SDL_HINT_MOUSE_RELATIVE_SYSTEM_SCALE`).
+
+### Direct mouse aim (OpenMA, the default)
+
+The original reads the right stick as a rate: its deflection, through a
+response curve (`v^2 + max(|v| - 0.5, 0)^2`, signed) and a smoothing
+(toward the target at 3.5 per second for the twist and 4 per second for the
+pitch, dropping at once), sets how fast the torso twists and the view
+pitches (MA 0x00184970 MechController::ReadSticks, 0x00184420
+VehicleController::OnLookPitch, input.md 5.1). A mouse is a position
+device: driven through that rate path it lags, overshoots and depends on
+the speed of the hand. Direct aim turns the mouse's motion into the angles
+it asks for and gives them to the same game state the stick drives, once
+per game frame:
 
 ```
-target = clamp(delta / dt x sensitivity / 1000 pixels per second, -1, 1)   per axis
-stick  = stick + (target - stick) x (1 - exp(-dt / smoothing))             (smoothing 0: stick = target)
+yaw   = counts.x x 0.05 x sensitivity x scaleX            degrees, + right
+pitch = -counts.y x 0.05 x sensitivity x scaleY           degrees, + up ("Mouse forward: looks up")
+```
+
+`counts` is all the relative motion since the last game frame read the
+pads (`Pads::sample` adds up the drawn frames' motion until a game frame's
+`Input::Update` takes it: the same angles at any display rate). Taking it
+empties it, so when several game frames run between two drawn frames (a
+display below 30 Hz, the catch-up after a hitch) the first of them gets the
+motion and the others none, rather than each turning it again. At the
+default sensitivity 360 degrees take 7200 counts (4.5 inches at 1600
+counts per inch). "Mouse forward" can look up (the default, as PC games
+do), look down, or act as the right stick pushed up, so that the game's own
+Invert Y (the player profile's, on in a new profile: looking down) decides
+as it does for the stick.
+
+The game side (`game::DirectAim`, `src/game/player/MouseAim.h`) hands the
+angles to the game in the stick's own unit, a share of a full deflection,
+at the rate the game turns a full deflection into at that point:
+
+| Where the twist goes | Full deflection turns the aim at |
+| --- | --- |
+| standing still, or in the air (MAMech::SetBodyTurn with the torso rate) | the 'Mech's torso speed, +0x4b4 "Max Speed (Torso Rotation)" (164 deg/s for the Cougar) |
+| on the move, legs on the heading (the body's yaw rate) | the body's turn rate +0x228 (164 deg/s for the Cougar) |
+| on the move, legs turning (MAMech::SetTorsoAim) | the same turn rate |
+| the look pitch (MACameraThird::AddUserPitch) | the camera's pitch rate, +0x174 "User Camera Pitch Rate" (65 deg/s) |
+
+```
+share = degrees waiting / (rate x frame time)              (the yaw over the frame's whole ms, as the bodies step)
+value = stick's value + share, kept within [-1, 1]         (a full deflection at most, the stick's share included)
+```
+
+So the mouse never turns the aim faster than a full stick would: that limit
+is the game's (the 'Mech's torso and body speeds, the camera's pitch rate)
+and stays as fair as the stick. What does not fit in the frame waits for the
+next ones, at most a quarter second of the full rate (41 degrees for the
+Cougar's torso, 16 of pitch): a fast flick is cut there instead of turning
+on long after the hand stopped. The pitch keeps the original's limits
+(the camera's "Max Camera Pitch" and "Min Camera Pitch", which
+AddUserPitch clamps to) and what pushes against a limit is dropped. What the game does not use in its
+frame is dropped too: the player dead (the view tips as in the original),
+frozen, in a menu, alt mode, the 'Mech's turn locked (+0x8a6) or its body
+steering to an angle. Without mouse motion the stick's value passes through
+unchanged, bit for bit, so a controller plays exactly the original.
+
+The game's aim slow-down (the HUD's input scale, 0.3 while it has targets
+under the reticle, camera.md 12) is the stick's aim assist; it scales the
+mouse too only with "Aim slow-down over targets" (off by default: a mouse
+aims precisely, and a slow-down would make the same hand motion turn by
+different angles). Direct aim drives the 'Mech's twist (the MechController,
+the only controller of the campaign's player) and every vehicle's look
+pitch; the other vehicles' twist (MA 0x00184780, unused by the campaign)
+reads only the stick.
+
+OpenMA deviations, all off with "Mouse aim: As the right stick" or without
+a mouse: the angles' path into ReadSticks' twist and OnLookPitch's value
+(after the original's curve, scale, smoothing and invert), the rate cap at
+a full deflection with the stick's share, the quarter second of backlog,
+and the dropping of what a frame does not use. The original's own limits
+(rates, the pitch clamp, the torso's and the legs' physics) are untouched.
+
+### The mouse as the right stick (OpenMA, an option)
+
+"Mouse aim: As the right stick" keeps the earlier way: the mouse drives
+the stick by its speed, and the game's curve and smoothing apply to it as
+to a real stick:
+
+```
+target = clamp(delta / dt x sensitivity x scale / 1000 pixels per second, -1, 1)   per axis
+stick  = stick + (target - stick) x (1 - exp(-dt / smoothing))                     (smoothing 0: stick = target)
 stick  = 0 once |stick| < 0.001 with the mouse at rest
 raw    = sign x ceil((0.3 + 0.7 x |stick|) x 32767), at most 32767
 ```
@@ -99,11 +232,24 @@ back to the centre over the smoothing time (default 0.05 s) once the mouse
 stops. The last line places the deflection outside the original's 0.3
 dead zone, so the slowest movement registers and the channel the game reads
 equals `stick`; the response curve, the smoothing and the aim slow-down
-(the game scales twist and pitch by 0.3 while it has targets under the
-reticle) then apply exactly as they do to a real stick. Moving the mouse
-forward pushes the stick up; "Invert mouse Y" reverses it, for the mouse
-only, on top of the game's own Invert Y. When a key also moves the right
-stick, the larger deflection wins per axis.
+then apply exactly as they do to a real stick. Moving the mouse forward
+pushes the stick up; "Invert mouse Y" reverses it, for the mouse only, on
+top of the game's own Invert Y. When a key also moves the right stick, the
+larger deflection wins per axis.
+
+### The menus' pointer
+
+The menus may use the mouse while it is free: the input layer's
+`pointer()` (`input::PointerState`, latched by each `Input::Update` as the
+channels are) gives `free` (not captured), `inside` (over the window), the
+`position` in the window's pixels from the top left, the window's drawable
+size (`area`), the `buttons` held and the `pressed` and `released` buttons
+and the `wheel` notches since the last `Input::Update`, so that a click
+between two game frames is seen once (and only by the first of several
+game frames that run after one drawn frame: the update takes the presses,
+releases and wheel it latches). While the game has the mouse it is
+not free and its buttons are the game's. A recording playing back has no
+pointer.
 
 ## Gamepads
 
@@ -145,9 +291,17 @@ button or wheel direction (or, in the gamepad column, a button or a
 trigger); right-click a cell to clear it. A key that another control uses
 is offered to move ("Use it here"), which unbinds it there. The gamepad
 column is cancelled with Escape, any capture after ten seconds or with its
-Cancel button. The tab also sets the ports, the mouse's sensitivity,
-smoothing and Y invert, gamepad vibration, and resets everything to the
-defaults above.
+Cancel button. The tab also sets the ports, the mouse (its aim mode,
+sensitivity and the two axes' scales, direct aim's up and down and
+slow-down, the stick mode's smoothing and Y invert, raw input), gamepad
+vibration, and resets everything to the defaults above.
+
+The same mouse and vibration settings are also option rows of the settings
+model (`ui::addControlsOptions`, `src/ui/ControlsOptions.h`), for an
+options menu that lists rows: ids `mouseaim`, `mousesensitivity`,
+`mousescalex`, `mousescaley`, `mousey`, `mouseslowdown`, `mousesmoothing`,
+`mouseinverty`, `mouseraw`, `padvibration`; the rows of the mode not in use
+are disabled.
 
 ## openma.ini
 
@@ -165,11 +319,24 @@ Pad.White = Pad Misc 1
 Pad.Black = Pad Right Paddle 1
 ; The keyboard and mouse's port, 1-4, or 0 for none.
 KeyboardPort = 1
-; The mouse as the right stick: sensitivity 0.1 .. 10, smoothing in
-; seconds 0 .. 0.25.
+; How the mouse aims: Direct (its motion turns the aim) or Stick (its speed
+; deflects the right stick).
+MouseAim = Direct
+; Both modes: sensitivity 0.1 .. 10 (direct aim: 0.05 degrees per count at
+; 1), each axis's share 0.1 .. 4.
 MouseSensitivity = 1
+MouseScaleX = 1
+MouseScaleY = 1
+; Direct aim: mouse forward looks up (Normal), down (Inverted), or pushes
+; the stick up for the game's Invert Y (Game); the game's aim slow-down
+; over targets for the mouse too.
+MouseLookY = Normal
+MouseAimSlowdown = false
+; The mouse as the right stick: smoothing in seconds 0 .. 0.25, Y invert.
 MouseSmoothing = 0.05
 MouseInvertY = false
+; Relative motion without the system's pointer acceleration.
+MouseRawInput = true
 ; Forwarding the game's rumble to the gamepads.
 Vibration = true
 ; Fixed ports of gamepads by SDL GUID (".2" for a second pad of the same
@@ -194,4 +361,15 @@ entry OpenMA cannot use keeps the default and is reported in the log.
 clock in the original's own record format (its `/So` switch), and
 `OPENMA_DEBUG_INPUT_PLAYBACK=<file>` plays such a recording back in place
 of the controllers and the clock (`/Si`); see
-[parity/input.md](parity/input.md).
+[parity/input.md](parity/input.md). Port 1's direct mouse aim is recorded
+too: from the first game frame with mouse aim the file goes on in OpenMA's
+extension of the format (an 8-byte tag "OpenMA01", then the frames' aim as
+records 20-22 beside the channel records; parity/input.md), so a recording
+replays the mouse's angles game frame for game frame, whatever the settings
+of the computer that plays it back. A recording without mouse aim is the
+original's format. `tools/framerate/mkplay.py --mouse` writes the frame-rate
+scenario with mouse aim in place of the right stick.
+
+`OPENMA_DEBUG_POINTER_LOCK=0` never captures the mouse (to keep the cursor
+while debugging a mission). A recording playing back never captures it
+either.

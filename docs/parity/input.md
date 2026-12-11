@@ -88,9 +88,10 @@ Read from the executable with REA and checked against the retail XBE by
 | `input::InputRecorder::decide`, `setFiles` | `0x0001c560 FrameClock::OpenRecordFile`, `0x0001c5f0 FrameClock::Now` (first call) | deviation | the original finds `/Si<file>` (playback, "rb") and then `/So<file>` (record, "wb") on its command line and puts the path on `D:\`; OpenMA takes host paths from `OPENMA_DEBUG_INPUT_PLAYBACK` and `OPENMA_DEBUG_INPUT_RECORD`, in the same order, with the same modes 1-3, still decided at the first `FrameClock::Now`. OpenMA reads a playback file whole, when the files are set (so that `playbackActive` knows of the playback before the first `FrameClock::Now`), and refuses one over 1 GiB (the original streams it with fread) |
 | `input::InputRecorder::isPlayback` | `0x0001c5e0 FrameClock::IsPlayback` | verified | |
 | `input::InputRecorder::recordOrPlayback` | `0x0001cdf0 Input::ReadPlaybackRecords` | deviation | record: the cached clock's low dword raised to at least 20 (unsigned), the 8 bytes written, then `{int32 channel, float value}` for each of device 1's live channels that differs from the snapshot (float compare). Playback: 8-byte entries read over the cached clock while the low dword is below 20, each applied with SetButtonValue to device 1. Deviation: at the end of the stream OpenMA stops; the original tests feof only after the loop, so when the last frame changed a channel the failed read leaves that record in place and the loop never ends (a hang). A truncated last entry is ignored (the C runtime would have copied the partial bytes) |
-| `input::InputRecorder::inspect`, `startPlayback`, `startRecording`, `stop`, `flush` | | openma | in-memory recordings for tests and tools; a parser that reports malformed streams |
+| `input::InputRecorder::recordOrPlayback` (the OpenMA extension), `readEntry`, `extended` | `0x0001cdf0 Input::ReadPlaybackRecords` | deviation | OpenMA's direct mouse aim (docs/controls.md) is recorded beside port 0's channels: from the first frame whose aim is not empty the writer puts the 8-byte tag "OpenMA01" (`kExtensionTag`, low dword 0x6e65704f, so the original's reader would take it for a clock) before that frame's clock, raises every clock from there on to a low dword of at least 32 (not 20), and after the frame's channel records writes `{int32 id, float value}` records 20 (yaw, degrees), 21 (pitch, degrees) and 22 (the flags as a float), each when non-zero. The reader passes over the tag wherever it finds it and from then on takes a dword below 32 for a record: 0-19 channels as before, 20-22 the frame's aim, 23-31 skipped. A recording without mouse aim stays the original's format byte for byte, and the original's recordings read as before (a clock whose low dword is 20-31 is a clock until the tag) |
+| `input::InputRecorder::inspect`, `startPlayback`, `startRecording`, `stop`, `flush` | | openma | in-memory recordings for tests and tools; a parser that reports malformed streams (it finds the extension's tag and counts its records) |
 | `input::InputRecorder::playbackActive` | | openma | a recording plays back, or will at the first `FrameClock::Now`: what `Pads` isolates the live devices by (below) |
-| `input::InputLayer::update` | `0x0001cf20 Input::Update` | verified | stamp from the cached clock; the pads unless playing back with `allowRecord`; with `allowRecord` the recorder; device 0, snapshot, directions |
+| `input::InputLayer::update` | `0x0001cf20 Input::Update` | verified | stamp from the cached clock; the pads unless playing back with `allowRecord`; with `allowRecord` the recorder; device 0, snapshot, directions. OpenMA: where the pads are polled the mouse's aim and pointer are latched from their sources (`setAimSource`, `setPointerSource`) and taken from them (the aim and the pointer's presses, releases and wheel cleared), so the game frames that run between two samples turn a motion and see a click once; playing back, port 0's aim is the recording's and there is no pointer; the recorder records or plays back port 0's aim |
 | `input::InputLayer::frameClock` | `0x0001c5f0 FrameClock::Now` | verified | see `InputRecorder::now` |
 | `input::InputLayer::isDeviceConnected` | `0x0001c500 Input::IsDeviceConnected` | verified | 0: any port open; 1-4: that port; else false (unsigned) |
 | `input::InputLayer::deviceChanges` | `0x0001c400 Input::GetDeviceChanges` | verified | the last poll's masks, either pointer may be null; true when either is non-zero |
@@ -99,7 +100,14 @@ The recording format, for tools: a sequence of little-endian 8-byte
 entries. An entry whose first dword is 20 or more is a frame's clock (a
 double, seconds, its low dword raised to at least 20); one below 20 is a
 channel record `{int32 channel (0-19), float value}` for device 1 (port 0)
-in the frame whose clock precedes it. The first entry is a clock.
+in the frame whose clock precedes it. The first entry is a clock. OpenMA's
+extension (direct mouse aim, above): the entry `4f 70 65 6e 4d 41 30 31`
+("OpenMA01") switches the limit to 32 for the rest of the stream; a first
+dword of 20-31 is then an OpenMA record `{int32 id, float value}` of the
+frame whose clock precedes it (20 the aim's yaw, 21 its pitch, in degrees;
+22 its flags as a float: 1 the pitch is the stick's, 2 the game's aim
+slow-down applies) and a clock's low dword is at least 32.
+`tools/framerate/mkplay.py --mouse` writes one.
 
 The original ran one recorded frame per presented picture; OpenMA's game
 screen does the same while a recording plays back (its GameClock in
@@ -163,15 +171,22 @@ and the driver's dead zone, threshold and channels apply unchanged.
 | `input::keyboardMouseReport`, `sampleKeyboardMouse`, `MouseStick`, `stickRawFor` | the keyboard and mouse as a controller; the mouse as the right stick (docs/controls.md). `Pads::sample` (frame rate, docs/framerate.md 3.3): the reports a game frame reads cover every drawn frame since the game frame before: the mouse's speed is its motion over that whole time, and a button held at any sample stays pressed until a game frame has read it (not across OpenMA's pause, `InputFocus::gameRuns`) |
 | `input::gamepadReport`, `mergeReport`, `assignPadPorts`, `padKey` | SDL gamepads as Xbox controllers, several devices on a port, which pad feeds which port |
 | `input::ControlSettings`, `Source`, `Rebinder`, `defaultKeyBindings`, `defaultPadBindings` | the `[Controls]` settings and the rebinding rules (from OpenMM2's controls page) |
-| `input::Pads` | the four ports per frame, rumble forwarded to the SDL pads (`planRumble`); while a recording plays back, an untouched controller in port 0 and no device or rumble at all |
+| `input::Pads` | the four ports per frame, rumble forwarded to the SDL pads (`planRumble`); while a recording plays back, an untouched controller in port 0 and no device or rumble at all. The mouse aims and presses controls only while the game has captured it (`PointerLock`), less the buttons the lock keeps from the game; its direct aim is the motion since the last game frame (`aims()`); while a menu has the screen (`PointerLock::menu`, any screen but the HUD) the keyboard's Start is B, latched while its keys are held (docs/controls.md) |
+| `input::PointerLock`, `PointerState` (`PointerLock.h`) | when the game captures the mouse (SDL's relative mode, applied by `app::GameScreen`), the click that brings it back kept from the game; the menus' pointer |
+| `input::AimDelta`, `aimDeltaFor`, `InputLayer::aim` (`MouseAim.h`) | direct mouse aim's angles per port and game frame (the game's side: `game::DirectAim`, docs/parity/G03-player.md) |
 | `input::drawControlsPage` | the settings page's Controls tab |
 
 Checks that it does not change game behaviour: with only an Xbox-like
 gamepad on port 1 the reports equal the pad's own (`gamepadReport` passes
 the sticks and triggers through, digital face buttons give 255 as the
 Xbox's pressure buttons do fully pressed); the keyboard's full presses give
-255 and 32767, the values a fully pressed Xbox control reports; the mouse
-feeds only the right stick and only through the original's channel rules.
+255 and 32767, the values a fully pressed Xbox control reports, but for
+two keys on a diagonal of the left stick, which deflect each axis by
+1/sqrt(2) (a full deflection in all, as a stick's round gate allows); the
+mouse as the right stick feeds only the right stick and only through the
+original's channel rules, and direct mouse aim leaves the channels alone
+(its angles go beside them, and without mouse motion the game's values are
+the original's: tests/game/player/test_mouse_aim.cpp).
 
 ## Manifest
 
@@ -184,28 +199,33 @@ feeds only the right stick and only through the original's channel rules.
 | `src/input/Channels.cpp` | 220 | P | input |
 | `src/input/Rumble.h` | 79 | P | input |
 | `src/input/Rumble.cpp` | 164 | P | input |
-| `src/input/Recorder.h` | 112 | M | input |
-| `src/input/Recorder.cpp` | 227 | M | input |
-| `src/input/InputLayer.h` | 60 | P | input |
-| `src/input/InputLayer.cpp` | 33 | P | input |
-| `src/input/Bindings.h` | 220 | O | input |
-| `src/input/Bindings.cpp` | 477 | O | input |
-| `src/input/VirtualPad.h` | 88 | O | input |
-| `src/input/VirtualPad.cpp` | 193 | O | input |
-| `src/input/Pads.h` | 138 | O | input |
-| `src/input/Pads.cpp` | 184 | O | input |
+| `src/input/Recorder.h` | 145 | M | input |
+| `src/input/Recorder.cpp` | 293 | M | input |
+| `src/input/InputLayer.h` | 83 | P | input |
+| `src/input/InputLayer.cpp` | 56 | P | input |
+| `src/input/Bindings.h` | 242 | O | input |
+| `src/input/Bindings.cpp` | 524 | O | input |
+| `src/input/VirtualPad.h` | 95 | O | input |
+| `src/input/VirtualPad.cpp` | 203 | O | input |
+| `src/input/Pads.h` | 173 | O | input |
+| `src/input/Pads.cpp` | 245 | O | input |
+| `src/input/MouseAim.h` | 60 | O | input (direct mouse aim) |
+| `src/input/MouseAim.cpp` | 41 | O | input (direct mouse aim) |
+| `src/input/PointerLock.h` | 99 | O | input (pointer lock) |
+| `src/input/PointerLock.cpp` | 36 | O | input (pointer lock) |
 | `src/input/ControlsPage.h` | 68 | O | input |
-| `src/input/ControlsPage.cpp` | 610 | O | input |
-| `src/input/CMakeLists.txt` | 16 | O | input |
+| `src/input/ControlsPage.cpp` | 636 | O | input |
+| `src/input/CMakeLists.txt` | 18 | O | input |
 | `tests/input/test_parity_input.cpp` | 501 | O | input (parity tests) |
 | `tests/input/test_parity_recorder.cpp` | 280 | O | input (parity tests) |
 | `tests/input/test_playback_input.cpp` | 361 | O | input (a playback isolated from the live devices) |
-| `tests/input/test_pads_frame_rate.cpp` | 119 | O | input (the ports over several drawn frames per game frame) |
+| `tests/input/test_pads_frame_rate.cpp` | 131 | O | input (the ports over several drawn frames per game frame) |
 | `tests/input/test_parity_retail.cpp` | 163 | O | input (parity tests, retail data) |
-| `tests/input/test_virtual_pad.cpp` | 353 | O | input |
+| `tests/input/test_virtual_pad.cpp` | 368 | O | input |
 | `tests/input/test_bindings.cpp` | 247 | O | input |
 | `tests/input/test_controls_page.cpp` | 159 | O | input |
 | `tests/input/test_robustness.cpp` | 216 | O | input (malformed and extreme inputs) |
+| `tests/input/test_mouse_keyboard.cpp` | 539 | O | input (pointer lock, direct aim and its recording, Escape in the menus, the menus' pointer, [Controls]) |
 
-Summary: 40 rows verified, 0 fixed, 2 deviation, 1 inferred, 0 open, 4
+Summary: 40 rows verified, 0 fixed, 3 deviation, 1 inferred, 0 open, 4
 openma; 11 Missing rows (the layers above the channel table).

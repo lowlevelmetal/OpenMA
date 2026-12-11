@@ -142,6 +142,22 @@ const char* controlAction(Control c) {
     return index(c) < kControlCount ? kControls[index(c)].action : "";
 }
 
+const char* mouseAimModeName(MouseAimMode mode) {
+    return mode == MouseAimMode::Stick ? "Stick" : "Direct";
+}
+
+const char* mouseLookYName(MouseLookY look) {
+    switch (look) {
+    case MouseLookY::Inverted:
+        return "Inverted";
+    case MouseLookY::Game:
+        return "Game";
+    case MouseLookY::Normal:
+        break;
+    }
+    return "Normal";
+}
+
 std::optional<Control> controlFromKey(std::string_view key) {
     for (std::size_t i = 0; i < kControlCount; ++i)
         if (str::iequals(key, kControls[i].key))
@@ -343,9 +359,34 @@ void ControlSettings::load(const IniFile& ini) {
         const double v = ini.getDouble(kSection, key, fallback);
         return std::isnan(v) ? fallback : std::clamp(static_cast<float>(v), lo, hi);
     };
+    if (const auto text = ini.get(kSection, "MouseAim")) {
+        if (str::iequals(*text, mouseAimModeName(MouseAimMode::Direct)))
+            mouse.aim = MouseAimMode::Direct;
+        else if (str::iequals(*text, mouseAimModeName(MouseAimMode::Stick)))
+            mouse.aim = MouseAimMode::Stick;
+        else
+            log::warn("input: [Controls] MouseAim = {} is not Direct or Stick; using {}", *text,
+                      mouseAimModeName(mouse.aim));
+    }
     mouse.sensitivity = ranged("MouseSensitivity", mouse.sensitivity, 0.1f, 10.0f);
+    mouse.scaleX = ranged("MouseScaleX", mouse.scaleX, 0.1f, 4.0f);
+    mouse.scaleY = ranged("MouseScaleY", mouse.scaleY, 0.1f, 4.0f);
+    if (const auto text = ini.get(kSection, "MouseLookY")) {
+        bool known = false;
+        for (const MouseLookY y : {MouseLookY::Normal, MouseLookY::Inverted, MouseLookY::Game}) {
+            if (str::iequals(*text, mouseLookYName(y))) {
+                mouse.lookY = y;
+                known = true;
+            }
+        }
+        if (!known)
+            log::warn("input: [Controls] MouseLookY = {} is not Normal, Inverted or Game; using {}", *text,
+                      mouseLookYName(mouse.lookY));
+    }
+    mouse.slowDown = ini.getBool(kSection, "MouseAimSlowdown", mouse.slowDown);
     mouse.smoothing = ranged("MouseSmoothing", mouse.smoothing, 0.0f, 0.25f);
     mouse.invertY = ini.getBool(kSection, "MouseInvertY", mouse.invertY);
+    mouse.rawInput = ini.getBool(kSection, "MouseRawInput", mouse.rawInput);
     vibration = ini.getBool(kSection, "Vibration", vibration);
     for (const std::string& key : ini.keys(kSection)) {
         if (!str::istartsWith(key, "PadPort."))
@@ -380,9 +421,15 @@ void ControlSettings::save(IniFile& ini) const {
         }
     }
     ini.setInt(kSection, "KeyboardPort", keyboardPort + 1);
+    ini.set(kSection, "MouseAim", mouseAimModeName(mouse.aim));
     ini.setDouble(kSection, "MouseSensitivity", mouse.sensitivity);
+    ini.setDouble(kSection, "MouseScaleX", mouse.scaleX);
+    ini.setDouble(kSection, "MouseScaleY", mouse.scaleY);
+    ini.set(kSection, "MouseLookY", mouseLookYName(mouse.lookY));
+    ini.setBool(kSection, "MouseAimSlowdown", mouse.slowDown);
     ini.setDouble(kSection, "MouseSmoothing", mouse.smoothing);
     ini.setBool(kSection, "MouseInvertY", mouse.invertY);
+    ini.setBool(kSection, "MouseRawInput", mouse.rawInput);
     ini.setBool(kSection, "Vibration", vibration);
     for (const std::string& key : ini.keys(kSection))
         if (str::istartsWith(key, "PadPort."))

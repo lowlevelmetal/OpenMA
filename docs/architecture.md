@@ -161,7 +161,8 @@ So OpenMA separates the two halves of the original frame:
   Menus and the HUD show the state of the last game frame. The input is
   sampled every drawn frame and read every game frame: what a game frame
   reads covers every drawn frame since the game frame before (the mouse's
-  speed over that time, every button held in it).
+  motion over that time, as direct aim's angles or the right stick's speed,
+  every button held in it).
 
 While an input recording plays back (`OPENMA_DEBUG_INPUT_PLAYBACK`, the
 original's /Si switch, which replaces the frame clock with the recording's)

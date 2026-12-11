@@ -15,6 +15,8 @@
 
 #include "input/Bindings.h"
 #include "input/InputLayer.h"
+#include "input/MouseAim.h"
+#include "input/PointerLock.h"
 #include "input/VirtualPad.h"
 #include "input/XInputState.h"
 
@@ -37,8 +39,8 @@ struct InputFocus {
     bool active = true;    // the window has the input focus (else no keys, mouse or rumble)
     bool keyboard = true;  // the keyboard is not typing into OpenMA's own interface
     bool mouse = true;     // the mouse is not over OpenMA's own interface
-    bool mouseLook = true; // mouse movement moves the right stick (the game screen clears it while the
-                           // pointer is free, so reaching for OpenMA's windows does not turn the torso)
+    bool mouseLook = true; // mouse movement may aim (it does so only while the game has captured the
+                           // mouse besides: PointerLock)
     bool gameRuns = true;  // game frames run (not OpenMA's pause): what is pressed while they do not
                            // (the settings page's gamepad navigation) is not kept for the next one
 };
@@ -79,6 +81,18 @@ public:
     // While a recording plays back (InputRecorder::playbackActive) the
     // devices are ignored: port 0 is connected with nothing pressed, the
     // others are empty and no gamepad feeds a port.
+    //
+    // OpenMA (docs/controls.md): the mouse aims and its buttons and wheel
+    // press the controller's controls only while the game has captured it
+    // (pointerLock()), less the buttons the lock keeps from the game. Its
+    // aim is direct (the motion since the last game frame as the angles of
+    // aim(), MouseAim.h) or the right stick ([Controls] MouseAim). While the
+    // mouse is free the menus read it as the input layer's pointer(). While
+    // a menu has the screen (PointerLock::menu: the front end's or the
+    // pause's, not the HUD) the keys bound to Start press B instead, so
+    // Escape leaves a menu as on a PC (over the HUD it pauses the game and
+    // answers its messages as Start does); a key keeps the meaning it had
+    // when it went down until it is released.
     void sample(const platform::Input& in, double dt, InputFocus focus = {});
     // The same from a keyboard and mouse sample and a list of gamepads (for
     // tests and tools).
@@ -97,6 +111,18 @@ public:
 
     // The virtual controllers as the last sample left them.
     const PortStates& ports() const { return m_ports; }
+    // OpenMA: what each port's mouse asks of the aim, as the last sample left
+    // it (the motion since the last game frame; MouseAim.h), until an
+    // Input::Update takes it (InputLayer::setAimSource).
+    const AimStates& aims() const { return m_aims; }
+    // OpenMA: when the game has the mouse (app::GameScreen updates it).
+    PointerLock& pointerLock() { return m_pointer; }
+    const PointerLock& pointerLock() const { return m_pointer; }
+    // OpenMA: the window's drawable size in pixels, for PointerState::area.
+    void setPointerArea(Vec2 pixels) { m_pointerArea = pixels; }
+    // The pointer as the last sample left it (InputLayer::pointer latches it
+    // and takes its presses, releases and wheel).
+    const PointerState& pointer() const { return m_pointerState; }
     const XInputPort& port(int p) const;
     // The port each of the last sample's gamepads feeds (in the order of
     // platform::Input::gamepads()), -1 for none.
@@ -129,8 +155,17 @@ private:
     std::uint64_t m_windowPolls = 0;
     double m_windowSeconds = 0.0;
     Vec2 m_windowMotion;
+    Vec2 m_windowCounts; // OpenMA: direct aim's counts
     MouseStick m_windowMouse;
     PortStates m_held{};
+    AimStates m_aims{};
+    PointerLock m_pointer;
+    PointerState m_pointerState;
+    Vec2 m_pointerArea;
+    std::uint32_t m_pointerHeld = 0;
+    // The keyboard's Start as B in the menus, latched while its keys are held.
+    bool m_keyStartHeld = false;
+    bool m_keyStartAsB = false;
     std::vector<SentRumble> m_sent;
     double m_time = 0.0;
 };
