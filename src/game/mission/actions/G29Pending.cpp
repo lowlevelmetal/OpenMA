@@ -20,12 +20,6 @@ void MAAIBrain_SetAiEnabled(MAAIBrain* /*brain*/, bool /*enabled*/) {
     MA_PENDING(0x0018a230, "MAAIBrain +0x84 (AI enabled), written");
 }
 
-// --- G10 -----------------------------------------------------------------------------------
-
-void MAFlyer_SetDropShipOrders(MoeEntity* /*flyer*/, bool /*takeOff*/, bool /*land*/, bool /*crash*/) {
-    MA_PENDING(0x001115f0, "MAFlyer +0x445..+0x447 (the drop ship's orders)");
-}
-
 // --- G15 -----------------------------------------------------------------------------------
 
 void MACamera_StartSequenceDelayed(MoeEntity* /*camera*/, float /*delay*/, std::int32_t /*slot*/,

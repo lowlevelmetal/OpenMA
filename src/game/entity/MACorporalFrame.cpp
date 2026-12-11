@@ -34,6 +34,7 @@
 #include "game/subobj/MAModSubObject.h"
 #include "game/weapons/MAWeaponLoadout.h"
 #include "game/weapons/MAProjectile.h"
+#include "game/units/MATank.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 
@@ -521,7 +522,7 @@ void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAl
     if (fields.direct && sender && sender->isExactly(classId("MAMech")) &&
         static_cast<MAMech*>(sender)->movingTime() > 1.0f &&
         static_cast<MAMech*>(sender)->playerIndex() >= 0 && receiver &&
-        ((receiver->isKindOf(classId("MATank")) && !pending::MATank_field8a5(receiver)) ||
+        ((receiver->isKindOf(classId("MATank")) && !asTank(receiver)->isBoat()) || // MATank +0x8a5 (unit G10)
          receiver->isKindOf(classId("MAVehicle")) || receiver->isKindOf(classId("MAFlyer")) ||
          receiver->isKindOf(classId("MAMech"))) &&
         !isExactly(classId("MAPerson")) && gameTimeMs() - s_lastRamSound > 500u) {

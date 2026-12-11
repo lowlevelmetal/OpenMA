@@ -13,6 +13,7 @@
 #include "game/mech/MAPhysicsBody.h"
 #include "game/player/GameOptions.h"
 #include "game/weapons/MAProjectile.h"
+#include "game/units/MATurret.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -267,7 +268,7 @@ bool MAMover::activate() {
     if (m_nation != 5 && m_nation != 0)
         trackEntityUid(MAGameState::get(), m_uid); // MA 0x000cbff0
     if (isExactly(classId("MATurret")))
-        m_engageRadius = pending::MATurret_engageRadius(this);
+        m_engageRadius = static_cast<MATurret*>(this)->turretRadius(); // MATurret +0x890 (unit G10)
     if (m_node != nullptr)
         m_shieldRadius = m_node->worldSphere().radius; // node +0xe4
     if (m_library != nullptr && !MoeEntityLibrary::editorMode() && !GameOptions::get().isMultiplayer()) {

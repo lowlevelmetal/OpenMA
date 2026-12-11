@@ -19,7 +19,7 @@ bool Profile_vibrationP2() {
     return false;
 }
 
-// --- G10/G20/G21 ---------------------------------------------------------------------------------
+// --- G20/G21 -------------------------------------------------------------------------------------
 
 std::uint32_t MAEffect_splashDamage(const MoeEntity* /*e*/) {
     MA_PENDING(0x001309f0, "MAEffect +0x190 (splash damage)");
@@ -53,16 +53,6 @@ float MABuildingDestroyed_damageRate(const MoeEntity* /*e*/) {
 float MACorporalDestroyed_damageRate(const MoeEntity* /*e*/) {
     MA_PENDING(0x0017aca0, "MACorporalDestroyed +0x190 (damage rate)");
     return 0.0f;
-}
-
-float MATurret_engageRadius(const MoeEntity* /*turret*/) {
-    MA_PENDING(0x001381b0, "MATurret +0x890 (engagement radius)");
-    return 0.0f;
-}
-
-bool MATank_field8a5(const MoeEntity* /*tank*/) {
-    MA_PENDING(0x001399e0, "MATank +0x8a5");
-    return false;
 }
 
 // --- G11 -----------------------------------------------------------------------------------------

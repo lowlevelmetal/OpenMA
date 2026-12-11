@@ -12,13 +12,13 @@
 // class that owns the field; calls through another unit's vtables are cited
 // with the slot.
 //
-// What the neutral values leave working: without MAFlyer, MASpawner and
-// MACamera (G10, G15, G20) those classes are stand-ins and the actions'
-// class tests skip them; without the AI brain (G11) the AI action leaves a
-// mover's brain alone. The World, the Game, MAGameState, MAEntity,
-// MACorporal, the Moe runtime, GameOptions, the players, MAMech, MAMover and
-// its messages, the triggers and the ChatterBox (units G02, G03, G04, G05,
-// G07, G28, G30, E15) are called directly.
+// What the neutral values leave working: without MASpawner and MACamera
+// (G15, G20) those classes are stand-ins and the actions' class tests skip
+// them; without the AI brain (G11) the AI action leaves a mover's brain
+// alone. The World, the Game, MAGameState, MAEntity, MACorporal, the Moe
+// runtime, GameOptions, the players, MAMech, MAFlyer, MAMover and its
+// messages, the triggers and the ChatterBox (units G02, G03, G04, G05, G07,
+// G10, G28, G30, E15) are called directly.
 
 #include "core/Math.h"
 
@@ -42,11 +42,6 @@ namespace pendingG29 {
 // Enabled"); MAMover's slot 42 hands the brain out. Neutral: false.
 bool MAAIBrain_AiEnabled(MAAIBrain* brain);
 void MAAIBrain_SetAiEnabled(MAAIBrain* brain, bool enabled);
-
-// --- G10: MAFlyer --------------------------------------------------------------------------
-// MAFlyer +0x447, +0x446, +0x445 (constructor MA 0x001115f0): the drop
-// ship's take-off, landing and crash orders.
-void MAFlyer_SetDropShipOrders(engine::MoeEntity* flyer, bool takeOff, bool land, bool crash);
 
 // --- G15: MACamera -------------------------------------------------------------------------
 // MACamera slot 27 (+0x6c) MA 0x0013fff0 (no Ghidra function; camera.md 2):

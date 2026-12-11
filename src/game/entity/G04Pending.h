@@ -54,9 +54,6 @@ bool MAPlayerHUD_isStickyLock(void* hud);
 TargetList* PlayerTargeting_getTargetList(void* hud);
 
 // --- G10: MATank --------------------------------------------------------------------------
-// MATank +0x8a5 (constructor MA 0x001399e0): a byte; a ramming mech plays
-// "Bld-Metal Hits" on a tank only while it is 0.
-bool MATank_field8a5(const engine::MoeEntity* tank);
 
 // --- G25: MAModSubObjectState ----------------------------------------------------------------
 // MAModSubObjectState +0xe0 (constructor in unit G25): its flags (0x200000

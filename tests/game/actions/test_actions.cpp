@@ -34,6 +34,7 @@
 #include "game/mission/actions/MAActionSwitchModel.h"
 #include "game/mission/triggers/MATriggerTimer.h"
 #include "game/player/GameOptions.h"
+#include "game/units/MAFlyer.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -813,12 +814,16 @@ TEST(Actions, PendingTargetsAreReached) {
     zone.setNextMission("\\Missions\\Mission02.wdf");
     zone.perform(nullptr);
 
-    FakeEntity flyer("MAFlyer");
+    // The drop ship's orders reach the flyer (MAFlyer +0x447, +0x446,
+    // +0x445, unit G10).
+    MAFlyer flyer;
     join(lib, flyer);
     MAActionDropShip ship;
     join(lib, ship);
     ship.setEntityUid(flyer.uid());
-    ship.setOrders(true, false, false);
+    ship.setOrders(true, false, true);
     ship.perform(nullptr);
-    EXPECT_TRUE(pending::wasReported(0x001115f0));
+    EXPECT_TRUE(flyer.orderTakeOff());
+    EXPECT_FALSE(flyer.orderLand());
+    EXPECT_TRUE(flyer.orderCrash());
 }

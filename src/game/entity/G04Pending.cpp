@@ -29,10 +29,6 @@ TargetList* PlayerTargeting_getTargetList(void* /*hud*/) {
 }
 
 // --- G10 -----------------------------------------------------------------------------------------
-
-bool MATank_field8a5(const MoeEntity* /*tank*/) {
-    MA_PENDING(0x001399e0, "MATank +0x8a5");
-    return false;
 }
 
 // --- G25 -----------------------------------------------------------------------------------------

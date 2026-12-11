@@ -34,7 +34,7 @@ namespace ma::game::g07_pending {
 bool Profile_vibrationP1();
 bool Profile_vibrationP2();
 
-// --- G10/G20/G21: fields of the damage sources and other classes -------------------------
+// --- G20/G21: fields of the damage sources and other classes -----------------------------
 // MAEffect (constructor MA 0x001309f0): +0x190 splash damage, +0x220 direct
 // damage, +0x22c the player index of its source.
 std::uint32_t MAEffect_splashDamage(const engine::MoeEntity* e);
@@ -48,12 +48,6 @@ std::uint32_t MARubble_damage(const engine::MoeEntity* rubble);
 // MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
 float MABuildingDestroyed_damageRate(const engine::MoeEntity* e);
 float MACorporalDestroyed_damageRate(const engine::MoeEntity* e);
-// MATurret +0x890 (constructor MA 0x001381b0): the turret's engagement
-// radius.
-float MATurret_engageRadius(const engine::MoeEntity* turret);
-// MATank +0x8a5 (constructor MA 0x001399e0): a byte that keeps a tank out
-// of zone-less ground and from being pushed (a boat's, by its use).
-bool MATank_field8a5(const engine::MoeEntity* tank);
 
 // --- G11: the AI brain ---------------------------------------------------------------------------
 // MAAIBrain +0x84 (class of unit G11): the brain runs (MAMover's "AI

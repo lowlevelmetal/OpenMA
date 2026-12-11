@@ -1,8 +1,8 @@
 #include "game/mission/actions/MAActionDropShip.h"
 
 #include "game/mission/actions/ActionClassIds.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
+#include "game/units/MAFlyer.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -64,7 +64,8 @@ void MAActionDropShip::perform(MoeEntity* /*source*/) {
     MoeEntity* flyer = findInLibrary(m_entityUid);
     if (flyer == nullptr || !flyer->isKindOf(action_ids::MAFlyer()))
         return;
-    pendingG29::MAFlyer_SetDropShipOrders(flyer, m_takeOff, m_land, m_crash);
+    // MAFlyer +0x447, +0x446, +0x445 (unit G10)
+    static_cast<MAFlyer*>(flyer)->setDropShipOrders(m_takeOff, m_land, m_crash);
 }
 
 // MA 0x00167860 MAActionDropShip::SaveProperties
