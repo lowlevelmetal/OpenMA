@@ -9,16 +9,19 @@
 #include "engine/render/VectorOps.h"
 #include "game/ai/AIClassIds.h"
 #include "game/ai/AIStates.h"
-#include "game/ai/G11Pending.h"
+#include "game/ai/states/MAMechStates.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 
 #include <bit>
 
 namespace ma::game {
 
 using engine::MoeEntity;
-namespace pending = g11_pending;
 namespace ids = ai_class_ids;
 
 namespace {
@@ -40,10 +43,10 @@ constexpr std::int32_t kJumpAnimation2 = 0x17;
 
 // MA 0x00189220 MAMechAIBrain::MAMechAIBrain
 MAMechAIBrain::MAMechAIBrain() {
-    addState(*this, pending::MAMechPatrolState_create(), ids::MAPatrol()); // MA 0x0021c140
-    addState(*this, pending::MAMechDefendState_create(), ids::MADefend());
-    addState(*this, pending::MAMechFollowState_create(), ids::MAFollow());
-    addState(*this, pending::MAMechAttackState_create(), 0);
+    addState(*this, std::make_unique<MAMechPatrolState>(), ids::MAPatrol()); // MA 0x0021c140
+    addState(*this, std::make_unique<MAMechDefendState>(), ids::MADefend());
+    addState(*this, std::make_unique<MAMechFollowState>(), ids::MAFollow());
+    addState(*this, std::make_unique<MAMechAttackState>(), 0);
 }
 
 // MA 0x001894c0 (scalar deleting), MA 0x001891b0
@@ -57,8 +60,8 @@ bool MAMechAIBrain::attach(MoeEntity* owner) {
         m_radius = m_unit->engageRadius(); // +0x1a0
         m_lastWaypoint = m_unit->physicsBody()->state().position;
         m_jumpReference =
-            static_cast<float>(pending::MAMech_computeJumpReference(owner, 10.0f, 0)); // MA 0x000f1110
-        m_jumpClimb = pending::MAMech_jumpClimb(owner);                                // +0x524
+            static_cast<float>(asMech(owner)->computeJumpReference(10.0f, nullptr)); // MA 0x000f1110
+        m_jumpClimb = asMech(owner)->jumpLimiter();                                  // +0x524
     }
     return true;
 }
@@ -92,32 +95,31 @@ MoeEntity* MAMechAIBrain::selectWeaponGroup() {
         const X87 dz = static_cast<X87>(at.z) - self.z;
         distance = static_cast<float>(math::sqrtClamped(static_cast<float>((dz * dz + dy * dy) + dx * dx)));
     }
-    const std::int32_t state = pending::MAMech_state(mech); // +0x4bc
+    const std::int32_t state = asMech(mech)->mechType(); // +0x4bc
     const bool evading = state == kMechStateEvade1 || state == kMechStateEvade2;
     MoeEntity* loadout = m_unit->weaponLoadout(); // +0xbc
-    if (loadout == nullptr || pending::MAWeaponLoadout_groupCount(loadout) == 0)
+    if (loadout == nullptr || asWeaponLoadout(loadout)->groupCount() == 0)
         return nullptr;
-    MoeEntity* current = pending::MAWeaponLoadout_selectedGroup(loadout); // +0x98
-    MoeEntity* group = current ? current : pending::MAWeaponLoadout_defaultGroup(loadout);
+    MoeEntity* current = asWeaponLoadout(const_cast<MoeEntity*>(loadout))->cursor(); // +0x98
+    MoeEntity* group = current ? current : asWeaponLoadout(loadout)->nextGroupCursor();
 
     const double now = gameTime();
     if (m_lastWeaponChange != 0.0f &&
-        static_cast<X87>(pending::MAMech_minWeaponChangeTime(mech)) + m_lastWeaponChange > now) // +0x588
+        static_cast<X87>(asMech(mech)->aiWeaponChange()) + m_lastWeaponChange > now) // +0x588
         return group;
     if (group != nullptr) {
-        MoeEntity* barrel = pending::MAWpnGrp_barrel(group);
-        if (pending::MABarrel_byte(barrel, 0x9d)) {
+        MoeEntity* barrel = asWpnGrp(group)->barrel();
+        if (asBarrel(barrel)->chargeable()) {
             X87 hold = 0.0f;
-            const std::int32_t rate = pending::MABarrel_int(pending::MAWpnGrp_barrel(group), 0xa0);
+            const std::int32_t rate =
+                static_cast<std::int32_t>(asBarrel(asWpnGrp(group)->barrel())->chargeRate());
             if (rate != 0)
                 hold = 100.0f / static_cast<X87>(rate);
             if (hold + m_lastWeaponChange > now)
                 return group;
         }
-        if (pending::MABarrel_byte(pending::MAWpnGrp_barrel(group), 0xbe) &&
-            static_cast<X87>(pending::MABarrel_float(pending::MAWpnGrp_barrel(group), 0xc8)) +
-                    m_lastWeaponChange >
-                now)
+        if (asBarrel(asWpnGrp(group)->barrel())->fusedAmmo() &&
+            static_cast<X87>(asBarrel(asWpnGrp(group)->barrel())->fuseMaxTime()) + m_lastWeaponChange > now)
             return group;
         if (isFastWeapon(group) && static_cast<X87>(m_burstLength) + m_burstStart > now) // MA 0x0018a130
             return group;
@@ -125,15 +127,15 @@ MoeEntity* MAMechAIBrain::selectWeaponGroup() {
 
     MoeEntity* places[4] = {};
     std::int32_t count = 0;
-    for (MoeEntity* candidate = pending::MAWeaponLoadout_firstGroup(loadout); candidate != nullptr;
-         candidate = pending::MAWeaponLoadout_nextGroup(loadout, candidate)) {
-        const float range = pending::MABarrel_float(pending::MAWpnGrp_barrel(candidate), 0xf8);
-        const std::int32_t weaponClass = pending::MAWpnGrp_weaponClass(candidate); // +0xa8
+    for (MoeEntity* candidate = asWeaponLoadout(loadout)->firstGroup(); candidate != nullptr;
+         candidate = MAWeaponLoadout::nextGroup(candidate)) {
+        const float range = asBarrel(asWpnGrp(candidate)->barrel())->range();
+        const std::int32_t weaponClass = asWpnGrp(candidate)->fireClass(); // +0xa8
         const bool heavy = evading && weaponClass == 5;
         if (candidate != current) {
-            if (pending::MAWpnGrp_113770(candidate) == nullptr)
+            if (asWpnGrp(candidate)->updateBayNode() == nullptr)
                 continue;
-            if (!pending::MABarrel_10a330(pending::MAWpnGrp_barrel(candidate), 1, m_charging ? 1 : 0))
+            if (!asBarrel(asWpnGrp(candidate)->barrel())->canFire(true, m_charging ? 1 : 0 != 0))
                 continue;
             if (weaponClass >= 3 && !heavy)
                 continue;
@@ -162,15 +164,15 @@ MoeEntity* MAMechAIBrain::selectWeaponGroup() {
         if (chosen != nullptr)
             break;
     }
-    pending::MAWeaponLoadout_selectGroup(loadout, chosen); // MA 0x000c5150
-    if (pending::MABarrel_byte(pending::MAWpnGrp_barrel(chosen), 0x9d))
+    (void)asWeaponLoadout(loadout)->setCursor(chosen); // MA 0x000c5150
+    if (asBarrel(asWpnGrp(chosen)->barrel())->chargeable())
         m_chargeThreshold = static_cast<float>(random.randRange(70, 100));
     if (chosen == nullptr || current == nullptr)
         return chosen;
-    if (pending::MAWpnGrp_weaponClass(chosen) == pending::MAWpnGrp_weaponClass(current))
+    if (asWpnGrp(chosen)->fireClass() == asWpnGrp(current)->fireClass())
         return chosen;
     m_lastWeaponChange = static_cast<float>(gameTime());
-    pending::MAWeaponLoadout_c5f40(loadout, 1);
+    asWeaponLoadout(loadout)->releaseTriggers(true);
     m_charging = false;
     return chosen;
 }
@@ -190,12 +192,12 @@ bool MAMechAIBrain::moveTo(const Vec3& point, bool run, bool face, float speed, 
     MoeEntity* mech = m_owner;
     float throttle;
     if (speed == 0.0f) {
-        X87 percent = static_cast<X87>(pending::MAMech_walkPercent(mech)) - 1.0f; // +0x7c8, MA 0x002e8dc0
+        X87 percent = static_cast<X87>(asMech(mech)->animWalkPercent()) - 1.0f; // +0x7c8, MA 0x002e8dc0
         if (run)
             percent = 100.0f; // MA 0x002e95d0
         throttle = static_cast<float>(percent);
     } else {
-        const float jumpSpeed = pending::MAMech_jumpSpeed(mech); // +0x520
+        const float jumpSpeed = asMech(mech)->jumpMaxForward(); // +0x520
         X87 ratio;
         if (jump && jumpSpeed != 0.0f)
             ratio = static_cast<X87>(speed) / jumpSpeed;
@@ -203,22 +205,22 @@ bool MAMechAIBrain::moveTo(const Vec3& point, bool run, bool face, float speed, 
             ratio = static_cast<X87>(speed) / m_body->maxSpeed(); // body +0x114
         throttle = static_cast<float>(ratio * 100.0f);
     }
-    AISteerParams params;
-    params.throttlePercent = throttle;
-    params.face = face;
+    AISteering::Request params;
+    params.speedPercent = throttle;
+    params.reverse = face;
     params.jump = jump;
     if (jump) {
-        params.face = false;
-        pending::MAMech_setJumpClimb(mech, m_jumpClimb); // +0x524
+        params.reverse = false;
+        asMech(mech)->setJumpLimiter(m_jumpClimb); // +0x524
     }
     setTorsoTurnRate();
-    pending::AISteering_setTarget(m_steering, point); // MA 0x0019e3c0
+    m_steering.setGoal(point); // MA 0x0019e3c0
     Vec3 steered;
-    pending::AISteering_steer(m_steering, steered, params); // MA 0x0019fbf0
+    steered = m_steering.steer(params); // MA 0x0019fbf0
     const Vec3& at = m_body->state().position;
-    bool arrived = pending::withinDistance(at, point, 10.0f); // MA 0x00114120
+    bool arrived = MAWpnGrp::withinRangeXZ(at, point, 10.0f); // MA 0x00114120
     if (jump) {
-        arrived = pending::withinDistance(at, point, 7.0f);
+        arrived = MAWpnGrp::withinRangeXZ(at, point, 7.0f);
         bool settle = arrived;
         if (!arrived) {
             const X87 a = static_cast<X87>(point.x) - m_lastWaypoint.x;
@@ -242,20 +244,20 @@ bool MAMechAIBrain::moveTo(const Vec3& point, bool run, bool face, float speed, 
     if (m_body->speedCap() != 0.0f)               // +0x118
         ratio = ratio / m_body->speedCap();
     const X87 percent = 100.0f * ratio;
-    const std::int32_t walk = ftol32(pending::MAMech_walkPercent(mech));    // MA 0x001d0a50
-    pending::MAMech_setRunning(mech, !(static_cast<X87>(walk) >= percent)); // MA 0x000eecd0
-    probeAhead(true);                                                       // MA 0x0018b280
+    const std::int32_t walk = ftol32(asMech(mech)->animWalkPercent()); // MA 0x001d0a50
+    asMech(mech)->setRunning(!(static_cast<X87>(walk) >= percent));    // MA 0x000eecd0
+    probeAhead(true);                                                  // MA 0x0018b280
     return arrived;
 }
 
 // MA 0x001898c0 MAMechAIBrain::StartJumpJet
 bool MAMechAIBrain::startJumpJet(const Vec3& direction, float duration, std::int32_t /*unused*/, float side) {
     MoeEntity* mech = m_owner;
-    const float fuel = pending::MAMech_jumpFuel(mech); // +0x50c
+    const float fuel = asMech(mech)->fuel(); // +0x50c
     bool ready = false;
     if (fuel > 1.0f) {
-        const std::int32_t animation = pending::MAMech_animationIndex(mech); // MA 0x000eeef0
-        ready = animation != kJumpAnimation1 && pending::MAMech_animationIndex(mech) != kJumpAnimation2;
+        const std::int32_t animation = asMech(mech)->animationIndex(); // MA 0x000eeef0
+        ready = animation != kJumpAnimation1 && asMech(mech)->animationIndex() != kJumpAnimation2;
     }
     if (side == 0.0f)
         side = 1.0f;
@@ -299,12 +301,12 @@ void MAMechAIBrain::updateJumpJet() {
     if (gameTime() > m_jumpEnd)
         m_jumping = false;
     if (!m_jumping) {
-        pending::MAMech_jumpJetControl(mech, false, 0.0f, 0.0f); // MA 0x000ef110
+        asMech(mech)->setControlInputs(false, 0.0f, 0.0f); // MA 0x000ef110
         return;
     }
     Vec3 v{0.0f, 0.0f, m_jumpSide};
-    const float heading = m_body->state().heading;      // +0x74
-    const X87 twist = pending::MAMech_torsoTwist(mech); // MA 0x000f09f0
+    const float heading = m_body->state().heading;                        // +0x74
+    const X87 twist = asMech(mech)->torsoTwist();                         // MA 0x000f09f0
     v = rotateY(v, static_cast<float>((twist + heading) * 0.017453292f)); // MA 0x002ea128, 0x00037d00
     const Vec3& jet = m_jumpDirection;
     const float forward = static_cast<float>((static_cast<X87>(v.z) * jet.z + static_cast<X87>(v.y) * jet.y) +
@@ -316,7 +318,7 @@ void MAMechAIBrain::updateJumpJet() {
     const X87 turnedX = static_cast<X87>(v.z) * s + static_cast<X87>(c) * v.x;
     const float side =
         static_cast<float>((turnedZ * jet.z + static_cast<X87>(v.y) * jet.y) + turnedX * jet.x);
-    pending::MAMech_jumpJetControl(mech, true, forward, side);
+    asMech(mech)->setControlInputs(true, forward, side);
 }
 
 // MA 0x00189b80 MAMechAIBrain::CanJumpOver (FastLength3): the obstacle's top
@@ -334,17 +336,17 @@ bool MAMechAIBrain::canJumpOver(MoeEntity* obstacle) {
     X87 height = ((static_cast<X87>(corporal->modelTop()) + over.y) - self.y) + 2.0f; // MA 0x002eaa64
     if (height < 0.0)
         height = 0.0f;
-    if (height > pending::MAMech_maxJumpHeight(mech)) // +0x568
+    if (height > asMech(mech)->jumpPeakHeight()) // +0x568
         return false;
     const float dx = static_cast<float>(static_cast<X87>(over.x) - self.x);
     const float dy = static_cast<float>(static_cast<X87>(over.y) - self.y);
     const float dz = static_cast<float>(static_cast<X87>(over.z) - self.z);
     const float distance = static_cast<float>(math::fastLength3(dx, dy, dz)); // MA 0x001f5900
     X87 flight = 0.0f;
-    const float jumpSpeed = pending::MAMech_jumpSpeed(mech); // +0x520
+    const float jumpSpeed = asMech(mech)->jumpMaxForward(); // +0x520
     if (jumpSpeed != 0.0f)
         flight = static_cast<X87>(distance) / jumpSpeed;
-    if (flight > pending::MAMech_jumpFuel(mech)) // +0x50c
+    if (flight > asMech(mech)->fuel()) // +0x50c
         return false;
     m_jumpTime = static_cast<float>(flight);
     return true;
@@ -352,7 +354,7 @@ bool MAMechAIBrain::canJumpOver(MoeEntity* obstacle) {
 
 // MA 0x00189c70 (named maybe_MAMechAIBrain::SetTorsoTurnRate)
 void MAMechAIBrain::setTorsoTurnRate() {
-    const float torso = pending::MAMech_torsoTurnRate(m_owner); // +0x35c
+    const float torso = asMech(m_owner)->torsoBody().maxRotationSpeed(); // +0x35c
     m_body->setMaxRotationSpeed(
         static_cast<float>(math::abs(m_body->state().yawRate) + torso)); // MA 0x00216f90
     m_body->setMaxRotationAccel(5000.0f);                                // MA 0x00216fb0

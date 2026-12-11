@@ -5,23 +5,25 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/ai/AIClassIds.h"
 #include "game/ai/AIStates.h"
-#include "game/ai/G11Pending.h"
 #include "game/ai/MAPathDB.h"
+#include "game/ai/states/MATankStates.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMover.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 
 namespace ma::game {
 
 using engine::MoeEntity;
-namespace pending = g11_pending;
 namespace ids = ai_class_ids;
 
 // MA 0x00190940 MATankAIBrain::MATankAIBrain
 MATankAIBrain::MATankAIBrain() {
-    addState(*this, pending::MATankPatrolState_create(), ids::MAPatrol());
-    addState(*this, pending::MATankDefendState_create(), ids::MADefend());
-    addState(*this, pending::MATankFollowState_create(), ids::MAFollow());
-    addState(*this, pending::MATankAttackState_create(), 0);
+    addState(*this, std::make_unique<MATankPatrolState>(), ids::MAPatrol());
+    addState(*this, std::make_unique<MATankDefendState>(), ids::MADefend());
+    addState(*this, std::make_unique<MATankFollowState>(), ids::MAFollow());
+    addState(*this, std::make_unique<MATankAttackState>(), 0);
 }
 
 // MA 0x00190b80 (scalar deleting), MA 0x001908d0
@@ -62,21 +64,22 @@ MoeEntity* MATankAIBrain::selectWeaponGroup() {
         distance = static_cast<float>(math::sqrtClamped(static_cast<float>((dz * dz + dy * dy) + dx * dx)));
     }
     MoeEntity* loadout = m_unit->weaponLoadout(); // +0xbc
-    if (loadout == nullptr || pending::MAWeaponLoadout_groupCount(loadout) == 0)
+    if (loadout == nullptr || asWeaponLoadout(loadout)->groupCount() == 0)
         return nullptr;
-    if (pending::MAWeaponLoadout_selectedGroup(loadout) == nullptr)
-        pending::MAWeaponLoadout_defaultGroup(loadout);
+    if (asWeaponLoadout(const_cast<MoeEntity*>(loadout))->cursor() == nullptr)
+        asWeaponLoadout(loadout)->nextGroupCursor();
     std::int32_t bestPriority = 0;
     MoeEntity* byPriority = nullptr;
     MoeEntity* byRange = nullptr;
     float longest = 0.0f;
-    for (MoeEntity* group = pending::MAWeaponLoadout_firstGroup(loadout); group != nullptr;
-         group = pending::MAWeaponLoadout_nextGroup(loadout, group)) {
-        const float range = pending::MABarrel_float(pending::MAWpnGrp_barrel(group), 0xf8);
-        const std::int32_t priority = pending::MABarrel_int(pending::MAWpnGrp_barrel(group), 0x114);
-        const bool usable = pending::MAWpnGrp_113770(group) != nullptr &&
-                            pending::MABarrel_10a330(pending::MAWpnGrp_barrel(group), 1, 0) &&
-                            !pending::MABarrel_byte(pending::MAWpnGrp_barrel(group), 0x9d);
+    for (MoeEntity* group = asWeaponLoadout(loadout)->firstGroup(); group != nullptr;
+         group = MAWeaponLoadout::nextGroup(group)) {
+        const float range = asBarrel(asWpnGrp(group)->barrel())->range();
+        const std::int32_t priority =
+            static_cast<std::int32_t>(asBarrel(asWpnGrp(group)->barrel())->damage());
+        const bool usable = asWpnGrp(group)->updateBayNode() != nullptr &&
+                            asBarrel(asWpnGrp(group)->barrel())->canFire(true, false) &&
+                            !asBarrel(asWpnGrp(group)->barrel())->chargeable();
         if (usable) {
             if (range >= distance && priority >= bestPriority) {
                 bestPriority = priority;
@@ -87,9 +90,9 @@ MoeEntity* MATankAIBrain::selectWeaponGroup() {
             }
             continue;
         }
-        if (pending::MAWpnGrp_113770(group) != nullptr &&
-            pending::MABarrel_10a330(pending::MAWpnGrp_barrel(group), 0, 0) &&
-            !pending::MABarrel_byte(pending::MAWpnGrp_barrel(group), 0x9d) && range > longest) {
+        if (asWpnGrp(group)->updateBayNode() != nullptr &&
+            asBarrel(asWpnGrp(group)->barrel())->canFire(false, false) &&
+            !asBarrel(asWpnGrp(group)->barrel())->chargeable() && range > longest) {
             longest = range;
             byRange = group;
         }
@@ -97,7 +100,7 @@ MoeEntity* MATankAIBrain::selectWeaponGroup() {
     MoeEntity* chosen = byPriority ? byPriority : byRange;
     if (chosen == nullptr)
         return nullptr;
-    pending::MAWeaponLoadout_selectGroup(loadout, chosen); // MA 0x000c5150
+    (void)asWeaponLoadout(loadout)->setCursor(chosen); // MA 0x000c5150
     return chosen;
 }
 
@@ -110,13 +113,13 @@ bool MATankAIBrain::moveTo(const Vec3& point, bool run, bool face, float speed, 
         throttle = run ? 100.0f : 30.0f;
     else
         throttle = static_cast<float>((static_cast<X87>(speed) / m_body->maxSpeed()) * 100.0f);
-    AISteerParams params;
-    params.throttlePercent = throttle;
-    params.face = face;
-    pending::AISteering_setTarget(m_steering, point); // MA 0x0019e3c0
+    AISteering::Request params;
+    params.speedPercent = throttle;
+    params.reverse = face;
+    m_steering.setGoal(point); // MA 0x0019e3c0
     Vec3 steered;
-    pending::AISteering_steer(m_steering, steered, params);                               // MA 0x0019fbf0
-    const bool arrived = pending::withinDistance(m_body->state().position, point, 10.0f); // MA 0x00114120
+    steered = m_steering.steer(params);                                                   // MA 0x0019fbf0
+    const bool arrived = MAWpnGrp::withinRangeXZ(m_body->state().position, point, 10.0f); // MA 0x00114120
     probeAhead(true);
     return arrived;
 }

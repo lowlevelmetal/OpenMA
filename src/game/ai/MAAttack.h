@@ -50,6 +50,8 @@ public:
 
     std::uint32_t attackUid() const { return m_attackUid; }
     std::uint32_t attackSet() const { return m_attackSet; }
+    // The AI brain clears +0x9c once it has taken the set (MA 0x0018af20, unit G11).
+    void setAttackSet(std::uint32_t uid) { m_attackSet = uid; }
     float attackTimeout() const { return m_attackTimeout; }
     std::uint32_t attackPlayer() const { return m_attackPlayer; }
 

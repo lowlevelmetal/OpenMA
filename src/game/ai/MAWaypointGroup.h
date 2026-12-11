@@ -83,6 +83,8 @@ public:
     std::int32_t traverseType() const { return m_traverseType; }
     const std::array<std::uint8_t, 4>& groupColor() const { return m_groupColor; }
     bool stayOnPath() const { return m_stayOnPath; }
+    // The AI brain clears +0xa0 when a route ends (MA 0x0018a6d0, unit G11).
+    void setStayOnPath(bool on) { m_stayOnPath = on; }
     engine::MoeEntity* currentWaypoint() const { return m_current; }
     bool forward() const { return m_forward; }
 

@@ -358,15 +358,22 @@ public:
     engine::MoePhysicsBody& torsoBody() { return m_torsoBody; }  // +0x23c
     void clearTorsoTurn();                                       // +0x2c0, +0x304
     std::int32_t mechType() const { return m_mechType; }         // +0x4bc
-    bool moveInput() const { return m_moveInput; }               // +0x52c
-    void setMoveInput(bool on) { m_moveInput = on; }             // +0x52c
-    float fuel() const { return m_fuel; }                        // +0x50c
-    void setFuel(float fuel) { m_fuel = fuel; }                  // +0x50c
-    float jumpDuration() const { return m_jumpDuration; }        // +0x514
-    float movingTime() const { return m_movingTime; }            // +0x500
-    float heatMax() const { return m_heatMaxEffective; }         // +0x590
-    float heat() const { return m_heat; }                        // +0x598
-    std::int32_t heatPercent() const { return m_heatPercent; }   // +0x59c
+    // The fields the AI brain reads (unit G11): +0x520, +0x524 (the brain's
+    // MoveTo writes it too), +0x568 and +0x7c8.
+    float jumpMaxForward() const { return m_jumpMaxForward; }   // +0x520
+    float jumpLimiter() const { return m_jumpLimiter; }         // +0x524
+    void setJumpLimiter(float v) { m_jumpLimiter = v; }         // +0x524
+    float jumpPeakHeight() const { return m_jumpPeakHeight; }   // +0x568
+    float animWalkPercent() const { return m_animWalkPercent; } // +0x7c8
+    bool moveInput() const { return m_moveInput; }              // +0x52c
+    void setMoveInput(bool on) { m_moveInput = on; }            // +0x52c
+    float fuel() const { return m_fuel; }                       // +0x50c
+    void setFuel(float fuel) { m_fuel = fuel; }                 // +0x50c
+    float jumpDuration() const { return m_jumpDuration; }       // +0x514
+    float movingTime() const { return m_movingTime; }           // +0x500
+    float heatMax() const { return m_heatMaxEffective; }        // +0x590
+    float heat() const { return m_heat; }                       // +0x598
+    std::int32_t heatPercent() const { return m_heatPercent; }  // +0x59c
     // +0x9a8: the UID of the anti-missile effect the mech's barrel fired
     // (unit G09's MAProjectile sets it when it spawns the effect); while it
     // is set the mech's anti-missile barrels hold fire, and a seeking missile

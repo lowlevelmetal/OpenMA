@@ -6,18 +6,18 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/ai/AIClassIds.h"
 #include "game/ai/AIStates.h"
-#include "game/ai/G11Pending.h"
+#include "game/ai/states/MAVehicleStates.h"
+#include "game/weapons/MAWpnGrp.h"
 
 namespace ma::game {
 
 using engine::MoeEntity;
-namespace pending = g11_pending;
 namespace ids = ai_class_ids;
 
 // MA 0x00190e90 MAVehicleAIBrain::MAVehicleAIBrain
 MAVehicleAIBrain::MAVehicleAIBrain() {
-    addState(*this, pending::MAVehicleDrivingState_create(), 0);
-    addState(*this, pending::MAVehicleFollowState_create(), ids::MAFollow());
+    addState(*this, std::make_unique<MAVehicleDrivingState>(), 0);
+    addState(*this, std::make_unique<MAVehicleFollowState>(), ids::MAFollow());
 }
 
 // MA 0x00190fe0 (scalar deleting), MA 0x00190e30
@@ -46,13 +46,13 @@ bool MAVehicleAIBrain::moveTo(const Vec3& point, bool run, bool /*face*/, float 
     if (!MAAIBrain::moveTo(point, run, false, 0.0f, false)) // MA 0x0018a8f0
         return false;
     const Vec3& at = m_body->state().position;
-    if (pending::withinDistance(at, point, 5.0f)) // MA 0x00114120
+    if (MAWpnGrp::withinRangeXZ(at, point, 5.0f)) // MA 0x00114120
         return true;
     const Vec3 direction{static_cast<float>(static_cast<X87>(point.x) - at.x), 0.0f,
                          static_cast<float>(static_cast<X87>(point.z) - at.z)};
     m_body->setTargetFromDirection(0, direction, true, 1.0f); // MA 0x002183e0
     const float turn = static_cast<float>(
-        pending::angleDifference(m_body->targetState().heading, m_body->state().heading)); // MA 0x00114070
+        MAWpnGrp::angleDifference(m_body->targetState().heading, m_body->state().heading)); // MA 0x00114070
     float throttle;
     if (speed == 0.0f)
         throttle = run ? 60.0f : 30.0f;

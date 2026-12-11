@@ -3,18 +3,18 @@
 #include "engine/moe/MoeEntity.h"
 #include "game/ai/AIClassIds.h"
 #include "game/ai/AIStates.h"
-#include "game/ai/G11Pending.h"
+#include "game/ai/states/MATurretStates.h"
+#include "game/units/MATurret.h"
 
 namespace ma::game {
 
 using engine::MoeEntity;
-namespace pending = g11_pending;
 namespace ids = ai_class_ids;
 
 // MA 0x00190650 MATurretAIBrain::MATurretAIBrain
 MATurretAIBrain::MATurretAIBrain() {
-    addState(*this, pending::MATurretPatrolState_create(), 0);
-    addState(*this, pending::MATurretAttackState_create(), 0);
+    addState(*this, std::make_unique<MATurretPatrolState>(), 0);
+    addState(*this, std::make_unique<MATurretAttackState>(), 0);
 }
 
 // MA 0x001907c0 (scalar deleting), MA 0x00190610
@@ -27,10 +27,10 @@ bool MATurretAIBrain::attach(MoeEntity* owner) {
         return false;
     m_scheduleMode = 1;
     if (owner != nullptr && owner->isKindOf(ids::MATurret()) &&
-        pending::MATurret_hasSpotlight(owner)) { // +0x888
-        clearSubStates();                        // MA 0x0021ba30
-        addState(*this, pending::MATurretSpotlightState_create(), 0);
-        addState(*this, pending::MATurretSpotlightPatrolState_create(), 0);
+        static_cast<const MATurret*>(owner)->spotlight()) { // +0x888
+        clearSubStates();                                   // MA 0x0021ba30
+        addState(*this, std::make_unique<MATurretSpotlightState>(), 0);
+        addState(*this, std::make_unique<MATurretSpotlightPatrolState>(), 0);
     }
     return true;
 }

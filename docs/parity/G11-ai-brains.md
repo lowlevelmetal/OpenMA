@@ -130,7 +130,7 @@ is pending) and reaches it through stubs.
 | `MAFlyerAIBrain::afterMove` | `0x0018cdf0` (unnamed) | verified | slot 14 |
 | `MAFlyerAIBrain::moveTo` | `0x0018d3c0` (unnamed) | verified | read in assembly; the steered-around obstacle is the helper's +0x54 (brain +0x80); the probe's hit point and distance from MAWpnGrp::SelectTarget's record; the flyer kinds' bytes +0x3ac, +0x3cc, +0x3cd, +0x445, +0x447 named by their use (inferred); the steering parameters' jump byte is left unset by the original (false here) |
 | `MAFlyerAIBrain::setHeight` | `0x0018ce00` (unnamed) | verified | the target's ground height (body +0x70), the 25 and 10 minimums, the clear line at 100 and at half the drop when more than 15 |
-| `MAFlyerAIBrain::climbPlane` / `climbDropship` / `climbHelicopter` | `0x0018d010`, `0x0018d130`, `0x0018d270` | verified | the tables 0x0034dab8-0x0034dacc (10, 0.5 each); the distance stored before the half |
+| `MAFlyerAIBrain::climbHelicopter` / `climbDropship` / `climbPlane` | `0x0018d010`, `0x0018d130`, `0x0018d270` | verified | the tables 0x0034dab8-0x0034dacc (10, 0.5 each); the distance stored before the half. Renamed at the wave-4 merge: the unit had them as ClimbPlane/ClimbDropship/ClimbHelicopter, from bytes it took for IsPlane (+0x3ac) and IsHelicopter (+0x3cd); MAFlyer's properties (unit G10, MA 0x00112b60) load IsHelicopter into +0x3ac and IsPlane into +0x3cd |
 | `MATurretAIBrain::MATurretAIBrain` / `~` | `0x00190650`, `0x001907c0`, `0x00190610` | verified | patrol and attack (key 0) |
 | `MATurretAIBrain::attach` | `0x001907e0` (unnamed) | verified | schedule mode 1; the spotlight's states |
 | `MATurretAIBrain::aimState` | `0x00190620` (unnamed) | verified | slot 10 |

@@ -24,6 +24,7 @@
 #include "core/Math.h"
 #include "engine/ai/MoeAIStateMachine.h"
 #include "engine/ai/MoePath.h"
+#include "game/ai/states/AISteering.h"
 
 #include <cstdint>
 #include <vector>
@@ -36,7 +37,6 @@ class MoePhysicsBody;
 
 namespace ma::game {
 
-class MAAISteering;
 class MAMover;
 class MAPathDB;
 
@@ -193,23 +193,21 @@ public:
     // --- fields (offsets of the original) -----------------------------------------------
     engine::MoePhysicsBody* m_body = nullptr; // +0x24 the unit's body
     std::uint32_t m_refreshTimeMs = 0;        // +0x28 the game time (ms) of the last refresh
-    // +0x2c: the steering helper (0x58 bytes, unit G12; embedded in the
-    // original). Null while unit G12 is pending.
-    MAAISteering* m_steering = nullptr;
-    bool m_awake = true;                    // +0x84 awake (sticky; the unit's AI Enabled sets it)
-    engine::MoeEntity* m_target = nullptr;  // +0x88
-    std::uint32_t m_targetUid = 0;          // +0x8c
-    bool m_attacked = false;                // +0x90 damaged since the last IsAwake
-    std::uint32_t m_unknown94[3] = {};      // +0x94..+0x9c (no reader in this unit)
-    bool m_byteA0 = false;                  // +0xa0 (the Defend states'; ai.md 2.3)
-    std::uint32_t m_unknownA4[6] = {};      // +0xa4..+0xb8 (no reader in this unit)
-    bool m_byteBC = false;                  // +0xbc (no reader in this unit)
-    std::uint32_t m_attackBehaviourUid = 0; // +0xc0 the MAAttack behaviour last resolved
-    std::uint32_t m_attackTargetUid = 0;    // +0xc4 its resolved target
-    std::uint32_t m_lastAttackerUid = 0;    // +0xc8
-    std::uint32_t m_prevAttackerUid = 0;    // +0xcc
-    float m_lastAttackTime = 0.0f;          // +0xd0 game seconds
-    float m_prevAttackTime = 0.0f;          // +0xd4
+    AISteering m_steering;                    // +0x2c the steering helper (0x58 bytes, unit G12)
+    bool m_awake = true;                      // +0x84 awake (sticky; the unit's AI Enabled sets it)
+    engine::MoeEntity* m_target = nullptr;    // +0x88
+    std::uint32_t m_targetUid = 0;            // +0x8c
+    bool m_attacked = false;                  // +0x90 damaged since the last IsAwake
+    std::uint32_t m_unknown94[3] = {};        // +0x94..+0x9c (no reader in this unit)
+    bool m_byteA0 = false;                    // +0xa0 (the Defend states'; ai.md 2.3)
+    std::uint32_t m_unknownA4[6] = {};        // +0xa4..+0xb8 (no reader in this unit)
+    bool m_byteBC = false;                    // +0xbc (no reader in this unit)
+    std::uint32_t m_attackBehaviourUid = 0;   // +0xc0 the MAAttack behaviour last resolved
+    std::uint32_t m_attackTargetUid = 0;      // +0xc4 its resolved target
+    std::uint32_t m_lastAttackerUid = 0;      // +0xc8
+    std::uint32_t m_prevAttackerUid = 0;      // +0xcc
+    float m_lastAttackTime = 0.0f;            // +0xd0 game seconds
+    float m_prevAttackTime = 0.0f;            // +0xd4
     std::uint32_t m_hitAttackerUid = 0; // +0xd8 the last projectile's attacker (not set by the constructor)
     float m_hitTime = 0.0f;             // +0xdc (not set by the constructor)
     float m_hitDamage = 0.0f;           // +0xe0

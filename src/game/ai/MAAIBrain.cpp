@@ -14,12 +14,21 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
 #include "game/ai/AIClassIds.h"
-#include "game/ai/G11Pending.h"
+#include "game/ai/MAAIGroup.h"
+#include "game/ai/MAAttack.h"
+#include "game/ai/MAEvent.h"
 #include "game/ai/MAPathDB.h"
+#include "game/ai/MAWaypoint.h"
+#include "game/ai/MAWaypointGroup.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mission/triggers/TriggerHelpers.h"
 #include "game/player/GameOptions.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAProjectile.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "game/world/MAGameState.h"
 
 #include <bit>
@@ -29,7 +38,6 @@ namespace ma::game {
 
 using engine::MoeEntity;
 using engine::MoePathNode;
-namespace pending = g11_pending;
 namespace ids = ai_class_ids;
 
 namespace {
@@ -72,15 +80,11 @@ const Vec3& bodyPosition(MoeEntity* entity) {
 } // namespace
 
 // MA 0x0018a230 MAAIBrain::MAAIBrain
-MAAIBrain::MAAIBrain() {
-    m_steering = pending::AISteering_create(); // MA 0x0019e450 at +0x2c
-}
+MAAIBrain::MAAIBrain() = default; // the steering helper's MA 0x0019e450 at +0x2c
 
 // MA 0x0018a400 MAAIBrain::ScalarDeletingDtor, MA 0x00189f30
 // MAAIBrain::~MAAIBrain
-MAAIBrain::~MAAIBrain() {
-    pending::AISteering_destroy(m_steering);
-}
+MAAIBrain::~MAAIBrain() = default;
 
 // MA 0x00189fa0 MAAIBrain::Attach. The original asks IsKindOf(MAMover) of
 // the unit and ignores the answer.
@@ -91,9 +95,8 @@ bool MAAIBrain::attach(MoeEntity* owner) {
     // OpenMA: a unit that is no corporal has no body.
     MACorporal* corporal = corporalOf(owner);
     m_body = corporal ? corporal->physicsBody() : nullptr; // MA 0x000e5e30
-    if (!pending::AISteering_attach(m_steering, this))     // MA 0x0019eb20
-        return false;
-    m_group = owner->findChildOfClass(ids::MAAIGroup()); // MA 0x0006d6f0
+    m_steering.attach(this);                               // MA 0x0019eb20
+    m_group = owner->findChildOfClass(ids::MAAIGroup());   // MA 0x0006d6f0
     return true;
 }
 
@@ -118,7 +121,7 @@ void MAAIBrain::update() {
         driveClear(); // slot 12
         return;
     }
-    if (m_group != nullptr && pending::MAAIGroup_changed(m_group)) // +0xa0
+    if (m_group != nullptr && static_cast<const MAAIGroup*>(m_group)->changed()) // +0xa0
         onGroupChanged();
     MAGameState& state = MAGameState::get();                                                 // MA 0x000cbff0
     if (state.shouldUpdateAI({m_owner, &m_updateInterval, &m_nextUpdate, m_scheduleMode})) { // MA 0x00181d30
@@ -154,9 +157,9 @@ MoeEntity* MAAIBrain::selectWeaponGroup() {
     MoeEntity* loadout = m_unit ? m_unit->weaponLoadout() : nullptr; // +0xbc
     if (loadout == nullptr)
         return nullptr;
-    if (pending::MAWeaponLoadout_groupCount(loadout) != 0)
-        pending::MAWeaponLoadout_selectGroup(loadout, pending::MAWeaponLoadout_firstGroup(loadout));
-    return pending::MAWeaponLoadout_selectedGroup(loadout); // +0x98
+    if (asWeaponLoadout(loadout)->groupCount() != 0)
+        (void)asWeaponLoadout(loadout)->setCursor(asWeaponLoadout(loadout)->firstGroup());
+    return asWeaponLoadout(const_cast<MoeEntity*>(loadout))->cursor(); // +0x98
 }
 
 // MA 0x0018a040 MAAIBrain::FindWaypoint
@@ -165,7 +168,7 @@ bool MAAIBrain::findWaypoint() {
         return false;
     MoeEntity* source = m_owner;
     if (m_group != nullptr) {
-        if (MoeEntity* event = pending::MAAIGroup_event(m_group)) // +0x98
+        if (MoeEntity* event = static_cast<const MAAIGroup*>(m_group)->activeEvent()) // +0x98
             source = event;
     }
     MoeEntity* group = source->findChildOfClass(ids::MAWaypointGroup()); // MA 0x0006d6f0
@@ -178,9 +181,9 @@ bool MAAIBrain::findWaypoint() {
     }
     if (group != m_waypointGroup) {
         m_waypointGroup = group;
-        if (MoeEntity* first = pending::MAWaypointGroup_current(group)) { // +0xa4
+        if (MoeEntity* first = static_cast<const MAWaypointGroup*>(group)->currentWaypoint()) { // +0xa4
             m_waypoint = first;
-            m_waypointSpeed = pending::MAWaypoint_speed(first); // +0xdc
+            m_waypointSpeed = static_cast<const MAWaypoint*>(first)->speed(); // +0xdc
         }
     }
     return true;
@@ -188,16 +191,17 @@ bool MAAIBrain::findWaypoint() {
 
 // MA 0x0018a130 (unnamed; OpenMA: IsFastWeapon)
 bool MAAIBrain::isFastWeapon(MoeEntity* group) {
-    return pending::MABarrel_refireMs(pending::MAWpnGrp_barrel(group)) < 500u; // +0x140, unsigned
+    return asBarrel(asWpnGrp(group)->barrel())->fireRate() < 500u; // +0x140, unsigned
 }
 
 // MA 0x0018a150 (named maybe_MAAIBrain::GetWeaponChargeState). A barrel with
 // +0x9d charges up to the threshold (+0xf0, drawn by MAMechAIBrain's weapon
 // choice); one with +0xbe waits until +0xcc reaches 0.8 of +0xc8.
 std::int32_t MAAIBrain::chargeState(MoeEntity* group) {
-    MoeEntity* barrel = pending::MAWpnGrp_barrel(group);
-    if (pending::MABarrel_byte(barrel, 0x9d)) {
-        const std::int32_t charge = pending::MABarrel_int(pending::MAWpnGrp_barrel(group), 0xa8);
+    MoeEntity* barrel = asWpnGrp(group)->barrel();
+    if (asBarrel(barrel)->chargeable()) {
+        const std::int32_t charge =
+            static_cast<std::int32_t>(asBarrel(asWpnGrp(group)->barrel())->chargePercent());
         if (!m_charging) {
             m_charging = true;
             return 0;
@@ -209,14 +213,14 @@ std::int32_t MAAIBrain::chargeState(MoeEntity* group) {
         m_charging = false;
         return 2;
     }
-    if (pending::MABarrel_byte(pending::MAWpnGrp_barrel(group), 0xbe)) {
-        const float level = pending::MABarrel_float(pending::MAWpnGrp_barrel(group), 0xcc);
+    if (asBarrel(asWpnGrp(group)->barrel())->fusedAmmo()) {
+        const float level = asBarrel(asWpnGrp(group)->barrel())->fuseTime();
         if (!m_charging) {
             m_charging = true;
             return 0;
         }
-        const X87 full = static_cast<X87>(pending::MABarrel_float(pending::MAWpnGrp_barrel(group), 0xc8)) *
-                         0.8f; // MA 0x002fcba8
+        const X87 full =
+            static_cast<X87>(asBarrel(asWpnGrp(group)->barrel())->fuseMaxTime()) * 0.8f; // MA 0x002fcba8
         if (full > level) {
             m_charging = true;
             return 1;
@@ -247,7 +251,7 @@ bool startNearestRoadNode(MAAIBrain& brain, float radius, std::int32_t helperMod
     }
     if (brain.m_pathNode == nullptr)
         return false;
-    pending::AISteering_setMode(brain.m_steering, helperMode); // MA 0x0019e440
+    brain.m_steering.setMode(helperMode); // MA 0x0019e440
     return true;
 }
 
@@ -267,8 +271,8 @@ bool MAAIBrain::startRoadNode() {
 bool MAAIBrain::startWaypointRoute() {
     if (!findWaypoint() || m_waypoint == nullptr)
         return false;
-    m_moveTarget = pending::MAWaypoint_position(m_waypoint); // +0xb0
-    pending::AISteering_setMode(m_steering, 2);
+    m_moveTarget = static_cast<const MAWaypoint*>(m_waypoint)->pathNode().m_position; // +0xb0
+    m_steering.setMode(2);
     m_routeStarted = true;
     m_lastWaypoint = m_body->state().position;
     return true;
@@ -279,7 +283,7 @@ bool MAAIBrain::stopIfFlyer() {
     if (!m_owner->isExactly(ids::MAFlyer()))
         return false;
     m_body->setThrottlePercent(0, true); // MA 0x00217690
-    pending::AISteering_setMode(m_steering, 0);
+    m_steering.setMode(0);
     m_moveTarget = m_body->state().position;
     return true;
 }
@@ -304,7 +308,7 @@ void MAAIBrain::advancePath(bool run, bool face, float speed) {
     m_previousNode = m_pathNode;
     float dot = 0.0f;
     m_pathNode =
-        pending::nextNodeAlong(m_pathNode, m_body->state().velocity, &dot, previous); // MA 0x00114160
+        MAWpnGrp::pickNeighbour(m_pathNode, m_body->state().velocity, &dot, previous); // MA 0x00114160
     if (m_pathNode != nullptr) {
         m_moveTarget = m_pathNode->m_position;
         return;
@@ -377,7 +381,7 @@ Vec3 MAAIBrain::computeAimPoint(MoeEntity* target, const Vec3& from, const Vec3&
         float yaw = static_cast<float>(random.randFloatRange(nearAngle, farAngle));
         if ((roll & 1) != 0)
             yaw = static_cast<float>(static_cast<X87>(yaw) * -1.0f); // MA 0x002e8dc4
-        d = rotateY(d, yaw);                              // MA 0x00037d00
+        d = rotateY(d, yaw);                                         // MA 0x00037d00
         return {static_cast<float>(static_cast<X87>(d.x) + from.x),
                 static_cast<float>(static_cast<X87>(d.y) + from.y),
                 static_cast<float>(static_cast<X87>(d.z) + from.z)};
@@ -432,12 +436,12 @@ void MAAIBrain::notifyAttacker(std::uint32_t attackerUid) {
 void MAAIBrain::onProjectileHit(MoeEntity* projectile) {
     const double now = gameTime();
     if (now == static_cast<double>(m_hitTime)) {
-        const X87 damage = static_cast<X87>(pending::MAProjectile_damage(projectile)); // +0x218, unsigned
+        const X87 damage = static_cast<X87>(asProjectile(projectile)->damage()); // +0x218, unsigned
         if (damage < m_hitDamage)
             return;
     }
     bool record = true;
-    if (!pending::MAProjectile_guided(projectile)) { // +0x1e4
+    if (!asProjectile(projectile)->seeker()) { // +0x1e4
         const Vec3& shot = bodyPosition(projectile);
         const Vec3& self = m_body->state().position;
         const Vec3 offset{static_cast<float>(static_cast<X87>(self.x) - shot.x),
@@ -452,9 +456,9 @@ void MAAIBrain::onProjectileHit(MoeEntity* projectile) {
         record = along > 0.0;
     }
     if (record) {
-        m_hitAttackerUid = pending::MAProjectile_attackerUid(projectile); // +0x228
+        m_hitAttackerUid = asProjectile(projectile)->shooterUid(); // +0x228
         m_hitTime = static_cast<float>(gameTime());
-        m_hitDamage = static_cast<float>(static_cast<X87>(pending::MAProjectile_damage(projectile)));
+        m_hitDamage = static_cast<float>(static_cast<X87>(asProjectile(projectile)->damage()));
     }
     widenRadii(m_unit);
 }
@@ -487,7 +491,8 @@ bool MAAIBrain::isAwake() {
 // through the unit's library (+0x68) by the UID map. The random +-150 is
 // drawn from the AI stream for every corporal member of the set.
 MoeEntity* MAAIBrain::resolveAttackEntity(MoeEntity* attack) {
-    if (pending::MAAttack_setUid(attack) == 0 && pending::MAAttack_entityUid(attack) == 0) // +0x9c, +0x98
+    if (static_cast<const MAAttack*>(attack)->attackSet() == 0 &&
+        static_cast<const MAAttack*>(attack)->attackUid() == 0) // +0x9c, +0x98
         return nullptr;
     engine::MoeEntityLibrary* library = m_owner->library();
     if (library == nullptr) // OpenMA: a unit outside a library resolves nothing.
@@ -499,11 +504,11 @@ MoeEntity* MAAIBrain::resolveAttackEntity(MoeEntity* attack) {
     } else {
         m_attackTargetUid = 0;
     }
-    MoeEntity* result = library->findByUid(pending::MAAttack_entityUid(attack), true);
+    MoeEntity* result = library->findByUid(static_cast<const MAAttack*>(attack)->attackUid(), true);
     if (result != nullptr && result->isKindOf(ids::MACorporal()))
         return result;
-    if (pending::MAAttack_setUid(attack) != 0) {
-        MoeEntity* set = library->findByUid(pending::MAAttack_setUid(attack), true);
+    if (static_cast<const MAAttack*>(attack)->attackSet() != 0) {
+        MoeEntity* set = library->findByUid(static_cast<const MAAttack*>(attack)->attackSet(), true);
         if (set != nullptr) {
             // The original asks IsKindOf(MoeEntitySet) and ignores the answer.
             float best = 1000000.0f; // 0x49742400
@@ -527,7 +532,7 @@ MoeEntity* MAAIBrain::resolveAttackEntity(MoeEntity* attack) {
         }
     }
     if (result == nullptr)
-        pending::MAAttack_setSetUid(attack, 0);
+        static_cast<MAAttack*>(attack)->setAttackSet(0);
     return result;
 }
 
@@ -543,11 +548,11 @@ bool MAAIBrain::allowFire(MoeEntity* group) {
     if (unit->fireDelay() == 0.0f || m_charging) // +0x1b0
         return true;
     if (!(now > m_fireWindowEnd)) { // inside the window (or unordered)
-        if (pending::MABarrel_refireMs(pending::MAWpnGrp_barrel(group)) >= 500u)
+        if (asBarrel(asWpnGrp(group)->barrel())->fireRate() >= 500u)
             return false;
         return static_cast<X87>(m_burstLength) + m_burstStart > now;
     }
-    const std::uint32_t refireMs = pending::MABarrel_refireMs(pending::MAWpnGrp_barrel(group));
+    const std::uint32_t refireMs = asBarrel(asWpnGrp(group)->barrel())->fireRate();
     const float refire = static_cast<float>(static_cast<X87>(refireMs) * 0.001f); // MA 0x002e9b94
     X87 delay = 0.0f;
     if (unit->fireDelay() != 0.0f)
@@ -556,7 +561,7 @@ bool MAAIBrain::allowFire(MoeEntity* group) {
             unit->fireDelay()); // MA 0x002e9e64
     m_burstStart = now;
     m_fireWindowEnd = static_cast<float>((delay + refire) + now);
-    if (pending::MABarrel_refireMs(pending::MAWpnGrp_barrel(group)) < 500u) {
+    if (asBarrel(asWpnGrp(group)->barrel())->fireRate() < 500u) {
         X87 burst = 0.0f;
         if (unit->fireTime() != 0.0f) // +0x1ac
             burst = engine::statics::randomB().randFloatRange(
@@ -598,16 +603,15 @@ void MAAIBrain::probeAhead(bool moving) {
     const X87 magnitude = math::abs(length);       // MA 0x001f5870
     if (magnitude < 0.005f || magnitude == 0.005f) // MA 0x003117dc
         return;
-    const float halfLength = pending::AISteering_halfLength(m_steering); // +0x64
+    const float halfLength = m_steering.m_halfDepth; // +0x64
     if (length < 0.0f || std::isnan(length))
         length = static_cast<float>(length - (static_cast<X87>(halfLength) + 5.0f)); // MA 0x002e9de8
     else
         length = static_cast<float>((static_cast<X87>(halfLength) + length) + 5.0f);
     if (moving) {
-        const float turn =
-            static_cast<float>(pending::angleDifference(m_body->state().heading,
-                                                        m_body->targetState().heading)); // MA 0x00114070
-        if (math::abs(turn) < 1.0f) {                                                    // MA 0x002e8dc0
+        const float turn = static_cast<float>(MAWpnGrp::angleDifference(
+            m_body->state().heading, m_body->targetState().heading)); // MA 0x00114070
+        if (math::abs(turn) < 1.0f) {                                 // MA 0x002e8dc0
             const float targetSpeed = static_cast<float>(m_body->targetState().getSpeed());
             if (math::abs(targetSpeed) > 0.0002f) // MA 0x002eba28
                 return;
@@ -620,8 +624,8 @@ void MAAIBrain::probeAhead(bool moving) {
     const Vec3 probe{static_cast<float>(static_cast<X87>(direction.x) * length),
                      static_cast<float>(static_cast<X87>(direction.y) * length),
                      static_cast<float>(static_cast<X87>(direction.z) * length)};
-    AIProbeHit hit;
-    if (!pending::MAWpnGrp_selectTarget(m_owner, probe, hit, pending::AISteering_halfWidth(m_steering), 1))
+    ObstacleHit hit;
+    if (!MAWpnGrp::probeObstacles(asCorporal(m_owner), probe, hit, m_steering.m_halfWidth, true))
         return;
     if (hit.entity == nullptr && (hit.flags & 0x8) == 0)
         return;
@@ -639,7 +643,7 @@ bool MAAIBrain::startPathNodes() {
         return false;
     }
     m_moveTarget = m_pathNode->m_position;
-    pending::AISteering_setMode(m_steering, 2);
+    m_steering.setMode(2);
     m_pathDone = false;
     return true;
 }
@@ -674,15 +678,16 @@ bool MAAIBrain::fireAtTarget(const Vec3& from, const Vec3& at, MoeEntity* group,
     const bool jammed = jams(target);
     const Vec3& own = unit->physicsBody()->state().position;
     const Vec3 direction =
-        jammed ? pending::MAWpnGrp_aimAtPoint(unit, own, at, group, lead, 1)       // MA 0x00114f90
-               : pending::MAWpnGrp_aimAtEntity(unit, own, target, group, lead, 1); // MA 0x00114c40
+        jammed ? MAWpnGrp::aimAtPoint(asCorporal(unit), own, at, asWpnGrp(group), lead) // MA 0x00114f90
+               : MAWpnGrp::aimAtEntity(asCorporal(unit), own, asCorporal(target), asWpnGrp(group), lead,
+                                       true); // MA 0x00114c40
     const std::int32_t charge = chargeState(group);
     Stopwatch& stopwatch = engine::statics::aiUpdateStopwatch();
     stopwatch.stop();
-    const Vec3 aim = computeAimPoint(target, from, at, pending::MAWpnGrp_byte(group, 0xb9));
-    const bool fired =
-        pending::MAWeaponLoadout_fireClass(unit->weaponLoadout(), aim, pending::MAWpnGrp_weaponClass(group),
-                                           charge, jammed ? nullptr : target, direction, 1.0f, 1);
+    const Vec3 aim = computeAimPoint(target, from, at, asWpnGrp(group)->ballistic());
+    const bool fired = asWeaponLoadout(unit->weaponLoadout())
+                           ->fireClass(&aim, asWpnGrp(group)->fireClass(), static_cast<std::uint32_t>(charge),
+                                       jammed ? nullptr : target, &direction, 1.0f, true);
     stopwatch.start(false);
     if (!fired)
         return false;
@@ -696,27 +701,28 @@ bool MAAIBrain::fireDirect(const Vec3& from, const Vec3& at, MoeEntity* group, M
     MAMover* unit = m_unit;
     if ((unit->flags() & kEntityFlag20000) != 0)
         return false;
-    if (pending::MAWpnGrp_byte(group, 0xb8))
+    if (asWpnGrp(group)->seeker())
         return fireAtTarget(from, at, group, target);
     if (!allowFire(group))
         return false;
     const bool jammed = jams(target);
     const Vec3& own = unit->physicsBody()->state().position;
-    const Vec3 direction = jammed ? pending::MAWpnGrp_aimAtPoint(unit, own, at, group, 1.0f, 1)
-                                  : pending::MAWpnGrp_aimAtEntity(unit, own, target, group, 1.0f, 1);
+    const Vec3 direction = jammed ? MAWpnGrp::aimAtPoint(asCorporal(unit), own, at, asWpnGrp(group), 1.0f)
+                                  : MAWpnGrp::aimAtEntity(asCorporal(unit), own, asCorporal(target),
+                                                          asWpnGrp(group), 1.0f, true);
     Stopwatch& stopwatch = engine::statics::aiUpdateStopwatch();
     stopwatch.stop();
     const std::int32_t charge = chargeState(group);
-    const bool fired =
-        pending::MAWeaponLoadout_fireClass(unit->weaponLoadout(), at, pending::MAWpnGrp_weaponClass(group),
-                                           charge, jammed ? nullptr : target, direction, 1.0f, 1);
+    const bool fired = asWeaponLoadout(unit->weaponLoadout())
+                           ->fireClass(&at, asWpnGrp(group)->fireClass(), static_cast<std::uint32_t>(charge),
+                                       jammed ? nullptr : target, &direction, 1.0f, true);
     stopwatch.start(false);
     return fired;
 }
 
 // MA 0x0018b990 MAAIBrain::GetScriptedAttackTarget (ai.md 2.3)
 MoeEntity* MAAIBrain::scriptedAttackTarget() {
-    MoeEntity* attack = m_group ? pending::MAAIGroup_behaviour(m_group) : nullptr; // +0x9c
+    MoeEntity* attack = m_group ? static_cast<const MAAIGroup*>(m_group)->behavior() : nullptr; // +0x9c
     if (attack == nullptr || !attack->isExactly(ids::MAAttack()))
         return m_target;
     m_attackBehaviourUid = attack->uid();
@@ -724,11 +730,12 @@ MoeEntity* MAAIBrain::scriptedAttackTarget() {
     if (scripted == nullptr || !scripted->isKindOf(ids::MACorporal()))
         return m_target;
     m_attackTargetUid = scripted->uid();
-    const std::int32_t priority = pending::MAAttack_playerPriority(attack); // +0xa4
+    const std::int32_t priority =
+        static_cast<std::int32_t>(static_cast<const MAAttack*>(attack)->attackPlayer()); // +0xa4
     if (m_target == nullptr || priority == player_priority::None)
         return scripted;
     if (priority == player_priority::Timeout &&
-        pending::MAAttack_playerTimeout(attack) < gameTime() - m_lastAttackTime) // +0xa0
+        static_cast<const MAAttack*>(attack)->attackTimeout() < gameTime() - m_lastAttackTime) // +0xa0
         return scripted;
     const Vec3 offset = bodyPosition(m_target) - m_body->state().position; // MA 0x000300e0
     if (priority != player_priority::Engagement)
@@ -744,7 +751,8 @@ bool MAAIBrain::setMoveMode(std::int32_t mode, std::int32_t nodeType) {
     if (mode == m_moveMode)
         return true;
     if (m_moveMode == move_mode::Waypoints && (mode == move_mode::Point || mode == move_mode::PathNodes) &&
-        m_waypointGroup != nullptr && pending::MAWaypointGroup_running(m_waypointGroup)) // +0xa0
+        m_waypointGroup != nullptr &&
+        static_cast<const MAWaypointGroup*>(m_waypointGroup)->stayOnPath()) // +0xa0
         return true;
     m_moveMode = mode;
     m_nodeType = nodeType;
@@ -765,7 +773,7 @@ bool MAAIBrain::setMoveMode(std::int32_t mode, std::int32_t nodeType) {
         break;
     case move_mode::Point:
     case move_mode::Point6:
-        pending::AISteering_setMode(m_steering, 0);
+        m_steering.setMode(0);
         started = true;
         break;
     case move_mode::FlyerPoint:
@@ -817,26 +825,27 @@ void MAAIBrain::applyLocomotion(bool run, bool face, float speed) {
             m_body->setThrottlePercent(0, true);
             return;
         }
-        m_moveTarget = pending::MAWaypoint_steerPoint(m_waypoint); // slot 24 (+0x60)
-        if (!moveTo(m_moveTarget, run, face, m_waypointSpeed, pending::MAWaypoint_jump(m_waypoint))) // +0xe0
+        m_moveTarget = static_cast<MAWaypoint*>(m_waypoint)->position(); // slot 24 (+0x60)
+        if (!moveTo(m_moveTarget, run, face, m_waypointSpeed,
+                    static_cast<const MAWaypoint*>(m_waypoint)->jump())) // +0xe0
             return;
-        m_pauseEnd =
-            static_cast<float>(static_cast<X87>(pending::MAWaypoint_pauseTime(m_waypoint)) + gameTime());
-        if (pending::MAWaypoint_speed(m_waypoint) != 0.0f)
-            m_waypointSpeed = pending::MAWaypoint_speed(m_waypoint);
-        if (!pending::MAWaypointGroup_advance(m_waypointGroup)) { // MA 0x00177110
+        m_pauseEnd = static_cast<float>(
+            static_cast<X87>(static_cast<const MAWaypoint*>(m_waypoint)->pauseTime()) + gameTime());
+        if (static_cast<const MAWaypoint*>(m_waypoint)->speed() != 0.0f)
+            m_waypointSpeed = static_cast<const MAWaypoint*>(m_waypoint)->speed();
+        if (!static_cast<MAWaypointGroup*>(m_waypointGroup)->nextWaypoint()) { // MA 0x00177110
             m_body->setThrottlePercent(0, true);
-            pending::MAWaypointGroup_setRunning(m_waypointGroup, false);
+            static_cast<MAWaypointGroup*>(m_waypointGroup)->setStayOnPath(false);
             return;
         }
-        MoeEntity* next = pending::MAWaypointGroup_current(m_waypointGroup);
+        MoeEntity* next = static_cast<const MAWaypointGroup*>(m_waypointGroup)->currentWaypoint();
         if (m_waypoint == next) {
             m_body->setThrottlePercent(0, true);
             return;
         }
-        m_lastWaypoint = pending::MAWaypoint_position(m_waypoint);
+        m_lastWaypoint = static_cast<const MAWaypoint*>(m_waypoint)->pathNode().m_position;
         m_waypoint = next;
-        m_moveTarget = pending::MAWaypoint_position(next);
+        m_moveTarget = static_cast<const MAWaypoint*>(next)->pathNode().m_position;
         return;
     }
     case move_mode::RoadNode:
@@ -863,8 +872,8 @@ void MAAIBrain::applyLocomotion(bool run, bool face, float speed) {
 void MAAIBrain::onGroupChanged() {
     if (m_group == nullptr)
         return;
-    pending::MAAIGroup_setChanged(m_group, false);
-    MoeEntity* behaviour = pending::MAAIGroup_behaviour(m_group);
+    static_cast<MAAIGroup*>(m_group)->setChanged(false);
+    MoeEntity* behaviour = static_cast<const MAAIGroup*>(m_group)->behavior();
     if (behaviour == nullptr)
         return;
     if (m_moveMode != move_mode::Halted) {
@@ -898,7 +907,7 @@ void MAAIBrain::gatherTargets(std::vector<MoeEntity*>& out) {
         MACorporal* corporal = corporalOf(entity);
         if (corporal == nullptr || corporal->sceneNode() == nullptr) // +0xa8
             continue;
-        if (entity->isExactly(ids::MAMech()) && pending::MAMech_state(entity) == 0x16) // +0x4bc
+        if (entity->isExactly(ids::MAMech()) && asMech(entity)->mechType() == 0x16) // +0x4bc
             continue;
         out.push_back(entity); // MA 0x0018bf20
     }
@@ -990,13 +999,14 @@ MoeEntity* MAAIBrain::chooseTarget() {
         else if (candidate == m_target)
             score += 3;
 
-        if (pending::isInsideRadius(candidate, unit, unit->engageRadius(), 0)) // MA 0x00114310
+        if (MAWpnGrp::inRange(asCorporal(candidate), asCorporal(unit), unit->engageRadius(),
+                              false)) // MA 0x00114310
             score += 6;
 
         MoeEntity* loadout = unit->weaponLoadout(); // +0xbc
         if (loadout != nullptr) {
-            if (MoeEntity* group = pending::MAWeaponLoadout_selectedGroup(loadout)) { // +0x98
-                const float range = pending::MABarrel_float(pending::MAWpnGrp_barrel(group), 0xf8);
+            if (MoeEntity* group = asWeaponLoadout(const_cast<MoeEntity*>(loadout))->cursor()) { // +0x98
+                const float range = asBarrel(asWpnGrp(group)->barrel())->range();
                 const Vec3 offset = bodyPosition(candidate) - unit->physicsBody()->state().position;
                 const X87 distance = engine::vec3Length(offset); // MA 0x00037c20
                 if (range >= distance) {

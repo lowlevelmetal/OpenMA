@@ -42,12 +42,14 @@ public:
     // MA 0x0018ce00 (unnamed; OpenMA: SetHeight)(offset, overGround,
     // overTarget): see the definition.
     void setHeight(float offset, bool overGround, bool overTarget);
-    // MA 0x0018d010, 0x0018d130, 0x0018d270 (unnamed; OpenMA: ClimbPlane,
-    // ClimbDropship, ClimbHelicopter): the free velocity toward the height,
+    // MA 0x0018d010, 0x0018d130, 0x0018d270 (unnamed; OpenMA: ClimbHelicopter,
+    // ClimbDropship, ClimbPlane; the brain picks them by MAFlyer's IsHelicopter
+    // +0x3ac, IsDropShip +0x3cc and IsPlane +0x3cd, the keys unit G10 read from
+    // the flyer's properties): the free velocity toward the height,
     // see the definitions.
-    bool climbPlane();
-    bool climbDropship();
     bool climbHelicopter();
+    bool climbDropship();
+    bool climbPlane();
 
     // --- fields (offsets of the original) -----------------------------------------------
     std::uint32_t m_unknown194[6] = {}; // +0x194..+0x1a8 (the flyer states'; no reader in this unit)

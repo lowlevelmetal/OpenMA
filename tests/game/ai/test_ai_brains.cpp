@@ -25,8 +25,14 @@
 #include "game/ai/MATurretAIBrain.h"
 #include "game/ai/MAVehicleAIBrain.h"
 #include "game/bootstrap/RegisterAll.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/player/GameOptions.h"
+#include "game/units/MAFlyer.h"
+#include "game/units/MAPerson.h"
+#include "game/units/MATank.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "game/world/Game.h"
 #include "game/world/MAGameState.h"
 #include "moe/PropertyBag.h"
@@ -74,6 +80,23 @@ struct TestUnit : MAMover {
         m_moverFlags = on ? (m_moverFlags | mover_flag::DefenseOn) : (m_moverFlags & ~mover_flag::DefenseOn);
     }
     void placeAt(const Vec3& p) { physicsBody()->state().position = p; }
+
+    engine::SceneNode m_testNode;
+};
+
+// The same for a unit class of unit G05 or G10, whose brain reads its fields.
+template <class Unit>
+struct TestUnitOf : Unit {
+    TestUnitOf() {
+        this->m_node = &m_testNode;
+        this->createPhysicsBody();
+    }
+    ~TestUnitOf() override { this->m_node = nullptr; }
+    void setRadii(float engage, float disengage) {
+        this->m_engageRadius = engage;
+        this->m_disengageRadius = disengage;
+    }
+    void placeAt(const Vec3& p) { this->physicsBody()->state().position = p; }
 
     engine::SceneNode m_testNode;
 };
@@ -356,27 +379,34 @@ TEST(G11Brain, AllowFire) {
     TestUnit unit;
     MAAIBrain brain;
     ASSERT_TRUE(brain.attach(&unit));
-    EXPECT_TRUE(brain.allowFire(nullptr)) << "no Fire Delay";
+    // A weapon group (unit G43) with its barrel (unit G08): a fast weapon
+    // (the barrel's 5 ms refire, under 500).
+    MAWpnGrp group;
+    MABarrel barrel;
+    barrel.attachTo(&group, true);
+    EXPECT_TRUE(brain.allowFire(&group)) << "no Fire Delay";
 
     unit.setFire(2.0f, 4.0f);
     MTRandom replay = engine::statics::randomB();
-    ASSERT_TRUE(brain.allowFire(nullptr));
+    ASSERT_TRUE(brain.allowFire(&group));
     const X87 delay = replay.randFloatRange(2.0f, 4.0f);
-    const float windowEnd = static_cast<float>((delay + 0.0f) + 20.0f);
+    const auto refire = static_cast<float>(static_cast<X87>(barrel.fireRate()) * 0.001f);
+    const float windowEnd = static_cast<float>((delay + refire) + 20.0f);
     const X87 burst = replay.randFloatRange(1.0f, 2.0f);
     EXPECT_EQ(brain.m_burstStart, 20.0f);
     EXPECT_EQ(brain.m_burstLength, static_cast<float>(burst));
     EXPECT_EQ(brain.m_fireWindowEnd, static_cast<float>(burst + windowEnd));
 
     setGameTime(20.0 + burst * 0.5);
-    EXPECT_TRUE(brain.allowFire(nullptr)) << "inside the burst";
+    EXPECT_TRUE(brain.allowFire(&group)) << "inside the burst";
     setGameTime(20.0 + burst + 0.01);
     if (20.0 + burst + 0.01 <= brain.m_fireWindowEnd) {
-        EXPECT_FALSE(brain.allowFire(nullptr)) << "past the burst, inside the window";
+        EXPECT_FALSE(brain.allowFire(&group)) << "past the burst, inside the window";
     }
 
     brain.m_charging = true;
-    EXPECT_TRUE(brain.allowFire(nullptr)) << "charging";
+    EXPECT_TRUE(brain.allowFire(&group)) << "charging";
+    barrel.unlink();
 }
 
 // MA 0x0018c1b0 MAAIBrain::ChooseTarget on a scripted scene: an NPC unit
@@ -479,7 +509,7 @@ TEST(G11Brain, Update) {
 // 0x00189a60 stops the jet past its end; MA 0x001898c0 needs fuel.
 TEST(G11MechBrain, JumpJets) {
     setGameTime(1.0);
-    TestUnit unit;
+    TestUnitOf<MAMech> unit;
     MAMechAIBrain brain;
     ASSERT_TRUE(brain.attach(&unit));
     EXPECT_EQ(brain.m_tactic, 6);
@@ -496,7 +526,7 @@ TEST(G11MechBrain, JumpJets) {
     brain.m_jumpEnd = 0.5f;
     brain.updateJumpJet();
     EXPECT_FALSE(brain.m_jumping) << "past its end";
-    EXPECT_FALSE(brain.startJumpJet({0.0f, 1.0f, 1.0f}, 2.0f, 0, 0.0f)) << "no fuel while MAMech is pending";
+    EXPECT_FALSE(brain.startJumpJet({0.0f, 1.0f, 1.0f}, 2.0f, 0, 0.0f)) << "no fuel (+0x50c)";
 }
 
 // MA 0x00190620 (the turret's aim state).
@@ -534,24 +564,24 @@ TEST(G11VehicleBrain, MoveToThrottle) {
 // second, within [2, 10], at least 7 while climbing first; within 2 the
 // helicopter stops.
 TEST(G11FlyerBrain, Climbs) {
-    TestUnit unit;
+    TestUnitOf<MAFlyer> unit;
     MAFlyerAIBrain brain;
     ASSERT_TRUE(brain.attach(&unit));
     EXPECT_EQ(brain.m_height, 15.0f);
     unit.placeAt({0.0f, 0.0f, 0.0f});
-    EXPECT_TRUE(brain.climbPlane());
+    EXPECT_TRUE(brain.climbHelicopter());
     EXPECT_EQ(unit.physicsBody()->freeState().velocity, (Vec3{0.0f, 7.5f, 0.0f}));
     brain.m_height = 6.0f;
-    EXPECT_TRUE(brain.climbPlane());
+    EXPECT_TRUE(brain.climbHelicopter());
     EXPECT_EQ(unit.physicsBody()->freeState().velocity.y, 7.0f) << "climbing first: at least 7";
     brain.m_climbing = false;
-    EXPECT_TRUE(brain.climbPlane());
+    EXPECT_TRUE(brain.climbHelicopter());
     EXPECT_EQ(unit.physicsBody()->freeState().velocity.y, 3.0f);
     unit.placeAt({0.0f, 40.0f, 0.0f});
-    EXPECT_TRUE(brain.climbPlane());
+    EXPECT_TRUE(brain.climbHelicopter());
     EXPECT_EQ(unit.physicsBody()->freeState().velocity.y, -10.0f) << "at most 10";
     brain.m_height = 41.5f;
-    EXPECT_FALSE(brain.climbHelicopter());
+    EXPECT_FALSE(brain.climbPlane());
     EXPECT_EQ(unit.physicsBody()->freeState().velocity, (Vec3{0.0f, 0.0f, 0.0f}));
     brain.setHeight(12.0f, false, false);
     EXPECT_EQ(brain.m_height, 12.0f) << "MA 0x0018ce00: the offset over 0";
@@ -561,9 +591,7 @@ TEST(G11FlyerBrain, Climbs) {
 // Engagement Radius is the brain's radius.
 TEST(G11PersonBrain, Attach) {
     registerAll(engine::registry());
-    struct Person : TestUnit {
-        const moe::ClassInfo* classInfo() const override { return engine::moeClassInfo("MAPerson"); }
-    } person;
+    TestUnitOf<MAPerson> person;
     person.setRadii(80.0f, 120.0f);
     person.setNation(2);
     MAPersonAIBrain brain;
@@ -575,9 +603,7 @@ TEST(G11PersonBrain, Attach) {
 // MA 0x001908e0 (the tank's Attach) and 0x00190ba0 (its MoveTo throttle).
 TEST(G11TankBrain, AttachAndMove) {
     registerAll(engine::registry());
-    struct Tank : TestUnit {
-        const moe::ClassInfo* classInfo() const override { return engine::moeClassInfo("MATank"); }
-    } tank;
+    TestUnitOf<MATank> tank;
     tank.setRadii(150.0f, 200.0f);
     tank.physicsBody()->setMaxSpeed(10.0f);
     MATankAIBrain brain;
@@ -586,4 +612,3 @@ TEST(G11TankBrain, AttachAndMove) {
     EXPECT_EQ(brain.m_int194, 2);
     EXPECT_EQ(brain.selectWeaponGroup(), nullptr) << "no loadout";
 }
-
