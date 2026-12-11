@@ -76,7 +76,7 @@ public:
     // RoadPosition (vec3), RoadRotation (type 14), then MAEntity's.
     bool saveProperties(moe::PropertyBag& bag) override;
     // slot 1 MA 0x0011f400 MARoad::LoadProperties: RoadDefinition ("" by
-    // default); RoadOrientation (float, -1000000 by default): when present,
+    // default); RoadOrientation (a Double Variant, -1000000, by default): when present,
     // the rotation is SetEuler(it, 0, 0), otherwise RoadRotation (the
     // current rotation by default); RoadPosition (the current position by
     // default); then MAEntity's.

@@ -1,6 +1,7 @@
 #include "game/world/roads/MARoad.h"
 
 #include "core/Crc32.h"
+#include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeMsg.h"
@@ -31,8 +32,10 @@ namespace {
 // hands to slot 24.
 constexpr std::int32_t kDamageMsgType = 0x65;
 
-// 0x0034c7cc's RoadOrientation default: no orientation given.
-constexpr float kNoOrientation = -1000000.0f;
+// RoadOrientation's default, a Double Variant (type 8), and the double
+// constant 0x00303350 the loaded value is compared with: no orientation
+// given.
+constexpr double kNoOrientation = -1000000.0;
 
 // MA 0x002356f0 StaticInit_Object_388c20 with MA 0x00120240 (and MA
 // 0x0011e200, the 100-bucket hash table's constructor; 0x0011fee0 its
@@ -147,11 +150,12 @@ bool MARoad::saveProperties(moe::PropertyBag& bag) {
 }
 
 // MA 0x0011f400 MARoad::LoadProperties: AsFloat's x87 result stored as a
-// float and compared with the float -1000000.
+// float, reloaded and compared (FCOMP, equal ordered) with the double
+// -1000000.
 bool MARoad::loadProperties(const moe::PropertyBag& bag) {
     m_definitionPath = mission_detail::cString(bag.get("RoadDefinition", Variant::makeString("")));
-    const float orientation = bag.get("RoadOrientation", Variant::makeFloat(kNoOrientation)).asFloat();
-    if (orientation == kNoOrientation) {
+    const float orientation = bag.get("RoadOrientation", Variant::makeDouble(kNoOrientation)).asFloat();
+    if (static_cast<X87>(orientation) == kNoOrientation) {
         const Variant fallback = variantFromTransform(m_rotation);          // MA 0x0011d640
         m_rotation = variantAsTransform(bag.get("RoadRotation", fallback)); // MA 0x0011eff0, 0x0011d5f0
     } else {
