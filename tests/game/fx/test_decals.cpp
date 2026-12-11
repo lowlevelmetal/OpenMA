@@ -31,7 +31,10 @@ struct CountingDecal final : Decal {
 
 // The manager made for one test and deleted after it.
 struct ManagerScope {
-    ManagerScope() { mgr = DecalMgr::get(); }
+    ManagerScope() {
+        delete DecalMgr::instance();
+        mgr = DecalMgr::get();
+    }
     ~ManagerScope() { delete DecalMgr::instance(); }
     DecalMgr* mgr = nullptr;
 };
@@ -181,6 +184,7 @@ TEST(Decals, MeshPoolBuckets) {
 // MA 0x000cc060 DecalMgr::Get, MA 0x00182620, MA 0x00182520: one manager,
 // enabled, 64 decals, publishing its pool; gone after its destructor.
 TEST(Decals, ManagerSingleton) {
+    delete DecalMgr::instance(); // one another test of this process left
     ASSERT_EQ(DecalMgr::instance(), nullptr);
     {
         ManagerScope scope;
