@@ -3,7 +3,15 @@
 
 #include "vfs/GameSource.h"
 
+#include <memory>
 #include <string>
+
+namespace ma::vfs {
+class Vfs;
+}
+namespace ma::xgfx {
+class XbeImage;
+}
 
 namespace ma::app {
 
@@ -21,5 +29,16 @@ using vfs::suggestGameSources;
 
 // The game data source to use: the per-user setting, else the installer default.
 std::string configuredGameSource(const Settings& settings);
+
+// The game's executable read as data from `disc`, the source's root: the
+// file the source was identified by (default.bak when present, else
+// default.xbe). The original's renderer points at the vertex programs,
+// vertex declarations and register-combiner pixel shaders embedded in its own
+// .data; the ported renderer reads them from this copy by the same addresses
+// (engine::setGameExecutable, engine/render/EmbeddedPrograms.h). Null, with
+// `error` filled, when the source names no executable or it cannot be read
+// or parsed.
+std::shared_ptr<const xgfx::XbeImage> readGameExecutable(const vfs::Vfs& disc, const GameSource& source,
+                                                         std::string* error = nullptr);
 
 } // namespace ma::app

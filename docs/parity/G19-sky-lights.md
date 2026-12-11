@@ -270,6 +270,22 @@ and 0x0011ade0 with `procedure_callers` (only 0x00140530). No difference
 from the port was found; the frame-rate note (SkyNode.h and the row above)
 was made precise about the view-begin call.
 
+Checked in the running game (Mission01 with an input playback, Vulkan and
+OpenGL, at the original's 30 Hz and at 144 Hz), after a report that the
+background turned black once the player walked: in every drawn view the
+node is reached by the cull pass (the SDS's root cell, test 2), placed by
+MACamera::OnViewBegin at the drawn camera plus (0, -60, 0) with the scale
+(440, 450, 440), drawn first with its own fog (off in Mission01) and Z test
+and Z write off, and drawn as placed (no blend of the recomputed matrix).
+The game frame's own UpdateTransform puts the model at the camera
+App::RenderScene leaves active (the App's, near the origin), as the
+original's does, and the view-begin call moves it back before any draw.
+With the terrain node not drawn the dome covers every pixel the scene does
+not. The black was the terrain in front of it: DETAIL_BLENDED had no pixel
+shader because the application never gave the engine the game's executable
+(E03's row of `setGameExecutable`), so its stages modulated the texture by
+lighting the terrain node switches off on purpose.
+
 ## Summary
 
 88 rows (covering the unit's 119 functions, 4 of them ported elsewhere):

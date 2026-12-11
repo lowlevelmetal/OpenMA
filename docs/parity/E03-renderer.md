@@ -196,7 +196,7 @@ fence; the pacing is the application's GameClock's.
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `d3dDevice`, `setD3DDevice` | - | openma | the Xbox's global device: the xgfx::Device mgD3DDevice made |
-| `setGameExecutable`, `embeddedVertexProgram`, `embeddedDeclaration` | - | openma | the programs the original passes by address, read from the user's XBE through xgfx (never kept in OpenMA) |
+| `setGameExecutable`, `embeddedVertexProgram`, `embeddedDeclaration` | - | openma | the programs the original passes by address, read from the user's XBE through xgfx (never kept in OpenMA). The application gives the executable when it takes a game source (`app::Context::useGameSource` with `app::readGameExecutable`: the source's identity file, default.bak when present, else default.xbe, read as data). Until that call was made only the tests gave one, so the game ran without any embedded program: DETAIL_BLENDED (the terrain) had no pixel shader and drew its stages with the lights its node switches off (black), the particles, shadow volumes, glows and the modifiers' shaders had no vertex program (tests/app `GameData.TakingASourceGivesTheEngineItsExecutable`, `RetailExecutableHoldsTheGamesPrograms`) |
 | `bootStopwatchSeconds` | - | openma | the stopwatch 0x33d8d8 Present reads (running from its initial data, started by B01's static initialiser slot 9) as B01's boot reading and tick source |
 | the accessors, `RenderStateCache::deviceWrites`, `setFileManager` | - | openma | the original reads members directly; the file layer is a singleton there |
 

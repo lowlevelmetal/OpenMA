@@ -3,6 +3,8 @@
 
 #include "core/Log.h"
 #include "core/StringUtil.h"
+#include "engine/render/EmbeddedPrograms.h"
+#include "xgfx/Xbe.h"
 
 namespace ma::app {
 
@@ -11,6 +13,14 @@ void Context::useGameSource(GameSource source) {
     std::string error;
     if (!vfs::mountGameSource(disc, source, &error))
         log::error("game data: {}", error);
+    // The programs the original's renderer finds in its own .data (the
+    // particles' and shadows' vertex programs, the terrain's pixel shaders)
+    // are read from the source's executable (GameData.h); without it those
+    // draws have neither.
+    auto xbe = readGameExecutable(disc, source, &error);
+    if (!xbe)
+        log::error("game data: {}: the game's vertex programs and pixel shaders are missing", error);
+    engine::setGameExecutable(std::move(xbe));
     gameSource = std::move(source);
 }
 

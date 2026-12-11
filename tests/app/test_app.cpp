@@ -1,7 +1,11 @@
 #include "TestData.h"
 #include "app/CommandLine.h"
+#include "app/Context.h"
 #include "app/GameData.h"
 #include "app/Settings.h"
+#include "engine/render/EmbeddedPrograms.h"
+#include "xgfx/EmbeddedShaders.h"
+#include "xgfx/Xbe.h"
 
 #include <gtest/gtest.h>
 
@@ -112,4 +116,71 @@ TEST(GameData, RetailSourceChecks) {
     MA_REQUIRE_GAME_DATA();
     const SourceCheck r = checkGameSource(test::gameSource()->path);
     EXPECT_TRUE(r.ok) << r.message;
+}
+
+// The original's renderer points at vertex programs and pixel shaders in its
+// own .data; the ported one reads them from the source's executable by
+// address. Taking a game source hands the engine that executable, read as
+// data from the source (default.bak first, as the source was identified):
+// without it the terrain's DETAIL_BLENDED material has no pixel shader and
+// draws black, and the particles and shadows have no vertex programs.
+TEST(GameData, TakingASourceGivesTheEngineItsExecutable) {
+    const test::TempDir dir("gameexe");
+    test::writeMinimalDisc(dir.path());
+    auto bak = test::makeXbe(vfs::kMechAssaultTitleId, "MechAssault");
+    bak[test::kXbeDataOffset] = std::byte{0xab};
+    test::writeFile(dir.path() / "default.bak", bak);
+    SourceCheck check = checkGameSource(dir.path());
+    ASSERT_TRUE(check.ok) << check.message;
+    ASSERT_EQ(check.source->identityFile, "default.bak");
+
+    engine::setGameExecutable(nullptr);
+    {
+        Context ctx;
+        ctx.useGameSource(std::move(*check.source));
+        const xgfx::XbeImage* xbe = engine::gameExecutable();
+        ASSERT_NE(xbe, nullptr);
+        const auto data = xbe->read(test::kXbeDataAddress, 1);
+        ASSERT_EQ(data.size(), 1u);
+        EXPECT_EQ(data[0], std::byte{0xab}) << "read from default.bak, not default.xbe";
+
+        // The disc image alike; a source that names no executable leaves the
+        // engine without one (not with the previous source's).
+        const test::TempDir imageDir("gameexeimage");
+        test::writeFile(imageDir.path() / "MechAssault.iso", test::makeXdvdfsImage(test::minimalDiscFiles()));
+        SourceCheck image = checkGameSource(imageDir.path() / "MechAssault.iso");
+        ASSERT_TRUE(image.ok) << image.message;
+        ctx.useGameSource(std::move(*image.source));
+        ASSERT_NE(engine::gameExecutable(), nullptr);
+        EXPECT_EQ(engine::gameExecutable()->read(test::kXbeDataAddress, 1)[0], std::byte{0});
+
+        GameSource none;
+        std::string error;
+        EXPECT_EQ(readGameExecutable(ctx.disc, none, &error), nullptr);
+        EXPECT_FALSE(error.empty());
+        ctx.useGameSource(none);
+        EXPECT_EQ(engine::gameExecutable(), nullptr);
+    }
+    engine::setGameExecutable(nullptr);
+}
+
+// On the retail source the engine finds every program the game embeds.
+TEST(GameData, RetailExecutableHoldsTheGamesPrograms) {
+    MA_REQUIRE_GAME_DATA();
+    engine::setGameExecutable(nullptr);
+    {
+        Context ctx;
+        ctx.useGameSource(*test::gameSource());
+        const xgfx::XbeImage* xbe = engine::gameExecutable();
+        ASSERT_NE(xbe, nullptr);
+        for (const auto& p : xgfx::kEmbeddedVertexPrograms)
+            EXPECT_NE(engine::embeddedVertexProgram(p.address), nullptr) << std::hex << p.address;
+        for (const std::uint32_t d : xgfx::kEmbeddedDeclarations)
+            EXPECT_NE(engine::embeddedDeclaration(d), nullptr) << std::hex << d;
+        for (const auto& p : xgfx::kEmbeddedPixelShaders) {
+            std::string error;
+            EXPECT_TRUE(xgfx::loadEmbeddedPixelShader(*xbe, p.address, &error)) << error;
+        }
+    }
+    engine::setGameExecutable(nullptr);
 }
