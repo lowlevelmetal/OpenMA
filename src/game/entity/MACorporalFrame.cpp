@@ -30,6 +30,7 @@
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
+#include "game/weapons/MAProjectile.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 
@@ -459,9 +460,9 @@ void MACorporal::preDamage(const engine::MoeMsg& msg) {
         // OpenMA: the original asks a null sender for its class (a crash);
         // nothing is applied.
     } else if (sender->isExactly(classId("MAProjectile"))) {
-        amount =
-            fields.splash ? pending::MAProjectile_splashDamage(sender) : pending::MAProjectile_damage(sender);
-        attacker = pending::MAProjectile_playerIndex(sender);
+        const auto* projectile = static_cast<const MAProjectile*>(sender);
+        amount = fields.splash ? projectile->splashDamage() : projectile->damage(); // +0x1f0, +0x218
+        attacker = projectile->playerIndex();                                       // +0x258
     } else if (sender->isExactly(classId("MABuildingDestroyed"))) {
         if (m_hitPoints != 0) {
             const X87 rate = static_cast<X87>(pending::MABuildingDestroyed_damageRate(sender)) *
@@ -517,10 +518,10 @@ void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAl
         s_lastRamSound = gameTimeMs();
     }
     if ((!wasAlive || isAlive) && sender && sender->isExactly(classId("MAProjectile"))) {
-        if (m_damageThreshold < pending::MAProjectile_damage(sender))
+        if (m_damageThreshold < static_cast<const MAProjectile*>(sender)->damage()) // +0x218
             spawnHitEffect(sender, msg);
         if (gameTimeMs() - s_lastProjectileHitSound > 500u &&
-            pending::MAProjectile_playerIndex(sender) >= 0) {
+            static_cast<const MAProjectile*>(sender)->playerIndex() >= 0) { // +0x258
             ChatterBox::get()->playEvent("Bld-Metal Hits", this, false);
             s_lastProjectileHitSound = gameTimeMs();
         }

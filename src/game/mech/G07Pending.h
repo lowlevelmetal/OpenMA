@@ -68,13 +68,6 @@ void MAMech_prepareLimb(engine::MoeEntity* mech, engine::MoeEntity* limb);
 void MAWeaponLoadout_c6110(engine::MoeEntity* loadout);
 
 // --- G09/G10/G20/G21: fields of the damage sources and other classes ---------------------
-// MAProjectile (constructor MA 0x00128ee0): +0x1f0 splash damage, +0x218
-// direct damage, +0x228 (handed to MAAIBrain::NotifyAttacker), +0x258 the
-// player index of its shooter.
-std::uint32_t MAProjectile_splashDamage(const engine::MoeEntity* p);
-std::uint32_t MAProjectile_damage(const engine::MoeEntity* p);
-std::uint32_t MAProjectile_field228(const engine::MoeEntity* p);
-std::int32_t MAProjectile_playerIndex(const engine::MoeEntity* p);
 // MAEffect (constructor MA 0x001309f0): +0x190 splash damage, +0x220 direct
 // damage, +0x22c the player index of its source.
 std::uint32_t MAEffect_splashDamage(const engine::MoeEntity* e);

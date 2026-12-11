@@ -13,6 +13,7 @@
 // AI-enabled flags 0x389398/0x389399.
 
 #include "core/Random.h"
+#include "core/Vector.h"
 #include "core/X87.h"
 
 #include <array>
@@ -107,8 +108,14 @@ public:
     std::int32_t collisionSlot() const { return m_collisionSlot; }     // +0xa00
     std::int32_t visualSyncs() const { return m_visualSyncs; }         // +0xa04
     float unknown9f0() const { return m_unknown9f0; }                  // +0x9f0
-    std::uint32_t unknown9f4() const { return m_unknown9f4; }          // +0x9f4
-    std::uint32_t unknown9f8() const { return m_unknown9f8; }          // +0x9f8
+    // +0x9f0..+0x9f8: where the last projectile a player fired hit (written
+    // by unit G09's MAProjectile::OnImpact, MA 0x0012ab70; no reader found).
+    Vec3 lastPlayerImpact() const { return {m_unknown9f0, m_unknown9f4, m_unknown9f8}; }
+    void setLastPlayerImpact(const Vec3& p) {
+        m_unknown9f0 = p.x;
+        m_unknown9f4 = p.y;
+        m_unknown9f8 = p.z;
+    }
 
     // 0x389399: AI on (cleared, every unit is kinematic and no brain runs).
     static bool aiEnabled();
@@ -123,8 +130,8 @@ private:
     std::int32_t m_aiSlot = 0;            // +0x9e0
     std::vector<std::uint32_t> m_tracked; // +0x9e4 (UIDs)
     float m_unknown9f0 = 10000.0f;        // +0x9f0 (0x461c4000; no reader found)
-    std::uint32_t m_unknown9f4 = 0;       // +0x9f4
-    std::uint32_t m_unknown9f8 = 0;       // +0x9f8
+    float m_unknown9f4 = 0.0f;            // +0x9f4
+    float m_unknown9f8 = 0.0f;            // +0x9f8
     std::int32_t m_collisionChecks = 0;   // +0x9fc
     std::int32_t m_collisionSlot = 0;     // +0xa00
     std::int32_t m_visualSyncs = 0;       // +0xa04
