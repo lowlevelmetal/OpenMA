@@ -95,12 +95,12 @@ public:
     engine::SceneNode* interiorNode() const { return m_interiorNode; }
 
 private:
-    std::uint32_t m_damageEnd = 0;          // +0x188 the game time the damage ends (ms)
-    std::uint32_t m_damageDuration = 5000;  // +0x18c DamageDuration (ms)
-    std::int32_t m_sourceMaxHitPoints = 0;  // +0x190 (not set by the constructor)
-    float m_damageRate = 500.0f;            // +0x194 DamageRate
-    bool m_ambientPlayed = false;           // +0x198
-    Vec3 m_impactDir;                       // +0x19c
+    std::uint32_t m_damageEnd = 0;               // +0x188 the game time the damage ends (ms)
+    std::uint32_t m_damageDuration = 5000;       // +0x18c DamageDuration (ms)
+    std::int32_t m_sourceMaxHitPoints = 0;       // +0x190 (not set by the constructor)
+    float m_damageRate = 500.0f;                 // +0x194 DamageRate
+    bool m_ambientPlayed = false;                // +0x198
+    Vec3 m_impactDir;                            // +0x19c
     engine::SceneNode* m_interiorNode = nullptr; // +0x1a8 the model's "INTERIOR" node
     // +0x1ac: 0 (constructor); OnRemove calls its slot 4 when set, but no
     // writer was found.

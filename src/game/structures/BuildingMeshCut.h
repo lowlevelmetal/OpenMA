@@ -37,11 +37,11 @@ class MABuilding;
 
 // A vertex as the cutter keeps it (0x30 bytes).
 struct CutVertex {
-    Vec3 position;   // +0x00
-    Vec3 normal;     // +0x0c (FVF 0x2)
-    Vec2 uv0;        // +0x18 (FVF 0x1000 or 0x2000)
-    Vec2 uv1;        // +0x20 (FVF 0x2000)
-    float pad[2]{};  // +0x28 (never written)
+    Vec3 position;  // +0x00
+    Vec3 normal;    // +0x0c (FVF 0x2)
+    Vec2 uv0;       // +0x18 (FVF 0x1000 or 0x2000)
+    Vec2 uv1;       // +0x20 (FVF 0x2000)
+    float pad[2]{}; // +0x28 (never written)
 };
 
 // MA 0x001a2d90 (unnamed; filed under unit G42 by the plan, only the cutter
@@ -100,11 +100,12 @@ public:
     bool buildShards(engine::mgMesh* mesh, const std::vector<std::uint16_t>& kept,
                      const std::vector<std::uint16_t>& cut, engine::mgMesh* shardMesh, engine::mgMesh** out);
     // MA 0x001a4a20 (unnamed): a shard on one triangle (raw vertex memory).
-    bool shardTriangle(const std::uint8_t* v0, const std::uint8_t* v1, const std::uint8_t* v2, std::uint32_t fvf,
-                       engine::mgMesh* shardMesh);
+    bool shardTriangle(const std::uint8_t* v0, const std::uint8_t* v1, const std::uint8_t* v2,
+                       std::uint32_t fvf, engine::mgMesh* shardMesh);
     // MA 0x001a4950 (unnamed): the shard mesh's vertices mapped onto a
     // triangle.
-    void instanceShard(engine::mgMesh* shardMesh, const CutVertex& base, const CutVertex& a, const CutVertex& b);
+    void instanceShard(engine::mgMesh* shardMesh, const CutVertex& base, const CutVertex& a,
+                       const CutVertex& b);
     // MA 0x001a4310 (unnamed): the shard mesh's indices appended, offset.
     void appendShardIndices(engine::mgMesh* shardMesh, std::uint32_t offset);
 
@@ -132,31 +133,31 @@ public:
     engine::mgMesh* shards() const { return m_shards; }
 
 private:
-    float m_radius = 0.0f;                    // +0x00
-    Vec3 m_centre;                            // +0x04 (world)
-    engine::SceneNode* m_node = nullptr;      // +0x10
-    engine::mgMesh* m_mesh = nullptr;         // +0x14 (a reference held)
-    engine::mgMesh* m_shardMesh = nullptr;    // +0x18
-    Vec3 m_localCentre;                       // +0x1c
-    std::int32_t m_step = 0;                  // +0x28
-    std::vector<CutVertex> m_newVertices;     // +0x2c the rim's vertices (step 5; the effects')
-    std::vector<std::uint16_t> m_newIndices;  // +0x38
-    engine::MoeEntityLibrary* m_library;      // +0x44
-    engine::mgMesh* m_shards = nullptr;       // +0x48 (step 5's mesh)
-    engine::mgMesh* m_pieces = nullptr;       // +0x4c (step 3's mesh)
-    std::vector<std::uint16_t> m_unused;      // +0x54
-    std::vector<std::uint16_t> m_unused2;     // +0x60 emptied by each classification; the rim's cut triangles
-    std::vector<std::uint16_t> m_cut;         // +0x6c the triangles within the radius
-    std::vector<std::uint16_t> m_kept;        // +0x78 the others
+    float m_radius = 0.0f;                   // +0x00
+    Vec3 m_centre;                           // +0x04 (world)
+    engine::SceneNode* m_node = nullptr;     // +0x10
+    engine::mgMesh* m_mesh = nullptr;        // +0x14 (a reference held)
+    engine::mgMesh* m_shardMesh = nullptr;   // +0x18
+    Vec3 m_localCentre;                      // +0x1c
+    std::int32_t m_step = 0;                 // +0x28
+    std::vector<CutVertex> m_newVertices;    // +0x2c the rim's vertices (step 5; the effects')
+    std::vector<std::uint16_t> m_newIndices; // +0x38
+    engine::MoeEntityLibrary* m_library;     // +0x44
+    engine::mgMesh* m_shards = nullptr;      // +0x48 (step 5's mesh)
+    engine::mgMesh* m_pieces = nullptr;      // +0x4c (step 3's mesh)
+    std::vector<std::uint16_t> m_unused;     // +0x54
+    std::vector<std::uint16_t> m_unused2;    // +0x60 emptied by each classification; the rim's cut triangles
+    std::vector<std::uint16_t> m_cut;        // +0x6c the triangles within the radius
+    std::vector<std::uint16_t> m_kept;       // +0x78 the others
     // +0x84..+0x8c: zeroed, no reader found.
-    void* m_owner;                            // +0x90 the node's owner (the building)
-    bool m_glass;                             // +0x94
-    bool m_fire;                              // +0x95
-    bool m_concrete;                          // +0x96
-    float m_nodeScale = 0.0f;                 // +0x98
-    Vec3 m_scale;                             // +0x9c the node's local scale
-    float m_localRadius = 0.0f;               // +0xa8 radius / node scale
-    bool m_done = false;                      // +0xac
+    void* m_owner;              // +0x90 the node's owner (the building)
+    bool m_glass;               // +0x94
+    bool m_fire;                // +0x95
+    bool m_concrete;            // +0x96
+    float m_nodeScale = 0.0f;   // +0x98
+    Vec3 m_scale;               // +0x9c the node's local scale
+    float m_localRadius = 0.0f; // +0xa8 radius / node scale
+    bool m_done = false;        // +0xac
 };
 
 } // namespace ma::game

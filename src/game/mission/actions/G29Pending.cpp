@@ -9,5 +9,4 @@ namespace ma::game::pendingG29 {
 
 using engine::MoeEntity;
 
-
 } // namespace ma::game::pendingG29

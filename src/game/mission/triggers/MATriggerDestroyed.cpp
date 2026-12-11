@@ -155,7 +155,7 @@ bool MATriggerDestroyed::isDestroyed(MoeEntity* entity) const {
     if (entity->hasFlag(ma_flag::NoDamage)) // flag 0x100
         return false;
     X87 health = 0.0;
-    if (entity->isExactly(class_ids::MAMech())) { // 0x387e8c
+    if (entity->isExactly(class_ids::MAMech())) {                       // 0x387e8c
         if (MechArmor* armor = static_cast<MAMech*>(entity)->armor()) { // +0x1e4
             const auto current = static_cast<float>(armor->hitPoints(0));
             health = static_cast<X87>(current) / static_cast<X87>(armor->maxHitPoints(0));

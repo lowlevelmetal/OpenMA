@@ -29,7 +29,5 @@ namespace ma::game {
 
 class MechArmor; // G07
 
-namespace g03_pending {
-
-} // namespace g03_pending
+namespace g03_pending {} // namespace g03_pending
 } // namespace ma::game

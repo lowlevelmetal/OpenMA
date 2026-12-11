@@ -96,7 +96,9 @@ public:
     float deltaAlpha() const { return m_deltaAlpha; }
     float curAlpha() const { return m_curAlpha; }
     bool overlaysPending() const { return m_overlaysPending; }
-    const std::vector<std::pair<std::uint32_t, engine::CameraController*>>& overlays() const { return m_overlays; }
+    const std::vector<std::pair<std::uint32_t, engine::CameraController*>>& overlays() const {
+        return m_overlays;
+    }
 
 protected:
     std::array<float, 4> m_colour{1.0f, 0.0f, 0.0f, 0.0f}; // +0xe0 (a, r, g, b; key Color; a unused)

@@ -61,8 +61,8 @@ void midpoint(const CutVertex& a, const CutVertex& b, CutVertex& out) {
     };
     out.position = Vec3{half(a.position.x, b.position.x), half(a.position.y, b.position.y),
                         halfOfStored(a.position.z, b.position.z)};
-    out.normal =
-        Vec3{half(b.normal.x, a.normal.x), half(b.normal.y, a.normal.y), halfOfStored(b.normal.z, a.normal.z)};
+    out.normal = Vec3{half(b.normal.x, a.normal.x), half(b.normal.y, a.normal.y),
+                      halfOfStored(b.normal.z, a.normal.z)};
     out.uv0 = Vec2{half(a.uv0.x, b.uv0.x), half(a.uv0.y, b.uv0.y)};
     out.uv1 = Vec2{half(a.uv1.x, b.uv1.x), half(a.uv1.y, b.uv1.y)};
 }
@@ -137,7 +137,8 @@ void Subdivider::split(std::uint32_t i0, std::uint32_t i1, std::uint32_t i2, flo
         const Vec3 v1 = scaled(v[i1 & 0xffff].position, scale);
         const Vec3 v0 = scaled(v[i0 & 0xffff].position, scale);
         const Vec3 c = scaled(centre, scale);
-        const float distanceSq = static_cast<float>(engine::pointTriangleDistSq(c, v0, v1, v2, nullptr, nullptr));
+        const float distanceSq =
+            static_cast<float>(engine::pointTriangleDistSq(c, v0, v1, v2, nullptr, nullptr));
         // (A debug break at a distance below 0.01 when 0x00389810 is set;
         // nothing sets it.)
         // Beyond the radius (ordered) the triangle is emitted; NaN is split.
@@ -170,7 +171,8 @@ int Subdivider::shape(std::uint16_t i0, std::uint16_t i1, std::uint16_t i2) {
     const Vec3& p2 = v[i2].position;
     // Each difference is an x87 FSUB stored as a float.
     const auto diff = [](const Vec3& p, const Vec3& q) {
-        return Vec3{static_cast<float>(static_cast<X87>(p.x) - q.x), static_cast<float>(static_cast<X87>(p.y) - q.y),
+        return Vec3{static_cast<float>(static_cast<X87>(p.x) - q.x),
+                    static_cast<float>(static_cast<X87>(p.y) - q.y),
                     static_cast<float>(static_cast<X87>(p.z) - q.z)};
     };
     edges[0] = Edge{diff(p1, p0), i0, i1, 0.0f};
@@ -252,7 +254,8 @@ void Subdivider::splitTwoMidpoints() {
     const std::uint16_t other = pick(*shortest, longest->b);
     const std::vector<CutVertex>& w = *vertices;
     const auto areaOf = [&](std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-        return static_cast<float>(area(w[a & 0xffff].position, w[b & 0xffff].position, w[c & 0xffff].position));
+        return static_cast<float>(
+            area(w[a & 0xffff].position, w[b & 0xffff].position, w[c & 0xffff].position));
     };
     if (shared == longest->b) {
         split(shared, n, n1, areaOf(shared, n, n1));
@@ -290,7 +293,8 @@ void Subdivider::splitSliver() {
     }
     const std::vector<CutVertex>& w = *vertices;
     const auto areaOf = [&](std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-        return static_cast<float>(area(w[a & 0xffff].position, w[b & 0xffff].position, w[c & 0xffff].position));
+        return static_cast<float>(
+            area(w[a & 0xffff].position, w[b & 0xffff].position, w[c & 0xffff].position));
     };
     if (shared == longest->b) {
         split(shared, far, n, areaOf(shared, far, n));

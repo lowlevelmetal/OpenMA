@@ -43,10 +43,11 @@ bool collect(const Vec3& centre, float radius, SceneNode* node, MeshList& out) {
     if (node == s.skipA || node == s.skipB)
         return true;
     engine::Sphere hole;
-    hole.set(centre, radius); // MA 0x001fac70
+    hole.set(centre, radius);                               // MA 0x001fac70
     if (!engine::spheresOverlap(hole, node->worldSphere())) // MA 0x001f8eb0
         return true;
-    if (node->type() == engine::SceneNodeType::Object3D && (node->flags() & engine::node_flags::kNoVolume) == 0 &&
+    if (node->type() == engine::SceneNodeType::Object3D &&
+        (node->flags() & engine::node_flags::kNoVolume) == 0 &&
         (node->flags() & engine::node_flags::kHasBounds) != 0) {
         auto* object = static_cast<engine::Object3D*>(node);
         const engine::BoundingVolume* volume = node->volume();
@@ -69,7 +70,8 @@ bool collect(const Vec3& centre, float radius, SceneNode* node, MeshList& out) {
                 diagonal.y = static_cast<float>(static_cast<X87>(max.y) - min.y);
                 diagonal.z = static_cast<float>(static_cast<X87>(max.z) - min.z);
                 engine::Sphere meshSphere;
-                meshSphere.set(meshCentre, static_cast<float>(engine::vec3Length(diagonal) * 0.5)); // MA 0x00037c20
+                meshSphere.set(meshCentre,
+                               static_cast<float>(engine::vec3Length(diagonal) * 0.5)); // MA 0x00037c20
                 if (!engine::spheresOverlap(hole, meshSphere))
                     mesh->release(); // slot 29
                 else

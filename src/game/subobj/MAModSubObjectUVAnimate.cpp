@@ -41,7 +41,7 @@ bool MAModSubObjectUVAnimate::activate() {
     if (m_shader)
         m_shader->release();
     m_shader = new UVAnimateShader(static_cast<std::int32_t>(m_shaderType)); // the vertex-shader heap
-    m_shader->addRef();                                                       // slot 2 (+0x08)
+    m_shader->addRef();                                                      // slot 2 (+0x08)
     m_rebindPending = true;
     return true;
 }
@@ -101,10 +101,11 @@ bool MAModSubObjectUVAnimate::isActiveNow() {
     if (m_shader == nullptr)
         return true;
     // The colour's four bytes as one dword (blue first).
-    m_shader->setColor(static_cast<std::uint32_t>(m_colour[0]) | (static_cast<std::uint32_t>(m_colour[1]) << 8) |
+    m_shader->setColor(static_cast<std::uint32_t>(m_colour[0]) |
+                       (static_cast<std::uint32_t>(m_colour[1]) << 8) |
                        (static_cast<std::uint32_t>(m_colour[2]) << 16) |
                        (static_cast<std::uint32_t>(m_colour[3]) << 24)); // MA 0x001944b0
-    m_shader->setSpeeds(m_uSpeed, m_vSpeed);                              // +0x20, +0x28
+    m_shader->setSpeeds(m_uSpeed, m_vSpeed);                             // +0x20, +0x28
     return true;
 }
 

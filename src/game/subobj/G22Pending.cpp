@@ -4,6 +4,4 @@
 
 #include "core/Pending.h"
 
-namespace ma::game::pendingG22 {
-
-} // namespace ma::game::pendingG22
+namespace ma::game::pendingG22 {} // namespace ma::game::pendingG22

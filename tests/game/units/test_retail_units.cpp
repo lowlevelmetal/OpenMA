@@ -63,7 +63,7 @@ moe::EntityStream readStream(vfs::FileManager& files, const char* path) {
     return stream ? std::move(*stream) : moe::EntityStream{};
 }
 
-constexpr std::array<const char*, 6> kUnitClasses = {"MAPerson", "MAFlyer",  "MATurret",
+constexpr std::array<const char*, 6> kUnitClasses = {"MAPerson", "MAFlyer",   "MATurret",
                                                      "MATank",   "MAVehicle", "MAElemental"};
 
 float floatOf(const moe::PropertyBag& bag, const char* key, float fallback) {

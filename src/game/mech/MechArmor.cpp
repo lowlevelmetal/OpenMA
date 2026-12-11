@@ -7,9 +7,9 @@
 #include "engine/scene/AnimNode.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/fx/MACorporalDestroyed.h"
 #include "game/fx/MAEffect.h"
-#include "game/frontend/PlayerProfile.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/player/GameOptions.h"
@@ -17,9 +17,9 @@
 #include "game/player/PlayerAccess.h"
 #include "game/structures/MABuildingDestroyed.h"
 #include "game/subobj/MAModSubObject.h"
-#include "game/weapons/MAWeaponLoadout.h"
-#include "game/weapons/MAProjectile.h"
 #include "game/subobj/MAModSubObjectState.h"
+#include "game/weapons/MAProjectile.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/GameRandom.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
@@ -247,8 +247,8 @@ bool MechArmor::isVibrationEnabled() const {
     MoeEntity* player = m_owner->parent();
     if (player != nullptr && player->isKindOf(classId("MAPlayer")) &&
         (asMech(m_owner) == nullptr || asMech(m_owner)->playerRumbleOn())) { // MA 0x000ef5c0
-        if (player_access::localIndex(player) > 0) // MA 0x000d2700
-            return profiles::slot(1).vibration();  // 0x00384b0d
+        if (player_access::localIndex(player) > 0)                           // MA 0x000d2700
+            return profiles::slot(1).vibration();                            // 0x00384b0d
     }
     return first;
 }
@@ -434,10 +434,10 @@ void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int
                             limb); // MA 0x000c7350
     }
     if (frontHadHitPoints && m_locations[FrontTorso].hitPoints <= 0) {
-        m_owner->setLastAttacker(attacker); // +0x110
+        m_owner->setLastAttacker(attacker);                              // +0x110
         if (mech == nullptr || mech->mechType() != mech_type::Special22) // +0x4bc
-            world.netSendKill(m_owner, 0, vehicle, 0);          // MA 0x000c72b0
-        world.netSendDestroyed(m_owner, 1, 1, 0, attacker, -1); // MA 0x000c7330
+            world.netSendKill(m_owner, 0, vehicle, 0);                   // MA 0x000c72b0
+        world.netSendDestroyed(m_owner, 1, 1, 0, attacker, -1);          // MA 0x000c7330
     }
 }
 
@@ -455,7 +455,7 @@ void MechArmor::damageFromMessage(const engine::MoeMsg& msg) {
     } else if (sender->isExactly(classId("MAProjectile"))) {
         const auto* projectile = static_cast<const MAProjectile*>(sender);
         amount = splash ? projectile->splashDamage() : projectile->damage(); // +0x1f0, +0x218
-        attacker = projectile->playerIndex();                                 // +0x258
+        attacker = projectile->playerIndex();                                // +0x258
         if (attacker >= 0) {
             if (MoeEntity* p = PlayerList::getPlayer(attacker, nullptr))
                 player_access::addStat(p, 0x11, 1); // inlined: slot 0, slot 1 with one more, slot 0

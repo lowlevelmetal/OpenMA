@@ -600,7 +600,7 @@ void MAPhysicsBody::move(Vec3& pos, Vec3& vel, std::uint32_t dtMs) {
     }
     if (isOwnerExactly(m_owner, "MAMech") && m_steerToAngle && asMech(m_owner)->isThrusting()) {
         MAMover* mover = asMover(m_owner);
-        MAAIBrain* ai = mover ? mover->brain() : nullptr; // slot 42
+        MAAIBrain* ai = mover ? mover->brain() : nullptr;            // slot 42
         if (ai != nullptr && ai->m_moveMode == move_mode::Waypoints) // MAAIBrain +0x100
             blocked = false;
     }

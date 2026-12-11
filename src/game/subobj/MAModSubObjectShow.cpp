@@ -57,7 +57,7 @@ const char* MAModSubObjectShow::targetLabel() const {
 
 // MA 0x0014e570 MAModSubObjectShow::Update
 bool MAModSubObjectShow::isActiveNow() {
-    if (MAModSubObject::isActiveNow()) { // MA 0x00122590
+    if (MAModSubObject::isActiveNow()) {                     // MA 0x00122590
         if (SceneNode* bound = node())                       // slot 29
             bound->setVisible(m_show, m_enableTree ? 1 : 0); // MA 0x0004c180
     }

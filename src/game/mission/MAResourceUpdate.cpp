@@ -16,7 +16,6 @@ using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
 
-
 namespace {
 
 constexpr float kZero = 0.0f; // 0x002e83ac
@@ -205,7 +204,7 @@ bool MAResourceUpdate::inside(MoeEntity* entity) {
             const std::uint32_t sign = rate < 0 ? 0xffffffffu : 0u;
             const auto amount = static_cast<std::int32_t>((r ^ sign) - sign); // CDQ/XOR/SUB
             if (MechArmor* armor = static_cast<MAMech*>(entity)->armor())     // +0x1e4
-                armor->applyDamage(amount, -1, -1);               // MA 0x001052f0
+                armor->applyDamage(amount, -1, -1);                           // MA 0x001052f0
         }
         break;
     case JumpJetCharge:

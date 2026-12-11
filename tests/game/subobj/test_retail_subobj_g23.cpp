@@ -36,8 +36,8 @@ using moe::Variant;
 namespace {
 
 const std::set<std::string> kG23Classes = {
-    "MAModSubObjectShield", "MAModSubObjectUVAnimate", "MAModSubObjectDecalStamp", "MAModSubObjectMoveFX",
-    "MAModSubObjectCamShake", "MAModSubObjectSpawn", "MAModSubObjectMoeEFX", "MAModSubObjRotSnap",
+    "MAModSubObjectShield",     "MAModSubObjectUVAnimate", "MAModSubObjectDecalStamp", "MAModSubObjectMoveFX",
+    "MAModSubObjectCamShake",   "MAModSubObjectSpawn",     "MAModSubObjectMoeEFX",     "MAModSubObjRotSnap",
     "MAModSubObjectLensFilter", "MAModSubObjectShow"};
 
 std::string className(std::uint32_t id) {
@@ -65,7 +65,9 @@ void expectVec3(const Vec3& a, const Vec3& b) {
 // The fields a record gives a modifier of G23's classes, as its loader reads
 // them (the defaults are the constructors').
 void checkFields(const MoeEntity& e, const std::string& cls, const moe::PropertyBag& bag) {
-    const auto f32 = [&](const char* key, float def) { return bag.get(key, Variant::makeFloat(def)).asFloat(); };
+    const auto f32 = [&](const char* key, float def) {
+        return bag.get(key, Variant::makeFloat(def)).asFloat();
+    };
     const auto u32 = [&](const char* key, std::uint32_t def) {
         return bag.get(key, Variant::makeUInt32(def)).asUInt32();
     };
@@ -73,7 +75,9 @@ void checkFields(const MoeEntity& e, const std::string& cls, const moe::Property
         return bag.get(key, Variant::makeInt32(def)).asInt32();
     };
     const auto v3 = [&](const char* key, Vec3 def) { return bag.get(key, Variant::makeVec3(def)).asVec3(); };
-    const auto str = [&](const char* key) { return cString(bag.get(key, Variant::makeString("")).asString()); };
+    const auto str = [&](const char* key) {
+        return cString(bag.get(key, Variant::makeString("")).asString());
+    };
     if (cls == "MAModSubObjectShow") {
         const auto& m = static_cast<const MAModSubObjectShow&>(e);
         EXPECT_EQ(m.show(), i32("Enable", 1) != 0);
@@ -81,7 +85,8 @@ void checkFields(const MoeEntity& e, const std::string& cls, const moe::Property
     } else if (cls == "MAModSubObjectSpawn") {
         EXPECT_EQ(static_cast<const MAModSubObjectSpawn&>(e).subObjHeading(), f32("SubObjHeading", 0.0f));
     } else if (cls == "MAModSubObjectCamShake") {
-        EXPECT_EQ(static_cast<const MAModSubObjectCamShake&>(e).maxPositionOffset(), f32("MaxPositionOffset", 1.0f));
+        EXPECT_EQ(static_cast<const MAModSubObjectCamShake&>(e).maxPositionOffset(),
+                  f32("MaxPositionOffset", 1.0f));
     } else if (cls == "MAModSubObjRotSnap") {
         const auto& m = static_cast<const MAModSubObjRotSnap&>(e);
         expectVec3(m.snapTo(), v3("SnapTo", Vec3{}));

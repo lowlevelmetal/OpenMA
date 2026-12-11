@@ -145,7 +145,7 @@ bool MASubObjRespondRotate::isDone() {
 // MA 0x00144810 MASubObjRespondRotate::SaveProperties
 bool MASubObjRespondRotate::saveProperties(moe::PropertyBag& bag) {
     Transform rotation;
-    rotation.setEuler(m_offset.x, m_offset.y, m_offset.z); // MA 0x001f56c0
+    rotation.setEuler(m_offset.x, m_offset.y, m_offset.z);        // MA 0x001f56c0
     bag.set("TranslateRotation", variantFromTransform(rotation)); // MA 0x0011d640
     bag.set("TranslateTime", Variant::makeUInt32(m_translateTime));
     bag.set("TranslateDelay", Variant::makeUInt32(m_translateDelay));

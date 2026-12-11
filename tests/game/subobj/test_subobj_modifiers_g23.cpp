@@ -30,10 +30,10 @@ using moe::Variant;
 
 namespace {
 
-const char* const kG23Classes[] = {"MAModSubObjectShield",     "MAModSubObjectUVAnimate", "MAModSubObjectDecalStamp",
-                                   "MAModSubObjectMoveFX",     "MAModSubObjectCamShake",  "MAModSubObjectSpawn",
-                                   "MAModSubObjectMoeEFX",     "MAModSubObjRotSnap",      "MAModSubObjectLensFilter",
-                                   "MAModSubObjectShow"};
+const char* const kG23Classes[] = {
+    "MAModSubObjectShield",     "MAModSubObjectUVAnimate", "MAModSubObjectDecalStamp", "MAModSubObjectMoveFX",
+    "MAModSubObjectCamShake",   "MAModSubObjectSpawn",     "MAModSubObjectMoeEFX",     "MAModSubObjRotSnap",
+    "MAModSubObjectLensFilter", "MAModSubObjectShow"};
 
 // The game clock at `ms` (Timer::Reset half a millisecond later).
 void setGameTime(std::uint32_t ms) {

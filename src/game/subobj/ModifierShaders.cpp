@@ -291,11 +291,13 @@ bool ModifierShaderA::apply() {
                         X87(eye.x) * X87(m_lightDirection.x);
         const float d = static_cast<float>(dot);
         if (dot < 0.0)
-            highlight = math::pow(static_cast<float>(math::abs(d)), m_backPower) * X87(m_backScale); // MA 0x001f5870, MA 0x001f5b90
+            highlight = math::pow(static_cast<float>(math::abs(d)), m_backPower) *
+                        X87(m_backScale); // MA 0x001f5870, MA 0x001f5b90
         else
             highlight = math::pow(d, m_frontPower) * X87(m_frontScale); // MA 0x001f5b90
     }
-    const float c5[4] = {m_c5x, static_cast<float>(X87(m_c5y) * X87(kHalf)), static_cast<float>(highlight), 0.0f};
+    const float c5[4] = {m_c5x, static_cast<float>(X87(m_c5y) * X87(kHalf)), static_cast<float>(highlight),
+                         0.0f};
     const float c16[4] = {static_cast<float>(X87(m_color[2]) * X87(kColorScale)),
                           static_cast<float>(X87(m_color[1]) * X87(kColorScale)),
                           static_cast<float>(X87(m_color[0]) * X87(kColorScale)), kHalf};
@@ -314,9 +316,11 @@ namespace {
 // c0-c2 (MA 0x311dc8): pi, 1/2, 2 pi, 1/(2 pi); the cosine series' 1, -1/2,
 // 1/24, -1/720; the sine series' 1, -1/6, 1/120, -1/5040.
 constexpr float kRustleSeries[3][4] = {
-    {std::bit_cast<float>(0x40490fdbu), 0.5f, std::bit_cast<float>(0x40c90fdbu), std::bit_cast<float>(0x3e22f983u)},
+    {std::bit_cast<float>(0x40490fdbu), 0.5f, std::bit_cast<float>(0x40c90fdbu),
+     std::bit_cast<float>(0x3e22f983u)},
     {1.0f, -0.5f, std::bit_cast<float>(0x3d2aaaabu), std::bit_cast<float>(0xbab60b61u)},
-    {1.0f, std::bit_cast<float>(0xbe2aaaabu), std::bit_cast<float>(0x3c088889u), std::bit_cast<float>(0xb9500d01u)},
+    {1.0f, std::bit_cast<float>(0xbe2aaaabu), std::bit_cast<float>(0x3c088889u),
+     std::bit_cast<float>(0xb9500d01u)},
 };
 // MA 0x00194e30's numerator (2^-11) and the 1/255 of MA 0x00194eb0.
 constexpr float kPeriodScale = 0.00048828125f;
@@ -370,10 +374,11 @@ bool TreeRustleShader::apply() {
     m_time = static_cast<float>(time);
     Mat44 viewProjection = Mat44::identity();
     Mat44 world = Mat44::identity();
-    renderer->getWorldMatrix(&world);                       // slot 30
-    if (engine::mgD3DCamera* camera = renderer->activeCamera()) // slot 37; OpenMA: the original reads it unchecked
-        viewProjection = *camera->viewProjectionMatrix();       // slot 17
-    viewProjection.transpose(); // MA 0x001f6520
+    renderer->getWorldMatrix(&world); // slot 30
+    if (engine::mgD3DCamera* camera =
+            renderer->activeCamera())                     // slot 37; OpenMA: the original reads it unchecked
+        viewProjection = *camera->viewProjectionMatrix(); // slot 17
+    viewProjection.transpose();                           // MA 0x001f6520
     world.transpose();
     renderer->setVertexShaderConstant(0, kRustleSeries[0], 1); // slot 60
     renderer->setVertexShaderConstant(1, kRustleSeries[1], 1);

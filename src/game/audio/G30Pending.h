@@ -36,6 +36,4 @@ namespace ma::game {
 class MAAIBrain; // G11
 } // namespace ma::game
 
-namespace ma::game::pendingG30 {
-
-} // namespace ma::game::pendingG30
+namespace ma::game::pendingG30 {} // namespace ma::game::pendingG30

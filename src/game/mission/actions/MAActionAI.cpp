@@ -73,7 +73,7 @@ void MAActionAI::apply(MoeEntity* target) {
     }
     if (target->isKindOf(action_ids::MAMover())) {
         MAAIBrain* brain = static_cast<MAMover*>(target)->brain(); // slot 42 (+0xa8)
-        if (brain != nullptr && brain->m_awake != m_enable) // MAAIBrain +0x84
+        if (brain != nullptr && brain->m_awake != m_enable)        // MAAIBrain +0x84
             brain->m_awake = m_enable;
         return;
     }

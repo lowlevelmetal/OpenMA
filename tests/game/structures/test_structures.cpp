@@ -355,7 +355,8 @@ TEST(Structures, SubdividerSplitsNearTheHole) {
     sub.radiusSq = 4.0f;
     sub.scale = Vec3{1.0f, 1.0f, 1.0f};
     EXPECT_EQ(sub.shape(0, 1, 2), 0);
-    const float area = static_cast<float>(sub.area(vertices[0].position, vertices[1].position, vertices[2].position));
+    const float area =
+        static_cast<float>(sub.area(vertices[0].position, vertices[1].position, vertices[2].position));
     // FastLength3 of the cross product (0, 0, 48): 48 * 0.9398, halved.
     EXPECT_NEAR(area, 22.5552f, 1e-4f);
 

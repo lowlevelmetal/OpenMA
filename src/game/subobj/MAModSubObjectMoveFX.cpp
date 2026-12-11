@@ -118,7 +118,7 @@ const char* MAModSubObjectMoveFX::helpText() const {
 bool MAModSubObjectMoveFX::isActiveNow() {
     if (!m_effect)
         return true;
-    if (isMoving() && !m_playing) { // slot 30 (+0x78)
+    if (isMoving() && !m_playing) {                                         // slot 30 (+0x78)
         engine::mgfx::SceneNode::from(m_effect)->triggerEvent(kEventStart); // MA 0x0020e330
         m_playing = true;
         return true;

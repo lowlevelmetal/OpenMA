@@ -15,7 +15,7 @@ namespace ma::game {
 namespace {
 
 std::unique_ptr<LoadLog> g_loadLog; // 0x00352484
-ControllerPicture g_picture;  // 0x00352434
+ControllerPicture g_picture;        // 0x00352434
 
 } // namespace
 

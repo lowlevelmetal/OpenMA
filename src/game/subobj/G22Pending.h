@@ -61,9 +61,7 @@ using FxSequencer = engine::mgfx::Sequencer; // E11
 using FxEmitter = engine::mgfx::Emitter;     // E12
 
 // Classes of other units, used through pointers only until they land.
-class MechArmor;     // G07
+class MechArmor; // G07
 
-namespace pendingG22 {
-
-} // namespace pendingG22
+namespace pendingG22 {} // namespace pendingG22
 } // namespace ma::game

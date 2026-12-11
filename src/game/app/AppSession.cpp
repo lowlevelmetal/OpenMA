@@ -295,9 +295,9 @@ void App::preloadMechTemplate(engine::MoeEntityLibrary* library, std::uint32_t t
         else
             m->setSkin(skin); // +0x9ac
     }
-    World::loadMTBsInTree(*mech);                // MA 0x000c7f80
-    world.attachWeaponLoadoutsTree(*mech);       // MA 0x000cb6a0
-    entity_access::clonePowerupDrops(mech);      // MA 0x000e8570
+    World::loadMTBsInTree(*mech);           // MA 0x000c7f80
+    world.attachWeaponLoadoutsTree(*mech);  // MA 0x000cb6a0
+    entity_access::clonePowerupDrops(mech); // MA 0x000e8570
     engine::traversePreOrder(*mech, [](engine::MoeEntity& e) { return activateEntityCB(e); });
     library->destroyEntityTree(*mech); // MA 0x0006c840
 }
@@ -319,7 +319,7 @@ void App::loadSinglePlayerLoadouts() {
         const std::uint32_t templateUid = playerMechTemplate(i);
         m_game->spawnPlayerVehicle(i, false, templateUid, true); // MA 0x000cd6b0
         engine::MoeEntity* spawned = library->findInUidMap(vehicleUid);
-        if (spawned != nullptr) { // OpenMA: the original uses it unchecked
+        if (spawned != nullptr) {            // OpenMA: the original uses it unchecked
             if (MAMech* m = asMech(spawned)) // OpenMA: the original assumes a mech
                 m->setSkin(skin);            // +0x9ac
             engine::traversePreOrder(*spawned, [](engine::MoeEntity& e) { return activateEntityCB(e); });

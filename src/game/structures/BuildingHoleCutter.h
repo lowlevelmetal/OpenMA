@@ -32,20 +32,20 @@ namespace building_cutter {
 
 // The cutter's statics, as the original keeps them (0x00389454..0x0038949c).
 struct State {
-    float unknown454 = 0.0f;                 // 0x389454 (End clears it; no reader found)
+    float unknown454 = 0.0f;                     // 0x389454 (End clears it; no reader found)
     engine::MoeEntityLibrary* library = nullptr; // 0x389458 Begin's library
-    float radius = 0.0f;                     // 0x38945c Cut's radius
-    bool collected = false;                  // 0x389460 CollectMeshes found meshes
-    engine::SceneMgr* scene = nullptr;       // 0x389464
-    engine::SceneNode* model = nullptr;      // 0x389468
-    std::int32_t steps = 0;                  // 0x38946c the steps run since Begin
+    float radius = 0.0f;                         // 0x38945c Cut's radius
+    bool collected = false;                      // 0x389460 CollectMeshes found meshes
+    engine::SceneMgr* scene = nullptr;           // 0x389464
+    engine::SceneNode* model = nullptr;          // 0x389468
+    std::int32_t steps = 0;                      // 0x38946c the steps run since Begin
     // 0x389470: no reader found.
-    engine::SceneNode* skipA = nullptr;      // 0x389474 the INTERIOR node to leave alone
-    engine::SceneNode* skipB = nullptr;      // 0x389478 the LIGHTS node (not reset for a collapse model)
-    bool building = false;                   // 0x38947c the model belongs to an MABuilding
-    engine::mgMesh* shardMesh = nullptr;     // 0x389480 the World's shard mesh
-    bool fewPasses = false;                  // 0x389484 (3 passes instead of 7; never set)
-    Vec3 centre;                             // 0x389488 the hole's centre (world)
+    engine::SceneNode* skipA = nullptr;  // 0x389474 the INTERIOR node to leave alone
+    engine::SceneNode* skipB = nullptr;  // 0x389478 the LIGHTS node (not reset for a collapse model)
+    bool building = false;               // 0x38947c the model belongs to an MABuilding
+    engine::mgMesh* shardMesh = nullptr; // 0x389480 the World's shard mesh
+    bool fewPasses = false;              // 0x389484 (3 passes instead of 7; never set)
+    Vec3 centre;                         // 0x389488 the hole's centre (world)
     std::vector<std::unique_ptr<BuildingMeshCut>> cutters; // 0x389494 (StaticInit_Object_389494)
 };
 State& state();

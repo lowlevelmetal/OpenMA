@@ -11,8 +11,8 @@
 #include "game/camera/MACamera.h"
 #include "game/camera/MACameraNode.h"
 #include "game/entity/MACorporal.h"
-#include "game/mech/MAMech.h"
 #include "game/hud/MAPlayerHUD.h"
+#include "game/mech/MAMech.h"
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
 

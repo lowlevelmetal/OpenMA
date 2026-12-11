@@ -89,10 +89,10 @@ public:
     bool playing() const { return m_playing; }
 
 protected:
-    engine::SceneNode* m_effect = nullptr;  // +0xe0 (an mgFX::SceneNode)
-    std::string m_effectFile;               // +0xe4
-    Vec3 m_lastPosition{};                  // +0xf0
-    bool m_playing = false;                 // +0xfc
+    engine::SceneNode* m_effect = nullptr;   // +0xe0 (an mgFX::SceneNode)
+    std::string m_effectFile;                // +0xe4
+    Vec3 m_lastPosition{};                   // +0xf0
+    bool m_playing = false;                  // +0xfc
     std::vector<std::uint32_t> m_unknown100; // +0x100 (a list freed by the destructor; no user found)
 };
 

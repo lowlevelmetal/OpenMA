@@ -141,25 +141,25 @@ public:
     const std::vector<std::uint32_t>& units() const { return m_units; }
 
 private:
-    bool m_enabled = true;                 // +0x98
-    std::uint32_t m_maxSpawners = 0;       // +0x9c MaxSpawners
-    float m_spawnRate = 0.0f;              // +0xa0 SpawnRate (seconds)
-    float m_spawnDelay = 0.0f;             // +0xa4 SpawnDelay (seconds)
-    float m_heading = 0.0f;                // +0xa8 Heading (degrees)
-    bool m_isAnimated = false;             // +0xac IsAnimated
-    float m_animTime = 0.0f;               // +0xb0 AnimTime (seconds)
-    std::uint32_t m_maxActiveSpawners = 0; // +0xb4 MaxActiveSpawners
-    bool m_isGameCritical = false;         // +0xb8 IsGameCritical
-    float m_nextSpawnTime = 0.0f;          // +0xbc (game time, seconds)
-    std::uint32_t m_spawnedCount = 0;      // +0xc0
-    std::uint32_t m_activeCount = 0;       // +0xc4
-    std::uint32_t m_triggerEnableId = 0;   // +0xc8 TriggerEnableID
-    std::uint32_t m_doorUid = 0;           // +0xcc the parent whose doors move
-    std::uint32_t m_lastSpawnedUid = 0;    // +0xd0
-    std::int32_t m_doorCount = 0;          // +0xd4 the respond modifiers of the current state
-    std::int32_t m_doorState = 0;          // +0xd8 1 opening, 0 open (waiting), 2 closing
-    bool m_doorsBusy = false;              // +0xdc
-    float m_doorCloseTime = 0.0f;          // +0xe0 (game time, seconds)
+    bool m_enabled = true;                    // +0x98
+    std::uint32_t m_maxSpawners = 0;          // +0x9c MaxSpawners
+    float m_spawnRate = 0.0f;                 // +0xa0 SpawnRate (seconds)
+    float m_spawnDelay = 0.0f;                // +0xa4 SpawnDelay (seconds)
+    float m_heading = 0.0f;                   // +0xa8 Heading (degrees)
+    bool m_isAnimated = false;                // +0xac IsAnimated
+    float m_animTime = 0.0f;                  // +0xb0 AnimTime (seconds)
+    std::uint32_t m_maxActiveSpawners = 0;    // +0xb4 MaxActiveSpawners
+    bool m_isGameCritical = false;            // +0xb8 IsGameCritical
+    float m_nextSpawnTime = 0.0f;             // +0xbc (game time, seconds)
+    std::uint32_t m_spawnedCount = 0;         // +0xc0
+    std::uint32_t m_activeCount = 0;          // +0xc4
+    std::uint32_t m_triggerEnableId = 0;      // +0xc8 TriggerEnableID
+    std::uint32_t m_doorUid = 0;              // +0xcc the parent whose doors move
+    std::uint32_t m_lastSpawnedUid = 0;       // +0xd0
+    std::int32_t m_doorCount = 0;             // +0xd4 the respond modifiers of the current state
+    std::int32_t m_doorState = 0;             // +0xd8 1 opening, 0 open (waiting), 2 closing
+    bool m_doorsBusy = false;                 // +0xdc
+    float m_doorCloseTime = 0.0f;             // +0xe0 (game time, seconds)
     std::vector<std::uint32_t> m_spawnPoints; // +0xe4 the parent's MAModSubObjectSpawn UIDs
     // +0xf0: the next spawn point (an iterator in the original; it is set
     // only under a corporal parent, OpenMA starts it at 0).

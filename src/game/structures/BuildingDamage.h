@@ -29,24 +29,24 @@ void evalBasis3x4(const float st[2], const float base[12], const float tRows[12]
 
 // One edge of the triangle being shaped (0x14 bytes).
 struct Edge {
-    Vec3 vector;            // +0x00 b - a
-    std::uint16_t a = 0;    // +0x0c
-    std::uint16_t b = 0;    // +0x0e
-    float length = 0.0f;    // +0x10
+    Vec3 vector;         // +0x00 b - a
+    std::uint16_t a = 0; // +0x0c
+    std::uint16_t b = 0; // +0x0e
+    float length = 0.0f; // +0x10
 };
 
 // The subdivider (0x70 bytes on MA 0x001a4450's stack).
 struct Subdivider {
-    float minArea = 0.0f;                         // +0x00 radius * 3, at most 10
-    Vec3 centre;                                  // +0x04 the hole's centre (the node's space)
-    float radiusSq = 0.0f;                        // +0x10
-    Vec3 scale;                                   // +0x14 the node's local scale
-    std::vector<CutVertex>* vertices = nullptr;   // +0x20
+    float minArea = 0.0f;                          // +0x00 radius * 3, at most 10
+    Vec3 centre;                                   // +0x04 the hole's centre (the node's space)
+    float radiusSq = 0.0f;                         // +0x10
+    Vec3 scale;                                    // +0x14 the node's local scale
+    std::vector<CutVertex>* vertices = nullptr;    // +0x20
     std::vector<std::uint16_t>* indices = nullptr; // +0x24
-    Edge edges[3];                                // +0x28, +0x3c, +0x50
-    Edge* longest = nullptr;                      // +0x64
-    Edge* middle = nullptr;                       // +0x68
-    Edge* shortest = nullptr;                     // +0x6c
+    Edge edges[3];                                 // +0x28, +0x3c, +0x50
+    Edge* longest = nullptr;                       // +0x64
+    Edge* middle = nullptr;                        // +0x68
+    Edge* shortest = nullptr;                      // +0x6c
 
     // MA 0x001a8d50 (unnamed): the lists written into.
     void setLists(std::vector<CutVertex>* v, std::vector<std::uint16_t>* i) {

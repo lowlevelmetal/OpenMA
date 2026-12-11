@@ -12,18 +12,18 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
 #include "engine/terrain/Terrain.h"
+#include "engine/terrain/TerrainSceneNode.h"
 #include "game/camera/CameraManager.h"
 #include "game/camera/MACamera.h"
 #include "game/camera/MACameraNode.h"
-#include "engine/terrain/TerrainSceneNode.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/Game.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
 #include "game/world/roads/MARoad.h"
 #include "game/world/terrain/MATerrain.h"
-#include "game/world/environment/MAEnvironment.h"
 
 #include <bit>
 

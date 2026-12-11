@@ -282,6 +282,6 @@ TEST(G08Retail, FireSequencePerBarrelClass) {
         library.destroyEntityTree(*group);
     }
     EXPECT_GT(totalShots, static_cast<int>(byName.size())); // the plain guns fire repeatedly
-    std::printf("G08: %zu barrel class names, %d charge or fuse barrels, %d shots\n", byName.size(), chargeOrFuse,
-                totalShots);
+    std::printf("G08: %zu barrel class names, %d charge or fuse barrels, %d shots\n", byName.size(),
+                chargeOrFuse, totalShots);
 }

@@ -11,8 +11,8 @@
 #include "game/entity/MACorporal.h"
 #include "game/fx/Decal.h"
 #include "game/fx/DecalMgr.h"
-#include "game/world/terrain/MATerrain.h"
 #include "game/world/environment/MAEnvironment.h"
+#include "game/world/terrain/MATerrain.h"
 
 namespace ma::game {
 

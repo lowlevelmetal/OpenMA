@@ -162,7 +162,7 @@ void MAComponentHealth::fill(std::int32_t* length) {
         if (m_vehicle->isKindOf(class_ids::MAMech())) {
             const MAMech* mech = static_cast<const MAMech*>(m_vehicle);
             const float capacity = mech->jumpDuration(); // +0x514
-            if (!(capacity == 0.0f)) // skipped when ordered equal: NaN goes on
+            if (!(capacity == 0.0f))                     // skipped when ordered equal: NaN goes on
                 *length = ftol32(static_cast<X87>(mech->fuel()) / capacity * static_cast<X87>(*length));
         }
         break;

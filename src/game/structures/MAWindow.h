@@ -65,8 +65,8 @@ public:
     engine::mgMesh* mesh() const { return m_mesh; }
 
 private:
-    std::string m_windowDefine;      // +0x74 WindowDefine
-    std::string m_meshName;          // +0x80 MeshName
+    std::string m_windowDefine;       // +0x74 WindowDefine
+    std::string m_meshName;           // +0x80 MeshName
     engine::mgMesh* m_mesh = nullptr; // +0x8c (a reference held)
 };
 

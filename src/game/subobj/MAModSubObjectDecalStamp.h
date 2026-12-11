@@ -129,22 +129,22 @@ public:
     ConformingTerrainDecal* decal() const { return m_decal; }
 
 protected:
-    engine::mgMaterialBase* m_material = nullptr; // +0xe0 (a reference)
-    std::string m_materialName;                   // +0xe4 (key Material)
-    bool m_stampPending = false;                  // +0xf0
-    Vec3 m_rayDirection{};                        // +0xf4 (Reset: 0, -1, 0)
-    float m_scaleStart = 1.0f;                    // +0x104 (key ScaleStart)
-    float m_scaleEnd = 50.0f;                     // +0x108 (key ScaleEnd)
-    float m_scaleDelta = 100.0f;                  // +0x10c (key ScaleDelta)
-    float m_blendStart = 1.0f;                    // +0x114 (key BlendStart)
-    float m_blendEnd = 1.0f;                      // +0x118 (key BlendEnd)
-    float m_blendDelta = 100.0f;                  // +0x11c (key BlendDelta)
+    engine::mgMaterialBase* m_material = nullptr;              // +0xe0 (a reference)
+    std::string m_materialName;                                // +0xe4 (key Material)
+    bool m_stampPending = false;                               // +0xf0
+    Vec3 m_rayDirection{};                                     // +0xf4 (Reset: 0, -1, 0)
+    float m_scaleStart = 1.0f;                                 // +0x104 (key ScaleStart)
+    float m_scaleEnd = 50.0f;                                  // +0x108 (key ScaleEnd)
+    float m_scaleDelta = 100.0f;                               // +0x10c (key ScaleDelta)
+    float m_blendStart = 1.0f;                                 // +0x114 (key BlendStart)
+    float m_blendEnd = 1.0f;                                   // +0x118 (key BlendEnd)
+    float m_blendDelta = 100.0f;                               // +0x11c (key BlendDelta)
     std::array<float, 4> m_colorStart{1.0f, 1.0f, 1.0f, 1.0f}; // +0x120 (a, r, g, b; key ColorStart)
     std::array<float, 4> m_colorFinal{1.0f, 1.0f, 0.0f, 0.0f}; // +0x130 (key ColorFinal)
-    float m_colorTransition = 0.0f;               // +0x140 (key ColorTransition)
-    std::array<float, 3> m_colorRates{};          // +0x144 (r, g, b per second)
-    bool m_translate = false;                     // +0x150 (key Translate)
-    ConformingTerrainDecal* m_decal = nullptr;    // +0x154 (owned)
+    float m_colorTransition = 0.0f;                            // +0x140 (key ColorTransition)
+    std::array<float, 3> m_colorRates{};                       // +0x144 (r, g, b per second)
+    bool m_translate = false;                                  // +0x150 (key Translate)
+    ConformingTerrainDecal* m_decal = nullptr;                 // +0x154 (owned)
 };
 
 } // namespace ma::game

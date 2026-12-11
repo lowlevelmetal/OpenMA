@@ -48,8 +48,8 @@ float xAxisScale(const SceneNode& node) {
 // MA 0x001a2f40 (unnamed): the vertices written into the group's memory
 // (locked with flag 2) in its format's layout.
 void writeVertices(const std::vector<CutVertex>& vertices, VertexGroup& group) {
-    const std::int32_t stride = group.stride(); // slot 6
-    const std::uint32_t fvf = group.fvf();      // slot 4
+    const std::int32_t stride = group.stride();               // slot 6
+    const std::uint32_t fvf = group.fvf();                    // slot 4
     auto* memory = static_cast<std::uint8_t*>(group.lock(2)); // slot 2
     if (memory == nullptr)
         return;
@@ -82,7 +82,7 @@ void writeVertices(const std::vector<CutVertex>& vertices, VertexGroup& group) {
 mgMesh* buildMesh(const std::vector<CutVertex>& vertices, const std::vector<std::uint16_t>& indices,
                   std::uint32_t fvf) {
     engine::mgD3DRenderer* renderer = engine::mgD3DRenderer::get(); // MA 0x00033620
-    if (renderer == nullptr)                                         // OpenMA: no renderer in tests
+    if (renderer == nullptr)                                        // OpenMA: no renderer in tests
         return nullptr;
     VertexGroup* group = nullptr;
     renderer->createVertexGroup(fvf, static_cast<std::int32_t>(vertices.size()), nullptr, &group); // slot 11
@@ -125,8 +125,8 @@ bool buildFromTriangles(const std::vector<std::uint16_t>& triangles, mgMesh* mes
     IndexList* list = nullptr;
     renderer->createIndexList(static_cast<std::int32_t>(triangles.size() * 3), nullptr, &list); // slot 12
     if (source != nullptr && list != nullptr) {
-        std::uint16_t* dst = list->lock();             // slot 3
-        const std::uint16_t* src = source->lock();     // slot 3
+        std::uint16_t* dst = list->lock();         // slot 3
+        const std::uint16_t* src = source->lock(); // slot 3
         if (dst != nullptr && src != nullptr) {
             for (const std::uint16_t t : triangles) {
                 const std::size_t i = static_cast<std::size_t>(t) * 3;
@@ -192,8 +192,8 @@ bool vertexDifference(const CutVertex& a, const CutVertex& b, CutVertex& out, st
 
 // MA 0x001a3cb0
 BuildingMeshCut::BuildingMeshCut(const Vec3& centre, float radius, SceneNode* node, mgMesh* mesh,
-                                 mgMesh* shardMesh, engine::MoeEntityLibrary* library, void* owner, bool glass,
-                                 bool fire, bool concrete)
+                                 mgMesh* shardMesh, engine::MoeEntityLibrary* library, void* owner,
+                                 bool glass, bool fire, bool concrete)
     : m_radius(radius), m_centre(centre), m_node(node), m_mesh(mesh), m_shardMesh(shardMesh),
       m_library(library), m_owner(owner), m_glass(glass), m_fire(fire), m_concrete(concrete) {
     m_nodeScale = xAxisScale(*node);
@@ -260,7 +260,7 @@ void BuildingMeshCut::runStep() {
 // MA 0x001a2ee0
 bool BuildingMeshCut::computeLocalCentre() {
     const Mat44 inverse = m_node->inverseWorldMatrix(); // the world (+0x110) inverted (MA 0x001f6870)
-    m_localCentre = inverse.transformPoint(m_centre);  // MA 0x001f65f0
+    m_localCentre = inverse.transformPoint(m_centre);   // MA 0x001f65f0
     return true;
 }
 
@@ -293,16 +293,19 @@ bool BuildingMeshCut::classifyTriangles(mgMesh* mesh, std::vector<std::uint16_t>
     const std::int32_t count = mesh->primitiveCount(); // slot 25
     if (indices != nullptr && vertices != nullptr) {
         const auto scaled = [&](std::uint16_t index) {
-            const auto* p = reinterpret_cast<const float*>(vertices + static_cast<std::ptrdiff_t>(index) * stride);
+            const auto* p =
+                reinterpret_cast<const float*>(vertices + static_cast<std::ptrdiff_t>(index) * stride);
             return Vec3{p[0] * m_scale.x, m_scale.y * p[1], m_scale.z * p[2]};
         };
-        const Vec3 point{m_scale.x * m_localCentre.x, m_localCentre.y * m_scale.y, m_localCentre.z * m_scale.z};
+        const Vec3 point{m_scale.x * m_localCentre.x, m_localCentre.y * m_scale.y,
+                         m_localCentre.z * m_scale.z};
         for (std::uint32_t t = 0; static_cast<std::int32_t>(t & 0xffff) < count; ++t) {
             const std::uint16_t* tri = indices + static_cast<std::size_t>(t) * 3;
             const Vec3 v2 = scaled(tri[2]);
             const Vec3 v1 = scaled(tri[1]);
             const Vec3 v0 = scaled(tri[0]);
-            const X87 distanceSq = engine::pointTriangleDistSq(point, v0, v1, v2, nullptr, nullptr); // MA 0x001f95b0
+            const X87 distanceSq =
+                engine::pointTriangleDistSq(point, v0, v1, v2, nullptr, nullptr); // MA 0x001f95b0
             const auto index = static_cast<std::uint16_t>(t);
             if (distanceSq <= radiusSq || distanceSq != distanceSq)
                 cut.push_back(index);
@@ -344,7 +347,7 @@ bool BuildingMeshCut::addShards() {
         buildShards(m_mesh, m_kept, m_cut, m_shardMesh, &shards);
     if (shards != nullptr) {
         static_cast<engine::Object3D*>(m_node)->addMesh(shards, false); // MA 0x00055450
-        shards->release();                                             // slot 29
+        shards->release();                                              // slot 29
         m_shards = shards;
     }
     return true;
@@ -357,7 +360,7 @@ void BuildingMeshCut::appendShardIndices(mgMesh* shardMesh, std::uint32_t offset
     shardMesh->indexData(&list); // slot 9
     if (list == nullptr)
         return;
-    const std::uint16_t* src = list->lock(); // slot 3
+    const std::uint16_t* src = list->lock();  // slot 3
     const std::int32_t count = list->count(); // slot 1
     for (std::int32_t i = 0; src != nullptr && i < count; ++i)
         m_newIndices.push_back(static_cast<std::uint16_t>(src[i] + offset));
@@ -376,7 +379,7 @@ void BuildingMeshCut::instanceShard(mgMesh* shardMesh, const CutVertex& base, co
     shardMesh->vertexData(&group); // slot 8
     if (group == nullptr)
         return;
-    const std::int32_t count = group->count();  // slot 5
+    const std::int32_t count = group->count();   // slot 5
     const std::int32_t stride = group->stride(); // slot 6
     const auto* memory = static_cast<const std::uint8_t*>(group->lock(1));
     const std::size_t first = m_newVertices.size();
@@ -478,7 +481,7 @@ bool BuildingMeshCut::buildShards(mgMesh* mesh, const std::vector<std::uint16_t>
     if (rim == nullptr)
         return true;
     engine::mgMaterialBase* material = nullptr;
-    mesh->material(&material); // slot 10
+    mesh->material(&material);  // slot 10
     rim->setMaterial(material); // slot 6
     if (material != nullptr)
         material->release();
@@ -528,9 +531,9 @@ bool BuildingMeshCut::subdivideCut(mgMesh* mesh, const std::vector<std::uint16_t
             const std::uint8_t* p0 = memory + static_cast<std::ptrdiff_t>(tri[0]) * stride;
             const std::uint8_t* p1 = memory + static_cast<std::ptrdiff_t>(tri[1]) * stride;
             const std::uint8_t* p2 = memory + static_cast<std::ptrdiff_t>(tri[2]) * stride;
-            const float area = static_cast<float>(subdivider.area(*reinterpret_cast<const Vec3*>(p0),
-                                                                   *reinterpret_cast<const Vec3*>(p1),
-                                                                   *reinterpret_cast<const Vec3*>(p2))); // MA 0x001a8a30
+            const float area = static_cast<float>(
+                subdivider.area(*reinterpret_cast<const Vec3*>(p0), *reinterpret_cast<const Vec3*>(p1),
+                                *reinterpret_cast<const Vec3*>(p2))); // MA 0x001a8a30
             const std::uint32_t base = static_cast<std::uint32_t>(vertices.size());
             const std::uint32_t n0 = base;
             const std::uint32_t n1 = base + 1;
@@ -552,7 +555,7 @@ bool BuildingMeshCut::subdivideCut(mgMesh* mesh, const std::vector<std::uint16_t
         *out = buildMesh(vertices, triangles, fvf); // MA 0x001a3510
         if (*out != nullptr) {
             engine::mgMaterialBase* material = nullptr;
-            mesh->material(&material); // slot 10
+            mesh->material(&material);     // slot 10
             (*out)->setMaterial(material); // slot 6
             if (material != nullptr)
                 material->release();
@@ -568,8 +571,8 @@ bool BuildingMeshCut::subdivideCut(mgMesh* mesh, const std::vector<std::uint16_t
 // MA 0x001a3310 (named Building::PlayGlassHit)
 void BuildingMeshCut::playGlassHit(SceneNode* node) {
     const std::size_t count = m_newVertices.size() / kGlassEvery;
-    if (ChatterBox* chatter = ChatterBox::get())                                     // MA 0x000d2220
-        chatter->playEventAt("Bld-GlassHits", node->worldPosition(), false);        // MA 0x000d20d0
+    if (ChatterBox* chatter = ChatterBox::get())                                         // MA 0x000d2220
+        chatter->playEventAt("Bld-GlassHits", node->worldPosition(), false);             // MA 0x000d20d0
     auto* building = static_cast<MABuilding*>(static_cast<engine::MoeEntity*>(m_owner)); // +0x90
     for (std::size_t i = 1; i < count; ++i)
         building->spawnGlassShatter(m_newVertices[i * kGlassEvery].position, node); // MA 0x00117110

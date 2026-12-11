@@ -22,10 +22,10 @@
 #include "game/ai/MAPathDB.h"
 #include "game/audio/ChatterBox.h"
 #include "game/entity/MACorporal.h"
-#include "game/mech/MAMech.h"
-#include "game/hud/PlayerTargeting.h"
 #include "game/fx/MACorporalDestroyed.h"
 #include "game/fx/MAEffect.h"
+#include "game/hud/PlayerTargeting.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
@@ -37,13 +37,13 @@
 #include "game/player/PlayerAccess.h"
 #include "game/structures/MABuildingDestroyed.h"
 #include "game/subobj/MAModSubObject.h"
-#include "game/weapons/MAWeaponLoadout.h"
-#include "game/weapons/MAProjectile.h"
 #include "game/units/MATank.h"
+#include "game/weapons/MAProjectile.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
-#include "game/world/terrain/MATerrain.h"
 #include "game/world/environment/MAEnvironment.h"
+#include "game/world/terrain/MATerrain.h"
 
 #include <bit>
 #include <cstring>
@@ -482,8 +482,9 @@ void MACorporal::preDamage(const engine::MoeMsg& msg) {
         attacker = projectile->playerIndex();                                       // +0x258
     } else if (sender->isExactly(classId("MABuildingDestroyed"))) {
         if (m_hitPoints != 0) {
-            const X87 rate = static_cast<X87>(static_cast<MABuildingDestroyed*>(sender)->damageRate()) * // +0x194
-                             engine::gameTimer().frameDt();
+            const X87 rate =
+                static_cast<X87>(static_cast<MABuildingDestroyed*>(sender)->damageRate()) * // +0x194
+                engine::gameTimer().frameDt();
             amount = ftolU32(rate);
             attacker = static_cast<MACorporal*>(sender)->m_lastAttacker;
             skipThreshold = true;
@@ -1167,7 +1168,8 @@ X87 MACorporal::selectedGroupValue() {
 std::int32_t MACorporal::countSelectedBarrels() {
     if (!m_weaponLoadout)
         return 0;
-    return loadoutOf(m_weaponLoadout)->countActiveBarrels(m_selectedWeaponGroup, false, false); // MA 0x000c58f0
+    return loadoutOf(m_weaponLoadout)
+        ->countActiveBarrels(m_selectedWeaponGroup, false, false); // MA 0x000c58f0
 }
 
 // MA 0x000e61a0
@@ -1343,7 +1345,7 @@ void MACorporal::setWeaponTrigger(const void* input, PlayerTargeting* hud, std::
     }
     // The target list (slot 13) is fetched after the other arguments, as
     // the original evaluates them, and again for the report.
-    TargetList* targets = hud->targetList(); // slot 13 (+0x34) MA 0x00199320
+    TargetList* targets = hud->targetList();                       // slot 13 (+0x34) MA 0x00199320
     if (loadout->fireSalvo(targets, group, mode, inverse, true) && // MA 0x000c6810
         GameOptions::get().isMultiplayer() && !(m_flags & 0x10000u)) {
         World::get().netSendWeaponTrigger(this, hud->targetList(), group, netMode, netValue);
