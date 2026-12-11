@@ -368,8 +368,9 @@ PixelPart fixedPixelPart(const FixedPixelKey& k) {
         const StageKey& sk = k.stages[st];
         switch (sk.texture) {
         case TextureKind::Tex2D:
-            s += std::format("    vec4 pTex{0} = texture(maTex{0}, ma_spriteCoord(xT{0}.xy / xT{0}.w));\n",
-                             st);
+            s += std::format("    vec4 pTex{0} = texture(maTex{0}, ma_spriteCoord(xT{0}.xy / xT{0}.w * "
+                             "xU.xPs[{1}].xy));\n",
+                             st, PsConst::TexScale + static_cast<int>(st));
             break;
         case TextureKind::Cube:
             s += std::format("    vec4 pTex{0} = texture(maTex{0}, xT{0}.xyz);\n", st);

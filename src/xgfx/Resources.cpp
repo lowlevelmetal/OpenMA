@@ -13,7 +13,7 @@ namespace {
 using render::TextureFormat;
 
 // Conversions for formats the RHI does not store.
-enum class Convert : std::uint8_t { None, AL8, R6G5B5, R5G5B5A1 };
+enum class Convert : std::uint8_t { None, AL8, R6G5B5, R5G5B5A1, YUY2, UYVY };
 
 struct FormatEntry {
     XboxFormatInfo info;
@@ -48,6 +48,10 @@ const FormatEntry kFormats[] = {
     {{D3DFMT_LIN_R6G5B5, TextureFormat::A8R8G8B8, 2, false, false, false, "LIN_R6G5B5"}, Convert::R6G5B5},
     {{D3DFMT_LIN_R5G5B5A1, TextureFormat::A8R8G8B8, 2, false, false, false, "LIN_R5G5B5A1"},
      Convert::R5G5B5A1},
+    // YUV: linear rows of texel pairs (the movies' textures, BinkMovie's copy
+    // format 13).
+    {{D3DFMT_YUY2, TextureFormat::A8R8G8B8, 2, false, false, false, "YUY2"}, Convert::YUY2},
+    {{D3DFMT_UYVY, TextureFormat::A8R8G8B8, 2, false, false, false, "UYVY"}, Convert::UYVY},
     {{D3DFMT_D24S8, TextureFormat::D24S8, 4, false, false, true, "D24S8"}},
     {{D3DFMT_LIN_D24S8, TextureFormat::D24S8, 4, false, false, true, "LIN_D24S8"}},
 };
@@ -71,6 +75,10 @@ std::vector<std::byte> convertLevel(Convert c, const std::byte* src, std::uint32
     std::vector<std::byte> out(std::size_t{width} * height * outBpp);
     for (std::uint32_t y = 0; y < height; ++y) {
         const std::byte* row = src + std::size_t{y} * pitch;
+        if (c == Convert::YUY2 || c == Convert::UYVY) {
+            yuvRowToBgra(c == Convert::UYVY, row, width, out.data() + std::size_t{y} * width * outBpp);
+            continue;
+        }
         for (std::uint32_t x = 0; x < width; ++x) {
             std::byte* o = out.data() + (std::size_t{y} * width + x) * outBpp;
             if (c == Convert::AL8) {
@@ -100,7 +108,28 @@ std::vector<std::byte> convertLevel(Convert c, const std::byte* src, std::uint32
     return out;
 }
 
+std::byte clip8(int v) {
+    return static_cast<std::byte>(std::clamp(v, 0, 255));
+}
+
 } // namespace
+
+void yuvRowToBgra(bool uyvy, const std::byte* src, std::uint32_t width, std::byte* bgra) {
+    const int yAt = uyvy ? 1 : 0; // the first texel's Y in a pair
+    const int uAt = uyvy ? 0 : 1;
+    const int vAt = uyvy ? 2 : 3;
+    for (std::uint32_t x = 0; x < width; ++x) {
+        const std::byte* pair = src + std::size_t{x / 2} * 4;
+        const int c = static_cast<int>(pair[yAt + 2 * static_cast<int>(x & 1)]) - 16;
+        const int d = static_cast<int>(pair[uAt]) - 128;
+        const int e = static_cast<int>(pair[vAt]) - 128;
+        std::byte* o = bgra + std::size_t{x} * 4;
+        o[0] = clip8((298 * c + 516 * d + 128) >> 8);
+        o[1] = clip8((298 * c - 100 * d - 208 * e + 128) >> 8);
+        o[2] = clip8((298 * c + 409 * e + 128) >> 8);
+        o[3] = std::byte{255};
+    }
+}
 
 const XboxFormatInfo* xboxFormatInfo(std::uint32_t format) {
     const FormatEntry* e = entry(format);

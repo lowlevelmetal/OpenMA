@@ -21,7 +21,7 @@ Missing table, original functions or areas nothing ports yet.
 | Granny .gr2 files and animation sampling | [model](model.md) | model | 69 | 56 | 1 | 8 | 0 | 3 | 1 | 12 |
 | Variant values, property bags, class registries, entity and DBNode streams | [moe](moe.md) | moe | 37 | 28 | 0 | 1 | 4 | 0 | 4 | 7 |
 | The RHI's Direct3D 8 features | [render](render.md) | render | 14 | 0 | 0 | 0 | 12 | 0 | 2 | 2 |
-| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 27 | 8 | 0 | 1 | 16 | 0 | 2 | 10 |
+| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 29 | 8 | 0 | 1 | 18 | 0 | 2 | 10 |
 | Pad driver, channel table, rumble, input recorder | [input](input.md) | input | 46 | 40 | 0 | 2 | 1 | 0 | 3 | 11 |
 | Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 4 |
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
@@ -56,7 +56,7 @@ Missing table, original functions or areas nothing ports yet.
 | ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 5 |
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 74 | 2 | 12 | 0 | 1 | 3 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 1 |
-| All | | | 3380 | 2732 | 56 | 361 | 77 | 8 | 146 | 154 |
+| All | | | 3382 | 2732 | 56 | 361 | 79 | 8 | 146 | 154 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit

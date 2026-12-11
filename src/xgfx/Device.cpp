@@ -848,6 +848,14 @@ void Device::packConstants(bool program) {
     }
     putVec4(c, PsConst::FinalC0, colorToVec4(m_rs[D3DRS_PSFINALCOMBINERCONSTANT0]));
     putVec4(c, PsConst::FinalC1, colorToVec4(m_rs[D3DRS_PSFINALCOMBINERCONSTANT1]));
+    for (std::uint32_t s = 0; s < kStageCount; ++s) {
+        const Texture* t = m_textures[s];
+        const bool texels = t && !t->IsCube() && t->IsLinear() && t->Width() && t->Height();
+        putVec4(c, PsConst::TexScale + static_cast<int>(s),
+                texels ? Vec4{1.0f / static_cast<float>(t->Width()), 1.0f / static_cast<float>(t->Height()),
+                              1.0f, 1.0f}
+                       : Vec4{1.0f, 1.0f, 1.0f, 1.0f});
+    }
     const int base = PsConst::Count;
     if (program) {
         for (std::size_t i = 0; i < nv2a::kConstantCount; ++i)

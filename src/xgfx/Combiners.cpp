@@ -1,5 +1,7 @@
 #include "xgfx/Combiners.h"
 
+#include "xgfx/ShaderGen.h"
+
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -142,7 +144,8 @@ std::string sampleExpr(std::uint32_t stage, std::uint32_t mode, TextureKind kind
     if (kind == TextureKind::Cube)
         return std::format("texture(maTex{0}, xT{0}.xyz)", stage);
     if (kind == TextureKind::Tex2D)
-        return std::format("texture(maTex{0}, ma_spriteCoord(xT{0}.xy / xT{0}.w))", stage);
+        return std::format("texture(maTex{0}, ma_spriteCoord(xT{0}.xy / xT{0}.w * xU.xPs[{1}].xy))", stage,
+                           PsConst::TexScale + static_cast<int>(stage));
     if (mode == kTexModePassThru)
         return std::format("clamp(xT{}, 0.0, 1.0)", stage);
     return "vec4(0.0)";

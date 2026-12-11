@@ -606,7 +606,30 @@ void caseXgfxStages(Ctx& c) {
         px += 128;
     }
 
-    // 8-9. A cube map on generated coordinates: the camera-space normal
+    // 8. A linear YUY2 texture (4x2: a red pair, then a blue pair) addressed
+    // in texels, as the NV2A samples linear formats (the movies, MA
+    // 0x00206cd0): u 0..4 and v 0..2 cover it once.
+    {
+        xgfx::Texture* yuy2 = c.keep(x.CreateTexture(4, 2, 1, 0, D3DFMT_YUY2), "YUY2 texture");
+        if (!yuy2)
+            return;
+        std::vector<std::byte> bytes(yuy2->levelSize(0));
+        const std::uint8_t row[8] = {81, 90, 81, 240, 41, 240, 41, 110}; // BT.601: (255, 0, 0), (0, 0, 255)
+        for (std::uint32_t y = 0; y < 2; ++y)
+            std::memcpy(bytes.data() + std::size_t{y} * yuy2->levelPitch(0), row, sizeof row);
+        yuy2->SetLevelData(0, 0, bytes);
+        x.SetTexture(0, yuy2);
+        stageSelect(x, 0, D3DTA_TEXTURE, D3DTA_TEXTURE);
+        const std::array<XV, 4> quad{{{544, 192, 0.5f, 1, 0xFFFFFFFF, 0, 0},
+                                      {608, 192, 0.5f, 1, 0xFFFFFFFF, 4, 0},
+                                      {544, 288, 0.5f, 1, 0xFFFFFFFF, 0, 2},
+                                      {608, 288, 0.5f, 1, 0xFFFFFFFF, 4, 2}}};
+        drawUP(x, D3DPT_TRIANGLESTRIP, quad);
+        c.probeXgfx(560, 240, Rgb{255, 0, 0}, "linear YUY2 texture in texels, first pair", 3);
+        c.probeXgfx(592, 240, Rgb{0, 0, 255}, "linear YUY2 texture in texels, second pair", 3);
+    }
+
+    // 9-10. A cube map on generated coordinates: the camera-space normal
     // (through a texture transform turning -z to -x), and the camera-space
     // reflection vector.
     const D3DCOLOR faces[6] = {D3DCOLOR_ARGB(255, 255, 0, 0),   D3DCOLOR_ARGB(255, 0, 255, 0),

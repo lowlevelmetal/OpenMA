@@ -9,7 +9,7 @@
 // formats in rows whose pitch is a multiple of 64 bytes, DXT formats as
 // rows of 4x4 blocks. Unlocking converts the level to what the RHI stores
 // and uploads it. Formats the RHI has no storage for are converted on the
-// CPU (R6G5B5 and LIN_R5G5B5A1 to A8R8G8B8, AL8 to A8L8).
+// CPU (R6G5B5, LIN_R5G5B5A1, YUY2 and UYVY to A8R8G8B8, AL8 to A8L8).
 
 #include "render/Device.h"
 #include "xgfx/XboxD3D.h"
@@ -37,8 +37,16 @@ struct XboxFormatInfo {
 };
 
 // The format's facts, or nullptr for formats xgfx cannot use (P8 without a
-// device palette, YUV, F24S8/F16/D16).
+// device palette, F24S8/F16/D16).
 const XboxFormatInfo* xboxFormatInfo(std::uint32_t format);
+
+// One row of YUY2 (Y0 U Y1 V) or, with `uyvy`, UYVY (U Y0 V Y1) texels as
+// the texture unit samples them: `width` texels (a pair shares its U and V)
+// to B8G8R8A8 (A8R8G8B8's bytes), alpha 255. BT.601 with studio range
+// (Y 16..235, chroma 16..240), in the 8-bit integer form of Microsoft's
+// documentation of the YUV formats (inferred: the NV2A's own conversion is
+// not documented).
+void yuvRowToBgra(bool uyvy, const std::byte* src, std::uint32_t width, std::byte* bgra);
 
 struct D3DLOCKED_RECT {
     std::int32_t Pitch = 0;
@@ -95,6 +103,11 @@ public:
     std::uint32_t GetLevelCount() const { return m_levels; }
     std::uint32_t Format() const { return m_format; }
     bool IsCube() const { return m_cube; }
+    // A linear format (LIN_, YUY2, UYVY): rows in memory, sampled with
+    // texel coordinates (0..width, 0..height) where the swizzled and DXT
+    // formats take 0..1 (inferred from the engine, which passes texels for
+    // them: MA 0x00048d00, MA 0x00206cd0).
+    bool IsLinear() const { return m_info && !m_info->swizzled && !m_info->compressed && !m_info->depth; }
     D3DSURFACE_DESC GetLevelDesc(std::uint32_t level) const;
 
     // The level's memory in the Xbox layout (face: D3DCUBEMAP_FACES order).

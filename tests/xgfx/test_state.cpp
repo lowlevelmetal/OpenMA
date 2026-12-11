@@ -278,8 +278,41 @@ TEST(Formats, XboxFormatTable) {
     EXPECT_TRUE(xboxFormatInfo(D3DFMT_DXT1)->compressed);
     EXPECT_TRUE(xboxFormatInfo(D3DFMT_LIN_D24S8)->depth);
     EXPECT_EQ(xboxFormatInfo(D3DFMT_R6G5B5)->storage, TextureFormat::A8R8G8B8); // converted
-    EXPECT_EQ(xboxFormatInfo(D3DFMT_YUY2), nullptr);
+    const XboxFormatInfo* yuy2 = xboxFormatInfo(D3DFMT_YUY2);
+    ASSERT_TRUE(yuy2);
+    EXPECT_FALSE(yuy2->swizzled);
+    EXPECT_EQ(yuy2->bytesPerTexel, 2);
+    EXPECT_EQ(yuy2->storage, TextureFormat::A8R8G8B8); // converted
+    ASSERT_TRUE(xboxFormatInfo(D3DFMT_UYVY));
     EXPECT_EQ(xboxFormatInfo(D3DFMT_P8), nullptr);
+}
+
+TEST(Formats, YuvPairsShareTheirChroma) {
+    // Two pairs: black and white (no chroma), then a mid grey with strong
+    // red difference (V) and blue difference (U).
+    const std::uint8_t yuy2[8] = {16, 128, 235, 128, 126, 90, 126, 240};
+    std::byte bgra[16];
+    yuvRowToBgra(false, reinterpret_cast<const std::byte*>(yuy2), 4, bgra);
+    auto at = [&](int i) { return static_cast<int>(bgra[i]); };
+    for (int i = 0; i < 3; ++i) {
+        EXPECT_EQ(at(i), 0);       // Y 16: black
+        EXPECT_EQ(at(4 + i), 255); // Y 235: white
+    }
+    EXPECT_EQ(at(3), 255);
+    // C = 110, D = -38, E = 112: B = (32780 - 19608 + 128) >> 8, G = (32780 + 3800 - 23296 + 128) >> 8,
+    // R = (32780 + 45808 + 128) >> 8 clipped.
+    EXPECT_EQ(at(8), 51);
+    EXPECT_EQ(at(9), 52);
+    EXPECT_EQ(at(10), 255);
+    for (int i = 0; i < 4; ++i)
+        EXPECT_EQ(at(12 + i), at(8 + i)); // the second texel of the pair: the same Y and chroma
+
+    // UYVY: the same texels with the bytes of each pair as U Y0 V Y1.
+    const std::uint8_t uyvy[8] = {128, 16, 128, 235, 90, 126, 240, 126};
+    std::byte bgra2[16];
+    yuvRowToBgra(true, reinterpret_cast<const std::byte*>(uyvy), 4, bgra2);
+    for (int i = 0; i < 16; ++i)
+        EXPECT_EQ(bgra2[i], bgra[i]) << i;
 }
 
 namespace {

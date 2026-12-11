@@ -11,7 +11,7 @@
 // (the fog distance ma_fogFactor() takes). Flat shading (D3DSHADE_FLAT)
 // makes xD0/xD1 flat; both APIs take the first vertex's value, as Direct3D.
 //
-// Constants (USER_BLOCK, std140, `xU`): `vec4 xPs[20]` for the pixel part
+// Constants (USER_BLOCK, std140, `xU`): `vec4 xPs[23]` for the pixel part
 // (PsConst), then `vec4 xVs[n]`: the fixed function's matrices, material
 // and lights (FfConst) or the 192 vertex program constants (hardware order:
 // xVs[0] is c[-96], xVs[96] is c[0]).
@@ -30,7 +30,12 @@ inline constexpr int C0 = 1; // per combiner stage
 inline constexpr int C1 = 9;
 inline constexpr int FinalC0 = 17;
 inline constexpr int FinalC1 = 18;
-inline constexpr int Count = 20;
+// Per texture stage: xy the scale of the 2D texture coordinates. A linear
+// texture (LIN_ formats, YUY2) is addressed in texels, as the NV2A samples
+// it (the engine passes texels for them: MA 0x00048d00, MA 0x00206cd0), so
+// its scale is (1 / width, 1 / height); 1 otherwise.
+inline constexpr int TexScale = 19;
+inline constexpr int Count = 23;
 } // namespace PsConst
 
 namespace FfConst {
