@@ -42,9 +42,4 @@ void* MAEnvironment_Get();
 // MAEnvironment +0x1ec: the blob shadows' alpha. Neutral: 0.3.
 float MAEnvironment_ShadowAlpha(void* environment);
 
-// --- G17: the terrain ---------------------------------------------------------------------------
-// 0x00387d34: the terrain entity (MA 0x000debc0 MATerrain::MATerrain, unit
-// G17). Neutral: none.
-engine::MoeEntity* TerrainEntity();
-
 } // namespace ma::game::pendingG30

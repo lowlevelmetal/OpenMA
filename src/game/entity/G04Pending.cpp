@@ -65,22 +65,7 @@ std::int32_t MAPowerupDrop_count(const MoeEntity* /*drop*/) {
     return 0;
 }
 
-// --- G17/G18/E13 ---------------------------------------------------------------------------------
-
-MoeEntity* MATerrain_instance() {
-    MA_PENDING(0x000de590, "MATerrain instance (0x387d34)");
-    return nullptr;
-}
-
-X87 MATerrain_getHeight(const Vec3& position) {
-    MA_PENDING(0x000de590, "MATerrain::GetHeight");
-    return position.y;
-}
-
-engine::Terrain* Terrain_instance() {
-    MA_PENDING(0x000dea40, "the terrain global 0x387d38 (MATerrain::Activate)");
-    return nullptr;
-}
+// --- G18 ----------------------------------------------------------------------------------------
 
 void* MAEnvironment_get() {
     MA_PENDING(0x000d4ee0, "MAEnvironment::Get");

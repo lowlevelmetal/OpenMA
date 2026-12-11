@@ -19,11 +19,4 @@ float MAEnvironment_ShadowAlpha(void* /*environment*/) {
     return 0.3f;
 }
 
-// --- G17 ---------------------------------------------------------------------------------
-
-engine::MoeEntity* TerrainEntity() {
-    MA_PENDING(0x000debc0, "MATerrain instance (0x387d34)");
-    return nullptr;
-}
-
 } // namespace ma::game::pendingG30

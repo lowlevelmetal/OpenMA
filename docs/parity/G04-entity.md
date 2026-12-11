@@ -211,7 +211,7 @@ the target's address): G03
 (GameOptions, MAPlayer), G25
 (MAModSubObjectState's flags), G09/G20/G21 (the
 damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
-G17/G18/E13 (the terrain, the environment), G11 (the
+G18 (the environment), G11 (the
 path database; G13's road parser is called directly), E06 (the marker shapes; their meshes are E04's, called directly). The OBB corner
 points (0x001f71e0) are core's `Obb::corners`, called directly. File::Exists (0x00024920, vfs's
 `FileManager::exists`) asks the game's file manager, the World's default
@@ -220,7 +220,9 @@ MARoot does), since the stub sweep after wave 3; nothing exists without
 one.
 The aim object SetWeaponTrigger is handed is unit G14's `PlayerTargeting`
 (the player's MAPlayerHUD), whose slots 10-13 are called directly since G14
-landed (the parameter was a `void*` before).
+landed (the parameter was a `void*` before). The terrain entity and the
+terrain (MA 0x00387d34, 0x00387d38) and MATerrain::GetHeight are G17's,
+called directly since G17 landed.
 
 The network game's slots 4-6 (MA 0x000c7370, 0x000c7350, 0x000c7330, through
 the World's wrappers) take the argument lists G04's callers push (the

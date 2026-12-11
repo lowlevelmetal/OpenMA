@@ -39,6 +39,7 @@
 #include "game/units/MATank.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 
 #include <bit>
 #include <cstring>
@@ -145,9 +146,9 @@ void postDestroyed(MoeEntity* receiver, MoeEntity* sender, const engine::MoeImpa
 }
 
 // MoeTreeNode::AttachTo(terrain entity 0x00387d34, at the end). OpenMA: not
-// while the terrain entity (unit G17) is pending.
+// without a terrain entity (the original has one in every level).
 void attachToTerrain(MoeEntity& e) {
-    if (MoeEntity* terrain = pending::MATerrain_instance())
+    if (MoeEntity* terrain = MATerrain::instance())
         e.attachTo(terrain, true);
 }
 
@@ -911,7 +912,7 @@ void MACorporal::alignToTerrain() {
     // MA 0x00062ad0 Terrain::GetHeightAndNormal on the terrain global, with a
     // copy of the position (it receives the height). OpenMA: without a
     // terrain (MATerrain, unit G17, makes it) the normal stays as it was.
-    if (engine::Terrain* terrain = pending::Terrain_instance(); terrain != nullptr) {
+    if (engine::Terrain* terrain = MATerrain::terrain(); terrain != nullptr) {
         Vec3 probe = pos;
         terrain->getHeightAndNormal(probe, n);
     }
@@ -987,7 +988,7 @@ void MACorporal::snapToTerrain() {
     if (isExactly(classId("MASky2")))
         return;
     Vec3 p = position();
-    p.y = static_cast<float>(pending::MATerrain_getHeight(p));
+    p.y = static_cast<float>(MATerrain::getHeight(p)); // MA 0x000de590
     if (m_physicsInfo)
         m_physicsInfo->position = p;
     else if (m_body)

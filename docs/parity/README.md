@@ -49,7 +49,7 @@ Missing table, original functions or areas nothing ports yet.
 | The player and its controls: MAPlayer, the player list, the voice warnings, MAInput and its control map, the input messages, the player controllers, the statistics, GameOptions, MechAssaultSettings | [G03](G03-player.md) | game | 176 | 156 | 2 | 17 | 0 | 0 | 1 | 1 |
 | The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 82 | 4 | 6 | 0 | 0 | 0 | 1 |
 | MAMech: attributes and skins, the frame, jump jets and air control, the torso, heat, terrain zones, the animation-driven speed and the animation table, falls, hit reactions, footfalls, the stomp, the sun-shadow dimming | [G05](G05-mech.md) | game | 86 | 74 | 8 | 2 | 0 | 0 | 2 | 4 |
-| The damage chassis: MAMover and its defensive systems, the 'Mech location armour, MAPhysicsBody with the ground probe, slope slide and zones, the damage and destroyed messages | [G07](G07-damage-chassis.md) | game | 85 | 77 | 1 | 4 | 0 | 0 | 3 | 3 |
+| The damage chassis: MAMover and its defensive systems, the 'Mech location armour, MAPhysicsBody with the ground probe, slope slide and zones, the damage and destroyed messages | [G07](G07-damage-chassis.md) | game | 85 | 77 | 1 | 4 | 0 | 0 | 3 | 2 |
 | Weapons: MABarrel (fire, charge, fuse, effects, the projectile and its arc walk, bursts), MAWeaponLoadout (classes, levels, salvos) | [G08](G08-weapons.md) | game | 93 | 87 | 0 | 2 | 0 | 1 | 3 | 3 |
 | Projectiles and decals: MAProjectile (flight, swarm, homing, hit test, impact), BlastDamage, the decal manager and its mesh pool, surface, terrain and conforming terrain decals | [G09](G09-projectiles-decals.md) | game | 89 | 83 | 1 | 5 | 0 | 0 | 0 | 3 |
 | The other units: MAPerson, MAFlyer (the helicopter's hover and height hold, the plane's bank, the crash), MATurret and MATank with their turret and barrel bodies, MAVehicle and the 'Mech's kick, MAElemental | [G10](G10-units.md) | game | 97 | 91 | 0 | 6 | 0 | 0 | 0 | 1 |
@@ -58,6 +58,7 @@ Missing table, original functions or areas nothing ports yet.
 | AI orders, waypoints and roads: MAAIGroup and its events, the follow, defend, attack and patrol behaviours, the waypoint routes, the road pieces, their definitions and joins | [G13](G13-ai-roads.md) | game | 103 | 88 | 0 | 13 | 0 | 1 | 1 | 0 |
 | The player's HUD logic and targeting: MAPlayerHUD and PlayerTargeting, the engage cone and cylinder, the target finder, the reticle and its caster | [G14](G14-hud-targeting.md) | game | 98 | 91 | 0 | 4 | 0 | 0 | 3 | 0 |
 | The cameras: the camera manager and its slots, MACamera and its fades, sequences and render camera, the third-person, first-person, spiral, pan and free cameras, the camera message, the load log | [G15](G15-cameras.md) | game | 188 | 155 | 0 | 29 | 0 | 0 | 4 | 0 |
+| The terrain entities: MATerrain (the terrain's creation, settings and samplers), MATerrainInfo's zone layers and channels, the layers' bitfields | [G17](G17-terrain.md) | game | 49 | 29 | 0 | 16 | 0 | 3 | 1 | 2 |
 | Sub-object modifiers: MAModSubObject with its damage gate and node binding, the effect modifier, the four respond modifiers, the model replacement | [G22](G22-subobj-modifiers.md) | game | 87 | 68 | 0 | 17 | 0 | 0 | 2 | 3 |
 | Mission root and state: MARoot, the mission variables and objectives, the statistics, the game types, the ResourceCache, the resource zones, the start and level-change points, MAGroup, MAObjectiveType, MATemplate, MarkerInfo, ArtTestEntity | [G27](G27-mission.md) | game | 117 | 89 | 0 | 24 | 0 | 1 | 3 | 1 |
 | The mission triggers: MATrigger and its timer, stat-compare, nation-radius, game-time, height, destroyed, radius and point triggers, the trigger message | [G28](G28-triggers.md) | game | 113 | 85 | 0 | 24 | 0 | 0 | 4 | 1 |
@@ -81,8 +82,10 @@ resource caches' roots, the materials and lights, the 2D layer, text and
 movies, the scene node types and the animation manager, mgFX, the terrain,
 the App, the player and its controls, the damage chassis, the mission root
 and state, the triggers and actions, the ChatterBox, the front end's core and
-the GoGui component bases. The other records cover the engine services,
-file formats and library replacements the units build on.
+the GoGui component bases. In wave 4, G17 ported the terrain entities
+(MATerrain and the zone layers of MATerrainInfo). The other records cover
+the engine services, file formats and library replacements the units build
+on.
 
 ## What a record cites
 

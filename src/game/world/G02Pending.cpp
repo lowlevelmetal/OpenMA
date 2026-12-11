@@ -25,15 +25,6 @@ std::int32_t Profile_CurrentDifficulty() {
     return {};
 }
 
-void* Terrain_RenderObject() {
-    MA_PENDING(0x000debc0, "MATerrain (0x387d38)");
-    return {};
-}
-
-void Terrain_SetShadowLight(engine::SceneNode* /*light*/) {
-    MA_PENDING(0x000debc0, "MATerrain (+0x98)->+0x168");
-}
-
 std::uint32_t MAWpnGrpRef_GroupTemplate(MoeEntity* /*ref*/) {
     MA_PENDING(0x00127c60, "MAWpnGrpRef +0x74");
     return {};

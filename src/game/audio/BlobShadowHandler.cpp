@@ -11,6 +11,7 @@
 #include "game/entity/MACorporal.h"
 #include "game/fx/Decal.h"
 #include "game/fx/DecalMgr.h"
+#include "game/world/terrain/MATerrain.h"
 
 namespace ma::game {
 
@@ -52,7 +53,7 @@ void* BlobShadowHandler::stampDecal(const Vec3& origin, float size) {
     ray.set(origin, Vec3{0.0f, -1.0f, 0.0f}); // MA 0x001f7d20
     // MA 0x000cc060 DecalMgr::Get, MA 0x00182c10 DecalMgr::StampConforming
     // (the angle 0).
-    return DecalMgr::get()->stampConforming(ray, pending::TerrainEntity(), m_material, size, 0.0f);
+    return DecalMgr::get()->stampConforming(ray, MATerrain::instance(), m_material, size, 0.0f);
 }
 
 // MA 0x00116af0 (OpenMA: HandleShadow)

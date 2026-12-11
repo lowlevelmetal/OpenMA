@@ -15,12 +15,14 @@
 #include "game/camera/CameraManager.h"
 #include "game/camera/MACamera.h"
 #include "game/camera/MACameraNode.h"
+#include "engine/terrain/TerrainSceneNode.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/Game.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
 #include "game/world/roads/MARoad.h"
+#include "game/world/terrain/MATerrain.h"
 
 #include <bit>
 
@@ -145,7 +147,11 @@ bool BlobShadow::init() {
     engine::mgTexture* texture = nullptr;
     engine::mgD3DRenderer::get()->findTexture("Terrain/spot.tif", &texture); // MA 0x00033620, slot 16
     SceneNode* light = scene != nullptr ? findShadowLight(scene->root()) : nullptr;
-    pending::Terrain_SetShadowLight(light);
+    // The terrain entity (MA 0x00387d34): its node (+0x98) takes the light
+    // (+0x168). OpenMA: nothing without a terrain entity and node (the
+    // original has both in every level).
+    if (MATerrain* terrain = MATerrain::instance(); terrain != nullptr && terrain->sceneNode() != nullptr)
+        terrain->sceneNode()->setShadowLight(light);
     if (scene != nullptr)
         scene->setLightmapPassEnabled(true);
     game_state::setBlobShadows(texture, true);
@@ -295,7 +301,7 @@ bool BlobShadow::render(float alpha) {
     if (!game_state::blobShadowsOn() || game_state::shadowTexture() == nullptr)
         return false;
     engine::SceneMgr* scene = World::get().sceneMgr();
-    void* terrain = pending::Terrain_RenderObject();
+    void* terrain = MATerrain::terrain(); // MA 0x00387d38
     g_casters.clear();
     CameraManager& cameras = CameraManager::get();                 // MA 0x00011820
     for (int i = 0; i < cameras.cameraCount(); ++i) {              // MA 0x000dce30

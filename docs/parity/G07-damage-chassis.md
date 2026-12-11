@@ -127,7 +127,7 @@ polarities noted per row. The constants were read from the executable
 | `MAPhysicsBody::applyCorrectionSpeed` | `0x001876f0` (slot 7) | verified | x87: the dot (fy*vy + fz*vz) + fx*vx; the speed negated when < 0; MAMech::ApplyAnimSpeed |
 | `MAPhysicsBody::inImpassableZone` | `0x00187110` | verified | MATerrainInfo zone (0, 0) at x, z |
 | `MAPhysicsBody::setSlopeContact`, `setPush` | `0x00187140 MAPhysicsBody::AddSlopeContact`, `0x00187170` | verified | the flag and the direction (+0x294), the other flag cleared |
-| `MAPhysicsBody::terrainSlopeNormal` | `0x001873e0 MAPhysicsBody::TerrainSlopeNormal` | verified | x87: assembly read (cdecl): heights (Terrain::GetHeight, unit E13, on the terrain global 0x387d38, which MATerrain makes: pending G17; 0 without it) at x+d, x-d, z+d (each rounded) and z-d (unrounded; GetHeight answers a float, so all four are); s = float(2d), b = float(h1 - h2), e = h3 - h4; (float(e*0 - s*b), float(s*s), float(b*0 - e*s)) normalized |
+| `MAPhysicsBody::terrainSlopeNormal` | `0x001873e0 MAPhysicsBody::TerrainSlopeNormal` | verified | x87: assembly read (cdecl): heights (Terrain::GetHeight, unit E13, on the terrain global 0x387d38, which MATerrain makes, unit G17; 0 without it) at x+d, x-d, z+d (each rounded) and z-d (unrounded; GetHeight answers a float, so all four are); s = float(2d), b = float(h1 - h2), e = h3 - h4; (float(e*0 - s*b), float(s*s), float(b*0 - e*s)) normalized |
 | `MAPhysicsBody::isOnGround` | `0x00187520 MAPhysicsBody::IsOnGround` | verified | x87: y - MATerrain::GetHeight < 0.05f (0x2e854c) |
 | `MAPhysicsBody::computeZoneMask` | `0x00187550` | verified | assembly read: layer 0; a player's layer 8; non-flyer movers layers 1, 4 (not tank +0x8a5, not player), 7 (not player); non-mechs also 6 (not player), 2, 3 (not tank +0x8a5); valid also without terrain info. OpenMA: a missing parent (a crash) is no player |
 | `MAPhysicsBody::zoneMask` | `0x001880b0` | verified | |
@@ -151,14 +151,14 @@ and not in the unit.
 | the profile bytes 0x38637d/0x384b0d | G03 (the profile blocks are G33's) | MechArmor | false |
 | MAProjectile +0x1f0/+0x218/+0x228/+0x258 (`0x00128ee0`) | G09 | the damage readers | 0, -1 |
 | MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | replaced by unit G11 (the brain's fields and NotifyAttacker) |
-| `0x000de590 MATerrain::GetHeight`, `0x000de9d0 GetNormal`, `0x0013b9f0 MATerrainInfo::Get`, `0x0013baa0`, `0x0013ba70`, `0x0013bb00`, TerrainLayer +0x10, the terrain global 0x387d38 (`0x000dea40 MATerrain::Activate`) | G17 | MAPhysicsBody | 0, (0, 1, 0), none (no zones); without the terrain global the heights are 0 and the normal unchanged |
 | MABuildingDestroyed +0x194 (`0x00126fd0`), MAEffect +0x190/+0x220/+0x22c (`0x001309f0`), MAEffectShield +0x230 (`0x00130180`), MARubble +0x230 (`0x0012faa0`), MACorporalDestroyed +0x190 (`0x0017aca0`) | G20/G21 | the damage readers, SpawnShield | 0, -1 |
 | MAModSubObjectState +0xe0 (`0x0015d530`) | G25 | the armour's callbacks | 0 |
 | `0x00195180 MAMsg::IsValid` | G28 | the messages' slot 1 | MoeMsg's check |
 
 Called directly: MATurret's TurretRadius (+0x890) and MATank's IsBoat
 (+0x8a5) (unit G10, since it landed), GameOptions, the player list and MAPlayer's members (G03,
-through `PlayerAccess.h`), ChatterBox (G30), Terrain::GetHeight and
+through `PlayerAccess.h`), ChatterBox (G30), MATerrain's samplers and globals
+and MATerrainInfo's zones (G17), Terrain::GetHeight and
 GetHeightAndNormal (E13), MACorporal (G04: Update, Activate, Preload, CopyFromTemplate,
 Save/LoadProperties, PreDamage, the flags, the body, the last attacker),
 MAEntity::TakeDamage and ActivateCB, MAModSubObject::GetNode (G22), the
@@ -194,7 +194,6 @@ an MAPhysicsBody when it activates (MACorporal::CreatePhysicsBody).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the terrain | heights 0, normal up, no zones: the move's terrain rules and the slope slide act on flat ground | units G17, E13 |
 | the arm limbs | no MAModSubObjectState is ported, so no arm location finds its modifier | units G25, G05 |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 
@@ -228,4 +227,5 @@ and without gravity, GetGroundHeight's resting rule, the probe filter.
 
 85 rows (covering the 87 functions of the unit and ArmorLocation's two,
 0x189ed0 and 0x189ef0, moved from G11 at review): verified 77, fixed 1,
-deviation 4, inferred 0, open 0, openma 3; not ported 0; missing 3.
+deviation 4, inferred 0, open 0, openma 3; not ported 0; missing 2 (the terrain
+row went when G17 landed).

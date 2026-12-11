@@ -19,6 +19,8 @@
 #include "game/player/MAPlayer.h"
 #include "game/units/MATank.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
+#include "game/world/terrain/MATerrainInfo.h"
 
 namespace ma::game {
 
@@ -66,7 +68,7 @@ constexpr float kMinusOne = -1.0f;
 // writes the height into the point it is given. OpenMA: 0 without a terrain
 // (MATerrain, unit G17, makes it; the original has one in every level).
 float terrainHeight(Vec3& probe) {
-    const engine::Terrain* terrain = pending::Terrain_instance();
+    const engine::Terrain* terrain = MATerrain::terrain();
     return terrain != nullptr ? terrain->getHeight(probe) : 0.0f;
 }
 
@@ -108,8 +110,9 @@ MAPhysicsBody::~MAPhysicsBody() = default;
 
 // MA 0x00187110
 bool MAPhysicsBody::inImpassableZone(const Vec3& pos) {
-    void* info = pending::MATerrainInfo_get();
-    return info != nullptr && pending::MATerrainInfo_isInZone(info, 0, 0, pos.x, pos.z);
+    const MATerrainInfo* info = MATerrainInfo::get(); // MA 0x0013b9f0
+    // MA 0x0013baa0 MATerrainInfo::IsInZone
+    return info != nullptr && info->isInZone(0, MATerrainInfo::ImpassableAll, pos.x, pos.z) != 0;
 }
 
 // MA 0x00187140 MAPhysicsBody::AddSlopeContact
@@ -129,13 +132,13 @@ void MAPhysicsBody::setPush(bool on, const Vec3& direction) {
 // MA 0x00187520 MAPhysicsBody::IsOnGround
 bool MAPhysicsBody::isOnGround(const Vec3& pos) {
     const float y = pos.y;
-    return static_cast<X87>(y) - pending::MATerrain_getHeight(pos) < kOnGroundHeight;
+    return static_cast<X87>(y) - MATerrain::getHeight(pos) < kOnGroundHeight;
 }
 
 // MA 0x001870e0
 Vec3& MAPhysicsBody::groundNormal(Vec3& out, const engine::MoeMotionState& state) {
     // MATerrain::GetNormal(out, the state, whose first field is the position).
-    pending::MATerrain_getNormal(out, state.position);
+    MATerrain::getNormal(out, state.position);
     return out;
 }
 
@@ -172,13 +175,14 @@ void MAPhysicsBody::terrainSlopeNormal(const Vec3& pos, Vec3& out, float d) {
 // then valid, also without terrain info (0).
 void MAPhysicsBody::computeZoneMask() {
     std::uint32_t mask = 0;
-    if (void* info = pending::MATerrainInfo_get()) {
+    if (const MATerrainInfo* info = MATerrainInfo::get()) { // MA 0x0013b9f0
+        // MA 0x0013ba70: the channel's bitfield; its mask (+0x10).
         const auto layerBits = [info](std::int32_t n, std::uint32_t& into) {
-            if (const void* layer = pending::MATerrainInfo_layer(info, 0, n))
-                into |= pending::TerrainLayer_bits(layer);
+            if (const TerrainBitfield* layer = info->channel(0, n))
+                into |= layer->mask;
         };
-        if (const void* layer = pending::MATerrainInfo_layer(info, 0, 0))
-            mask = pending::TerrainLayer_bits(layer);
+        if (const TerrainBitfield* layer = info->channel(0, 0))
+            mask = layer->mask;
         // OpenMA: the original asks the owner's parent for its class even
         // when there is none (a crash); no parent is no player.
         MoeEntity* parent = m_owner->parent();
@@ -190,16 +194,16 @@ void MAPhysicsBody::computeZoneMask() {
             if (m_owner->isExactly(classId("MATank")))
                 tankFlag = static_cast<const MATank*>(m_owner)->isBoat(); // MATank +0x8a5 (unit G10)
             layerBits(1, mask);
-            if (const void* layer = pending::MATerrainInfo_layer(info, 0, 4); layer && !tankFlag && !player)
-                mask |= pending::TerrainLayer_bits(layer);
-            if (const void* layer = pending::MATerrainInfo_layer(info, 0, 7); layer && !player)
-                mask |= pending::TerrainLayer_bits(layer);
+            if (const TerrainBitfield* layer = info->channel(0, 4); layer && !tankFlag && !player)
+                mask |= layer->mask;
+            if (const TerrainBitfield* layer = info->channel(0, 7); layer && !player)
+                mask |= layer->mask;
             if (!m_owner->isKindOf(classId("MAMech"))) {
-                if (const void* layer = pending::MATerrainInfo_layer(info, 0, 6); layer && !player)
-                    mask |= pending::TerrainLayer_bits(layer);
+                if (const TerrainBitfield* layer = info->channel(0, 6); layer && !player)
+                    mask |= layer->mask;
                 layerBits(2, mask);
-                if (const void* layer = pending::MATerrainInfo_layer(info, 0, 3); layer && !tankFlag)
-                    mask |= pending::TerrainLayer_bits(layer);
+                if (const TerrainBitfield* layer = info->channel(0, 3); layer && !tankFlag)
+                    mask |= layer->mask;
             }
         }
     }
@@ -219,11 +223,11 @@ bool MAPhysicsBody::isZoneAllowed(const Vec3& pos) {
     bool tankFlag = false;
     if (m_owner->isExactly(classId("MATank")))
         tankFlag = static_cast<const MATank*>(m_owner)->isBoat(); // MATank +0x8a5 (unit G10)
-    if (void* info = pending::MATerrainInfo_get()) {
+    if (const MATerrainInfo* info = MATerrainInfo::get()) {
         if (!m_zoneMaskValid)
             computeZoneMask();
         const std::uint32_t mask = m_zoneMask;
-        const std::uint32_t zone = pending::MATerrainInfo_zoneBitsAt(info, pos.x, pos.z);
+        const std::uint32_t zone = info->zoneBitsAt(pos.x, pos.z); // MA 0x0013bb00
         if ((mask & zone) != 0 || (tankFlag && zone == 0))
             return false;
     }
@@ -335,7 +339,7 @@ bool MAPhysicsBody::pushOffBuilding(const engine::SceneQueryResult& hit) {
 // position); a building may push an AI 'Mech off. The body rests when no
 // surface was found above the terrain; the higher of the two is the ground.
 X87 MAPhysicsBody::groundHeight(const Vec3& pos) {
-    const auto terrain = static_cast<float>(pending::MATerrain_getHeight(pos));
+    const auto terrain = static_cast<float>(MATerrain::getHeight(pos));
     if (m_owner == nullptr) // OpenMA: the original has no ownerless body
         return terrain;
     if (!m_owner->isKindOf(classId("MAMover")) && !m_owner->isExactly(classId("MAPowerUp")) &&
@@ -402,7 +406,7 @@ void MAPhysicsBody::resolveSteepSlope(Vec3& pos, Vec3& vel, float slideTime, flo
     // replaced by TerrainSlopeNormal's at once. OpenMA: without a terrain
     // (unit G17) nothing is asked.
     Vec3 normal;
-    if (const engine::Terrain* terrain = pending::Terrain_instance()) {
+    if (const engine::Terrain* terrain = MATerrain::terrain()) {
         Vec3 probe = pos;
         (void)terrain->getHeightAndNormal(probe, normal);
     }
@@ -457,7 +461,7 @@ void MAPhysicsBody::resolveSteepSlope(Vec3& pos, Vec3& vel, float slideTime, flo
     pos.y = static_cast<float>(static_cast<X87>(slide.y) + pos.y);
     pos.z = static_cast<float>(static_cast<X87>(slide.z) + pos.z);
     if (!m_slopeContact)
-        pos.y = static_cast<float>(pending::MATerrain_getHeight(pos));
+        pos.y = static_cast<float>(MATerrain::getHeight(pos));
     m_slideTime = static_cast<float>(static_cast<X87>(dt) + m_slideTime);
     if (!moved) {
         m_slopeContact = false;
@@ -525,7 +529,7 @@ void MAPhysicsBody::move(Vec3& pos, Vec3& vel, std::uint32_t dtMs) {
         return;
 
     Vec3& statePos = m_state.position;
-    const auto terrain = static_cast<float>(pending::MATerrain_getHeight(statePos));
+    const auto terrain = static_cast<float>(MATerrain::getHeight(statePos));
     const float stateY = statePos.y;
     if (!m_push && !m_slopeContact && !inImpassableZone(pos) && m_state.groundHeight > terrain &&
         stateY >= m_state.groundHeight)
@@ -534,9 +538,9 @@ void MAPhysicsBody::move(Vec3& pos, Vec3& vel, std::uint32_t dtMs) {
     bool climbingMech = false;
     if (m_owner->isExactly(classId("MAMech")) && asMech(m_owner)->animationIndex() == 0x15) {
         climbingMech = true;
-        const X87 h = pending::MATerrain_getHeight(pos);
+        const X87 h = MATerrain::getHeight(pos);
         if (h - pos.y > 0.0f && h > m_state.position.y) {
-            const auto rise = static_cast<float>(pending::MATerrain_getHeight(pos) - m_state.position.y);
+            const auto rise = static_cast<float>(MATerrain::getHeight(pos) - m_state.position.y);
             Vec3 step = vel * dts; // MA 0x0004c6a0
             step.y = 0.0f;
             const auto across =
@@ -563,7 +567,7 @@ void MAPhysicsBody::move(Vec3& pos, Vec3& vel, std::uint32_t dtMs) {
                        static_cast<float>(static_cast<X87>(dz) + statePos.z)};
         }
     } else if (isOnGround(statePos) && m_freeState.velocity.y < kFreeRiseLimit) {
-        const auto rise = static_cast<float>(pending::MATerrain_getHeight(pos) - m_state.position.y);
+        const auto rise = static_cast<float>(MATerrain::getHeight(pos) - m_state.position.y);
         Vec3 n = vel * dts;
         n.y = rise;
         (void)n.normalize();
@@ -577,12 +581,12 @@ void MAPhysicsBody::move(Vec3& pos, Vec3& vel, std::uint32_t dtMs) {
     }
 
     bool inZone = false;
-    if (void* info = pending::MATerrainInfo_get()) {
+    if (const MATerrainInfo* info = MATerrainInfo::get()) {
         inZone = inImpassableZone(pos);
         // OpenMA: the original asks a missing parent for its class (a crash).
         MoeEntity* parent = m_owner->parent();
         if (parent != nullptr && parent->isExactly(classId("MAPlayer")) &&
-            pending::MATerrainInfo_isInZone(info, 0, 8, pos.x, pos.z))
+            info->isInZone(0, MATerrainInfo::ImpassablePlayer, pos.x, pos.z) != 0)
             inZone = true;
     }
     bool blocked = false;

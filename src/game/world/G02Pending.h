@@ -71,12 +71,6 @@ void ContentCache_Clear();
 bool Profile_ExtraMechsUnlocked(int profile);
 std::int32_t Profile_CurrentDifficulty();
 
-// --- G17: the terrain ---------------------------------------------------------------------------------
-void* Terrain_RenderObject();
-// MATerrain +0x98 is its engine::TerrainSceneNode: the light goes to
-// TerrainSceneNode::setShadowLight (+0x168, unit E13).
-void Terrain_SetShadowLight(engine::SceneNode* light); // (+0x98)->+0x168
-
 // --- G43: weapon group references ---------------------------------------------------------------
 // MAWpnGrpRef (MA 0x00127c60): its group template UID +0x74 and the values
 // +0x78/+0x7c/+0x80 copied to the MAWpnGrp (MA 0x001132f0: +0xac, +0xa8,

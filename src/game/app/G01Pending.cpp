@@ -7,13 +7,6 @@
 
 namespace ma::game::g01_pending {
 
-// --- E13 ----------------------------------------------------------------------------------------
-
-void* Terrain_Instance() {
-    MA_PENDING(0x000debc0, "MATerrain (the terrain 0x387d38)");
-    return nullptr;
-}
-
 // --- vfs ----------------------------------------------------------------------------------------
 
 void StreamIO_EnableOpenLog(bool /*on*/) {

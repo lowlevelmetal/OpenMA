@@ -39,9 +39,8 @@ sizes and GetHeight on the terrain it is given (a copy of the caster's
 position receives the height; no terrain reads as zero sizes and height, as
 the stubs did), and unit G04's `MACorporal::alignToTerrain` (MA
 `0x000e7e70`) calls GetHeightAndNormal on a copy of the body's position, on
-the terrain global MA 0x387d38, which stays a stub of G04's
-(`Terrain_instance`, MATerrain::Activate `0x000dea40`, unit G17) until G17
-lands.
+the terrain global MA 0x387d38, which MATerrain::Activate (`0x000dea40`,
+unit G17) makes and `MATerrain::terrain` answers.
 
 Original address ranges: 0x5ff00-0x6101d, 0x61180-0x611b7, 0x611f0-0x681ca,
 0x213490-0x2134b6, 0x2134d0-0x213865, 0x234560-0x2345b9 (138 functions), and

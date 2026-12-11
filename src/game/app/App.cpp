@@ -47,6 +47,7 @@
 #include "game/world/BlobShadow.h"
 #include "game/world/MAGame.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "input/InputLayer.h"
 #include "vfs/FileCache.h"
 #include "vfs/FileManager.h"
@@ -599,10 +600,10 @@ void App::startFrontEndMusic() {
 // MA 0x00012540 App::RenderScene
 bool App::renderScene(bool skipBegin) {
     app_trace::note("RenderScene");
-    engine::SceneMgr* scene = World::get().sceneMgr(); // +0x14 (MA 0x0002fba0)
-    if (void* terrain = pending::Terrain_Instance()) {
-        const auto sizeX = static_cast<float>(static_cast<engine::Terrain*>(terrain)->worldSizeX());
-        const auto sizeZ = static_cast<float>(static_cast<engine::Terrain*>(terrain)->worldSizeZ());
+    engine::SceneMgr* scene = World::get().sceneMgr();     // +0x14 (MA 0x0002fba0)
+    if (engine::Terrain* terrain = MATerrain::terrain()) { // MA 0x00387d38
+        const auto sizeX = static_cast<float>(terrain->worldSizeX());
+        const auto sizeZ = static_cast<float>(terrain->worldSizeZ());
         engine::SceneMgr::setGlobalParams(sizeX, sizeZ); // MA 0x0004b7f0
     }
     if (state().blobShadows)
@@ -638,9 +639,9 @@ std::uint32_t App::errorDialogCallback(engine::GoGuiForm* /*form*/, int phase, s
     if (phase != 1)
         return 0;
     engine::SceneMgr* scene = World::get().sceneMgr();
-    if (void* terrain = pending::Terrain_Instance()) {
-        const auto sizeX = static_cast<float>(static_cast<engine::Terrain*>(terrain)->worldSizeX());
-        const auto sizeZ = static_cast<float>(static_cast<engine::Terrain*>(terrain)->worldSizeZ());
+    if (engine::Terrain* terrain = MATerrain::terrain()) { // MA 0x00387d38
+        const auto sizeX = static_cast<float>(terrain->worldSizeX());
+        const auto sizeZ = static_cast<float>(terrain->worldSizeZ());
         engine::SceneMgr::setGlobalParams(sizeX, sizeZ);
     }
     if (state().blobShadows)

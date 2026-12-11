@@ -19,7 +19,6 @@ namespace ma::engine {
 class MoeEntity;
 class MoeMsg;
 class SceneNode;
-class Terrain;
 } // namespace ma::engine
 
 namespace ma::game {
@@ -49,28 +48,6 @@ std::uint32_t MARubble_damage(const engine::MoeEntity* rubble);
 float MABuildingDestroyed_damageRate(const engine::MoeEntity* e);
 float MACorporalDestroyed_damageRate(const engine::MoeEntity* e);
 
-
-// --- G17/E13: the terrain and its zones -------------------------------------------------------
-// MA 0x000de590 MATerrain::GetHeight(position): 0 while pending.
-X87 MATerrain_getHeight(const Vec3& position);
-// MA 0x000de9d0 MATerrain::GetNormal(out, position): (0, 1, 0) while
-// pending.
-void MATerrain_getNormal(Vec3& out, const Vec3& position);
-// MA 0x0013b9f0 MATerrainInfo::Get: null while pending.
-void* MATerrainInfo_get();
-// MA 0x0013baa0 MATerrainInfo::IsInZone(a, zone, x, z): false while pending.
-bool MATerrainInfo_isInZone(void* info, std::int32_t a, std::int32_t zone, float x, float z);
-// MA 0x0013ba70 (unnamed): the zone layer (a, n); null while pending.
-const void* MATerrainInfo_layer(void* info, std::int32_t a, std::int32_t n);
-// TerrainLayer +0x10 (class of unit G17): the layer's zone bits.
-std::uint32_t TerrainLayer_bits(const void* layer);
-// MA 0x0013bb00 (unnamed): the zone bits at (x, z); 0 while pending.
-std::uint32_t MATerrainInfo_zoneBitsAt(void* info, float x, float z);
-// MA 0x00387d38: the terrain (engine::Terrain) MATerrain::Activate (MA
-// 0x000dea40, unit G17) makes and stores; Terrain::GetHeight (MA 0x000628a0)
-// and GetHeightAndNormal (MA 0x00062ad0) are called on it directly. Null
-// while pending.
-engine::Terrain* Terrain_instance();
 
 // --- G25: MAModSubObjectState -----------------------------------------------------------------
 // MAModSubObjectState +0xe0 (class of unit G25): its flags (0x800..0x8000
