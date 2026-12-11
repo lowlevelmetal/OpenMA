@@ -22,17 +22,11 @@
 #include <vector>
 
 namespace ma::engine {
-class GoGuiComponent;
-class GoGuiDispatch;
 class GoGuiForm;
 class GoGuiManager;
 class MoeEntity;
 class MoeEntityLibrary;
 class mgD3DRenderer;
-class mgTexture;
-class Sprite2DMgr;
-class RenderHelper;
-class TextWriter;
 } // namespace ma::engine
 
 namespace ma::game {
@@ -46,16 +40,6 @@ class ResourceCache;
 namespace g01_pending {
 
 using engine::MoeEntity;
-
-// --- E06: the 2D layer and text ---------------------------------------------------------------
-// MA 0x00048d00: a textured quad, the source rectangle of the texture to the destination rectangle of
-// the 640x480 screen, in a colour, the last argument 1.
-void Sprite2DMgr_DrawTexture(engine::Sprite2DMgr* batch, engine::mgTexture* texture,
-                             const std::int32_t (&source)[4], const std::int32_t (&destination)[4],
-                             const std::uint8_t (&color)[4], std::int32_t flag);
-// MA 0x00047a20 Sprite2DMgr::DrawRect(rect, colour, material): a filled rectangle.
-void Sprite2DMgr_DrawRect(engine::Sprite2DMgr* batch, const std::int32_t (&rect)[4],
-                          const std::uint8_t (&color)[4], void* material);
 
 // --- E13: the terrain ---------------------------------------------------------------------------
 // The terrain 0x387d38 (set with the MATerrain, G17, MA 0x000debc0) and MA 0x00061280
@@ -100,33 +84,12 @@ bool LoadLog_ShowEntityInitErrors(LoadLog* log);
 // MA 0x000cf630 (unnamed): App::Shutdown's.
 void PowerUps_Shutdown();
 
-// --- G32: the front end ----------------------------------------------------------------------------
-// The message box's parameters (0x1c bytes at least: the size at +0x0 and +0x4, a word at +0x8, a colour at
-// +0x18; MA 0x00084f00 sets the defaults).
-struct MessageBoxParams {
-    std::int32_t width = 0;     // +0x0
-    std::int32_t height = 0;    // +0x4
-    std::int32_t word8 = 0;     // +0x8
-    std::uint8_t color[4] = {}; // +0x18
-};
-// MA 0x00085d20 MAFrontEnd::RunModalMessageBox(0, text, title, buttons, params, callback, context, flag, 0):
-// the box shown until it is closed; the button chosen. A null title is none.
-using ModalCallback = std::uint32_t (*)(void* context, int phase, void* app);
-std::int32_t MAFrontEnd_RunModalMessageBox(const std::u16string* text, const std::u16string* title,
-                                           int buttons, const MessageBoxParams* params,
-                                           ModalCallback callback, void* app, int flag);
-// MA 0x00083860 (unnamed): an event forwarded to the HUD screen.
-void MASingleHUDScreen_HandleEvent(engine::GoGuiDispatch* hud, std::uintptr_t a, std::uintptr_t b);
-
 // --- G33: the campaign ------------------------------------------------------------------------------
 // MA 0x00089ac0 MACampaignManager::CreateDefaultProfile, MA 0x00089d60 MACampaignManager::OnMissionEnd,
 // the campaign's flag 0x383a74.
 void MACampaignManager_CreateDefaultProfile();
 void MACampaignManager_OnMissionEnd(bool completed);
 bool MACampaignManager_Active();
-
-// --- G34: the loading screen's components ----------------------------------------------------------
-void MAComponentHealth_SetValues(engine::GoGuiComponent* bar, std::int32_t total, std::int32_t done);
 
 // --- G40, G41, N03: the network ------------------------------------------------------------------
 // CD1Net (MA 0x001b0600 CD1Net::Get, the singleton 0x389830).
@@ -142,20 +105,20 @@ void MANetGame_CheckWinConditions();                  // MA 0x001b0b30
 bool CD1Net_SessionAlive();                           // MA 0x001ac2d0
 bool CD1Net_IsFatal(std::int32_t status);             // MA 0x001b21a0
 std::u16string CD1Net_ErrorText(std::int32_t status); // MA 0x001b21d0(status, 0)
-void CD1Net_FormatStatus(std::int32_t status, std::string* out); // MA 0x001ac330
-void CD1Net_EndOfGame(bool flag);                                // MA 0x001aa6a0
-void CD1Net_PlaceStartingMechs();                                // MA 0x001b2a90
-void CD1Net_SessionStart();                                      // MA 0x001b27b0
-bool CD1Net_PreloadDone();                                       // MA 0x001a9ce0
-void CD1Net_PreloadSync();                                       // MA 0x001aaca0
-void CD1Net_StartMatch1ac2b0();                                  // MA 0x001ac2b0
-void CD1Net_StartMatch1ac290();                                  // MA 0x001ac290
-void CD1Net_StartMatch1af190();                                  // MA 0x001af190
-void CD1Net_PreLoad();                                           // MA 0x001b3090
-std::int32_t CD1Net_Mode();                                      // +0x358 (1: Xbox Live)
-void CD1Net_Shutdown();                                          // MA 0x001afe60
-void CLobby_SetLoading(bool on);                                 // MA 0x001aa380 CLobby::Get, +0xfac2
-std::vector<std::byte> XOnline_SessionBlob();                    // MA 0x002384b1 (500 bytes)
+void CD1Net_FormatStatus(std::int32_t status, std::u16string* out); // MA 0x001ac330 (wide, 4 KiB)
+void CD1Net_EndOfGame(bool flag);                                   // MA 0x001aa6a0
+void CD1Net_PlaceStartingMechs();                                   // MA 0x001b2a90
+void CD1Net_SessionStart();                                         // MA 0x001b27b0
+bool CD1Net_PreloadDone();                                          // MA 0x001a9ce0
+void CD1Net_PreloadSync();                                          // MA 0x001aaca0
+void CD1Net_StartMatch1ac2b0();                                     // MA 0x001ac2b0
+void CD1Net_StartMatch1ac290();                                     // MA 0x001ac290
+void CD1Net_StartMatch1af190();                                     // MA 0x001af190
+void CD1Net_PreLoad();                                              // MA 0x001b3090
+std::int32_t CD1Net_Mode();                                         // +0x358 (1: Xbox Live)
+void CD1Net_Shutdown();                                             // MA 0x001afe60
+void CLobby_SetLoading(bool on);                                    // MA 0x001aa380 CLobby::Get, +0xfac2
+std::vector<std::byte> XOnline_SessionBlob();                       // MA 0x002384b1 (500 bytes)
 
 } // namespace g01_pending
 } // namespace ma::game

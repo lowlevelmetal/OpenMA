@@ -16,19 +16,6 @@ const std::string& emptyString() {
 
 } // namespace
 
-// --- E06 ---------------------------------------------------------------------------------------
-
-void Sprite2DMgr_DrawTexture(engine::Sprite2DMgr* /*batch*/, engine::mgTexture* /*texture*/,
-                             const std::int32_t (& /*source*/)[4], const std::int32_t (& /*destination*/)[4],
-                             const std::uint8_t (& /*color*/)[4], std::int32_t /*flag*/) {
-    MA_PENDING(0x00048d00, "Sprite2DMgr (draw a texture)");
-}
-
-void Sprite2DMgr_DrawRect(engine::Sprite2DMgr* /*batch*/, const std::int32_t (& /*rect*/)[4],
-                          const std::uint8_t (& /*color*/)[4], void* /*material*/) {
-    MA_PENDING(0x00047a20, "Sprite2DMgr::DrawRect");
-}
-
 // --- E13 ----------------------------------------------------------------------------------------
 
 void* Terrain_Instance() {
@@ -120,20 +107,6 @@ void PowerUps_Shutdown() {
     MA_PENDING(0x000cf630, "(App::Shutdown's power-ups)");
 }
 
-// --- G32 ------------------------------------------------------------------------------------------
-
-std::int32_t MAFrontEnd_RunModalMessageBox(const std::u16string* /*text*/, const std::u16string* /*title*/,
-                                           int /*buttons*/, const MessageBoxParams* /*params*/,
-                                           ModalCallback /*callback*/, void* /*app*/, int /*flag*/) {
-    MA_PENDING(0x00085d20, "MAFrontEnd::RunModalMessageBox");
-    return 0;
-}
-
-void MASingleHUDScreen_HandleEvent(engine::GoGuiDispatch* /*hud*/, std::uintptr_t /*a*/,
-                                   std::uintptr_t /*b*/) {
-    MA_PENDING(0x00083860, "(an event to the HUD screen)");
-}
-
 // --- G33 ------------------------------------------------------------------------------------------
 
 void MACampaignManager_CreateDefaultProfile() {
@@ -147,13 +120,6 @@ void MACampaignManager_OnMissionEnd(bool /*completed*/) {
 bool MACampaignManager_Active() {
     MA_PENDING(0x00089d60, "MACampaignManager (the flag 0x383a74)");
     return false;
-}
-
-// --- G34 ------------------------------------------------------------------------------------------
-
-void MAComponentHealth_SetValues(engine::GoGuiComponent* /*bar*/, std::int32_t /*total*/,
-                                 std::int32_t /*done*/) {
-    MA_PENDING(0x0008b850, "MAComponentHealth (set +0xb0, +0xb4)");
 }
 
 // --- G40, G41, N03 ----------------------------------------------------------------------------------
@@ -210,7 +176,7 @@ std::u16string CD1Net_ErrorText(std::int32_t /*status*/) {
     return {};
 }
 
-void CD1Net_FormatStatus(std::int32_t /*status*/, std::string* /*out*/) {
+void CD1Net_FormatStatus(std::int32_t /*status*/, std::u16string* /*out*/) {
     MA_PENDING(0x001ac330, "(a network status's text)");
 }
 

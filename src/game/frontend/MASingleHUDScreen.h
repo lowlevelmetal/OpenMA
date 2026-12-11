@@ -89,7 +89,9 @@ public:
     // (ordered) the clock is empty; else "%02d:%02d" of ftol(seconds).
     void setTimerText(float seconds);
     // MA 0x00083860 (unnamed; OpenMA: QueueMessage): a copy of a mission
-    // message queued for the objectives text (GameSession, MA 0x000124e0).
+    // message (to its NUL) queued for the objectives text (App's
+    // ForwardToHudScreen, MA 0x000124e0). The original takes a second
+    // argument, the message's seconds (RET 8), and does not read it.
     void queueMessage(std::u16string_view message);
 
     // MA 0x00082c30 MASingleHUDScreen::BuildScoreboard(list, gameType): the

@@ -115,8 +115,7 @@ void App::gameFrame(double frameClock, bool draw) {
 // store serialised (OpenMA: the soft relaunch at the end of the game frame).
 void App::finishRun() {
     engine::mgD3DRenderer::get()->persistDisplay();
-    frontend::relaunchXbe(("")); // MA 0x00081810
-    launch::requestRelaunch(launch::store().serialize());
+    frontend::relaunchXbe(("")); // MA 0x00081810, which requests the relaunch
     m_phase = Phase::Finished;
 }
 

@@ -64,8 +64,10 @@ class AppNetListener {
 public:
     // slot 0: a network status to report.
     virtual void reportStatus(std::int32_t status) = 0;
-    // slot 1: an event for the HUD.
-    virtual void forwardEvent(std::uintptr_t a, std::uintptr_t b) = 0;
+    // slot 1: a message for the HUD screen: a wide text and a value the
+    // HUD does not read (MAActionBroadcast's seconds through
+    // App::HandleMessage's message 0, 10 from ReportNetStatus).
+    virtual void forwardEvent(const char16_t* text, std::uint32_t value) = 0;
     // slot 2: a fatal network error.
     virtual void onFatalError(std::int32_t hr) = 0;
 
@@ -85,7 +87,7 @@ protected:
 class FrontEndNetListener final : public AppNetListener {
 public:
     void reportStatus(std::int32_t) override {}
-    void forwardEvent(std::uintptr_t, std::uintptr_t) override {}
+    void forwardEvent(const char16_t*, std::uint32_t) override {}
     void onFatalError(std::int32_t hr) override;
     static FrontEndNetListener& instance();
 };
@@ -200,9 +202,10 @@ public:
     // slot 0 MA 0x00011790 (named App::ReportNetStatus): the status's text
     // (MA 0x001ac330) to the player's HUDs (MA 0x000d3030).
     void reportStatus(std::int32_t status) override;
-    // slot 1 MA 0x000124e0 (named App::ForwardToHudScreen): to the HUD
-    // screen (MA 0x00083860) when it is the current one.
-    void forwardEvent(std::uintptr_t a, std::uintptr_t b) override;
+    // slot 1 MA 0x000124e0 (named App::ForwardToHudScreen): the text queued
+    // on the HUD screen (MA 0x00083860, which takes the value too and does
+    // not read it) when it is the current screen.
+    void forwardEvent(const char16_t* text, std::uint32_t value) override;
     // slot 2 MA 0x00012ec0 App::OnFatalNetError (and the jump MA
     // 0x00012ebd): ReturnToMenusAndRelaunch.
     void onFatalError(std::int32_t hr) override;

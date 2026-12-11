@@ -66,8 +66,8 @@ boots the executable again. OpenMA's application owns the frame (docs/architectu
 | `App::handleMessage` | `0x00015140 App::HandleMessage` | verified | 0: the listener's slot 1; 1: PlayMovieInComponent; 2: HandleMessage2; 1 always. Test. |
 | `App::enterFrontEnd`, `App::startFrontEndMusic` | `0x00011f40 App::EnterFrontEnd`, `0x00012000` (a Ghidra function inside it: its music start) | verified | once (0x00352490): the cache asked about D:\Common.mgf (answer unused), its cached path mounted, the game's slot 9 (LoadCommonData), the World's network hook (+0x48 = CD1Net+4; none while G40 is pending), MPMissionTable::Load, Timer::Tick(paused) at the mid-frame clock, \Music\Wrapper.wav (volume type 2) made once and faded to 0xffff over 0.5 s (slot 9). The original calls the cache and the sound manager unchecked. |
 | `App::setDrawHud`, `App::drawHud` | `0x000117f0 App::SetFlag48`, `0x00011800 App::GetFlag48` | verified | slots 6 and 7 (+0x48). Test. |
-| `App::reportStatus` | `0x00011790` (named App::ReportNetStatus) | verified | the status's text (MA 0x001ac330, 4 KiB) to the listener's slot 1 with 10, then MA 0x000d3030. |
-| `App::forwardEvent` | `0x000124e0` (named App::ForwardToHudScreen) | verified | MA 0x00083860 when the current screen is MASingleHUDScreen. |
+| `App::reportStatus` | `0x00011790` (named App::ReportNetStatus) | fixed | assembly read: the status's wide text (MA 0x001ac330 swprintfs into 4 KiB on the stack, pending G40) to the listener's slot 1 with 10, then MA 0x000d3030. The first port formatted a narrow string and passed it as the wide text. |
+| `App::forwardEvent` | `0x000124e0` (named App::ForwardToHudScreen) | fixed | assembly read: the text (and the value, which 0x00083860 takes, RET 8, and does not read) queued on the HUD screen (`MASingleHUDScreen::queueMessage`, unit G32) when it is the current screen; App::HandleMessage's message 0 passes MAActionBroadcast's wide text and seconds. The first port's slot took two untyped words and reached the HUD through a pending stub. OpenMA: a null text queues nothing (the original's wcslen faults). |
 | `App::onFatalError`, `FrontEndNetListener` | `0x00012ec0 App::OnFatalNetError`, `0x00012ebd` (the same jump, a Ghidra function in the padding) | verified | ReturnToMenusAndRelaunch. The front end's listener 0x0033d064 (vtable 0x002e83c0) has the no-ops 0x00011b30 and 0x00011b40 and this. |
 | `App::frame` | `0x00014da0 App::FrameCallbackThunk` | deviation | GameSession::Frame with the dialog's form; OpenMA draws and presents it as a picture outside drawn frames, on the mid-frame clock. |
 | `App::returnToMenusAndRelaunch` | `0x000122e0 App::ReturnToMenusAndRelaunch` | deviation | assembly read: once (0x0035240c); unless the error is fatal (MA 0x001b21a0) a box (480x240, word 8 = 1, colour 0,0,0,0xff; buttons 9 for 0x80151001 else 1; title text 0x7ce0, text MA 0x001b21d0); for 0x80151001 with button 1 the dashboard's network settings (XLaunchNewImage(NULL, {6})): OpenMA has no dashboard and goes on; then "menu_queued" (MenuClassList with MAMenuMain, count * 4 + 4 bytes), "menu_start" = MAMenuNetSelect, the store serialised and relaunched (none: no launch data). |
@@ -113,7 +113,7 @@ boots the executable again. OpenMA's application owns the frame (docs/architectu
 | `DebugOptMenu::runtimeClass`, `DebugOptOption::runtimeClass` | `0x000110b0`, `0x000110c0` | verified | descriptors 0x33cea0, 0x33ceb8. Test. |
 | `~DebugOptMenu` | `0x00011170`, `0x000111a0`, `0x000110d0` | verified | the +0x4 destructor interface (Class_2e7fec): C++'s destructor. |
 | `registerG01` | `0x00234130 StaticInit_Register_DebugOptMenu`, `0x00234150 StaticInit_Register_DebugOptOption` | verified | the factories (ids 0x00351284, 0x00351280), the App's and the controller picture's initialisers (slots 3, 4). Test. |
-| `verifyFailed` | `0x000116c0` (unnamed; the verify hook, also main's exception handler `0x000115b0`) | deviation | PersistDisplay, then RelaunchXbe(""): the relaunch at the end of the game frame (OpenMA raises no structured exceptions). |
+| `verifyFailed` | `0x000116c0` (unnamed; the verify hook, also main's exception handler `0x000115b0`) | deviation | PersistDisplay, then RelaunchXbe(""), which requests the relaunch with the serialised store: the relaunch at the end of the game frame (OpenMA raises no structured exceptions). Since the stub sweep RelaunchXbe writes the App's store and asks for the relaunch itself; the App no longer requests a second one with a store the front end had not written. |
 | `launch::store`, `launch::commandLine`, `launch::requestRelaunch` | (the singleton MA 0x00022660, XLaunchNewImage) | openma | the process's store and its "cmd" as the command line; the relaunch request. Tests. |
 | `app_trace::note` | - | openma | the frames' steps for the order tests. |
 | `app::GameScreen` (src/app) | - | openma | the host: the GameClock (Original mode at [Display] FrameCap 30), the file layer (D: the source's root, T: the user's data), the World's statics, the original's switches as the launch data's "cmd", the pictures outside drawn frames. |
@@ -136,25 +136,25 @@ boots the executable again. OpenMA's application owns the frame (docs/architectu
 
 | MA | To | Why |
 | --- | --- | --- |
-| `0x000111d0 SpriteBatch::Get` | E06 | the lazy Sprite2DMgr singleton (0x0035128c, MA 0x00048a20): E06's class, and the engine (E07, E08) calls it, which cannot call the game module. G01 calls it through a pending stub. |
+| `0x000111d0 SpriteBatch::Get` | E06 | the lazy Sprite2DMgr singleton (0x0035128c, MA 0x00048a20): E06's class, and the engine (E07, E08) calls it, which cannot call the game module. The game calls `Sprite2DMgr::get` directly. |
 | `0x00011900 RenderHelper::Get` | E06 | the debug-shape helper singleton (0x00352488, MA 0x00048fa0), likewise (E08 calls it). |
 
 ## Calls into other units (pending stubs, `src/game/app/G01Pending.cpp`)
 
-E06 (the sprite batcher, the text writer), E13 (the terrain's size), the file layer (StreamIO's open log,
-ContentCache::Clear: missing from vfs), G03 (GameOptions, the players, the HUD flag), G05 (the mech's
-skin), G08 (the loadouts' flag), G15 (the camera manager, the cameras' debug values, the load log), G21,
-G27 (MissionState, MissionObjectives, the resource cache, the allowed mechs), G30 (ChatterBox), G32 (the
-front-end manager and its screens, the modal box, the frame callback, the menu class list, RelaunchXbe),
-G33 (the campaign), G34 (the loading screen's components, the movie component), G40/G41/N03 (the
-network). Each stub cites its target (or the class's constructor for a field). Since G01 landed, G02's
-MAGame makes its transition screen with LoadingScreen directly.
+E13 (the terrain's size; the terrain global is G17's), the file layer (StreamIO's open log,
+ContentCache::Clear: missing from vfs), G05 (the mech's skin), G08 (the loadouts' flag), G15 (the camera
+manager, the cameras' debug values, the load log), G21, G33 (the campaign), G40/G41/N03 (the network).
+Each stub cites its target (or the class's constructor for a field). Since G01 landed, G02's MAGame
+makes its transition screen with LoadingScreen directly. After wave 3 the stubs to E06 (the sprite
+batch's quads and rectangles), G32 (the modal box, the HUD screen's QueueMessage) and G34 (the loading
+bar's values), which nothing called any more or which now have their ports, were removed; the HUD
+messages go to `MASingleHUDScreen::queueMessage` directly.
 
 ## Missing
 
 | Original | Owner | What porting it needs |
 | --- | --- | --- |
-| Everything behind the pending stubs | E06, E13, G03, G05, G08, G15, G21, G27, G30, G32, G33, G34, G40, G41, N03 | the units that port the classes; `MA_PENDING(0x<address>` finds the callers. Until E06's text manager lands, App::Init stops at the game's Init (World::InitTextManager) and the game shows main's failed-Init picture. |
+| Everything behind the pending stubs | E13, G05, G08, G15, G17, G21, G33, G40, G41, N03 | the units that port the classes; `MA_PENDING(0x<address>` finds the callers. Until E06's text manager lands, App::Init stops at the game's Init (World::InitTextManager) and the game shows main's failed-Init picture. |
 | `0x000242f0 StreamIO::EnableOpenLog`, `0x00024300 StreamIO::SetOpenLogCallback`, `0x00025d30 ContentCache::Clear` | vfs | the stream layer's open log and the content cache (files.md Missing). |
 
 ## Tests
@@ -186,4 +186,4 @@ findings: PlayMovieInComponent's declaration named its arguments the wrong way r
 right), and G02's Game::InitProgressPreHook counted the entity's tree where the original counts its
 library (fixed there, with a test).
 
-Summary: 68 rows: 52 verified, 0 fixed, 10 deviation, 0 inferred, 0 open, 6 openma; 2 missing.
+Summary: 68 rows: 50 verified, 2 fixed, 10 deviation, 0 inferred, 0 open, 6 openma; 2 missing.

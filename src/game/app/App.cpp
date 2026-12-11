@@ -104,8 +104,7 @@ input::InputLayer* inputLayer() {
 // exception handler MA 0x000115b0): PersistDisplay, then the relaunch.
 void verifyFailed(const char* /*message*/, const char* /*file*/, int /*line*/) {
     engine::mgD3DRenderer::get()->persistDisplay(); // slot 23 (+0x5c)
-    frontend::relaunchXbe((""));                    // MA 0x00081810
-    launch::requestRelaunch(launch::store().serialize());
+    frontend::relaunchXbe((""));                    // MA 0x00081810, which requests the relaunch
 }
 
 // GetTickCount (MA 0x00016876, KeTickCount): milliseconds. OpenMA: the
@@ -406,7 +405,8 @@ bool App::shutdown() {
 // MA 0x00015140 App::HandleMessage
 std::uint32_t App::handleMessage(int message, std::uintptr_t a, std::uintptr_t b) {
     if (message == 0) {
-        forwardEvent(a, b); // (+0x4)->slot 1
+        // (+0x4)->slot 1: a is the wide text, b the value.
+        forwardEvent(reinterpret_cast<const char16_t*>(a), static_cast<std::uint32_t>(b));
     } else if (message == 1) {
         playMovieInComponent(a, b);
         return 1;
@@ -424,19 +424,20 @@ bool App::setDrawHud(bool on) {
 
 // MA 0x00011790 (named App::ReportNetStatus): the status's text (MA
 // 0x001ac330, into 4 KiB) forwarded to the HUD with the listener's slot 1
-// (event 10), then the players told (MA 0x000d3030).
+// (value 10), then the players told (MA 0x000d3030).
 void App::reportStatus(std::int32_t status) {
-    std::string text;
+    std::u16string text; // a wide text (swprintf) into 4 KiB on the stack
     pending::CD1Net_FormatStatus(status, &text);
-    forwardEvent(reinterpret_cast<std::uintptr_t>(text.c_str()), 10);
+    forwardEvent(text.c_str(), 10);
     PlayerList::removeNetPlayer(status); // MA 0x000d3030
 }
 
 // MA 0x000124e0 (named App::ForwardToHudScreen)
-void App::forwardEvent(std::uintptr_t a, std::uintptr_t b) {
+void App::forwardEvent(const char16_t* text, std::uint32_t /*value*/) {
     engine::GoGuiDispatch* screen = m_menus != nullptr ? m_menus->current() : nullptr;
-    if (screen != nullptr && isClass(screen, "MASingleHUDScreen"))
-        pending::MASingleHUDScreen_HandleEvent(screen, a, b);
+    // OpenMA: a null text queues nothing (the original's wcslen faults).
+    if (screen != nullptr && isClass(screen, "MASingleHUDScreen") && text != nullptr)
+        static_cast<MASingleHUDScreen*>(screen)->queueMessage(text); // MA 0x00083860
 }
 
 // MA 0x00012ec0 App::OnFatalNetError (and MA 0x00012ebd, the same jump)
