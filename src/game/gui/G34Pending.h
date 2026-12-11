@@ -71,40 +71,45 @@ std::int32_t MAWeaponLoadout_MaxAmmo(MoeEntity* loadout, std::int32_t type);
 // make does not load (MA 0x0002c1f0). Neutral: an object of the class's
 // nearest ancestor this unit ports (MAComponent, MAComponentDebugText,
 // MAComponentSprite, MAComponentMaskedImage, MAComponentMovie), which loads
-// the attributes they share, so the rest of the form loads and draws.
-std::unique_ptr<engine::RuntimeObj> MAComponentCheck_Create();        // G35, stand-in MAComponentDebugText
-std::unique_ptr<engine::RuntimeObj> MAComponentCycle_Create();        // G35, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentCycleArrow_Create();   // G35, stand-in MAComponentSprite
-std::unique_ptr<engine::RuntimeObj> MAComponentCycleMechs_Create();   // G35, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentCycleMission_Create(); // G35, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentCycleSelectionMovie_Create(); // G35, stand-in MAComponentMovie
-std::unique_ptr<engine::RuntimeObj>
-MAComponentCycleSelectionSprite_Create(); // G35, stand-in MAComponentSprite
-std::unique_ptr<engine::RuntimeObj>
-MAComponentCycleSelectionText_Create();                       // G35, stand-in MAComponentDebugText
-std::unique_ptr<engine::RuntimeObj> MAComponentList_Create(); // G35, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj>
-MAComponentMechSelectionProfile_Create();                            // G35, stand-in MAComponentSprite
-std::unique_ptr<engine::RuntimeObj> MAComponentSlider_Create();      // G35, stand-in MAComponentMaskedImage
-std::unique_ptr<engine::RuntimeObj> MAComponentSliderArrow_Create(); // G35, stand-in MAComponentSprite
-std::unique_ptr<engine::RuntimeObj> MAComponent3D_Create();          // G36, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentFrameRateGraph_Create(); // G36, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentMsnImage_Create();       // G36, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentMsnMovie_Create();       // G36, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentMsnSound_Create();       // G36, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentRHUD_Create();           // G36, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentSound_Create();          // G36, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentSpriteStat_Create();     // G36, stand-in MAComponentSprite
-std::unique_ptr<engine::RuntimeObj> MAComponentStatSwipe_Create();      // G36, stand-in MAComponentSprite
-std::unique_ptr<engine::RuntimeObj> MAComponentCompass_Create();        // G37, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentDamage_Create();         // G37, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentDirecticator_Create();   // G37, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentHUDArrow_Create();       // G37, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentLink_Create();           // G37, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentRadar_Create();          // G37, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentStatText_Create();       // G37, stand-in MAComponentDebugText
-std::unique_ptr<engine::RuntimeObj> MAComponentTargetingModeIndicator_Create(); // G37, stand-in MAComponent
-std::unique_ptr<engine::RuntimeObj> MAComponentWep_Create(); // G37, stand-in MAComponentDebugText
+// the attributes they share, so the rest of the form loads and draws; plain
+// MAComponent for the texts whose words the class computes (StatText, Wep,
+// CycleSelectionText: a stand-in text would show the string table's entry
+// for their FontTextID, "NULL" for the HUD's ammunition count). G35:
+// Check, Cycle, CycleArrow, CycleMechs, CycleMission, CycleSelectionMovie,
+// CycleSelectionSprite, CycleSelectionText, List, MechSelectionProfile,
+// Slider, SliderArrow; G36: 3D, FrameRateGraph, MsnImage, MsnMovie,
+// MsnSound, RHUD, Sound, SpriteStat, StatSwipe; G37: Compass, Damage,
+// Directicator, HUDArrow, Link, Radar, StatText, TargetingModeIndicator, Wep.
+std::unique_ptr<engine::RuntimeObj> MAComponentCheck_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentCycle_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentCycleArrow_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentCycleMechs_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentCycleMission_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentCycleSelectionMovie_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentCycleSelectionSprite_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentCycleSelectionText_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentList_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentMechSelectionProfile_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentSlider_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentSliderArrow_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponent3D_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentFrameRateGraph_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentMsnImage_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentMsnMovie_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentMsnSound_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentRHUD_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentSound_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentSpriteStat_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentStatSwipe_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentCompass_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentDamage_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentDirecticator_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentHUDArrow_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentLink_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentRadar_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentStatText_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentTargetingModeIndicator_Create();
+std::unique_ptr<engine::RuntimeObj> MAComponentWep_Create();
 
 // Attaches the stand-ins above as the classes' factories (registerG34). The
 // unit that ports a class deletes its stub and its line here.

@@ -324,8 +324,11 @@ class the registry cannot make loads nothing (MA 0x0002c1f0), so until
 those units land each is registered with a stub factory that makes its
 nearest ancestor ported here (MAComponent, MAComponentDebugText,
 MAComponentSprite, MAComponentMaskedImage or MAComponentMovie, from the
-class table's parents): the form loads, and those components load the
-attributes they share and draw as their ancestor does. The unit that ports a
+class table's parents; plain MAComponent for StatText, Wep and
+CycleSelectionText, whose words the class computes: a stand-in text would
+draw the string table's entry for their FontTextID, "NULL" for the HUD's
+ammunition count): the form loads, and those components load the attributes
+they share and draw as their ancestor does. The unit that ports a
 class deletes its stub and its line in `registerPendingComponentClasses`. Since the stub sweep after wave 3 the 2D layer, the text
 writer, fonts, text and movies (E06, with `Sprite2DMgr::get` for G01's
 SpriteBatch::Get), the players, the local players' inputs and GameOptions

@@ -102,7 +102,7 @@ std::unique_ptr<engine::RuntimeObj> MAComponentCycleSelectionSprite_Create() {
 
 std::unique_ptr<engine::RuntimeObj> MAComponentCycleSelectionText_Create() {
     MA_PENDING(0x000a6e80, "MAComponentCycleSelectionText::Create");
-    return MAComponentDebugText::create();
+    return MAComponent::create();
 }
 
 std::unique_ptr<engine::RuntimeObj> MAComponentList_Create() {
@@ -202,7 +202,7 @@ std::unique_ptr<engine::RuntimeObj> MAComponentRadar_Create() {
 
 std::unique_ptr<engine::RuntimeObj> MAComponentStatText_Create() {
     MA_PENDING(0x000b5ec0, "MAComponentStatText::Create");
-    return MAComponentDebugText::create();
+    return MAComponent::create();
 }
 
 std::unique_ptr<engine::RuntimeObj> MAComponentTargetingModeIndicator_Create() {
@@ -212,7 +212,7 @@ std::unique_ptr<engine::RuntimeObj> MAComponentTargetingModeIndicator_Create() {
 
 std::unique_ptr<engine::RuntimeObj> MAComponentWep_Create() {
     MA_PENDING(0x000b41d0, "MAComponentWep::Create");
-    return MAComponentDebugText::create();
+    return MAComponent::create();
 }
 
 void registerPendingComponentClasses(engine::Registry& registry) {
