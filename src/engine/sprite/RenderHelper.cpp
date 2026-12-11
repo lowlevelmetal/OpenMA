@@ -100,6 +100,25 @@ bool RenderHelper::attach(mgD3DRenderer* renderer) {
     return true;
 }
 
+// OpenMA (see the header): the last detach releases what attach made.
+bool RenderHelper::detach() {
+    if (--m_attachCount > 0)
+        return false;
+    releaseFixedMeshes();
+    m_renderer = nullptr;
+    if (g_instance != nullptr)
+        delete g_instance; // normally this one
+    return true;
+}
+
+void RenderHelper::releaseFixedMeshes() {
+    for (mgMesh** mesh : {&m_quad, &m_colorQuad, &m_box, &m_wireCube, &m_point, &m_line, &m_lines}) {
+        if (*mesh != nullptr)
+            (*mesh)->release(); // slot 29
+        *mesh = nullptr;
+    }
+}
+
 // MA 0x0004aa60
 bool RenderHelper::makeFixedMeshes() {
     m_quad = makeQuad();

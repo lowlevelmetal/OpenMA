@@ -152,6 +152,20 @@ LightGlowShader* LightGlow::sharedShader() {
     return g_glowShader;
 }
 
+// OpenMA (see the header).
+void LightGlow::releaseSharedQuad() {
+    mgMesh* quad = g_glowQuad;
+    g_glowQuad = nullptr;
+    if (quad != nullptr)
+        quad->release(); // mesh slot 29
+}
+
+// OpenMA (see the header).
+void LightGlow::forgetShared() {
+    g_glowQuad = nullptr;
+    g_glowShader = nullptr;
+}
+
 // --- LightGlow -------------------------------------------------------------------------------
 
 // MA 0x0005c080 LightGlow::LightGlow

@@ -131,6 +131,19 @@ mgMaterialBase* Object3D::shadowVolumeMaterial() {
     return g_shadowVolumeMaterial;
 }
 
+// OpenMA (see the header): as an Object3D's own release of the shader.
+void Object3D::releaseSharedResources() {
+    releaseShared(g_lightmapPassShader);
+}
+
+// OpenMA (see the header).
+void Object3D::forgetSharedResources() {
+    g_shadowVolumeShader = nullptr;
+    g_lightmapPassShader = nullptr;
+    g_projectedShadowMaterial = nullptr;
+    g_shadowVolumeMaterial = nullptr;
+}
+
 // MA 0x00053e70: a SOLID material (type 0) whose render state overrides
 // (mask | 0x21) with bit 0 and bit 9 set and bit 1 cleared.
 mgMaterialBase* Object3D::createProjectedShadowMaterial() const {

@@ -388,7 +388,19 @@ bool App::initRenderer() {
         return false;
     (engine::RenderHelper::get())->attach(renderer); // MA 0x0004ae80
     engine::Sprite2DMgr::get()->attach(renderer);    // MA 0x00048bf0
-    return renderer->createCamera(&m_camera);        // slot 34 (+0x88)
+    m_rendererAttached = true;
+    return renderer->createCamera(&m_camera); // slot 34 (+0x88)
+}
+
+// OpenMA (see the header).
+void App::detachRenderer() {
+    if (!m_rendererAttached)
+        return;
+    m_rendererAttached = false;
+    if (engine::Sprite2DMgr* batch = engine::Sprite2DMgr::current())
+        batch->detach();
+    if (engine::RenderHelper* helper = engine::RenderHelper::current())
+        helper->detach();
 }
 
 // MA 0x00011720 App::Shutdown

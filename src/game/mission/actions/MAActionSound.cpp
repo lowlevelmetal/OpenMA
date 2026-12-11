@@ -85,6 +85,11 @@ const std::vector<std::uint32_t>& MAActionSound::interruptibleSounds() {
     return g_interruptible;
 }
 
+// OpenMA (see the header).
+void MAActionSound::forgetInterruptibleSounds() {
+    g_interruptible.clear();
+}
+
 // MA 0x0016d010 MAActionSound::Execute
 void MAActionSound::perform(MoeEntity* /*source*/) {
     if (m_soundEvent.empty())

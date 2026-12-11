@@ -324,6 +324,15 @@ public:
     // -vsynch:on|off, 60 Hz), Renderer::Init, the debug-shape helper and the
     // sprite batcher given the renderer, the App's camera (+0x44).
     bool initRenderer();
+    // OpenMA, the soft relaunch (which stands in for XLaunchNewImage): what
+    // InitRenderer attached is detached again while the renderer exists (the
+    // original's process ends with both attached): the sprite batcher
+    // (Sprite2DMgr::Detach, MA 0x00048e50; the scene's own attach is undone
+    // by SceneMgr::Shutdown, MA 0x0004bd00, and the last detach releases the
+    // pools' meshes and deletes it) and the debug-shape helper (OpenMA's
+    // RenderHelper::detach), so that the next boot's InitRenderer attaches
+    // fresh ones to its renderer. Nothing when InitRenderer did not attach.
+    void detachRenderer();
     // MA 0x00012540 App::RenderScene(skipBegin): the terrain's size to the
     // scene, the blob shadows, the scene drawn between Clear(0x16) /
     // BeginScene and EndScene (unless skipBegin), the App's camera made the
@@ -449,6 +458,7 @@ private:
     std::uint32_t m_timedOverlayExpiry = 0;        // +0x54 (GetTickCount)
     bool m_debugCamera = false;                    // +0x58
     std::uint32_t m_window60 = 0;                  // +0x60 (RenderWindow's first word)
+    bool m_rendererAttached = false;               // OpenMA: InitRenderer attached the two helpers
 
     // OpenMA: the loops as phases, and what the last pass draws.
     Phase m_phase = Phase::NotStarted;

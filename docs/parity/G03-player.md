@@ -286,7 +286,7 @@ nothing sets them.
 | --- | --- | --- | --- |
 | `GameOptions::GameOptions` | `0x000e52d0 GameOptions::GameOptions`, `0x000e5710 FUN_000e5710` | verified | assembly read: the six strings at +0x00..+0x3c, five at +0x48, the player choices at +0xa8 |
 | `~GameOptions` | `0x000e53e0 FUN_000e53e0`, `0x000e57a0 FUN_000e57a0` | verified |  |
-| `GameOptions::create`, `get` | `0x000e5590 GameOptions::Create`, `0x000e5620 GameOptions::Get` | verified |  |
+| `GameOptions::create`, `get` | `0x000e5590 GameOptions::Create`, `0x000e5620 GameOptions::Get` | verified | the singleton 0x00387d68 lives until the process ends; OpenMA's soft relaunch destroys it (`GameOptions::destroy`, G01's teardown): it cached the destroyed World's MechAssaultSettings entity (settingsEntity, 0x000e54a0) and PlayerList::ResetLives read it at the relaunched session's start. |
 | `GameOptions::loadGameOptIni` | `0x000e5100 GameOptions::LoadGameOptIni` | deviation | no T: drive: the file comes from a source the app may set (none by default, as on a retail console where nothing writes it); "%d" (0x52b09c) |
 | `GameOptions::levelMissionType` (was `levelRootField114`) | `0x000e5260 FUN_000e5260` | deviation | the level root's MissionType (MARoot +0x114, unit G27, read directly); OpenMA: 0 without a root or when it is no MARoot |
 | `GameOptions::clearAllowedMechs` | `0x000e5290 FUN_000e5290` | verified | named GameOptions_RefreshHeader by unit G02 |

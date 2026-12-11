@@ -167,7 +167,7 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | --- | --- | --- | --- |
 | `MAFrontEndManager::MAFrontEndManager` | `0x000812c0 MAFrontEndManager::ctor` | verified | |
 | `~MAFrontEndManager` | `0x000812e0 MAFrontEndManager::dtor`, `0x000813d0` (deleting) | verified | the background form, then the GoGuiManager |
-| `start` | `0x000813f0` | verified | a title launch's class (0x00365378, pending) when registered; else "menu_start" (removed) of the App's launch store (`launch::store`, unit G01) when registered; else MAMenuTitle; after the first time MAMenuMain |
+| `start` | `0x000813f0` | verified | a title launch's class (0x00365378, pending) when registered; else "menu_start" (removed) of the App's launch store (`launch::store`, unit G01) when registered; else MAMenuTitle; after the first time MAMenuMain. The byte 0x00383855 is once per process: OpenMA's soft relaunch clears it (`setStartedOnce(false)` from G01's teardown); before, every relaunched boot went straight to MAMenuMain and left "menu_start" in the store (the campaign's MACampaignManager after a mission). The menus' device 0x003838f8 and the attract timer's 0x003838f4 are cleared too |
 | `openHud` | `0x00081330 MAFrontEndManager::OpenHUD` | verified | |
 | `MenuClassList::init`, `free`, `push`, `bytes` | `0x00081340`, `0x00081380`, `0x000813b0` | deviation | push refuses past the capacity (the original writes on) |
 

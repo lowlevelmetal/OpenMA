@@ -120,6 +120,18 @@ public:
     static mgMesh* sharedQuad();
     static LightGlowShader* sharedShader();
 
+    // OpenMA, the soft relaunch (which stands in for XLaunchNewImage: the
+    // original's process ends holding both). releaseSharedQuad gives back
+    // the reference MA 0x0005bf30 keeps on the quad for the process, while
+    // the renderer it came from exists: the glows still alive keep theirs,
+    // and the last of them frees the quad and, with its own release, the
+    // shader. forgetShared, once the World and its renderer are gone, drops
+    // whatever the two pointers still name (freed with the renderer, or held
+    // by a glow that was never destroyed), so that the next boot's first
+    // glow makes both again.
+    static void releaseSharedQuad();
+    static void forgetShared();
+
 private:
     // MA 0x0005c180: the shared quad (2 by 2) of the renderer kept; false
     // when there is none.

@@ -50,6 +50,12 @@ public:
     static void stopInterruptibleSounds();
     // 0x389168..0x389170: the handles of the interruptible sounds playing.
     static const std::vector<std::uint32_t>& interruptibleSounds();
+    // OpenMA, the soft relaunch (which stands in for XLaunchNewImage): the
+    // list emptied without stopping anything, as a new process finds it. Its
+    // handles were the destroyed ChatterBox's, whose successor numbers its
+    // events from 1 again: the next session's first interrupting sound
+    // stopped whichever of its own events had those numbers.
+    static void forgetInterruptibleSounds();
 
     // +0x20 slot 0: MA 0x0016d2e0 MAActionSound::SaveProperties (SoundEvent
     // string; InterruptableSound, InterruptsOtherSound, StopsMusic int32).

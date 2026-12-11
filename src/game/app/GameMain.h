@@ -53,6 +53,11 @@ private:
     void boot();
     void relaunch(std::optional<std::vector<std::byte>> launchData);
     void teardown();
+    // OpenMA, the two ends of the teardown: the renderer's objects that
+    // process globals hold given back while it exists, and the globals that
+    // a new process finds empty emptied once the World is gone.
+    void releaseWhileRendererExists();
+    void forgetProcessState();
     void drawFailedInitScreen();
 
     AppHost& m_host;

@@ -515,6 +515,12 @@ void MACorporal::preDamage(const engine::MoeMsg& msg) {
         m_lastAttacker = attacker;
 }
 
+// OpenMA (see the header).
+void MACorporal::forgetHitSoundTimes() {
+    s_lastProjectileHitSound = 0;
+    s_lastRamSound = 0;
+}
+
 // MA 0x000e7080 MACorporal::ApplyDamage: a direct hit by a moving player's
 // vehicle (tank, vehicle, flyer or mech) on anything but a soldier plays
 // "Bld-Metal Hits" at most every 500 ms; a projectile hit while alive (or
