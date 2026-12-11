@@ -533,6 +533,39 @@ TEST(SceneNodeFrameRate, DrawWorldBlendsWithinAGameFrame) {
     node->destroyTree();
 }
 
+// OpenMA (frame rate, docs/framerate.md 3.2, 3.4): computing the same matrix
+// again after the game frame ended keeps the blend; a node that keeps moving
+// fast (a projectile, 10 to 50 units a game frame) blends; a teleport after
+// it does not.
+TEST(SceneNodeFrameRate, SameMatrixKeepsTheBlendAndFastMovesBlend) {
+    SceneNode* node = makeNode("n");
+    node->updateTransforms(true);
+    SceneNode::finishGameFrame();
+    node->setPosition({2, 0, 0});
+    node->updateTransforms(false);
+    SceneNode::finishGameFrame();
+    node->markDirty();
+    node->updateTransforms(false); // recomputed while drawing: unchanged
+    EXPECT_TRUE(node->drawsBlended());
+    EXPECT_FLOAT_EQ(node->drawWorld(0.5f).m[3][0], 1.0f);
+    // A bolt accelerating from 8 to 48 units a game frame.
+    float x = 2.0f;
+    for (const float step : {8.0f, 16.0f, 30.0f, 48.0f}) {
+        x += step;
+        node->setPosition({x, 0, 0});
+        node->updateTransforms(false);
+        SceneNode::finishGameFrame();
+        EXPECT_TRUE(node->drawsBlended()) << "a move of " << step;
+    }
+    // Taken back to a pool far away.
+    node->setPosition({x + 1800.0f, 0, 0});
+    node->updateTransforms(false);
+    SceneNode::finishGameFrame();
+    EXPECT_FALSE(node->drawsBlended());
+    expectMatrixEq(node->drawWorld(0.5f), node->world());
+    node->destroyTree();
+}
+
 // MA 0x0004ba60 SceneMgr::SceneMgr, 0x0004be50 Init, 0x0004bd00 Shutdown,
 // 0x0004b7f0/0x0004b810 the global parameters, 0x0004b9c0 UnregisterCamera
 TEST(SceneManager, InitFailsCleanlyWithoutARenderer) {

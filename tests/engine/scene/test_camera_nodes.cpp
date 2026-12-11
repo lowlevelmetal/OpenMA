@@ -203,6 +203,38 @@ TEST(CameraNodes, BeginViewUsesTheLocalTransformAndBlendsBetweenFrames) {
     RenderItem::setDrawAlpha(1.0f);
 }
 
+// OpenMA (frame rate, docs/framerate.md 3.2): a controller that answers true
+// (every camera with a fade overlay or letterbox bars has one) marks the node
+// dirty each time its world matrix is computed. The view still blends, also
+// after a view hook computed the node again once the game frame had ended; a
+// pose set after the last computation is drawn as it is.
+TEST(CameraNodes, ViewBlendsWhileAControllerKeepsTheNodeDirty) {
+    mgD3DRenderer d3d;
+    CameraNode node(&d3d);
+    node.insertController(new CountingController(), 0); // the list's reference, released by the node
+    node.setPosition({0, 0, 0});
+    node.updateTransforms(true);
+    SceneNode::finishGameFrame();
+    node.setPosition({4, 0, 0});
+    node.updateTransforms(false);
+    SceneNode::finishGameFrame();
+    ASSERT_NE(node.flags() & kLocalDirty, 0u) << "the controller marked the node dirty";
+    node.updateTransforms(false); // a view hook after the game frame: the same matrix
+    RenderItem::setDrawAlpha(0.25f);
+    Vec3 p;
+    node.beginView();
+    node.camera()->position(&p);
+    EXPECT_FLOAT_EQ(p.x, 1.0f);
+    node.endView();
+    // Moved after its world matrix was computed: the local pose is newer.
+    node.setPosition({8, 0, 0});
+    node.beginView();
+    node.camera()->position(&p);
+    EXPECT_EQ(p, (Vec3{8, 0, 0}));
+    node.endView();
+    RenderItem::setDrawAlpha(1.0f);
+}
+
 // MA 0x0005b150, MA 0x0005b0a0 SetColor, MA 0x0005b100 SetRect, MA
 // 0x0005b130 SetVisible
 TEST(CameraControllers, DefaultsAndSetters) {
