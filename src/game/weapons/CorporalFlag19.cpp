@@ -7,8 +7,8 @@ namespace ma::game {
 // MA 0x000c6c90 MACorporal::SetFlag19: only the argument's low bit reaches
 // bit 19.
 void MACorporal::setFlag19(bool on) {
-    const std::uint32_t bit = static_cast<std::uint32_t>(on) << 19;
-    m_corporalFlags ^= (bit ^ m_corporalFlags) & 0x80000u;
+    constexpr std::uint32_t kFlag19 = 0x80000u;
+    m_corporalFlags = on ? (m_corporalFlags | kFlag19) : (m_corporalFlags & ~kFlag19);
 }
 
 } // namespace ma::game
