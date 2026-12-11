@@ -11,6 +11,7 @@
 #include "core/StringUtil.h"
 #include "core/Trace.h"
 #include "core/Version.h"
+#include "engine/core/GameClock.h"
 #include "input/ControlsPage.h"
 #include "platform/Clock.h"
 #include "platform/Dialogs.h"
@@ -275,6 +276,13 @@ audio::OutputLayout outputLayout(settings::SpeakerSetup speakers) {
                                                           : audio::OutputLayout::Stereo;
 }
 
+// The frame cap's pacing (FrameLimiter). The Original setting (30) paces at the console's 30000/1001 pictures
+// a second, the GameClock's cadence, so that every drawn frame runs one game frame; at exactly 30 a drawn
+// frame would run none every 16.7 seconds (a picture shown twice).
+double limiterRate(int frameCap) {
+    return frameCap == 30 ? engine::GameClock::kOriginalDrawRate : static_cast<double>(frameCap);
+}
+
 // Opens the sound output from [Audio]: the speakers' mix on the chosen device (the system's default when
 // none is chosen or it is gone). Without one the game runs silent.
 void openAudio(Context& ctx) {
@@ -369,7 +377,7 @@ int run(const CommandLine& cl) {
     platform::FrameClock clock;
     platform::VsyncPacer vsyncPacer; // OpenMA (frame rate): see the frame's dt below
     platform::FrameLimiter limiter;
-    limiter.setTargetFps(ctx.display.frameCap);
+    limiter.setTargetFps(limiterRate(ctx.display.frameCap));
     int frame = 0;
     bool active = true; // the window has the input focus
     double fpsStart = -1.0, fpsShown = 0.0, msShown = 0.0; // the frame rate counter (F10)
@@ -533,8 +541,8 @@ int run(const CommandLine& cl) {
             dev.requestCapture();
         // The settings can change the cap while running (a new target restarts the pacing, so only on a
         // change).
-        if (limiter.targetFps() != static_cast<double>(ctx.display.frameCap))
-            limiter.setTargetFps(ctx.display.frameCap);
+        if (limiter.targetFps() != limiterRate(ctx.display.frameCap))
+            limiter.setTargetFps(limiterRate(ctx.display.frameCap));
         limiter.wait();
         {
             const timing::Scope t("end");
