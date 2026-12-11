@@ -139,11 +139,7 @@ void* MAEnvironment_get();
 void MAEnvironment_spawnBuildingFire(void* environment, std::string_view path, const Vec3& local,
                                      engine::SceneNode* node);
 
-// --- G11/G13: path graphs and roads ----------------------------------------------------------
-// MA 0x00387ae8: the path database (MAPathDB, unit G11); null while pending.
-void* MAPathDB_instance();
-// MA 0x00132be0 MAPathDB::GetGraph(i)
-engine::MoePathGraph* MAPathDB_getGraph(void* db, std::int32_t i);
+// --- G13: roads ------------------------------------------------------------------------------
 // MA 0x0011faa0 RoadDef::ParseRoadsSection, MA 0x0011d280 RoadNode::Transform
 // (the tools build only; nothing in retail reaches them).
 void RoadDef_parseRoadsSection(std::vector<RoadNode*>& nodes, std::uint32_t ownerUid);

@@ -19,6 +19,7 @@
 #include "engine/spatial/BoundingVolume.h"
 #include "engine/spatial/SDS.h"
 #include "engine/terrain/Terrain.h"
+#include "game/ai/MAPathDB.h"
 #include "game/audio/ChatterBox.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
@@ -792,11 +793,11 @@ void MACorporal::clonePowerupDrops() {
 void MACorporal::updatePathBlockers() {
     if (!m_hasRoads)
         return;
-    void* db = pending::MAPathDB_instance();
+    MAPathDB* db = MAPathDB::current(); // 0x00387ae8
     if (!db)
         return;
     for (std::int32_t i = 0; i < 2; ++i) {
-        if (engine::MoePathGraph* graph = pending::MAPathDB_getGraph(db, i))
+        if (engine::MoePathGraph* graph = db->graph(i)) // MA 0x00132be0
             graph->setTypeOfOwnedNodes(static_cast<std::int32_t>(m_uid), bodyPosition(), 100.0f, 0);
     }
 }
