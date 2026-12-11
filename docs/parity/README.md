@@ -78,6 +78,7 @@ Missing table, original functions or areas nothing ports yet.
 | GoGui components B: the barrels and their selection components and arrows, the slider and its arrow, the list, the check box | [G35](G35-gogui-components-b.md) | game | 130 | 106 | 0 | 19 | 1 | 0 | 4 | 0 |
 | GoGui components C: the button sound, the briefing voice, movie and image, the statistic sprites and swipes, the right HUD band, the 3D model viewer, the frame rate graph | [G36](G36-gogui-components-c.md) | game | 77 | 63 | 1 | 12 | 0 | 0 | 1 | 0 |
 | The HUD's instruments: radar, compass, directicator, statistic text, targeting mode indicator; the weapon text, objective arrow, damage paper doll and linking component no form uses | [G37](G37-gogui-components-d.md) | game | 92 | 76 | 0 | 15 | 1 | 0 | 0 | 0 |
+| AI states part 2: the flyers', turrets', tanks' and vehicles' states, the shared patrol, defend and follow bodies | [G42](G42-ai-states-2.md) | game | 71 | 60 | 2 | 6 | 1 | 0 | 2 | 0 |
 | All | | | 3469 | 2807 | 64 | 363 | 79 | 8 | 148 | 155 |
 
 The original's own code is ported in the units of the port plan into the

@@ -419,6 +419,10 @@ public:
     bool forceLandHeight() const { return m_forceLandHeight; }
     float initialHeight() const { return m_initialHeight; }
     std::int32_t respondState() const { return m_respondState; }
+    // +0x178 and +0x17c: the respond state being reached and the one requested
+    // (MATurretAttackState::OnUpdate, unit G42, waits while either is set).
+    std::int32_t respondActivating() const { return m_respondActivating; }
+    std::int32_t respondRequested() const { return m_respondRequested; }
 
 protected:
     // +0x98: the observer base (engine::SceneObserver).
