@@ -19,6 +19,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ma::xgfx {
@@ -126,10 +127,17 @@ public:
     render::TextureHandle handle() const { return m_handle; }
     bool renderTarget() const { return m_renderTarget; }
 
+    // OpenMA development aid: the file the texture was loaded from, which
+    // the draw trace (OPENMA_DEBUG_XGFX_TRACE) names and the draw filter
+    // (OPENMA_DEBUG_XGFX_SKIP) matches. Drawing does not depend on it.
+    void setDebugName(std::string name) { m_debugName = std::move(name); }
+    const std::string& debugName() const { return m_debugName; }
+
 private:
     friend class Device;
     Texture() = default;
 
+    std::string m_debugName;
     render::Device* m_rhi = nullptr;
     render::TextureHandle m_handle;
     std::uint32_t m_width = 0, m_height = 0, m_levels = 1, m_format = D3DFMT_UNKNOWN;
