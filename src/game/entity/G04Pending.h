@@ -70,8 +70,9 @@ bool MATank_field8a5(const engine::MoeEntity* tank);
 float MAWeaponLoadout_groupMaxRange(engine::MoeEntity* loadout, std::int32_t group, std::int32_t a,
                                     std::int32_t b);                         // MA 0x000c5810
 float MAWeaponLoadout_c5760(engine::MoeEntity* loadout, std::int32_t group); // MA 0x000c5760
-void MAWeaponLoadout_countActiveBarrels(engine::MoeEntity* loadout, std::int32_t group, std::int32_t a,
-                                        std::int32_t b);                             // MA 0x000c58f0
+std::int32_t MAWeaponLoadout_countActiveBarrels(engine::MoeEntity* loadout, std::int32_t group,
+                                                std::int32_t a,
+                                                std::int32_t b);                     // MA 0x000c58f0
 float MAWeaponLoadout_c56b0(engine::MoeEntity* loadout, std::int32_t group);         // MA 0x000c56b0
 void MAWeaponLoadout_c5f40(engine::MoeEntity* loadout, bool on);                     // MA 0x000c5f40
 void MAWeaponLoadout_c6370(engine::MoeEntity* loadout, std::int32_t i);              // MA 0x000c6370

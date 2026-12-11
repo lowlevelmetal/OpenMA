@@ -68,9 +68,10 @@ float MAWeaponLoadout_c5760(MoeEntity* /*loadout*/, std::int32_t /*group*/) {
     return 0.0f;
 }
 
-void MAWeaponLoadout_countActiveBarrels(MoeEntity* /*loadout*/, std::int32_t /*group*/, std::int32_t /*a*/,
-                                        std::int32_t /*b*/) {
+std::int32_t MAWeaponLoadout_countActiveBarrels(MoeEntity* /*loadout*/, std::int32_t /*group*/,
+                                                std::int32_t /*a*/, std::int32_t /*b*/) {
     MA_PENDING(0x000c58f0, "MAWeaponLoadout::CountActiveBarrels");
+    return 0;
 }
 
 float MAWeaponLoadout_c56b0(MoeEntity* /*loadout*/, std::int32_t /*group*/) {

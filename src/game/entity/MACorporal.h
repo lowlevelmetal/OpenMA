@@ -307,10 +307,12 @@ public:
     bool loadRoadNodes();
     // MA 0x000e6110, 0x000e6150, 0x000e6180, 0x000e61a0, 0x000e61c0,
     // 0x000e62a0, 0x000e62d0, 0x000e7a90: the loadout's answers (0 without a
-    // loadout).
+    // loadout). countSelectedBarrels answers the loadout's count of the
+    // selected group's barrels (MAComponentSpriteStat's "Number of Barrels"
+    // reads it).
     bool groupInRange(std::int32_t group);
     X87 selectedGroupValue();
-    void countSelectedBarrels();
+    std::int32_t countSelectedBarrels();
     X87 groupC56b0(std::int32_t group);
     void releaseTriggers();
     void resetWeapons();
