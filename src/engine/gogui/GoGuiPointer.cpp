@@ -11,6 +11,7 @@ struct State {
     bool lastRight = false;
     float wheel = 0.0f; // the turn not taken yet, fractions kept
     double sinceTake = 0.0;
+    bool known = false; // frame.position is where the pointer was last seen (kept while unavailable)
     bool menuWantsPointer = false;
 };
 
@@ -34,7 +35,11 @@ void GoGuiPointer::feed(bool available, Vec2 position, bool leftDown, bool leftP
                         bool rightPressed, float wheel, int port, double dt) {
     State& s = state();
     if (!available) {
+        // Everything pending dropped; where the pointer was is kept, so that coming back where it was (after a
+        // key capture, say) does not count as a move that takes the focus.
+        const Vec2 last = s.frame.position;
         s.frame = {};
+        s.frame.position = last;
         s.wheel = 0.0f;
         s.lastLeft = leftDown;
         s.lastRight = rightDown;
@@ -46,8 +51,9 @@ void GoGuiPointer::feed(bool available, Vec2 position, bool leftDown, bool leftP
         dropEdges(s);
         s.sinceTake = 0.0;
     }
-    if (!s.frame.available || position.x != s.frame.position.x || position.y != s.frame.position.y)
+    if (!s.known || position.x != s.frame.position.x || position.y != s.frame.position.y)
         s.frame.moved = true;
+    s.known = true;
     s.frame.available = true;
     s.frame.position = position;
     s.frame.port = port;

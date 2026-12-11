@@ -278,8 +278,9 @@ OptionList videoPage(SettingsModel& model) {
                 model.changeDisplay([m](DisplaySettings& d) { d.fovMode = m; });
             },
             0,
-            "Original: the original's 4:3 view. Widescreen (OpenMA): the view keeps its height and widens to "
-            "fill the window.");
+            // OpenMA: kept in [Display] FOV; nothing draws by it yet (the picture is stretched to the window).
+            "Original: the original's 4:3 view. Widescreen (OpenMA): the view keeps its height and widens. "
+            "Not applied yet.");
     }
     {
         std::vector<std::string> names{"50%", "67%", "75%", "100%", "125%", "150%", "200%"};
@@ -367,7 +368,9 @@ OptionList videoPage(SettingsModel& model) {
     list.slider(
         "gamma", "Gamma", 0.5f, 2.0f, 0.05f, "%.2f", [&s] { return s.display.gamma; },
         [&model](float v) { model.changeDisplay([v](DisplaySettings& d) { d.gamma = v; }); }, defaults.gamma,
-        "Brightens (above 1) or darkens the picture's mid-tones (OpenMA); 1.00 is the game's own picture.");
+        // OpenMA: kept in [Display] Gamma; the renderer's output pass has no gamma ramp yet.
+        "Brightens (above 1) or darkens the picture's mid-tones (OpenMA); 1.00 is the game's own picture. "
+        "Not applied yet.");
     list.choice(
         "uiscale", "Menus and HUD", {"Fit 4:3", "Stretch", "Whole pixels"},
         [&s] { return static_cast<int>(s.display.uiScale); },

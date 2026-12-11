@@ -191,6 +191,27 @@ TEST_F(DispatchTest, BackPopsWhenTheStackAllows) {
     d.removeAllForms();
 }
 
+// MA 0x000869f0: B let go on a screen that cannot go back ends that frame's buttons; an A let go in the
+// same frame is not taken (the button stays pressed until a later release).
+TEST_F(DispatchTest, RefusedBackEndsTheFramesButtons) {
+    PadRig pad;
+    RecordingScreen d;
+    d.addForm(&form);
+    d.open();
+    ASSERT_TRUE(d.focusFirstComponent());
+    d.allowBack = false;
+    pad.frame({{input::kChA, 1.0f}, {input::kChB, 1.0f}});
+    EXPECT_EQ(d.process(), engine::kCommandNone);
+    EXPECT_EQ(d.pressed(), named("top"));
+    pad.frame({{input::kChA, 0.0f}, {input::kChB, 0.0f}});
+    EXPECT_EQ(d.process(), engine::kCommandNone);
+    EXPECT_EQ(d.pressed(), named("top"));
+    EXPECT_EQ(d.log.back(), "notify 2 -");
+    for (const std::string& entry : d.log)
+        EXPECT_NE(entry, "activate top");
+    d.removeAllForms();
+}
+
 // MA 0x000865a0 HandleNavigation: a D-pad press moves the focus at once; a
 // held direction repeats once it has been held 0.25 s.
 TEST_F(DispatchTest, DpadMovesTheFocusAndRepeats) {

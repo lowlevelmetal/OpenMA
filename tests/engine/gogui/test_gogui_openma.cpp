@@ -114,6 +114,24 @@ TEST(GoGuiPointer, ClicksAndTurnsWaitForAGameFrame) {
     GoGuiPointer::reset();
 }
 
+// Unavailable for a while (a key capture, the window in the background) and back where it was: not a move,
+// so the focus the pads or the keyboard gave stays; back somewhere else: a move.
+TEST(GoGuiPointer, BackWhereItWasIsNotAMove) {
+    GoGuiPointer::reset();
+    GoGuiPointer::feed(true, {5.0f, 5.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    EXPECT_TRUE(GoGuiPointer::take().moved); // the first sight of it
+    GoGuiPointer::feed(false, {5.0f, 5.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    EXPECT_FALSE(GoGuiPointer::take().available);
+    GoGuiPointer::feed(true, {5.0f, 5.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    PointerFrame p = GoGuiPointer::take();
+    EXPECT_TRUE(p.available);
+    EXPECT_FALSE(p.moved);
+    GoGuiPointer::feed(false, {5.0f, 5.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    GoGuiPointer::feed(true, {6.0f, 5.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    EXPECT_TRUE(GoGuiPointer::take().moved);
+    GoGuiPointer::reset();
+}
+
 TEST(GoGuiPointer, TheMenuSaysWhetherItTakesThePointer) {
     GoGuiPointer::setMenuWantsPointer(true);
     EXPECT_TRUE(GoGuiPointer::menuWantsPointer());

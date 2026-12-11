@@ -125,6 +125,10 @@ public:
     // through a binding row's cells; the d-pad's repeat as the original's.
     void handleNavigation() override;
     void navigatePointer(int step) override;
+    // A shown row's band (its label and the space about its widget): the
+    // row's barrel, slider or button, a binding row's focused cell (else its
+    // first), so that pointing at a label focuses its row.
+    engine::GoGuiComponent* pointerFocusAt(const Vec2& point) const override;
     void onFocusChanged(engine::GoGuiComponent* from, engine::GoGuiComponent* to) override;
     void bindMenuButtons() override;
 

@@ -381,7 +381,9 @@ OpenMAMenuSettings::Layout OpenMAMenuSettings::layoutFor(ui::SettingsPage page, 
     Layout l;
     if (page == ui::SettingsPage::KeyBindings) {
         l.labelRight = 214;
-        l.listTop = 104;
+        l.listTop = 104; // under the column heads
+        // A row fewer, so that the list (and its down arrow under it) ends above the help as the others do.
+        l.visibleRows = 7;
     }
     if (inGame) {
         l.box = {40, 36, 560, 408};
@@ -920,6 +922,29 @@ void OpenMAMenuSettings::navigatePointer(int step) {
         moveRows(step < 0 ? -1 : 1);
 }
 
+GoGuiComponent* OpenMAMenuSettings::pointerFocusAt(const Vec2& point) const {
+    const Layout& l = m_layout;
+    if (point.x < static_cast<float>(l.labelLeft) || point.x >= static_cast<float>(640 - l.labelLeft))
+        return nullptr;
+    const int last = std::min(static_cast<int>(m_rows.size()), m_first + l.visibleRows);
+    for (int i = m_first; i < last; ++i) {
+        const Row& r = m_rows[static_cast<std::size_t>(i)];
+        if (point.y < static_cast<float>(r.y) || point.y >= static_cast<float>(r.y + l.rowSpacing))
+            continue;
+        if (!rowFocusable(i))
+            return nullptr;
+        if (r.option->kind != Option::Kind::Binding)
+            return r.widget;
+        if (i == m_focusRow && r.cells[static_cast<std::size_t>(m_focusCell)] != nullptr)
+            return r.cells[static_cast<std::size_t>(m_focusCell)];
+        for (GoGuiComponent* cell : r.cells)
+            if (cell != nullptr)
+                return cell;
+        return nullptr;
+    }
+    return nullptr;
+}
+
 void OpenMAMenuSettings::open() {
     destroyForm();
     m_committed = false;
@@ -1094,7 +1119,9 @@ void OpenMAMenuSettings::syncRows() {
             break;
         }
         case Option::Kind::Text:
-            setText(r.valueText, openma_menus::menuText(o->valueText()), r.value);
+            // A name as it is written (the graphics device, a file's path: Linux's are case-sensitive), in the
+            // legends' small mixed-case font.
+            setText(r.valueText, openma_menus::menuText(o->valueText(), false), r.value);
             break;
         case Option::Kind::Binding:
             for (int i = 0; i < 3; ++i)

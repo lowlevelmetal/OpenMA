@@ -322,8 +322,12 @@ std::uint32_t MAGoGuiDispatch::processButtons() {
     if (m_backSound && ((m_faceButtons && pressed(m_b)) || pressed(m_back)))
         ChatterBox::get()->playEvent(("FE_Back"), nullptr, false);
     if ((m_faceButtons && released(m_b)) || released(m_back)) {
-        if (const std::uint32_t command = requestBack(); command != engine::kCommandNone)
-            return command;
+        notifyCommand(engine::kCommandReject, nullptr);
+        // A screen that cannot go back ends the buttons here: an A or Start of the same frame is not taken.
+        if (!canGoBack()) // slot 20
+            return engine::kCommandNone;
+        if (m_manager != nullptr && m_manager->requestPop())
+            return engine::kCommandReject;
     }
     if (((m_faceButtons && pressed(m_a)) || pressed(m_start)) && m_pressed == nullptr && m_focus != nullptr) {
         GoGuiComponent* focus = m_focus;
@@ -345,7 +349,8 @@ std::uint32_t MAGoGuiDispatch::processButtons() {
     return engine::kCommandNone;
 }
 
-// ProcessButtons' back (MA 0x000869f0, B or Back let go), shared with the pointer's (OpenMA).
+// OpenMA: the pointer's back (a right click, the B legend), as ProcessButtons' (MA 0x000869f0) for B or Back
+// let go.
 std::uint32_t MAGoGuiDispatch::requestBack() {
     notifyCommand(engine::kCommandReject, nullptr);
     if (!canGoBack()) // slot 20
@@ -458,10 +463,12 @@ std::uint32_t MAGoGuiDispatch::processPointer(const engine::PointerFrame& p) {
     if (acted)
         g_lastInputTime = gameTimeMs(); // the attract mode's idle time, as the pads' input restarts it
     GoGuiComponent* hover = buttonAt(p.position);
+    // What the pointer is over: a button, else what the screen gives the focus to there (a row's label).
+    GoGuiComponent* target = hover != nullptr ? hover : pointerFocusAt(p.position);
     // Hovering moves the focus (only when the pointer moves, so that it does not take the focus back from
     // the d-pad).
-    if (p.moved && hover != nullptr && hover != m_focus && m_pressed == nullptr) {
-        setFocus(hover, 1);
+    if (p.moved && target != nullptr && target != m_focus && m_pressed == nullptr) {
+        setFocus(target, 1);
         ChatterBox::get()->playEvent(("FE_MoveHighlight"), nullptr, false);
     }
     // A slider being dragged follows the pointer.
@@ -495,6 +502,11 @@ std::uint32_t MAGoGuiDispatch::processPointer(const engine::PointerFrame& p) {
             for (auto it = hits.rbegin(); it != hits.rend() && m_pointerLegend == nullptr; ++it)
                 if (legendOf(*it) != 0)
                     m_pointerLegend = *it;
+            // A click on what the screen focuses there (a row's label) focuses it, and does nothing else.
+            if (m_pointerLegend == nullptr && target != nullptr && target != m_focus && m_pressed == nullptr) {
+                setFocus(target, 1);
+                ChatterBox::get()->playEvent(("FE_MoveHighlight"), nullptr, false);
+            }
             continue;
         }
         if (hover != m_focus)

@@ -535,6 +535,43 @@ TEST_F(RetailOpenMAMenus, TheMouseWorksTheRows) {
     screen.close();
 }
 
+// Pointing at a row's label focuses the row's barrel; a click there only focuses it (the value stays).
+TEST_F(RetailOpenMAMenus, PointingAtALabelFocusesItsRow) {
+    MA_REQUIRE_GAME_DATA();
+    ASSERT_TRUE(mount());
+    PadRig pad;
+    OpenMAMenuSettings screen(ui::SettingsPage::Advanced, false);
+    screen.open();
+    const int row = rowIndex(screen, "skipintro");
+    ASSERT_GE(row, 0);
+    ASSERT_NE(screen.focusedRow(), row);
+    GoGuiComponent* label = screen.rowRoot(static_cast<std::size_t>(row));
+    ASSERT_NE(label, nullptr);
+    ASSERT_TRUE(label->isVisible());
+    const engine::GoGuiRect r = label->viewport();
+    const Vec2 at{static_cast<float>(r.x + r.width - 20), static_cast<float>(r.y + r.height / 2)};
+    EXPECT_EQ(screen.pointerFocusAt(at), screen.rowWidget(static_cast<std::size_t>(row)));
+    const bool before = app.game.skipIntroMovies;
+    pad.frame();
+    mouseFrame(screen, at, false, false);
+    EXPECT_EQ(screen.focusedRow(), row);
+    EXPECT_EQ(screen.focus(), screen.rowWidget(static_cast<std::size_t>(row)));
+    pad.frame();
+    mouseFrame(screen, at, true, true);
+    pad.frame();
+    mouseFrame(screen, at, false, false);
+    pad.frame();
+    screen.process();
+    EXPECT_EQ(screen.focusedRow(), row);
+    EXPECT_EQ(app.game.skipIntroMovies, before);
+    // A heading's band focuses nothing.
+    const int heading = row - 1;
+    ASSERT_EQ(screen.rows().rows()[static_cast<std::size_t>(heading)].kind, ui::Option::Kind::Section);
+    const engine::GoGuiRect h = screen.rowRoot(static_cast<std::size_t>(heading))->viewport();
+    EXPECT_EQ(screen.pointerFocusAt({320.0f, static_cast<float>(h.y + h.height / 2)}), nullptr);
+    screen.close();
+}
+
 // The Key Bindings screen: A on a cell captures the next key (the menu takes no input meanwhile), X clears
 // the focused cell; each change is kept and saved.
 TEST_F(RetailOpenMAMenus, KeyBindingCellsCaptureAndClear) {

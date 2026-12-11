@@ -124,7 +124,8 @@ public:
     // The original's menus read only the pads; OpenMA's pointer works every
     // screen's buttons as the pads do, through the same paths, so a click
     // does what A does and the screens need nothing of their own:
-    //   * moving over a button focuses it (setFocus, FE_MoveHighlight);
+    //   * moving over a button focuses it (setFocus, FE_MoveHighlight), as
+    //     moving over what the screen maps to one (pointerFocusAt) does;
     //   * a left click on a button presses it (setPressed, onHighlight) and
     //     its release over it activates it as A's release does; on a user
     //     slider it sets the value under the pointer (dragging moves it); on
@@ -147,11 +148,18 @@ public:
     // The wheel away from a barrel or slider: the focus one button up (-1)
     // or down (+1), as the d-pad moves it.
     virtual void navigatePointer(int step);
+    // Where no button is under the pointer: the button the screen focuses
+    // when the pointer moves or clicks there (OpenMA's option screens: a
+    // row's label focuses its barrel, slider or cell), null for none. A
+    // click there only focuses it.
+    virtual engine::GoGuiComponent* pointerFocusAt(const Vec2& /*point*/) const { return nullptr; }
     // A's release on the pressed button (ProcessButtons' activation, MA
     // 0x000869f0): its command, or 0 when it stays on this screen.
     std::uint32_t activatePressed();
-    // B's release (ProcessButtons' back, MA 0x000869f0): Reject when the
-    // screen can go back and the back stack has a screen, else 0.
+    // The pointer's back (a right click, the B legend), as B's release in
+    // ProcessButtons (MA 0x000869f0): Reject when the screen can go back and
+    // the back stack has a screen, else 0 (processButtons keeps the
+    // original's own, which also stops there when the screen cannot go back).
     std::uint32_t requestBack();
     // What the last game frame took from the pointer.
     const engine::PointerFrame& pointerFrame() const { return m_pointerFrame; }
