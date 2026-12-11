@@ -388,6 +388,8 @@ public:
     // HandleShadow stamps it; a decal of unit G09).
     void* shadowDecal() const { return m_shadowDecal; }
     void setShadowDecal(void* decal) { m_shadowDecal = decal; }
+    // +0x144: the entity this corporal passes through (with flag 0x20000).
+    std::uint32_t ignoredUid() const { return m_ignoredUid; }
     std::uint32_t spawnerUid() const { return m_spawnerUid; }
     void setSpawnerUid(std::uint32_t uid) { m_spawnerUid = uid; }
     std::int32_t shadowType() const { return m_shadowType; }

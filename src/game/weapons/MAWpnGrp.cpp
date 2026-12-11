@@ -183,7 +183,8 @@ bool MAWpnGrp::saveProperties(moe::PropertyBag& bag) {
 // MA 0x00113d90 MAWpnGrp::LoadProperties
 bool MAWpnGrp::loadProperties(const moe::PropertyBag& bag) {
     m_barrelTemplate = bag.get("BarrelTemplate", Variant::makeUInt32(m_barrelTemplate)).asUInt32();
-    m_projectileTemplate = bag.get("ProjectileTemplate", Variant::makeUInt32(m_projectileTemplate)).asUInt32();
+    m_projectileTemplate =
+        bag.get("ProjectileTemplate", Variant::makeUInt32(m_projectileTemplate)).asUInt32();
     m_fireClass = bag.get("WeaponFireClass", Variant::makeInt32(m_fireClass)).asInt32();
     m_upgradeLevel = bag.get("WpnUpgradeLevel", Variant::makeInt32(m_upgradeLevel)).asInt32();
     return MAEntity::loadProperties(bag); // MA 0x00103ff0
@@ -194,7 +195,7 @@ bool MAWpnGrp::findBayStateCallback(MoeEntity& entity, std::uint32_t bay) {
     if (!entity.isKindOf(weapon_ids::MAModSubObjectState()))
         return true;
     const std::uint32_t flags = pending::MAModSubObjectState_flags(&entity); // +0xe0
-    if ((flags & pending::MAModSubObjectState_weaponBayBit(bay)) == 0)  // MA 0x0015d870
+    if ((flags & pending::MAModSubObjectState_weaponBayBit(bay)) == 0)       // MA 0x0015d870
         return true;
     g_foundBayState = &entity;
     return false;

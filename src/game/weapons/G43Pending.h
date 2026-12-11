@@ -48,6 +48,40 @@ std::int32_t MAProjectile_type(const engine::MoeEntity* projectile);
 float MAProjectile_swarmDistance(const engine::MoeEntity* projectile);
 float MAProjectile_swarmSpeed(const engine::MoeEntity* projectile);
 
+// --- G05: MAMech (MA 0x000f3cd0 MAMech::MAMech) ---------------------------------------------
+// slot 57 (+0xe4) MA 0x000f41b0: jump-jetting; false while pending.
+bool MAMech_slot57(engine::MoeEntity* mech);
+// slot 58 (+0xe8) MA 0x000f41c0: the special locomotion state; false while
+// pending.
+bool MAMech_slot58(engine::MoeEntity* mech);
+// +0x4b0 the torso's node (non-null when the mech has a torso) and +0x2b0
+// the torso body's heading (degrees).
+bool MAMech_hasTorso(const engine::MoeEntity* mech);
+float MAMech_torsoYaw(const engine::MoeEntity* mech);
+// +0x624 the node of a second aimed part and +0x424 its body's heading
+// (degrees); InTurretArc reads them on the AI's vehicle.
+bool MAMech_hasField624(const engine::MoeEntity* mech);
+float MAMech_field424(const engine::MoeEntity* mech);
+
+// --- G10: MATank (MA 0x001399e0 MATank::MATank) ---------------------------------------------
+// +0x8a5: a byte (a tank with it ignores the zones and slopes in the probes).
+bool MATank_field8a5(const engine::MoeEntity* tank);
+
+// --- G17: the terrain ---------------------------------------------------------------------------
+// MA 0x000de590 MATerrain::GetHeight(position); 0 while pending.
+X87 MATerrain_getHeight(const Vec3& position);
+// MA 0x0013b9f0 MATerrainInfo::Get: null while pending.
+const void* MATerrainInfo_get();
+// MATerrain +0x9c (MA 0x000debc0 MATerrain::MATerrain): what ProbeObstacles
+// reads as the corporal flags of a terrain owner; 0 while pending.
+std::uint32_t MATerrain_field9c(const engine::MoeEntity* terrain);
+
+// --- G21: MAEffect (MA 0x001309f0 MAEffect::MAEffect) ---------------------------------------
+// +0x1a8: a byte (an effect with it blocks the probes short of its radius);
+// +0x18c: that radius.
+bool MAEffect_field1a8(const engine::MoeEntity* effect);
+float MAEffect_field18c(const engine::MoeEntity* effect);
+
 // --- G25: MAModSubObjectState (MA 0x0015d530 MAModSubObjectState::MAModSubObjectState) -------
 // +0xe0: its flags, among them the weapon bay bits.
 std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* state);

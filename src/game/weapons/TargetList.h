@@ -39,9 +39,9 @@ struct TargetRec {
 
 // An entry of the lock memory (12 bytes).
 struct TargetMemory {
-    std::uint32_t uid = 0;  // +0x00 (0: free)
-    float lockTime = 0.0f;  // +0x04 the lock value when the target was lost
-    float time = 0.0f;      // +0x08 the game time (seconds) it was lost at
+    std::uint32_t uid = 0; // +0x00 (0: free)
+    float lockTime = 0.0f; // +0x04 the lock value when the target was lost
+    float time = 0.0f;     // +0x08 the game time (seconds) it was lost at
 };
 
 class TargetList {
@@ -120,12 +120,12 @@ public:
     std::uint32_t field90() const { return m_unknown90; }
 
 private:
-    std::vector<TargetRec> m_listA;                     // +0x00
-    std::vector<TargetRec> m_listB;                     // +0x0c
-    std::array<TargetMemory, kMemorySize> m_memory{};   // +0x18
-    std::uint32_t m_unknown90 = 0;                      // +0x90 (0; no reader found)
-    std::vector<TargetRec>* m_current = &m_listA;       // +0x94
-    std::vector<TargetRec>* m_previous = &m_listB;      // +0x98
+    std::vector<TargetRec> m_listA;                   // +0x00
+    std::vector<TargetRec> m_listB;                   // +0x0c
+    std::array<TargetMemory, kMemorySize> m_memory{}; // +0x18
+    std::uint32_t m_unknown90 = 0;                    // +0x90 (0; no reader found)
+    std::vector<TargetRec>* m_current = &m_listA;     // +0x94
+    std::vector<TargetRec>* m_previous = &m_listB;    // +0x98
 };
 
 } // namespace ma::game
