@@ -16,6 +16,7 @@ kicks over; MAElemental, the debug-driven walker.
 | --- | --- | --- | --- |
 | `src/game/units/MAPerson.h/.cpp` | | P | MAPerson (0x404 bytes, 47 slots) |
 | `src/game/units/MAFlyer.h/.cpp` | | P | MAFlyer (0x448 bytes, 48 slots) |
+| `src/game/units/MAElemental.h/.cpp` | | P | MAElemental (0x208 bytes, 47 slots) |
 | `src/game/units/UnitHelpers.h/.cpp` | | P | the slot bodies the unit vtables share (0x137910, 0x137f50, 0x137980), the turret and tank track-node callbacks |
 | `src/game/units/RegisterG10.cpp`, `G10.regunit` | | P | the factories |
 | `src/game/units/G10Pending.h/.cpp` | | O | the stubs of G10's calls into code not ported yet |
@@ -29,7 +30,8 @@ Original address ranges: 0x110310-0x110397, 0x110440-0x1108bd,
 
 Classes (vtables read from the executable's index): MAPerson (0x301df8,
 0x301de0 at +0x98, 0x301de8 at +0x24, 0x301df0 at +0x20), MAFlyer
-(0x301fa8, 0x301f8c, 0x301f94, 0x301f9c).
+(0x301fa8, 0x301f8c, 0x301f94, 0x301f9c), MAElemental (0x3066a8, 0x306690,
+0x306698, 0x3066a0).
 
 The brains are unit G11's: each unit's constructor builds its brain in place
 in the original (MAPerson at +0x238, the others at +0x1e4) and calls its
@@ -89,12 +91,25 @@ and the comparison polarities are noted per row.
 | `MAFlyer::saveProperties`, `loadProperties` | `0x00112590 MAFlyer::SaveProperties`, `0x00112b60 MAFlyer::LoadProperties` | verified | decomp: EngageRadius, MaxHeight, DefaultHeight (float, current value), IsHelicopter, IsDropShip, IsPlane, SlowToFire (int32, default 0), MaxFireSpeed, AtSpeedTime (float); then MAMover's |
 | `MAFlyer::setDropShipOrders` | (fields +0x445..+0x447) | verified | MAActionDropShip::Execute (MA 0x00167580, unit G29) writes +0x447 take-off, +0x446 land, +0x445 crash; its stub replaced |
 | `registerG10` | `0x00235590 StaticInit_Register_MAFlyer` | verified | slot 165 |
+| `MAElemental::MAElemental` | `0x001379d0 MAElemental::MAElemental` | verified | decomp: MAMover's; MoeEntity flag 0x8; +0x1e4 = 0.05, +0x1e8 = 0.3, +0x1ec = 0.6, +0x1f4 = 0, +0x1f8..+0x204 = 1.0; +0xb4 = 2. +0x1f0 not set (OpenMA: 0) |
+| `MAElemental::create` | `0x00137c50 MAElemental::Create` | deviation | the C++ allocator (0x208 bytes from the "Moe\MoeEntity" heap in the original) |
+| `MAElemental::~MAElemental` | `0x00137880`, `0x00137a50` (scalar deleting), `0x001379c0` (observer thunk) | verified | MAMover's |
+| `MAElemental::classInfo`, `typeName` | `0x00137870 MAElemental::GetClassInfo`, `0x00137900` | verified | 0x0034cc08; "Elemental" |
+| `MAElemental::isValidParent` | `0x00137910` | verified | as MAFlyer's |
+| `MAElemental::update` | `0x00137970` | verified | decomp: MAMover::UpdateDefense, MACorporal::Update (no brain) |
+| `MAElemental::activate` | `0x001378b0` | verified | decomp: MAMover::Activate's answer |
+| `MAElemental::copyFrom` | `0x00137990` | verified | decomp: IsKindOf(MAElemental) asked, the answer dropped; MAMover::CopyFrom |
+| `MAElemental::syncModelToBody` | `0x00137980` | verified | as MAFlyer's |
+| `MAElemental::updateAfterStep` | `0x00137d00` | verified | assembly: nothing in the editor; fraction = float(speed / max) (0 when max == 0.0; NaN divides); not above +0x1e4 (or NaN): slot 4 StopAnimation(+0xb0, 1) when +0xb0 is set, state 0; not above +0x1e8: 1; else 3 (+0x1f4). With a node, every frame: the name of the state (table 0x0034cc30: none, walk, walkfast, run; none as "") copied to a string; not empty: slot 1 FindAnimation to +0xb0, when not 0 slot 3 PlayAnimationIdx(handle, 1.0, +0x1f8[state]). OpenMA: a model that is no animation node plays nothing |
+| `MAElemental::handleMessage` | `0x00137c20` (receiver slot 0) | verified | decomp: MACorporal::OnMessage, then type 0x67 to the debug drive (MA 0x00137a70, unit G03's `debugDriveUpdate`, which now reads +0x1e8 through `runThreshold`; its stub removed) |
+| (inherited) | `0x001378c0`, `0x001378d0` (property slots) | verified | 5-byte jumps to MAMover::SaveProperties / LoadProperties (Ghidra shows the targets' bodies) |
+| `registerG10` | `0x00235a50 StaticInit_Register_MAElemental` | verified | slot 203 |
 
 ## Missing
 
 | MA | What porting it needs |
 | --- | --- |
-| `0x001103a0`, `0x001108c0`, `0x00110960`; `0x00111400`, `0x001117e0`, `0x00111940` | the editor's attribute slots (not ported) |
+| `0x001103a0`, `0x001108c0`, `0x00110960`; `0x00111400`, `0x001117e0`, `0x00111940`; `0x00137930`, `0x00137950`, `0x00137960` | the editor's attribute slots (not ported) |
 
 ## Summary
 

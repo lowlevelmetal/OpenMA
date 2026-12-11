@@ -127,13 +127,6 @@ void TargetList_destroy(TargetList* /*list*/) {
     MA_PENDING(0x001166d0, "TargetList::~TargetList");
 }
 
-// --- G10 -----------------------------------------------------------------------------------------
-
-float MAElemental_field1e8(const MoeEntity* /*elemental*/) {
-    MA_PENDING(0x001379d0, "MAElemental +0x1e8");
-    return 0.0f;
-}
-
 // --- G05 -----------------------------------------------------------------------------------------
 
 void MAMech_setThrottle(MoeEntity* /*mech*/, float /*magnitude*/) {

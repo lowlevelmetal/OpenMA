@@ -103,11 +103,6 @@ void MAPlayerHUD_setWeaponGroupInfo(MAPlayerHUD* hud, std::uint8_t info);
 TargetList* TargetList_create();
 void TargetList_destroy(TargetList* list);
 
-// --- G10: MAElemental -----------------------------------------------------------------------
-// MAElemental +0x1e8 (MA 0x001379d0 MAElemental::MAElemental): the throttle
-// scale of the debug drive.
-float MAElemental_field1e8(const engine::MoeEntity* elemental);
-
 // --- G05: MAMech (MA 0x000f3cd0 MAMech::MAMech) ----------------------------------------------
 // slot 49 (+0xc4) MA 0x000f0ec0 MAMech::SetThrottle(magnitude)
 void MAMech_setThrottle(engine::MoeEntity* mech, float magnitude);

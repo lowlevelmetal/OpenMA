@@ -5,13 +5,11 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/entity/MACorporal.h"
 #include "game/player/ControlMap.h"
-#include "game/player/G03Pending.h"
 #include "game/player/MAInputMsg.h"
+#include "game/units/MAElemental.h"
 #include "input/Channels.h"
 
 namespace ma::game {
-
-namespace pending = g03_pending;
 
 namespace {
 
@@ -58,7 +56,10 @@ void debugDriveUpdate(MACorporal& entity, const MAInputMsg& msg) {
     if (body->steerToAngle())
         return;
     if (!(*click == 0.0f) || throttle < 0.0) {
-        const float scale = pending::MAElemental_field1e8(&entity);
+        // MAElemental +0x1e8 (unit G10); OpenMA: 0 for another class (only
+        // the elemental's handler calls the drive).
+        const MAElemental* elemental = asElemental(&entity);
+        const float scale = elemental != nullptr ? elemental->runThreshold() : 0.0f;
         const auto high = static_cast<float>(static_cast<X87>(scale) * static_cast<X87>(kFull));
         if (!(throttle < static_cast<X87>(high)))
             throttle = high;

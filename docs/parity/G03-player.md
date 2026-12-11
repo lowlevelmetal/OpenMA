@@ -210,7 +210,7 @@ nothing sets them.
 | (legs, through `MAMech_hasLegs`) | `0x00184860 MechController::GetLegs` | verified | GetLegs: MAMech +0x23c when +0x4b0 is set (pending fields) |
 | `MechController::readSticks` | `0x00184970 MechController::ReadSticks` | verified | x87 (assembly read): as the pitch, at 3.5/s, but the overshoot test uses the unrounded new value (FST, then the subtraction from ST); throttle and lateral uncurved |
 | `MechController::onFrameEnd` | `0x00184b60 MechController::UpdateMovement` | verified | x87 (assembly read): camera-relative heading through the camera node's transform copy (0x0011d5f0), GetPosDir, SetPosDir2 and GetEuler; 57.295776f; WrapDegrees360/180 with their float arguments; the 3.0/20.0 constants; the clamp of the turn factor. The turn rate on the held heading and the torso aim's rate are the mech's +0x228 times the twist, and the stopped mech's SetBodyTurn takes the twist: input.md 5.3 said the magnitude (corrected there in the hand-off) |
-| `debugDriveUpdate` | `0x00137a70 DebugDriveController::Update` | verified | x87 (assembly read): the 0.1/-0.1 doubles, 100/-100, 15 * frameDt capped at 30 (the cap skipped when the sum rounds up to the float, as the FST/FCOMP pair does), the clamp by MAElemental +0x1e8 (pending), the two _ftol2 calls (ftol32); the body unchecked in the original (OpenMA returns without one) |
+| `debugDriveUpdate` | `0x00137a70 DebugDriveController::Update` | verified | x87 (assembly read): the 0.1/-0.1 doubles, 100/-100, 15 * frameDt capped at 30 (the cap skipped when the sum rounds up to the float, as the FST/FCOMP pair does), the clamp by MAElemental +0x1e8 (unit G10's runThreshold), the two _ftol2 calls (ftol32); the body unchecked in the original (OpenMA returns without one) |
 
 ### MAPlayer, the player list and Betty
 
@@ -335,10 +335,11 @@ values while pending), G15 (the camera manager, MACameraFree::Move,
 MACameraThird's pitch and heading offset, the camera message's byte, the
 camera's node), G14 (the HUD's constructor and slots 0, 1, 3, 4, 6, 8, 17,
 22, 23 and +0xe4), G43 (the target list), G30 (ChatterBox::PlayEvent,
-IsEventPlaying), G10 (MAFlyer slot 47, MAElemental +0x1e8), G05 (MAMech
-slots 49-58, its move-input test 0x000f0b40 and fields, the armour +0x1e4).
-MAMover's slots 43-46 and MechArmor (G07) and MARoot's MissionType (G27)
-are called directly since the stub sweep after wave 3.
+IsEventPlaying), G05 (MAMech slots 49-58, its move-input test 0x000f0b40
+and fields, the armour +0x1e4). MAMover's slots 43-46 and MechArmor (G07)
+and MARoot's MissionType (G27) are called directly since the stub sweep
+after wave 3, MAFlyer's slot 47 and MAElemental's +0x1e8 (G10) since unit
+G10 landed.
 
 OpenMA: while the HUD is pending a player's HUD is null and counts as made
 (so AttachController does not remake the controller every frame); the
