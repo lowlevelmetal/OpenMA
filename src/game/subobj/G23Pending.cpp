@@ -31,6 +31,20 @@ engine::SceneNode* MACamera_node(const engine::MoeEntity& camera) {
     return nullptr;
 }
 
+engine::CameraNode* MACamera_cameraNode(const engine::MoeEntity& camera) {
+    (void)camera;
+    MA_PENDING(0x001409f0, "MACamera +0x9c (the camera node)");
+    return nullptr;
+}
+
+bool CameraManager_findCameraByUid(CameraManager* manager, std::uint32_t uid, engine::MoeEntity** out) {
+    (void)manager;
+    (void)uid;
+    (void)out;
+    MA_PENDING(0x000dce70, "CameraManager::FindCameraByUID");
+    return false;
+}
+
 // --- G33 ---------------------------------------------------------------------------
 
 bool Profile_vibrationP1() {

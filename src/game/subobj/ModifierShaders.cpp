@@ -1,5 +1,6 @@
 #include "game/subobj/ModifierShaders.h"
 
+#include "core/Scalar.h"
 #include "core/X87.h"
 #include "engine/core/GameTimer.h"
 #include "engine/render/EmbeddedPrograms.h"
@@ -229,6 +230,220 @@ bool UVAnimateShader::setColor(std::uint32_t argb) {
     m_color[0] = static_cast<std::uint8_t>(argb);
     m_color[3] = static_cast<std::uint8_t>(argb >> 24);
     return true;
+}
+
+// --- ModifierShaderA -----------------------------------------------------------------------
+
+// MA 0x00194750 (named maybe_ModifierShaderA::Create)
+ModifierShaderA::ModifierShaderA() {
+    m_fvf = kFvf;
+    bindProgram(*this, kFvf, kProgram);
+}
+
+// MA 0x00194830 (unnamed)
+bool ModifierShaderA::clone(VertexShaderRef** out) {
+    auto* copy = new ModifierShaderA();
+    *out = copy;
+    if (!copy->copyFrom(*this)) {
+        (*out)->release(); // slot 3
+        *out = nullptr;
+    }
+    return true;
+}
+
+// MA 0x001948f0 (unnamed)
+bool ModifierShaderA::copyFrom(const VertexShaderRef& other) {
+    if (!VertexShaderRef::copyFrom(other)) // MA 0x00035950
+        return false;
+    const auto& o = static_cast<const ModifierShaderA&>(other);
+    m_lightDirection = o.m_lightDirection;
+    m_frontPower = o.m_frontPower;
+    m_frontScale = o.m_frontScale;
+    m_backPower = o.m_backPower;
+    m_backScale = o.m_backScale;
+    m_color[2] = o.m_color[2];
+    m_color[1] = o.m_color[1];
+    m_color[0] = o.m_color[0];
+    m_color[3] = o.m_color[3];
+    m_c5x = o.m_c5x;
+    m_c5y = o.m_c5y;
+    m_lit = o.m_lit;
+    return true;
+}
+
+// MA 0x00194970 (named VertexShaderLight::ComputeFalloff). The highlight
+// uses Math::Pow (exp2 of float(b * log2 a), render-side: ulp-level).
+bool ModifierShaderA::apply() {
+    VertexShaderRef::apply(); // MA 0x00035980
+    mgD3DRenderer* renderer = mgD3DRenderer::get();
+    if (renderer == nullptr) // OpenMA: after shutdown
+        return true;
+    Vec3 eye;
+    if (!eyeInObjectFrame(*renderer, eye))
+        return true;
+    const float c4[4] = {eye.x, eye.y, eye.z, 0.0f}; // before the normalization
+    X87 highlight = 0.0;
+    if (m_lit) {
+        (void)eye.normalize(); // MA 0x00037c50 Vector3::Normalize
+        // The dot product is stored as a float for Math::Pow and compared
+        // unrounded (a NaN takes the front branch).
+        const X87 dot = (X87(eye.z) * X87(m_lightDirection.z) + X87(eye.y) * X87(m_lightDirection.y)) +
+                        X87(eye.x) * X87(m_lightDirection.x);
+        const float d = static_cast<float>(dot);
+        if (dot < 0.0)
+            highlight = math::pow(static_cast<float>(math::abs(d)), m_backPower) * X87(m_backScale); // MA 0x001f5870, MA 0x001f5b90
+        else
+            highlight = math::pow(d, m_frontPower) * X87(m_frontScale); // MA 0x001f5b90
+    }
+    const float c5[4] = {m_c5x, static_cast<float>(X87(m_c5y) * X87(kHalf)), static_cast<float>(highlight), 0.0f};
+    const float c16[4] = {static_cast<float>(X87(m_color[2]) * X87(kColorScale)),
+                          static_cast<float>(X87(m_color[1]) * X87(kColorScale)),
+                          static_cast<float>(X87(m_color[0]) * X87(kColorScale)), kHalf};
+    const float c17[4] = {kHalf, 0.0f, 0.0f, 0.0f};
+    renderer->setVertexShaderConstant(4, c4, 1); // slot 60
+    renderer->setVertexShaderConstant(5, c5, 1);
+    renderer->setVertexShaderConstant(0x10, c16, 1);
+    renderer->setVertexShaderConstant(0x11, c17, 1);
+    return true;
+}
+
+// --- TreeRustleShader ----------------------------------------------------------------------
+
+namespace {
+
+// c0-c2 (MA 0x311dc8): pi, 1/2, 2 pi, 1/(2 pi); the cosine series' 1, -1/2,
+// 1/24, -1/720; the sine series' 1, -1/6, 1/120, -1/5040.
+constexpr float kRustleSeries[3][4] = {
+    {std::bit_cast<float>(0x40490fdbu), 0.5f, std::bit_cast<float>(0x40c90fdbu), std::bit_cast<float>(0x3e22f983u)},
+    {1.0f, -0.5f, std::bit_cast<float>(0x3d2aaaabu), std::bit_cast<float>(0xbab60b61u)},
+    {1.0f, std::bit_cast<float>(0xbe2aaaabu), std::bit_cast<float>(0x3c088889u), std::bit_cast<float>(0xb9500d01u)},
+};
+// MA 0x00194e30's numerator (2^-11) and the 1/255 of MA 0x00194eb0.
+constexpr float kPeriodScale = 0.00048828125f;
+constexpr float kInv255 = std::bit_cast<float>(0x3b808081u);
+
+} // namespace
+
+// MA 0x00194c80 TreeRustleShader::Create
+TreeRustleShader::TreeRustleShader() {
+    m_fvf = kFvf;
+    bindProgram(*this, kFvf, kProgram);
+}
+
+// MA 0x00194d70 (unnamed)
+bool TreeRustleShader::clone(VertexShaderRef** out) {
+    auto* copy = new TreeRustleShader();
+    *out = copy;
+    if (!copy->copyFrom(*this)) {
+        (*out)->release(); // slot 3
+        *out = nullptr;
+    }
+    return true;
+}
+
+// MA 0x00194b90 (unnamed)
+bool TreeRustleShader::copyFrom(const VertexShaderRef& other) {
+    if (!VertexShaderRef::copyFrom(other)) // MA 0x00035950
+        return false;
+    const auto& o = static_cast<const TreeRustleShader&>(other);
+    m_time = o.m_time;
+    m_c21 = o.m_c21;
+    m_c22 = o.m_c22;
+    m_c23 = o.m_c23;
+    m_c25 = o.m_c25;
+    m_c26 = o.m_c26;
+    m_c24 = o.m_c24;
+    m_c27 = o.m_c27;
+    return true;
+}
+
+// MA 0x00194f10 (unnamed). OpenMA (frame rate, PLAN 4.11): a drawn frame
+// between game frames takes the game time blended by its alpha (the time of
+// the last game frame at alpha 1, the original's).
+bool TreeRustleShader::apply() {
+    mgD3DRenderer* renderer = mgD3DRenderer::get();
+    if (renderer == nullptr) // OpenMA: after shutdown
+        return true;
+    X87 time = engine::gameTimer().gameTime(); // the double at 0x00364610
+    if (const float alpha = engine::RenderItem::drawAlpha(); alpha < 1.0f)
+        time -= (1.0 - X87(alpha)) * engine::gameTimer().frameDt();
+    m_time = static_cast<float>(time);
+    Mat44 viewProjection = Mat44::identity();
+    Mat44 world = Mat44::identity();
+    renderer->getWorldMatrix(&world);                       // slot 30
+    if (engine::mgD3DCamera* camera = renderer->activeCamera()) // slot 37; OpenMA: the original reads it unchecked
+        viewProjection = *camera->viewProjectionMatrix();       // slot 17
+    viewProjection.transpose(); // MA 0x001f6520
+    world.transpose();
+    renderer->setVertexShaderConstant(0, kRustleSeries[0], 1); // slot 60
+    renderer->setVertexShaderConstant(1, kRustleSeries[1], 1);
+    renderer->setVertexShaderConstant(2, kRustleSeries[2], 1);
+    renderer->setVertexShaderConstant(4, &world, 4);
+    renderer->setVertexShaderConstant(0xc, &viewProjection, 4);
+    // The registers read the fields as they lie in the original object: c20
+    // from +0x10 (the time and c21's x, y, z), c25 from +0x44 (its x, y, z
+    // and c26's x).
+    const float c20[4] = {m_time, m_c21[0], m_c21[1], m_c21[2]};
+    const float c25[4] = {m_c25[0], m_c25[1], m_c25[2], m_c26[0]};
+    renderer->setVertexShaderConstant(0x14, c20, 1);
+    renderer->setVertexShaderConstant(0x15, m_c21.data(), 1);
+    renderer->setVertexShaderConstant(0x16, m_c22.data(), 1);
+    renderer->setVertexShaderConstant(0x17, m_c23.data(), 1);
+    renderer->setVertexShaderConstant(0x18, m_c24.data(), 1);
+    renderer->setVertexShaderConstant(0x19, c25, 1);
+    renderer->setVertexShaderConstant(0x1a, m_c26.data(), 1);
+    renderer->setVertexShaderConstant(0x1b, m_c27.data(), 1);
+    const float c17[4] = {kHalf, 0.0f, 0.0f, 0.0f};
+    renderer->setVertexShaderConstant(0x11, c17, 1);
+    return true;
+}
+
+// MA 0x00194e30 (unnamed)
+void TreeRustleShader::setPeriod(float value) {
+    m_c21[3] = 0.0f;
+    const float v = static_cast<float>(X87(kPeriodScale) / X87(value));
+    m_c21[0] = v;
+    m_c21[1] = v;
+    m_c21[2] = v;
+}
+
+// MA 0x00194e50 (unnamed)
+void TreeRustleShader::setC22(float value) {
+    m_c22 = {value, value, value, 0.0f};
+}
+
+// MA 0x00194e70 (unnamed)
+void TreeRustleShader::setC23(float x, float y, float z) {
+    m_c23 = {x, y, z, 0.0f};
+}
+
+// MA 0x00194e90 (unnamed)
+void TreeRustleShader::setC25(const Vec3& v) {
+    m_c25 = {v.x, v.y, v.z};
+}
+
+// MA 0x00194eb0 (unnamed)
+void TreeRustleShader::setC24(float value) {
+    m_c24[3] = 1.0f;
+    const float v = static_cast<float>(X87(value) * X87(kInv255));
+    m_c24[0] = v;
+    m_c24[1] = v;
+    m_c24[2] = v;
+}
+
+// MA 0x00194ed0 (unnamed)
+void TreeRustleShader::setC27(float value) {
+    m_c27[3] = 1.0f;
+    const float v = static_cast<float>(X87(value) * X87(kInv255));
+    m_c27[0] = v;
+    m_c27[1] = v;
+    m_c27[2] = v;
+}
+
+// MA 0x00194ef0 (unnamed)
+void TreeRustleShader::setC26(float value) {
+    const float v = static_cast<float>(1.0 / X87(value));
+    m_c26 = {v, v, v, v};
 }
 
 } // namespace ma::game

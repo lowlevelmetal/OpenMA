@@ -23,6 +23,7 @@
 #include <span>
 
 namespace ma::engine {
+class CameraNode;
 class MoeEntity;
 class SceneNode;
 class mgMaterialBase;
@@ -45,6 +46,11 @@ std::span<engine::MoeEntity* const> CameraManager_cameras(CameraManager* manager
 bool MACamera_viewEnabled(const engine::MoeEntity& camera);
 // MACamera +0x9c (MA 0x001409f0 MACamera::MACamera): the camera's node.
 engine::SceneNode* MACamera_node(const engine::MoeEntity& camera);
+// The same node as the CameraNode it is (its controllers and its camera).
+engine::CameraNode* MACamera_cameraNode(const engine::MoeEntity& camera);
+// MA 0x000dce70 CameraManager::FindCameraByUID(uid, out): the listed camera
+// with the UID. Neutral: none (false).
+bool CameraManager_findCameraByUid(CameraManager* manager, std::uint32_t uid, engine::MoeEntity** out);
 
 // --- G33: the player profiles (0x00386260 player 1, 0x003849f0 player 2) -------------
 // 0x0038637d and 0x00384b0d: the Vibration byte of the first and second

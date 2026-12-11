@@ -11,6 +11,7 @@
 #include "game/subobj/MAModSubObjRotSnap.h"
 #include "game/subobj/MAModSubObjectCamShake.h"
 #include "game/subobj/MAModSubObjectDecalStamp.h"
+#include "game/subobj/MAModSubObjectLensFilter.h"
 #include "game/subobj/MAModSubObjectMoeEFX.h"
 #include "game/subobj/MAModSubObjectMoveFX.h"
 #include "game/subobj/MAModSubObjectShield.h"
@@ -30,6 +31,7 @@ void registerG23(engine::Registry& registry) {
     registry.setFactory(classId("MAModSubObjectSpawn"), &MAModSubObjectSpawn::create);
     registry.setFactory(classId("MAModSubObjectMoeEFX"), &MAModSubObjectMoeEFX::create);
     registry.setFactory(classId("MAModSubObjRotSnap"), &MAModSubObjRotSnap::create);
+    registry.setFactory(classId("MAModSubObjectLensFilter"), &MAModSubObjectLensFilter::create);
     registry.setFactory(classId("MAModSubObjectShow"), &MAModSubObjectShow::create);
 }
 

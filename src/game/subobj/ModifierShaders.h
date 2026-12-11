@@ -11,7 +11,7 @@
 //                     0x34dce8 fogged, 0x34dd90 unfogged, FVF 0x1003)
 //   ModifierShaderA   vtable 0x311da8, 0x3c bytes, constructor MA 0x00194750:
 //                     the lit shader of MAModMechHeatSink and
-//                     MAModSubObjectAlphaFalloff (unit G24; program 0x34de38)
+//                     MAModSubObjectAlphaFalloff (unit G24; program 0x34de28)
 //   TreeRustleShader  vtable 0x311df8, 0x80 bytes, constructor MA 0x00194c80:
 //                     MAModSubObjectTreeRustle's wind sway (unit G25; program
 //                     0x34df50)
@@ -164,6 +164,150 @@ private:
     float m_prevUOffset = 0.0f;
     float m_prevVOffset = 0.0f;
     std::uint32_t m_advanceFrame = ~0u;
+};
+
+class ModifierShaderA final : public engine::VertexShaderRef {
+public:
+    static constexpr std::uint32_t kFvf = 0x1003;
+    static constexpr std::uint32_t kProgram = 0x0034de28;
+
+    // MA 0x00194750 (named maybe_ModifierShaderA::Create; the constructor):
+    // no light direction, the front highlight's power 16 and scale 1, the
+    // back's 4 and 0.3, a grey colour (0x80 each), c5 (1, 4), unlit; the
+    // program for FVF 0x1003 (slot 59), held with its creation reference
+    // dropped.
+    ModifierShaderA();
+    // slot 0 MA 0x00194810 (scalar deleting), MA 0x001946c0 (the destructor)
+    ~ModifierShaderA() override = default;
+
+    // slot 4 MA 0x00194830 (unnamed): a new ModifierShaderA (0x3c bytes of
+    // the vertex-shader heap) that copies this one (slot 5); released and
+    // null when the copy fails. True.
+    bool clone(engine::VertexShaderRef** out) override;
+    // slot 5 MA 0x001948f0 (unnamed): the base's copy, then (when it worked)
+    // every field.
+    bool copyFrom(const engine::VertexShaderRef& other) override;
+    // slot 6 MA 0x00011690 (an /OPT:ICF `return true`)
+    bool slot6() override { return true; }
+    // slot 7 MA 0x00194970 (named VertexShaderLight::ComputeFalloff; OpenMA:
+    // Apply): the base's; the eye in the object's frame in c4; lit, the
+    // highlight: d = (normalized eye) . light, then pow(d, front power) *
+    // front scale for d >= 0, else pow(|d|, back power) * back scale
+    // (Math::Pow); (c5x, c5y / 2, highlight, 0) in c5; the colour (r, g, b /
+    // 512, 0.5) in c16; (0.5, 0, 0, 0) in c17. True.
+    bool apply() override;
+
+    // MA 0x001946f0 (unnamed): the light direction (+0x10). True.
+    bool setLightDirection(const Vec3& direction) {
+        m_lightDirection = direction;
+        return true;
+    }
+    // MA 0x00194710 (unnamed): the front highlight's power and scale. True.
+    bool setFront(float power, float scale) {
+        m_frontPower = power;
+        m_frontScale = scale;
+        return true;
+    }
+    // MA 0x00194730 (unnamed): the back highlight's power and scale. True.
+    bool setBack(float power, float scale) {
+        m_backPower = power;
+        m_backScale = scale;
+        return true;
+    }
+    // MA 0x001946d0 (unnamed): c5's x (+0x30). True.
+    bool setC5x(float value) {
+        m_c5x = value;
+        return true;
+    }
+    // OpenMA accessors of the fields the shader's users (unit G24) write.
+    void setColorBytes(const std::array<std::uint8_t, 4>& bgra) { m_color = bgra; }
+    void setLit(bool lit) { m_lit = lit; }
+
+    const Vec3& lightDirection() const { return m_lightDirection; }
+    float frontPower() const { return m_frontPower; }
+    float frontScale() const { return m_frontScale; }
+    float backPower() const { return m_backPower; }
+    float backScale() const { return m_backScale; }
+    const std::uint8_t* color() const { return m_color.data(); }
+    float c5x() const { return m_c5x; }
+    float c5y() const { return m_c5y; }
+    bool lit() const { return m_lit; }
+
+private:
+    Vec3 m_lightDirection{};                                     // +0x10
+    float m_frontPower = 16.0f;                                  // +0x1c
+    float m_frontScale = 1.0f;                                   // +0x20
+    float m_backPower = 4.0f;                                    // +0x24
+    float m_backScale = 0.3f;                                    // +0x28 (0x3e99999a)
+    std::array<std::uint8_t, 4> m_color{0x80, 0x80, 0x80, 0x80}; // +0x2c blue, green, red, alpha
+    float m_c5x = 1.0f;                                          // +0x30
+    float m_c5y = 4.0f;                                          // +0x34 (halved into c5)
+    bool m_lit = false;                                          // +0x38
+};
+
+class TreeRustleShader final : public engine::VertexShaderRef {
+public:
+    static constexpr std::uint32_t kFvf = 0x1003;
+    static constexpr std::uint32_t kProgram = 0x0034df50;
+
+    // MA 0x00194c80 TreeRustleShader::Create (the constructor): time 0, the
+    // c23 scales 1, the c26 reciprocals (1/3, 1/3, 1/3, 1/4), the colours
+    // (0.8, 0.8, 0.8, 1) and (0.3, 0.3, 0.3, 1); the program for FVF 0x1003
+    // (slot 59), held with its creation reference dropped. (The c21, c22
+    // and c25 values are left to the setters: 0 here.)
+    TreeRustleShader();
+    // slot 0 MA 0x00194d40 (scalar deleting), MA 0x00194d60 (the destructor)
+    ~TreeRustleShader() override = default;
+
+    // slot 4 MA 0x00194d70 (unnamed): a new TreeRustleShader (0x80 bytes of
+    // the vertex-shader heap) that copies this one (slot 5); released and
+    // null when the copy fails. True.
+    bool clone(engine::VertexShaderRef** out) override;
+    // slot 5 MA 0x00194b90 (unnamed): the base's copy, then (when it worked)
+    // every field.
+    bool copyFrom(const engine::VertexShaderRef& other) override;
+    // slot 6 MA 0x00011690 (an /OPT:ICF `return true`)
+    bool slot6() override { return true; }
+    // slot 7 MA 0x00194f10 (unnamed; OpenMA: Apply; not the base's): the time
+    // is the game time (the timer's double, rounded); c0-c2 the sine and
+    // cosine series' constants (0x311dc8), c4-c7 the transposed world
+    // matrix, c12-c15 the transposed view-projection; c20 (time, c21.xyz),
+    // c21-c27 the fields; c17 (0.5, 0, 0, 0). True.
+    bool apply() override;
+
+    // MA 0x00194e30 (unnamed): c21 = 2^-11 / value on x, y and z, w 0.
+    void setPeriod(float value);
+    // MA 0x00194e50 (unnamed): c22 = (value, value, value, 0).
+    void setC22(float value);
+    // MA 0x00194e70 (unnamed): c23 = (x, y, z, 0).
+    void setC23(float x, float y, float z);
+    // MA 0x00194e90 (unnamed): c25's x, y, z.
+    void setC25(const Vec3& v);
+    // MA 0x00194eb0 (unnamed): c24 = (value / 255 on x, y and z, 1).
+    void setC24(float value);
+    // MA 0x00194ed0 (unnamed): c27 = (value / 255 on x, y and z, 1).
+    void setC27(float value);
+    // MA 0x00194ef0 (unnamed): c26 = 1 / value on every component.
+    void setC26(float value);
+
+    float time() const { return m_time; }
+    const std::array<float, 4>& c21() const { return m_c21; }
+    const std::array<float, 4>& c22() const { return m_c22; }
+    const std::array<float, 4>& c23() const { return m_c23; }
+    const std::array<float, 3>& c25() const { return m_c25; }
+    const std::array<float, 4>& c26() const { return m_c26; }
+    const std::array<float, 4>& c24() const { return m_c24; }
+    const std::array<float, 4>& c27() const { return m_c27; }
+
+private:
+    float m_time = 0.0f;                                      // +0x10 (c20.x)
+    std::array<float, 4> m_c21{};                             // +0x14 (not set by the constructor)
+    std::array<float, 4> m_c22{};                             // +0x24 (not set by the constructor)
+    std::array<float, 4> m_c23{1.0f, 1.0f, 1.0f, 1.0f};       // +0x34
+    std::array<float, 3> m_c25{};                             // +0x44 (not set by the constructor)
+    std::array<float, 4> m_c26{1.0f / 3.0f, 1.0f / 3.0f, 1.0f / 3.0f, 0.25f}; // +0x50 (0x3eaaaaab, 0x3e800000)
+    std::array<float, 4> m_c24{0.8f, 0.8f, 0.8f, 1.0f};       // +0x60 (0x3f4ccccd)
+    std::array<float, 4> m_c27{0.3f, 0.3f, 0.3f, 1.0f};       // +0x70 (0x3e99999a)
 };
 
 } // namespace ma::game
