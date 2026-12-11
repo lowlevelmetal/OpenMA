@@ -5,9 +5,10 @@
 // with the walks of its form, saves the attributes it loaded (a component
 // made from what it saved saves the same), and releases. Forms load as
 // MAGoGuiDispatch::LoadForm loads them; the component classes of units
-// G35-G37 are made as their nearest G34 ancestor (the registry's pending
-// stand-ins, G34Pending.h) and counted as the class the data names, other
-// classes of later units stand in as plain GoGuiComponents.
+// G36 and G37 are made as their nearest G34 ancestor (the registry's pending
+// stand-ins, G34Pending.h) and counted as the class the data names (unit
+// G35's are made as their own), other classes of later units stand in as
+// plain GoGuiComponents.
 #include "GuiTestSupport.h"
 #include "TestData.h"
 #include "core/StringUtil.h"
@@ -128,7 +129,7 @@ TEST(RetailGui, EveryG34ComponentLoadsAndRuns) {
             if (std::ranges::find(g34Classes, id) == g34Classes.end())
                 continue;
             if (form.dataClass[n] != id)
-                continue; // a stand-in for a class of units G35-G37
+                continue; // a stand-in for a class of units G36 and G37
             ++counts[id];
             if (str::lower(f.name).find("\\menus\\") != std::string::npos)
                 ++menuCounts[id];

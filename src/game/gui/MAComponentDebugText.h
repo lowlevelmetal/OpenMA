@@ -163,6 +163,9 @@ public:
         m_vJustify = vertical;
     }
     void setAllAlphas(float alpha) { m_alphas.fill(alpha); }
+    // "FontTextID" (+0xb0) written alone, the typing left as it is (MA
+    // 0x000a6d60 MAComponentCycleSelectionText::Update, unit G35).
+    void setTextIdOnly(std::uint32_t id) { m_textId = id; }
     void setTypingDone(bool on) { m_typingDone = on; }
 
 private:

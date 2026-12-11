@@ -75,6 +75,7 @@ Missing table, original functions or areas nothing ports yet.
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 74 | 2 | 12 | 0 | 1 | 3 | 0 |
 | The campaign and the single-player menus: the campaign runner over campaign.ini, the player profiles and MASave.sav, the profile, set-up, difficulty and keyboard screens, the credits, campaign movies, pause, objectives, attract, options, volume and controller menus, the 'Mech and mission choice and the confirmation dialogs | [G33](G33-campaign-menus.md) | game | 93 | 81 | 1 | 10 | 0 | 0 | 1 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 1 |
+| GoGui components B: the barrels and their selection components and arrows, the slider and its arrow, the list, the check box | [G35](G35-gogui-components-b.md) | game | 130 | 106 | 0 | 19 | 1 | 0 | 4 | 0 |
 | All | | | 3469 | 2807 | 64 | 363 | 79 | 8 | 148 | 155 |
 
 The original's own code is ported in the units of the port plan into the
