@@ -1,9 +1,11 @@
 // App::Run and the frames (local/re/maps/boot.md 4; PLAN 4.11): the
 // original's nested loops as phases, one pass per game frame, and the drawn
 // frames that draw what the last pass drew.
+#include "engine/core/GameTimer.h"
 #include "engine/gogui/GoGuiDispatch.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/gogui/GoGuiManager.h"
+#include "engine/render/materials/AnimatedMaterial.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/SceneRenderer.h"
@@ -124,6 +126,12 @@ void App::drawFrame(float alpha) {
         return;
     }
     engine::RenderItem::setDrawAlpha(alpha);
+    // The flipbook materials' clock between the two game frames, as the tree
+    // shader takes it (TreeRustleShader::apply).
+    if (alpha < 1.0f) {
+        const Timer& timer = engine::gameTimer();
+        engine::AnimatedMaterial::setDrawnGameTime(timer.gameTime() - (1.0 - alpha) * timer.frameDt());
+    }
     // OpenMA (frame rate): the game frame prepared the render items (in its
     // RenderScene or prepareScene); a drawn frame only draws.
     engine::SceneRenderer::setPrepareItems(false);
@@ -141,6 +149,7 @@ void App::drawFrame(float alpha) {
         break;
     }
     engine::SceneRenderer::setPrepareItems(true);
+    engine::AnimatedMaterial::setDrawnGameTime(std::nullopt);
     engine::RenderItem::setDrawAlpha(1.0f);
 }
 
