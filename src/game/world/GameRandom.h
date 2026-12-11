@@ -4,7 +4,9 @@
 // MTRandom; local/re/maps/boot.md 10, numerics.md 8). It is reseeded from
 // GetTickCount() when constructed, so the original's draws from it differ
 // run to run (Game::PickTeamSpawnPoint's spawn choice). OpenMA seeds it from
-// the clock too, unless OPENMA_DEBUG_SEED gives a seed (tests, replays).
+// the clock too (World::tickCount, which reads an input recording's clock
+// while one plays back), unless OPENMA_DEBUG_SEED gives a seed (tests,
+// replays).
 
 #include "core/Random.h"
 
@@ -31,8 +33,7 @@ public:
     GameRandom& operator=(const GameRandom&) = delete;
 
     // OpenMA: the seed the constructor uses, OPENMA_DEBUG_SEED when set (a
-    // decimal or 0x number), else the milliseconds of the steady clock (what
-    // GetTickCount() counts).
+    // decimal or 0x number), else GetTickCount() (World::tickCount).
     static std::uint32_t constructionSeed();
     // OpenMA (tests): a seed that overrides the environment until cleared.
     static void setSeedOverride(std::optional<std::uint32_t> seed);

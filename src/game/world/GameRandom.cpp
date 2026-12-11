@@ -1,6 +1,7 @@
 #include "game/world/GameRandom.h"
 
-#include <chrono>
+#include "game/world/World.h"
+
 #include <cstdlib>
 #include <string>
 
@@ -42,9 +43,7 @@ std::uint32_t GameRandom::constructionSeed() {
         return *g_seedOverride;
     if (const char* text = std::getenv("OPENMA_DEBUG_SEED"); text != nullptr && *text != '\0')
         return static_cast<std::uint32_t>(std::strtoul(text, nullptr, 0));
-    // GetTickCount(): milliseconds since boot; the steady clock's count.
-    const auto now = std::chrono::steady_clock::now().time_since_epoch();
-    return static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
+    return World::tickCount(); // GetTickCount()
 }
 
 void GameRandom::setSeedOverride(std::optional<std::uint32_t> seed) {

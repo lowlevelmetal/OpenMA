@@ -6,9 +6,28 @@
 
 namespace ma::engine {
 
+void GameClock::setLockstep(bool on) {
+    if (on == m_lockstep)
+        return;
+    m_lockstep = on;
+    // Nothing carries over: frames due by real time before the recording took
+    // over are dropped, and real time counts afresh once it ends.
+    m_accumulated = 0.0;
+    m_lateStep = 0.0;
+    if (on)
+        m_pending = 0;
+}
+
 int GameClock::advance(double realSeconds) {
     if (m_paused)
         return 0;
+    if (m_lockstep) {
+        // One game frame per drawn frame, as the original ran a recording
+        // back: one recorded frame per presented picture.
+        m_pending = 1;
+        m_alpha = 1.0;
+        return 1;
+    }
     if (!std::isfinite(realSeconds) || realSeconds < 0.0)
         realSeconds = 0.0;
     m_accumulated += realSeconds;

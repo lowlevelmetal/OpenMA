@@ -44,8 +44,8 @@ Missing table, original functions or areas nothing ports yet.
 | The Moe physics: kinematic bodies, motion states, impacts; MoeSubObject, MoeDamageRange | [E16](E16-physics.md) | engine | 73 | 65 | 0 | 6 | 0 | 0 | 2 | 0 |
 | Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 1 |
 | Intersection tests, bounding volumes, the spatial database (loose quadtree) | [E18](E18-spatial.md) | engine | 96 | 93 | 2 | 0 | 0 | 0 | 1 | 0 |
-| The App: main and the soft relaunch, Init and Shutdown, the front end, the game session, the level load, GameSession::Frame, the end-of-game loop, the loading screen, the debug overlays | [G01](G01-app.md) | game | 68 | 50 | 2 | 10 | 0 | 0 | 6 | 2 |
-| The World, the Game and MAGame: frame passes, level load, reshaping, respawns, restarts; MAEntityLibrary, MAGameState, GlobalSettings, the game RNG, blob shadows | [G02](G02-world.md) | game | 134 | 110 | 9 | 13 | 0 | 0 | 2 | 2 |
+| The App: main and the soft relaunch, Init and Shutdown, the front end, the game session, the level load, GameSession::Frame, the end-of-game loop, the loading screen, the debug overlays | [G01](G01-app.md) | game | 69 | 50 | 2 | 10 | 0 | 0 | 7 | 2 |
+| The World, the Game and MAGame: frame passes, level load, reshaping, respawns, restarts; MAEntityLibrary, MAGameState, GlobalSettings, the game RNG, blob shadows | [G02](G02-world.md) | game | 135 | 110 | 9 | 14 | 0 | 0 | 2 | 2 |
 | The player and its controls: MAPlayer, the player list, the voice warnings, MAInput and its control map, the input messages, the player controllers, the statistics, GameOptions, MechAssaultSettings | [G03](G03-player.md) | game | 176 | 156 | 2 | 17 | 0 | 0 | 1 | 1 |
 | The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 81 | 5 | 6 | 0 | 0 | 0 | 1 |
 | MAMech: attributes and skins, the frame, jump jets and air control, the torso, heat, terrain zones, the animation-driven speed and the animation table, falls, hit reactions, footfalls, the stomp, the sun-shadow dimming | [G05](G05-mech.md) | game | 86 | 74 | 8 | 2 | 0 | 0 | 2 | 4 |
@@ -81,7 +81,7 @@ Missing table, original functions or areas nothing ports yet.
 | AI states part 2: the flyers', turrets', tanks' and vehicles' states, the shared patrol, defend and follow bodies | [G42](G42-ai-states-2.md) | game | 69 | 59 | 2 | 6 | 0 | 0 | 2 | 0 |
 | Weapon groups and target lists: MAWpnGrp with its aim and targeting helpers (leads, line of fire, arcs, the AI's obstacle probes), MAWpnGrpRef, TargetList | [G43](G43-weapon-groups.md) | game | 63 | 53 | 4 | 6 | 0 | 0 | 0 | 1 |
 | d1Net, in part: CD1Net's object, the local game's set-up, the session's players and their start placement, the time limit's start | [G40](G40-d1net.md) | game | 18 | 15 | 0 | 1 | 0 | 0 | 2 | 2 |
-| All | | | 5484 | 4506 | 90 | 610 | 83 | 15 | 180 | 169 |
+| All | | | 5486 | 4506 | 90 | 611 | 83 | 15 | 181 | 169 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit

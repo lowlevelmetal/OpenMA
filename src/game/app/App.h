@@ -166,6 +166,13 @@ public:
     // OpenMA: the application around the App (set before the App is made).
     static void setHost(AppHost* host);
     static AppHost* host();
+    // OpenMA: MA 0x0001c5f0 FrameClock::Now as Timer::Tick (MA 0x0001f280)
+    // reads it in the middle of a game frame (EnterFrontEnd, a modal dialog's
+    // own frames, the entity error screen): the host's GameClock reading plus
+    // the real time since the game frame began (the real clock without a
+    // host), through the input recorder, which replaces it with the
+    // recording's clock while one plays back.
+    static double midFrameClock();
 
     // --- vtable 0x002e846c --------------------------------------------------------
     // slot 1 (+0x04) MA 0x00012ba0 App::Init: the verify hook, the relaunch

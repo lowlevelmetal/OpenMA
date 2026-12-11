@@ -11,6 +11,7 @@
 #include "engine/core/Memory.h"
 #include "engine/core/RuntimeObj.h"
 #include "engine/fx/Manager.h"
+#include "engine/fx/NodeParticleEmitter.h"
 #include "engine/fx/ParticleModule.h"
 #include "engine/fx/StdCtrlModule.h"
 #include "engine/moe/AppBase.h"
@@ -41,11 +42,13 @@
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/GameRandom.h"
+#include "input/InputLayer.h"
 #include "vfs/FileCache.h"
 #include "vfs/FileManager.h"
 #include "vfs/StreamIO.h"
 
 #include <array>
+#include <chrono>
 #include <cstdio>
 
 namespace ma::game {
@@ -286,6 +289,14 @@ input::InputLayer* World::inputLayer() {
     return g_input;
 }
 
+std::uint32_t World::tickCount() {
+    if (const input::InputLayer* in = g_input; in != nullptr && in->recorder().isPlayback())
+        return static_cast<std::uint32_t>(static_cast<std::uint64_t>(in->recorder().frameTime() * 1000.0));
+    using namespace std::chrono;
+    return static_cast<std::uint32_t>(
+        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+}
+
 namespace {
 std::shared_ptr<audio::Mixer> g_soundMixer;
 std::uint32_t g_audioFlags = 0;
@@ -356,6 +367,17 @@ World::~World() {
         delete m_textWriter; // MA 0x0007b380
         m_textWriter = nullptr;
     }
+    // OpenMA: the level's scene may still be up (the application quits, or
+    // relaunches, during a session; Game::UnloadLevel never ran). Its end then
+    // deletes the node-per-particle emitters' nodes itself, and an effect node
+    // it deletes after them takes its sequencer and emitters along: as
+    // Game::UnloadLevel (MA 0x000ccec0) does around EndLevelScene, the particle
+    // module's teardown byte (0x5253e0) is set while the World has particles,
+    // and kept until the particle module is gone, so that no emitter destroys
+    // a node again.
+    const bool particleTeardown = m_particles != nullptr && !engine::mgfx::NodeParticleEmitter::teardown();
+    if (particleTeardown)
+        engine::mgfx::NodeParticleEmitter::setTeardown(true);
     if ((m_owned & kOwnsScene) != 0 && m_scene != nullptr) {
         m_scene->shutdown();
         delete m_scene;
@@ -395,6 +417,8 @@ World::~World() {
         m_owned &= ~kOwnsFx;
         m_fx = nullptr;
     }
+    if (particleTeardown)
+        engine::mgfx::NodeParticleEmitter::setTeardown(false);
     if ((m_owned & kOwnsRenderer) != 0 && m_renderer != nullptr) {
         m_renderer->shutdown();           // slot 1
         engine::mgD3DRenderer::destroy(); // MA 0x00033640

@@ -19,7 +19,7 @@ rate).
 | `src/engine/bootstrap/StaticObjects.h/.cpp` | 76 / 257 | P | B01's 51 stubs: the clock readings, the stopwatches and MT19937 streams it constructs, and where the others' objects live |
 | `src/engine/bootstrap/RegisterB01.cpp`, `B01.regunit` | 13 / 1 | O | B01's registration function |
 | `src/game/bootstrap/RegisterAll.h/.cpp` | 25 / 11 | P | `_cinit`: reset, every unit's registration, the static initialisers |
-| `src/engine/core/GameClock.h/.cpp` | 117 / 60 | O | game frames on the NTSC cadence, catch-up, the late rule, alpha, the Original mode, pause |
+| `src/engine/core/GameClock.h/.cpp` | 133 / 79 | O | game frames on the NTSC cadence, catch-up, the late rule, alpha, the Original mode, pause, lockstep |
 | `src/core/Pending.h/.cpp` | 42 / 45 | O | `MA_PENDING` |
 | `cmake/PortModules.cmake`, `src/{engine,nal,game}/CMakeLists.txt` | 119 | O | globbed module sources, the `.regunit` generator |
 | `tools/re/gen_static_init_table.py` | 146 | O | generates `StaticInitTable.cpp` from `local/re/maps/numerics.md` 9.4, checked against `src/moe/ClassTables.cpp` |
@@ -79,7 +79,7 @@ division stored as a double, which the port does in `double`.
 | `statics::initCorporalExecuteStopwatch`, `corporalExecuteStopwatch` | `0x00236610 StaticInit_Stopwatch_3893d0` | verified | times MACorporal::Execute (0x000ea2c0, G04); reset by MAGameState::BeginFrame (G02). Like every stopwatch here it only profiles: the original starts, stops and resets them and never reads one back (every reference checked), so no game logic depends on the wall clock through them |
 | `statics::initRandomB`, `randomB` | `0x00237dc0 StaticInit_MTRandomB` | verified | seed 4357 on 0x5254c8; the AI's and the weapons' aim (G11, G12, G42, G43 MAWpnGrp::FindClearDirection, MA 0x00115ac0, named ApplyInaccuracy before) |
 | `statics::addStaticInitialisers`, `engine::registerB01` | | openma | B01's initialisers in slots 9, 10, 11-17, 28-32, 34, 296, 297, 377 |
-| `engine::GameClock` | | openma | OpenMA's frame-rate split (architecture.md, "Frame rate"): the virtual clock that feeds `Timer::tick` (core, 0x0001f280) in game frames 1001/30000 s apart, at most four per drawn frame, one with all the real time when further behind; `alpha` for the drawing; Original mode (frames rounded, alpha 1); pause |
+| `engine::GameClock` | | openma | OpenMA's frame-rate split (architecture.md, "Frame rate"): the virtual clock that feeds `Timer::tick` (core, 0x0001f280) in game frames 1001/30000 s apart, at most four per drawn frame, one with all the real time when further behind; `alpha` for the drawing; Original mode (frames rounded, alpha 1); pause; lockstep while an input recording plays back (one game frame per drawn frame whatever real time passed, alpha 1, nothing accumulated: the original ran one recorded frame per presented picture, so a playback reaches the same game frame at the same drawn frame on every machine and backend) |
 | `pending::report`, `MA_PENDING` | | openma | one warning per call site of a stub for a function not ported yet |
 
 ## B01's static initialisers whose objects are ported by their owners

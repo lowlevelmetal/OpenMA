@@ -237,8 +237,8 @@ public:
     // The players keep SetMode's name "undef" (the menus give the profiles'
     // names).
     void setUpLocalGame(std::uint32_t padMask, std::string_view mission);
-    // Tests: the local seed GetTickCount would give (none: the clock, or
-    // OPENMA_DEBUG_SEED as for the game RNG).
+    // Tests: the local seed GetTickCount would give (none: World::tickCount,
+    // or OPENMA_DEBUG_SEED as for the game RNG).
     static void setTickCountOverride(std::optional<std::uint32_t> ms);
 
 private:

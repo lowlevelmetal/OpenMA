@@ -134,7 +134,15 @@ controllers laid out like the Xbox controller, a settings page).
   stages' addressing and filters) and states, to `xgfx_trace_<frame>.txt` in
   the working directory; `OPENMA_DEBUG_XGFX_SKIP=<text>[,<text>...]`: the
   draws that sample a texture whose file contains one of the texts are left
-  out, to see which draws make what is on screen), off unless set.
+  out, to see which draws make what is on screen; `OPENMA_DEBUG_GAME_TRACE`,
+  `OPENMA_DEBUG_SEED`; `OPENMA_DEBUG_NET_LOCAL=<pad mask>`: a direct launch
+  of a multiplayer map is set up as a local game of those pads, as the
+  split-screen menus would, where the original's direct launch makes no
+  player), off unless set. A playback runs one game frame per drawn frame,
+  so two runs of a recording (on two backends, with or without screenshots)
+  show the same game frame at the same frame number;
+  `OPENMA_DEBUG_GAME_TRACE=<file>` writes a line per game frame to check
+  that they played the same game.
 - Errors: no exceptions in `src/`; failures return `bool`, `std::optional`
   or a null pointer and fill an optional `std::string* error`. Log with a
   lower-case subsystem prefix (`log::info("vfs: ...")`).

@@ -429,6 +429,15 @@ public:
     // and the error screen; set by the app.
     static void setInputLayer(input::InputLayer* input);
     static input::InputLayer* inputLayer();
+    // MA 0x00016876 GetTickCount (XAPI, the kernel's KeTickCount): the
+    // milliseconds since boot, wrapping at 2^32; OpenMA: the steady clock's.
+    // While an input recording plays back (the original's /Si) it reads the
+    // recording's frame clock (FrameClock::Now, also seconds since boot) in
+    // milliseconds instead, so that what the game draws from it (the game
+    // RNG's seed, a damaged building's flicker) is the same at every run of
+    // the recording. The original's playback replaced only FrameClock: a
+    // deviation of that debug aid.
+    static std::uint32_t tickCount();
     // OpenMA: the language GetGameLanguage answers ([Audio] Language; the
     // original's comes from the console), English by default.
     static void setGameLanguage(settings::Language language);

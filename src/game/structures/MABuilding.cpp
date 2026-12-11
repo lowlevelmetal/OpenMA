@@ -24,8 +24,6 @@
 #include "game/world/environment/MAEnvironment.h"
 #include "moe/PropertyBag.h"
 
-#include <chrono>
-
 namespace ma::game {
 
 using engine::classId;
@@ -65,12 +63,9 @@ constexpr std::uint32_t kClearedFlags = 0x4004;
 // it the LIGHTS node's "win" children would start hidden.
 constexpr bool kHideWindowLights = false;
 
-// GetTickCount (MA 0x00016876, KeTickCount): milliseconds. OpenMA: the
-// steady clock's.
+// GetTickCount (MA 0x00016876, KeTickCount): milliseconds (World::tickCount).
 std::uint32_t tickCount() {
-    using namespace std::chrono;
-    return static_cast<std::uint32_t>(
-        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+    return World::tickCount();
 }
 
 // The render state words 0 and 1 (+0xb0, +0xb4) with bits 0x20 and 0x200: a

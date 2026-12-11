@@ -29,7 +29,6 @@
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
 
-#include <chrono>
 #include <cstdlib>
 #include <vector>
 
@@ -113,15 +112,15 @@ std::uint32_t CD1Net::localSeed() {
     return g_localSeed;
 }
 
-// GetTickCount(): the steady clock's milliseconds, or OPENMA_DEBUG_SEED as
-// for the game RNG (GameRandom::constructionSeed), or a test's value.
+// GetTickCount(): World::tickCount (the steady clock's milliseconds, or an
+// input recording's clock while one plays back), or OPENMA_DEBUG_SEED as for
+// the game RNG (GameRandom::constructionSeed), or a test's value.
 std::uint32_t CD1Net::tickCount() {
     if (g_tickCountOverride)
         return *g_tickCountOverride;
     if (const char* text = std::getenv("OPENMA_DEBUG_SEED"); text != nullptr && *text != '\0')
         return static_cast<std::uint32_t>(std::strtoul(text, nullptr, 0));
-    const auto now = std::chrono::steady_clock::now().time_since_epoch();
-    return static_cast<std::uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>(now).count());
+    return World::tickCount(); // GetTickCount()
 }
 
 void CD1Net::setTickCountOverride(std::optional<std::uint32_t> ms) {
