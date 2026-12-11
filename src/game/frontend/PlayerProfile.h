@@ -25,7 +25,8 @@
 //   +0x128 u8          foot vibration (written with +0x11d)
 //   +0x134 u32         difficulty (0 Green .. 3 Elite)
 //   +0x138 u32         the last 'Mech's template (the player's +0x194)
-//   +0x13c u32         the vehicle's hit points at the end of a failed mission
+//   +0x13c u32         the vehicle's hit points at the end of a won mission
+//                      (OnMissionEnd's end reason 2)
 //   +0x170 u32         the completed missions recorded
 //   +0x178 0xc4 each   the records: +0x00 char[0x40] section, +0x40
 //                      char[0x40] file, +0x90 u32 the missions ended then
