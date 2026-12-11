@@ -14,6 +14,7 @@
 #include "core/Math.h"
 
 #include <cstdint>
+#include <memory>
 
 namespace ma::engine {
 class CameraNode;
@@ -77,8 +78,7 @@ public:
     virtual void endStickyLock() { m_stickyLock = false; }
     virtual bool isStickyLock() const { return m_stickyLock; }
     // slot 13 (+0x34) MA 0x00199320 PlayerTargeting::GetTargetList: +0x3c
-    // (null while unit G43's TargetList is pending).
-    virtual TargetList* targetList() const { return m_targets; }
+    virtual TargetList* targetList() const { return m_targets.get(); }
     // slots 14-18 (_purecall): the HUD's GetLockedEntity, GetReticleRay,
     // GetPrimaryTarget, GetInputScale and SetReticleScreenY.
     virtual engine::MoeEntity* lockedEntity() const = 0;
@@ -153,7 +153,7 @@ protected:
     engine::SceneNode* m_torsoNode = nullptr;      // +0x28 (MAMech +0x4b0)
     Vec3 m_muzzleOffset;                           // +0x2c
     std::int32_t m_activeBarrels = 1;              // +0x38
-    TargetList* m_targets = nullptr;               // +0x3c (0x9c bytes, embedded in the original)
+    std::unique_ptr<TargetList> m_targets;         // +0x3c (0x9c bytes, embedded in the original)
     bool m_flagD8 = false;                         // +0xd8
     float m_maxAimPitch = 30.0f;                   // +0xdc
     float m_minAimPitch = -25.0f;                  // +0xe0

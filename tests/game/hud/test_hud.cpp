@@ -4,9 +4,7 @@
 // slots, rays, carat bob and the target acquisition on a synthetic target
 // set. Each test names the original function whose rule it checks.
 //
-// The target list (unit G43) is still pending: its stubs keep it empty, so
-// the lock timers and the per-target aim points are exercised only on that
-// empty list here (see the parity record).
+// The target list is unit G43's TargetList.
 #include "core/Math.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
@@ -22,6 +20,7 @@
 #include "game/hud/TargetFinder.h"
 #include "game/mech/MAMover.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/TargetList.h"
 #include "game/world/World.h"
 
 #include <gtest/gtest.h>
@@ -216,7 +215,8 @@ TEST_F(G14TargetFinder, FiltersAndSort) {
     EngageCylinder cylinder;
     cylinder.set(Vec3{0.0f, 0.0f, 0.0f}, Vec3{0.0f, 0.0f, 1.0f}, 12.0f);
     std::vector<TargetCandidate> out;
-    EXPECT_EQ(finder.filterByCylinder(cylinder, inCone, out, nullptr), 2);
+    TargetList targets; // empty: no previous targets
+    EXPECT_EQ(finder.filterByCylinder(cylinder, inCone, out, &targets), 2);
     ASSERT_EQ(out.size(), 2u);
     // The shipped projection overshoots by 1/0.9398 along the axis (see
     // G14Engage.Cylinder): the target 1 off the axis at 20 scores better
@@ -260,16 +260,18 @@ TEST_F(G14TargetFinder, SortIsStlport) {
     }
 }
 
-// MA 0x00199e10 TargetFinder::AssignTargets: without a line of fire (unit
-// G43's MAWpnGrp::HasLineOfFire, pending: none) nothing is assigned and the
-// input scale stays.
-TEST_F(G14TargetFinder, AssignWithoutLineOfFire) {
+// MA 0x00199e10 TargetFinder::AssignTargets: with no scene to query, every
+// candidate has a line of fire (unit G43's MAWpnGrp::HasLineOfFire); the
+// first `maxTargets` go to the list and the input scale drops.
+TEST_F(G14TargetFinder, AssignWithoutAScene) {
     TargetFinder finder(&vehicle);
     std::vector<TargetCandidate> list(3);
     float scale = 1.0f;
     Ray ray;
-    EXPECT_EQ(finder.assignTargets(ray, list, 2, nullptr, &scale), 0);
-    EXPECT_EQ(scale, 1.0f);
+    TargetList targets;
+    EXPECT_EQ(finder.assignTargets(ray, list, 2, &targets, &scale), 2);
+    EXPECT_EQ(targets.current().size(), 2u);
+    EXPECT_NE(scale, 1.0f);
 }
 
 // MA 0x00199aa0 TargetFinder::InCone, MA 0x00199b10 InCylinder: the target
@@ -414,7 +416,8 @@ TEST(G14PlayerHUD, Constructor) {
     EXPECT_EQ(hud.unknown158(), 64.0f);
     EXPECT_EQ(std::bit_cast<std::uint32_t>(hud.reticleScreenY()), 0x3eb33333u);
     EXPECT_EQ(hud.targetFinder(), nullptr);
-    EXPECT_EQ(hud.targetList(), nullptr) << "unit G43's TargetList is pending";
+    ASSERT_NE(hud.targetList(), nullptr) << "unit G43's TargetList (+0x3c)";
+    EXPECT_FALSE(hud.targetList()->hasTargets());
 }
 
 // The slots that set and get fields (MA 0x00185140, 0x001852a0-0x00185340,

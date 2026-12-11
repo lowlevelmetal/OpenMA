@@ -8,8 +8,11 @@
 #include "game/hud/EngageVolumes.h"
 #include "game/hud/G14Pending.h"
 #include "game/hud/ReticleCaster.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/structures/DecalNode.h"
+#include "game/weapons/MAWpnGrp.h"
+#include "game/weapons/TargetList.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
 
@@ -127,7 +130,7 @@ std::int32_t TargetFinder::filterByCylinder(EngageCylinder cylinder, std::vector
     for (TargetCandidate& candidate : candidates) {
         if (!cylinder.contains(candidate.aimPoint, &distanceSquared))
             continue;
-        if (!pending::TargetList_previousContains(targets, candidate.uid))
+        if (!targets->previousContains(candidate.uid))
             candidate.score = distanceSquared;
         else
             candidate.score = static_cast<float>(static_cast<X87>(kPreviousTargetFactor) * distanceSquared);
@@ -169,11 +172,11 @@ std::int32_t TargetFinder::assignTargets(const Ray& mechRay, const std::vector<T
                                          float* inputScale) const {
     std::int32_t count = 0;
     for (const TargetCandidate& candidate : candidates) {
-        if (!pending::MAWpnGrp_hasLineOfFire(mechRay, candidate.aimPoint, m_vehicle, candidate.entity,
-                                             kLineOfFireMode))
+        if (!MAWpnGrp::hasLineOfFire(mechRay.origin, candidate.aimPoint, asCorporal(m_vehicle),
+                                     candidate.entity, kLineOfFireMode))
             continue;
         ++count;
-        pending::TargetList_add(targets, candidate.aimPoint, candidate.uid);
+        targets->add(TargetRec{candidate.aimPoint, candidate.uid});
         if (count >= maxTargets)
             break;
     }
@@ -200,7 +203,7 @@ bool TargetFinder::isValidTarget(MoeEntity* entity, float range) const {
     }
     if (entity->isKindOf(engine::classId("MAProjectile")) || !isEnemy(*mover))
         return false;
-    if (entity->isExactly(class_ids::MAMech()) && pending::MAMech_type(entity) == kPersonMechType)
+    if (entity->isExactly(class_ids::MAMech()) && asMech(entity)->mechType() == kPersonMechType)
         return false;
     // OpenMA: the vehicle is the HUD's corporal; the original reads it
     // unchecked.
@@ -233,7 +236,7 @@ bool TargetFinder::isInFront(MAMover& entity) const {
         return false;
     SceneNode* node = nullptr;
     if (m_vehicle->isKindOf(class_ids::MAMech()))
-        node = pending::MAMech_torsoNode(m_vehicle); // +0x4b0
+        node = asMech(m_vehicle)->torsoNode(); // +0x4b0
     if (node == nullptr)
         node = vehicle->sceneNode(); // +0xa8
     if (node == nullptr)

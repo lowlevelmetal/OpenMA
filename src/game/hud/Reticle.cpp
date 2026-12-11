@@ -14,6 +14,8 @@
 #include "game/hud/G14Pending.h"
 #include "game/mission/ResourceCache.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "game/world/World.h"
 
 #include <bit>
@@ -148,9 +150,9 @@ void Reticle::loadShells(engine::MoeEntity* loadout) {
                 continue;
             slot = 3;
         }
-        engine::MoeEntity* weaponGroup = pending::MAWeaponLoadout_selectedWeaponGroup(loadout, group);
+        engine::MoeEntity* weaponGroup = asWeaponLoadout(loadout)->findGroup(group);
         const std::int32_t classIndex =
-            weaponGroup != nullptr ? pending::MAWpnGrp_classNameIndex(weaponGroup) : -1; // +0x9c
+            weaponGroup != nullptr ? asWpnGrp(weaponGroup)->barrelClassName() : -1; // +0x9c
         const std::string name = shellTextureName(classIndex);
         if (name.empty() || renderer == nullptr)
             continue;

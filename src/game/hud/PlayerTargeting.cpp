@@ -2,9 +2,16 @@
 
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/CameraNode.h"
+#include "engine/terrain/TerrainSceneNode.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/hud/G14Pending.h"
+#include "game/mech/MAMech.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "game/world/GameClassIds.h"
+#include "game/world/terrain/MATerrain.h"
 
 namespace ma::game {
 
@@ -25,15 +32,10 @@ constexpr std::int32_t kAllGroups = 6;
 } // namespace
 
 // MA 0x00199380 PlayerTargeting::PlayerTargeting
-PlayerTargeting::PlayerTargeting() {
-    m_targets = pending::TargetList_create(); // MA 0x00116640 on +0x3c
-}
+PlayerTargeting::PlayerTargeting() : m_targets(std::make_unique<TargetList>()) {} // MA 0x00116640 on +0x3c
 
 // MA 0x001993f0, MA 0x00199300 PlayerTargeting::~PlayerTargeting
-PlayerTargeting::~PlayerTargeting() {
-    pending::TargetList_destroy(m_targets); // MA 0x001166d0
-    m_targets = nullptr;
-}
+PlayerTargeting::~PlayerTargeting() = default; // the target list's MA 0x001166d0
 
 // MA 0x00199770 PlayerTargeting::Init. The weapon group is selected before
 // the camera, the terrain and the torso are known.
@@ -48,9 +50,9 @@ void PlayerTargeting::init(engine::MoeEntityLibrary* library, engine::SceneMgr* 
     setCamera(cameraUid);                                                           // slot 3
     findTerrain();
     if (vehicle != nullptr && vehicle->isKindOf(class_ids::MAMech())) {
-        m_torsoNode = pending::MAMech_torsoNode(vehicle); // +0x4b0
+        m_torsoNode = asMech(vehicle)->torsoNode(); // +0x4b0
         if (m_torsoNode != nullptr)
-            m_torsoBody = pending::MAMech_torsoBody(vehicle); // +0x23c
+            m_torsoBody = &asMech(vehicle)->torsoBody(); // +0x23c
     }
 }
 
@@ -59,7 +61,7 @@ void PlayerTargeting::setCamera(std::uint32_t cameraUid) {
     m_cameraUid = cameraUid;
     m_cameraEntity = m_library != nullptr ? m_library->findInUidMap(cameraUid) : nullptr; // MA 0x0006bf10
     if (m_cameraEntity != nullptr && m_cameraEntity->isKindOf(class_ids::MACamera()))
-        m_cameraNode = pending::MACamera_node(m_cameraEntity); // +0x9c
+        m_cameraNode = static_cast<MACamera*>(m_cameraEntity)->renderNode(); // +0x9c
     else
         m_cameraNode = nullptr;
 }
@@ -76,16 +78,16 @@ void PlayerTargeting::selectWeaponGroup(std::int32_t group) {
     float timeToLock = 0.0f;
     float loseLockRate = kDefaultLoseLockRate;
     if (loadout != nullptr) {
-        const bool overheated = pending::MAWeaponLoadout_isOwnerOverheated(loadout);
-        m_activeBarrels = pending::MAWeaponLoadout_countActiveBarrels(loadout, group, overheated, false);
+        const bool overheated = asWeaponLoadout(loadout)->isOwnerOverheated();
+        m_activeBarrels = asWeaponLoadout(loadout)->countActiveBarrels(group, overheated, false);
         computeMuzzleOffset(m_muzzleOffset, loadout, group);
-        range = static_cast<float>(pending::MAWeaponLoadout_groupMaxRange(loadout, group, overheated, true));
-        arc = static_cast<float>(pending::MAWeaponLoadout_groupEngageArc(loadout, group, overheated, true));
-        cylinderRadius = static_cast<float>(
-            pending::MAWeaponLoadout_groupEngageCylinder(loadout, group, overheated, true));
-        seeker = pending::MAWeaponLoadout_isGroupSeeker(loadout, group);
-        timeToLock = static_cast<float>(pending::MAWeaponLoadout_groupTimeToLock(loadout, group));
-        loseLockRate = static_cast<float>(pending::MAWeaponLoadout_groupLoseLockRate(loadout, group));
+        range = static_cast<float>(asWeaponLoadout(loadout)->groupMaxRange(group, overheated, true));
+        arc = static_cast<float>(asWeaponLoadout(loadout)->groupEngageArc(group, overheated, true));
+        cylinderRadius =
+            static_cast<float>(asWeaponLoadout(loadout)->groupEngageCylinder(group, overheated, true));
+        seeker = asWeaponLoadout(loadout)->isGroupSeeker(group);
+        timeToLock = static_cast<float>(asWeaponLoadout(loadout)->groupTimeToLock(group));
+        loseLockRate = static_cast<float>(asWeaponLoadout(loadout)->groupLoseLockRate(group));
     }
     setTargetingParams(range, arc, cylinderRadius, seeker, timeToLock, loseLockRate); // slot 5
     setReticleGroup(group);                                                           // slot 26
@@ -104,16 +106,16 @@ bool PlayerTargeting::groupMuzzleCentroid(Vec3& out, MoeEntity* loadout, std::in
     if (loadout == nullptr)
         return false;
     std::int32_t count = 0;
-    for (MoeEntity* weaponGroup = pending::MAWeaponLoadout_firstWeaponGroup(loadout); weaponGroup != nullptr;
-         weaponGroup = pending::MAWeaponLoadout_nextWeaponGroup(loadout, weaponGroup)) {
-        if (pending::MAWpnGrp_currentBarrelNode(weaponGroup) == nullptr)
+    for (MoeEntity* weaponGroup = asWeaponLoadout(loadout)->firstGroup(); weaponGroup != nullptr;
+         weaponGroup = MAWeaponLoadout::nextGroup(weaponGroup)) {
+        if (asWpnGrp(weaponGroup)->updateBayNode() == nullptr)
             continue;
-        const std::int32_t index = pending::MAWpnGrp_groupIndex(weaponGroup); // +0xa8
-        const bool selected = index == group && pending::MAWpnGrp_groupSlot(weaponGroup) ==
-                                                    pending::MAWeaponLoadout_groupSelection(loadout, group);
+        const std::int32_t index = asWpnGrp(weaponGroup)->fireClass(); // +0xa8
+        const bool selected =
+            index == group && asWpnGrp(weaponGroup)->upgradeLevel() == asWeaponLoadout(loadout)->level(group);
         if (!selected && !(group == kAllGroups && (index < 3 || index == 5)))
             continue;
-        const Vec3 p = pending::MAWpnGrp_currentBarrelNode(weaponGroup)->worldPosition(); // MA 0x0004c900
+        const Vec3 p = asWpnGrp(weaponGroup)->updateBayNode()->worldPosition(); // MA 0x0004c900
         out.x = static_cast<float>(static_cast<X87>(out.x) + p.x);
         out.y = static_cast<float>(static_cast<X87>(p.y) + out.y);
         out.z = static_cast<float>(static_cast<X87>(p.z) + out.z);
@@ -148,7 +150,7 @@ void PlayerTargeting::computeMuzzleOffset(Vec3& out, MoeEntity* loadout, std::in
 void PlayerTargeting::findTerrain() {
     MoeEntity* root = m_library != nullptr ? m_library->root() : nullptr;
     MoeEntity* terrain = root != nullptr ? root->findChildByClassName("MATerrain") : nullptr;
-    m_terrain = terrain != nullptr ? pending::MATerrain_terrain(terrain) : nullptr;
+    m_terrain = terrain != nullptr ? static_cast<MATerrain*>(terrain)->sceneNode() : nullptr;
 }
 
 } // namespace ma::game

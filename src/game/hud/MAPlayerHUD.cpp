@@ -7,14 +7,20 @@
 #include "engine/scene/CameraNode.h"
 #include "engine/spatial/Frustum.h"
 #include "engine/spatial/Sphere.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraNode.h"
+#include "game/camera/MACameraThird.h"
 #include "game/hud/EngageVolumes.h"
 #include "game/hud/G14Pending.h"
 #include "game/hud/ReticleCaster.h"
 #include "game/hud/TargetFinder.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MechArmor.h"
 #include "game/mission/MissionState.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/TargetList.h"
 #include "game/world/GameClassIds.h"
 
 namespace ma::game {
@@ -88,11 +94,11 @@ void MAPlayerHUD::init(engine::MoeEntityLibrary* library, engine::SceneMgr* scen
 // MA 0x001850d0 MAPlayerHUD::SetCamera
 void MAPlayerHUD::setCamera(std::uint32_t cameraUid) {
     if (m_followCamera != nullptr && m_followCamera != m_cameraEntity)
-        pending::MACameraThird_setFollowTorso(m_followCamera, false); // MA 0x000e24e0
-    PlayerTargeting::setCamera(cameraUid);                            // MA 0x00199330
+        (void)static_cast<MACameraThird*>(m_followCamera)->setFollowTorso(false); // MA 0x000e24e0
+    PlayerTargeting::setCamera(cameraUid);                                        // MA 0x00199330
     if (m_cameraEntity != nullptr && m_cameraEntity->isKindOf(class_ids::MACameraThird())) {
         m_followCamera = m_cameraEntity;
-        pending::MACameraThird_setFollowTorso(m_followCamera, true);
+        (void)static_cast<MACameraThird*>(m_followCamera)->setFollowTorso(true);
         return;
     }
     m_followCamera = nullptr;
@@ -140,7 +146,7 @@ void MAPlayerHUD::update(bool groupInRange) {
 bool MAPlayerHUD::render() {
     MoeEntity* camera = m_library != nullptr ? m_library->findInUidMap(m_cameraUid) : nullptr;
     engine::CameraNode* node = camera != nullptr && camera->isKindOf(class_ids::MACamera())
-                                   ? pending::MACamera_node(camera)
+                                   ? static_cast<MACamera*>(camera)->renderNode()
                                    : nullptr;
     if (camera != m_cameraEntity || node != m_cameraNode)
         return false;
@@ -154,8 +160,8 @@ bool MAPlayerHUD::render() {
     MoeEntity* loadout = m_vehicle != nullptr ? m_vehicle->weaponLoadout() : nullptr; // +0xbc
     if (loadout != nullptr) {
         const std::int32_t group = m_vehicle->selectedWeaponGroup(); // +0x104
-        if (pending::MAWeaponLoadout_groupTriggerHeldMs(loadout, group) > kChargeDelayMs)
-            charge = static_cast<float>(pending::MAWeaponLoadout_groupChargeFraction(loadout, group));
+        if (asWeaponLoadout(loadout)->groupFireRate(group) > kChargeDelayMs)
+            charge = static_cast<float>(asWeaponLoadout(loadout)->groupRefireProgress(group));
     }
     std::int32_t mode = Reticle::ModeNone;
     if (m_hasTargets)
@@ -177,7 +183,7 @@ MoeEntity* MAPlayerHUD::lockedEntity() const {
     if (!m_hasTargets || m_library == nullptr)
         return nullptr;
     TargetRec record;
-    if (!pending::TargetList_getCurrent(m_targets, 0, &record))
+    if (!m_targets->getCurrent(0, record))
         return nullptr;
     MoeEntity* entity = m_library->findInUidMap(record.uid);
     if (entity == nullptr || !entity->isKindOf(class_ids::MACorporal()))
@@ -198,7 +204,7 @@ bool MAPlayerHUD::reticleRay(Ray* out, bool refresh) {
 
 // MA 0x001850a0 MAPlayerHUD::GetPrimaryTarget (a jump to TargetList::GetCurrent(0, out))
 bool MAPlayerHUD::primaryTarget(TargetRec* out) const {
-    return pending::TargetList_getCurrent(m_targets, 0, out);
+    return m_targets->getCurrent(0, *out);
 }
 
 // MA 0x00185430 MAPlayerHUD::BuildEngageCone
@@ -243,10 +249,10 @@ bool MAPlayerHUD::computeReticleRay() {
 // MA 0x001855f0 MAPlayerHUD::ClampNearTargets. The clamped point goes to the
 // local copy of the record only.
 void MAPlayerHUD::clampNearTargets(float minDistance, const Ray& ray) {
-    const std::int32_t count = pending::TargetList_currentCount(m_targets);
+    const std::int32_t count = static_cast<std::int32_t>(m_targets->current().size());
     for (std::int32_t i = 0; i < count; ++i) {
         TargetRec record;
-        if (!pending::TargetList_getCurrent(m_targets, i, &record))
+        if (!m_targets->getCurrent(i, record))
             continue;
         const auto dx = static_cast<float>(static_cast<X87>(record.point.x) - ray.origin.x);
         const auto dy = static_cast<float>(static_cast<X87>(record.point.y) - ray.origin.y);
@@ -331,11 +337,10 @@ bool MAPlayerHUD::updateMechAimRay() {
 // the previous list) gets its offset: its position raised by its model top,
 // less its node's (local) position.
 void MAPlayerHUD::initNewTargetOffsets() {
-    const std::int32_t count = pending::TargetList_currentCount(m_targets);
+    const std::int32_t count = static_cast<std::int32_t>(m_targets->current().size());
     for (std::int32_t i = 0; i < count; ++i) {
         TargetRec record;
-        if (!pending::TargetList_getCurrent(m_targets, i, &record) ||
-            pending::TargetList_copyOffsetFromPrevious(m_targets, i))
+        if (!m_targets->getCurrent(i, record) || m_targets->copyOffsetFromPrevious(i))
             continue;
         MoeEntity* entity = m_library != nullptr ? m_library->findInUidMap(record.uid) : nullptr;
         MACorporal* corporal = asCorporal(entity);
@@ -347,7 +352,7 @@ void MAPlayerHUD::initNewTargetOffsets() {
         const Vec3 offset{static_cast<float>(static_cast<X87>(point.x) - nodePosition.x),
                           static_cast<float>(static_cast<X87>(point.y) - nodePosition.y),
                           static_cast<float>(static_cast<X87>(point.z) - nodePosition.z)};
-        pending::TargetList_setOffset(m_targets, i, offset);
+        (void)m_targets->setOffset(i, offset);
     }
 }
 
@@ -358,14 +363,14 @@ std::int32_t MAPlayerHUD::viewportMetric(float degrees) const {
     engine::ViewportRect viewport;
     m_cameraNode->camera()->viewport(&viewport);
     return ftol32(static_cast<X87>(viewport.width) * degrees /
-                  pending::MACamera_fov(m_cameraEntity)); // +0xb4
+                  static_cast<const MACamera*>(m_cameraEntity)->fov()); // +0xb4
 }
 
 // MA 0x00185aa0 MAPlayerHUD::IsHoverTargetValid: no target assigned, and the
 // corporal under the reticle is an executing mover other than the vehicle,
 // targetable (+0x9c bit 14), destructible, with hit points, and no projectile.
 bool MAPlayerHUD::isHoverTargetValid() const {
-    if (pending::TargetList_hasTargets(m_targets))
+    if (m_targets->hasTargets())
         return false;
     MoeEntity* entity = m_library != nullptr ? m_library->findInUidMap(m_hoverUid) : nullptr;
     if (entity == nullptr || !entity->hasFlag(engine::moe_flag::ExecuteEnabled))
@@ -392,7 +397,7 @@ bool MAPlayerHUD::drawTargetHealth(MACorporal& entity) {
     const X87 ratio = static_cast<X87>(entity.hitPoints()) / static_cast<X87>(entity.maxHitPoints());
     auto fraction = static_cast<float>(ratio);
     if (!(ratio == 0.0) && entity.isKindOf(class_ids::MAMech())) {
-        if (const MechArmor* armor = pending::MAMech_armor(&entity)) {    // +0x1e4
+        if (const MechArmor* armor = asMech(&entity)->armor()) {          // +0x1e4
             const auto current = static_cast<float>(armor->hitPoints(0)); // MA 0x00104eb0
             fraction =
                 static_cast<float>(static_cast<X87>(current) / armor->maxHitPoints(0)); // MA 0x00104e70
@@ -427,10 +432,10 @@ bool MAPlayerHUD::targetsNeedReacquire() {
     bool reacquire = true;
     if (m_finder == nullptr)
         return reacquire;
-    const std::int32_t count = pending::TargetList_currentCount(m_targets);
+    const std::int32_t count = static_cast<std::int32_t>(m_targets->current().size());
     for (std::int32_t i = 0; i < count; ++i) {
         TargetRec record;
-        pending::TargetList_getCurrent(m_targets, i, &record); // the answer not checked
+        m_targets->getCurrent(i, record); // the answer not checked
         MoeEntity* entity = m_library != nullptr ? m_library->findInUidMap(record.uid) : nullptr;
         MACorporal* corporal = asCorporal(entity);
         if (corporal == nullptr || isHidden(entity, true)) {
@@ -458,11 +463,11 @@ bool MAPlayerHUD::targetsNeedReacquire() {
 // reticle's ray decides the aim point, recorded as a point target (UID 0), so
 // that the weapons always have one; with targets each one's target point.
 void MAPlayerHUD::updateTargetAimPoints() {
-    const std::int32_t count = pending::TargetList_currentCount(m_targets);
+    const std::int32_t count = static_cast<std::int32_t>(m_targets->current().size());
     m_reticleHit = false;
     m_hoverUid = 0;
     if (m_targetingDisabled) {
-        pending::TargetList_swapAndClear(m_targets);
+        m_targets->swapAndClear();
         m_hasTargets = false;
         return;
     }
@@ -473,18 +478,18 @@ void MAPlayerHUD::updateTargetAimPoints() {
         const bool hit = m_caster->getAimPoint(m_reticleRay, m_range, nullptr, &point, &m_hitDamageable,
                                                &m_hitFriendly, &m_hoverUid); // MA 0x00197cd0
         m_reticleHit = m_reticleHit || hit;
-        pending::TargetList_add(m_targets, point, 0);
+        m_targets->add(TargetRec{point, 0});
         return;
     }
     for (std::int32_t i = 0; i < count; ++i) {
         TargetRec record;
-        pending::TargetList_getCurrent(m_targets, i, &record); // the answer not checked
+        m_targets->getCurrent(i, record); // the answer not checked
         MoeEntity* entity = m_library != nullptr ? m_library->findInUidMap(record.uid) : nullptr;
         Vec3 point;
         const bool hit = m_caster->getAimPoint(m_reticleRay, m_range, entity, &point, &m_hitDamageable,
                                                &m_hitFriendly, &m_hoverUid);
         m_reticleHit = m_reticleHit || hit;
-        pending::TargetList_setAimPoint(m_targets, i, point);
+        (void)m_targets->setAimPoint(i, point);
     }
 }
 
@@ -494,37 +499,37 @@ void MAPlayerHUD::updateTargetAimPoints() {
 // remembered; a new one starts from what is remembered of it, less the time
 // since times the lose-lock rate (not below 0), and is forgotten.
 void MAPlayerHUD::updateLockTimers() {
-    const std::int32_t previous = pending::TargetList_previousCount(m_targets);
+    const std::int32_t previous = static_cast<std::int32_t>(m_targets->previous().size());
     for (std::int32_t i = 0; i < previous; ++i) {
         TargetRec record;
-        pending::TargetList_getPrevious(m_targets, i, &record); // the answer not checked
-        if (!pending::TargetList_currentContains(m_targets, record.uid)) {
-            pending::TargetList_rememberRecent(m_targets, record);
+        m_targets->getPrevious(i, record); // the answer not checked
+        if (!m_targets->currentContains(record.uid)) {
+            m_targets->rememberRecent(record);
             continue;
         }
         const X87 sum = engine::gameTimer().frameDt() + record.lockTime;
         auto lock = static_cast<float>(sum);
         if (!(sum < m_timeToLock))
             lock = m_timeToLock;
-        pending::TargetList_setLockState(m_targets, record.uid, lock, lock >= m_timeToLock);
+        (void)m_targets->setLockState(record.uid, lock, lock >= m_timeToLock);
     }
-    const std::int32_t current = pending::TargetList_currentCount(m_targets);
+    const std::int32_t current = static_cast<std::int32_t>(m_targets->current().size());
     for (std::int32_t i = 0; i < current; ++i) {
         TargetRec record;
-        pending::TargetList_getCurrent(m_targets, i, &record); // the answer not checked
-        if (pending::TargetList_previousContains(m_targets, record.uid))
+        m_targets->getCurrent(i, record); // the answer not checked
+        if (m_targets->previousContains(record.uid))
             continue;
         float lock = 0.0f;
         TargetMemory recent;
-        if (pending::TargetList_findRecent(m_targets, record.uid, &recent)) {
+        if (m_targets->findRecent(record.uid, recent)) {
             const X87 value = recent.lockTime -
                               (engine::gameTimer().gameTime() - recent.time) * m_loseLockRate; // 0x00364610
             lock = static_cast<float>(value);
             if (!(value > 0.0))
                 lock = 0.0f;
         }
-        pending::TargetList_setLockState(m_targets, record.uid, lock, lock >= m_timeToLock);
-        pending::TargetList_forgetRecent(m_targets, record.uid);
+        (void)m_targets->setLockState(record.uid, lock, lock >= m_timeToLock);
+        m_targets->forgetRecent(record.uid);
     }
 }
 
@@ -535,13 +540,14 @@ void MAPlayerHUD::acquireTargets() {
     buildEngageCone(cone, kAcquireScale);
     EngageCylinder cylinder;
     buildEngageCylinder(cylinder, kAcquireScale);
-    pending::TargetList_swapAndClear(m_targets);
+    m_targets->swapAndClear();
     const std::int32_t maxTargets = m_selectedGroup == 0 ? 1 : m_activeBarrels;
     if (m_finder != nullptr) // OpenMA: before Init
-        m_finder->findTargets(cone, cylinder, m_reticleRay, m_range, m_mechAimRay, maxTargets, m_targets,
+        m_finder->findTargets(cone, cylinder, m_reticleRay, m_range, m_mechAimRay, maxTargets,
+                              m_targets.get(),
                               &m_inputScale); // MA 0x0019aa90
     initNewTargetOffsets();
-    m_hasTargets = pending::TargetList_hasTargets(m_targets);
+    m_hasTargets = m_targets->hasTargets();
 }
 
 // MA 0x001862c0 MAPlayerHUD::ClampTargetPitch: for each target within 15 of
@@ -551,14 +557,14 @@ void MAPlayerHUD::acquireTargets() {
 // is stored only in the local copy of the record.
 void MAPlayerHUD::clampTargetPitch() {
     static const Vec3 kUp{0.0f, 1.0f, 0.0f}; // 0x0038941c, set on first use
-    const std::int32_t count = pending::TargetList_currentCount(m_targets);
+    const std::int32_t count = static_cast<std::int32_t>(m_targets->current().size());
     if (count < 1)
         return;
     Transform rotation;
     rotation.setIdentityEuler(); // MA 0x001f56a0
     for (std::int32_t i = 0; i < count; ++i) {
         TargetRec record;
-        if (!pending::TargetList_getCurrent(m_targets, i, &record))
+        if (!m_targets->getCurrent(i, record))
             continue;
         const Vec3 d{static_cast<float>(static_cast<X87>(record.point.x) - m_mechAimRay.origin.x),
                      static_cast<float>(static_cast<X87>(record.point.y) - m_mechAimRay.origin.y),
@@ -604,7 +610,7 @@ std::uint32_t MAPlayerHUD::placeObjectiveCarats(const Transform& rotation) {
         const X87 a = static_cast<X87>(camera.x) - point.x;
         const X87 b = static_cast<X87>(camera.y) - point.y;
         const X87 c = static_cast<X87>(camera.z) - point.z;
-        const X87 farPlane = pending::MACamera_farPlane(m_cameraEntity); // +0xb0
+        const X87 farPlane = static_cast<const MACamera*>(m_cameraEntity)->farPlane(); // +0xb0
         if (farPlane * farPlane < (c * c + b * b) + a * a)
             continue;
         engine::Sphere bounds;
@@ -648,26 +654,26 @@ void MAPlayerHUD::updateLockMarkers() {
     m_markerSpin = static_cast<float>(static_cast<X87>(m_markerSpin) -
                                       engine::gameTimer().frameDt() * kMarkerSpinRate); // 0x00364600
     rotation.setEuler(yaw, pitch, m_markerSpin);                                        // MA 0x001f5580
-    const std::int32_t locked = pending::TargetList_countLocked(m_targets);             // MA 0x00116040
+    const std::int32_t locked = m_targets->countLocked();                               // MA 0x00116040
     MoeEntity* loadout = m_vehicle != nullptr ? m_vehicle->weaponLoadout() : nullptr;
     auto missileGroup = [&] {
         return loadout != nullptr &&
-               pending::MAWeaponLoadout_isGroupMissileClass(loadout, m_vehicle->selectedWeaponGroup());
+               asWeaponLoadout(loadout)->isGroupMissileClass(m_vehicle->selectedWeaponGroup());
     };
-    const bool shown = m_seekerGroup &&
-                       (missileGroup() ||
-                        (loadout != nullptr &&
-                         pending::MAWeaponLoadout_isGroupPpc(loadout, m_vehicle->selectedWeaponGroup()))) &&
-                       m_hasTargets;
+    const bool shown =
+        m_seekerGroup &&
+        (missileGroup() ||
+         (loadout != nullptr && asWeaponLoadout(loadout)->isGroupPPC(m_vehicle->selectedWeaponGroup()))) &&
+        m_hasTargets;
     m_reticle.setLockMarkerCount(shown ? static_cast<std::uint32_t>(locked) : 0u); // +0x20c
     for (std::int32_t i = 0; i < locked; ++i) {
         TargetRec record;
-        if (!pending::TargetList_getLocked(m_targets, i, &record))
+        if (!m_targets->getLocked(i, record))
             continue;
         Vec3 point = record.point;
         MoeEntity* entity = m_library != nullptr ? m_library->findByUid(record.uid, true) : nullptr;
         if (entity != nullptr && entity->isKindOf(class_ids::MAMech()) && missileGroup()) {
-            const std::uint32_t pointUid = pending::MAMech_lockPointUid(entity); // +0x9a8
+            const std::uint32_t pointUid = asMech(entity)->antiMissileEffectUid(); // +0x9a8
             MoeEntity* other = pointUid != 0 ? m_library->findByUid(pointUid, true) : nullptr;
             if (const MACorporal* corporal = asCorporal(other))
                 point = corporal->position(); // MA 0x000e7700
@@ -730,13 +736,13 @@ void MAPlayerHUD::updateObjectiveCarats() {
 // MA 0x00186b10 MAPlayerHUD::DrawAllTargetInfo: the corporal under the
 // reticle when it is a valid hover target, else every current target.
 bool MAPlayerHUD::drawAllTargetInfo() {
-    const std::int32_t count = pending::TargetList_currentCount(m_targets);
+    const std::int32_t count = static_cast<std::int32_t>(m_targets->current().size());
     bool drawn = true;
     if (isHoverTargetValid())
         return drawTargetInfo(m_hoverUid);
     for (std::int32_t i = 0; i < count; ++i) {
         TargetRec record;
-        if (pending::TargetList_getCurrent(m_targets, i, &record))
+        if (m_targets->getCurrent(i, record))
             drawn = drawTargetInfo(record.uid) && drawn;
     }
     return drawn;
