@@ -62,8 +62,8 @@ plan 4.11, "decals (static)").
 | `MAProjectile::setBarrel` | `0x00129ea0` | verified | +0x22c = barrel UID, +0x230 = range; seek distance = float(range * 1.1f) when it is 0 or range > it (ordered) |
 | `MAProjectile::startSpread` | `0x00129f00` (named maybe_MAProjectile::SetAimPoint) | verified | GameRandom first; distance = SqrtClamped(float((dz² + dy²) + dx²)) of unrounded differences; below the swarm distance swarming stops; heading offset StartH (or RandFloatRange(min, max) when it is 0), pitch StartV likewise; +0x26c = body max speed; SetMaxSpeed(SSpeed) when not 0; heading = float(offset + heading); pitch stored; aim kept. x87: checked |
 | `MAProjectile::applySpread` | `0x0012ac60` (named maybe_MAProjectile::ApplySpread) | verified | see the comment; the aim line is normalized in place before its atan2 (the pseudocode shows the unnormalized copy); lateral = float((tz·sz + tx·sx) + ty·0) with the side (−ez, 0, ex) normalized; turn when (SMaxDH≠0, SLH≠0, |lateral| > SLH or NaN), else (SMaxDV≠0, SLV≠0, |ty| > SLV or NaN), else ty ≤ −3 (or NaN); heading ± RandFloatRange(SMinDH, SMaxDH) (+ when lateral > SLH, − when <), pitch ∓ RandFloatRange(SMinDV, SMaxDV) (− when ty < SLV, + when >). x87: products and sums checked; ulp-level (FPATAN) |
-| `MAProjectile::endSpread` | `0x0012aa80` | verified | float offsets to the aim point; heading float(atan2(dx, dz)·57.295776f); pitch float(atan2(−dy, float(√float(dz²+dx²)))·k); SetMaxSpeed(+0x26c); swarmer off; a seeker with a target homes (UpdateHoming(0)), else the angles are set. ulp-level (FPATAN) |
-| `MAProjectile::pitchOf` | `0x0012a050` | verified | atan2(−y, float(√float(x²+z²)))·57.295776f, unrounded; flipped: atan2(−y, −h); the flipped path's wrapped heading (Atan2, WrapDegrees180) is computed and dropped by the original and not by the port. ulp-level (FPATAN) |
+| `MAProjectile::endSpread` | `0x0012aa80` | verified | float offsets to the aim point; heading float(atan2(dx, dz)·57.295776f); pitch float(atan2(−dy, float(√float(dz²+dx²)))·k); SetMaxSpeed(+0x26c); swarmer off; a seeker with a target homes (UpdateHoming(0)), else the angles are set. x87: the three offsets stored as floats, the heading and pitch stored as floats (FSTP), the atan2 product and the √ argument z²+x² rounded where the listing stores them; ulp-level (FPATAN) |
+| `MAProjectile::pitchOf` | `0x0012a050` | verified | atan2(−y, float(√float(x²+z²)))·57.295776f, unrounded; flipped: atan2(−y, −h); the flipped path's wrapped heading (Atan2, WrapDegrees180) is computed and dropped by the original and not by the port. x87: the √ argument float(x²+z²), the horizontal length stored as a float (negated before the store on the flipped path), the result returned unrounded; ulp-level (FPATAN) |
 | `MAProjectile::updateHoming` | `0x0012a610` (named maybe_MAProjectile::UpdateHoming) | verified | see the comment; x87: d stored as floats, the dot and the turning test unrounded, turning = float(float(speed) / (maxRot·0.017453292f)), the free-velocity correction rounds the y and z products before subtracting but not x's, the four angle differences (G43's 0x00114070, pending) and their sums as the listing stores them (first sum rounded, second compared unrounded), the distance flown stored rounded (FST) and compared unrounded. ulp-level (FPATAN) |
 | `MAProjectile::notifyTargetBrain` | `0x00128e40` | verified | a player's shot with a target that is a mover with a brain (slot 42): MAAIBrain::OnProjectileHit (G11, pending) |
 | `MAProjectile::buildHitRay` | `0x00129cd0` | verified | move = float(pos − last); length = float(Normalize); origin = last − 0.1f·dir (x and y products unrounded, z's stored); length + 0.2f stored |
@@ -226,6 +226,23 @@ flags, the factory, the properties (keys, defaults, CanKnockdown's 0), the
 template copy, SetFuse and SetBarrel, PitchOf's two forms, the message
 handler (only 0x65 with a sender), BlastDamage's constructor, Fire's
 early exit and DamageEntity's filters.
+
+## Review
+
+A second pass read these originals again with REA (assembly for the x87
+review list and every function that stores floats) and compared them with
+the port: 0x0012a050, 0x0012a610, 0x0012aa80, 0x0012ac60, 0x00196b00 (the
+x87 list), 0x0012afb0, 0x00129f00, 0x00129cd0, 0x0012a330, 0x00129d90,
+0x00129e00, 0x00129110, 0x00128ee0, 0x00128c90, 0x00129c00, 0x0012c560,
+0x0012b170 (keys and variant types), 0x00129ea0, 0x00128e40, 0x0012a130,
+0x0012ab70, 0x0012a290, 0x00128ad0, 0x00129a50, 0x00128be0, 0x0018ed10,
+0x0018ef00, 0x00196c70, 0x00196810, 0x00196e70, 0x00196aa0, 0x001964a0,
+0x001971d0, 0x00197060, 0x001955e0, 0x001957e0, 0x001953c0, 0x00182ae0,
+0x001826b0, 0x00182800, 0x001829a0, 0x00182580, 0x00182620, 0x00182520,
+and the vtables 0x00304a04-0x00304adc, 0x0031185c, 0x00311e2c, 0x00311e48,
+0x00311e64. One difference was found and fixed: Update's fuse test is
+ordered (a NaN fuse time never burns down), where the port had let a NaN
+fuse kill the shot.
 
 ## Summary
 
