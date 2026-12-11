@@ -4,6 +4,7 @@
 #include "platform/Input.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdlib>
 
 namespace ma::input {
@@ -43,7 +44,19 @@ void Pads::sample(const platform::Input& in, double dt, InputFocus focus) {
 
 void Pads::sample(const KeyboardMouseSample& keyboardMouse,
                   const std::vector<platform::GamepadState>& gamepads, double dt, InputFocus focus) {
-    m_time += dt > 0.0 ? dt : 0.0;
+    const double seconds = dt > 0.0 ? dt : 0.0;
+    m_time += seconds;
+    // A game frame read the last reports (or none has for too long): a new
+    // window starts from the stick that frame saw.
+    if (const std::uint64_t polls = m_layer.pad().polls();
+        polls != m_windowPolls || m_windowSeconds >= kMaxWindowSeconds) {
+        m_windowPolls = polls;
+        m_mouse = m_windowMouse;
+        m_windowSeconds = 0.0;
+        m_windowMotion = {};
+        m_held = {};
+    }
+    m_windowSeconds += seconds;
     PortStates ports{};
     const int kb = m_settings.keyboardPort;
     if (kb >= 0 && kb < kPortCount) {
@@ -55,12 +68,21 @@ void Pads::sample(const KeyboardMouseSample& keyboardMouse,
             s.mouseDelta = {};
             s.wheel = 0.0f;
         }
+        const bool mouseLook = focus.active && focus.mouse && focus.mouseLook;
+        if (mouseLook && std::isfinite(s.mouseDelta.x) && std::isfinite(s.mouseDelta.y)) {
+            m_windowMotion.x += s.mouseDelta.x;
+            m_windowMotion.y += s.mouseDelta.y;
+        }
+        s.mouseDelta = m_windowMotion;
+        m_windowMouse = m_mouse;
         XInputPort& p = ports[static_cast<std::size_t>(kb)];
         p.connected = true;
-        p.gamepad = keyboardMouseReport(s, m_settings.keys, m_mouse, dt, m_settings.mouse,
-                                        focus.active && focus.mouse && focus.mouseLook);
+        p.gamepad = keyboardMouseReport(s, m_settings.keys, m_windowMouse, m_windowSeconds, m_settings.mouse,
+                                        mouseLook);
     } else {
         m_mouse.reset();
+        m_windowMouse.reset();
+        m_windowMotion = {};
     }
     m_gamepadPorts = assignPadPorts(gamepads, m_settings);
     for (std::size_t i = 0; i < gamepads.size(); ++i) {
@@ -74,6 +96,22 @@ void Pads::sample(const KeyboardMouseSample& keyboardMouse,
         else
             mergeReport(p.gamepad, report);
         p.connected = true;
+    }
+    // What was held at any sample of the window stays pressed for the game
+    // frame that reads it.
+    for (std::size_t i = 0; i < ports.size(); ++i) {
+        XInputGamepad& now = ports[i].gamepad;
+        XInputGamepad& held = m_held[i].gamepad;
+        if (!ports[i].connected) {
+            held = {};
+            continue;
+        }
+        held.buttons |= now.buttons;
+        now.buttons = held.buttons;
+        for (std::size_t b = 0; b < kAnalogButtonCount; ++b) {
+            held.analog[b] = std::max(held.analog[b], now.analog[b]);
+            now.analog[b] = held.analog[b];
+        }
     }
     m_ports = ports;
 }

@@ -62,6 +62,15 @@ public:
 
     // Builds the four ports' reports from the devices (`dt`: this frame's
     // seconds, for the mouse). Once per frame, after the events.
+    //
+    // Frame rate (docs/framerate.md): the game reads the ports once per game
+    // frame, and several frames may be drawn (and sampled) between two game
+    // frames. So the reports cover everything since the last game frame read
+    // them (XboxPad::polls() tells): the mouse moves the stick by its speed
+    // over that whole time (all its motion over all the time, smoothed over
+    // it), and a button or key held at any sample since stays pressed until a
+    // game frame has seen it. With one sample per game frame (the original's
+    // 30 Hz) this is the frame's own input, as before.
     void sample(const platform::Input& in, double dt, InputFocus focus = {});
     // The same from a keyboard and mouse sample and a list of gamepads (for
     // tests and tools).
@@ -90,6 +99,9 @@ public:
 
     static constexpr std::uint32_t kRumbleRequestMs = 2000;
     static constexpr double kRumbleRefreshSeconds = 1.0;
+    // The longest the input waits for a game frame to read it (loading, a
+    // recording playing back) before its window starts again.
+    static constexpr double kMaxWindowSeconds = 0.25;
 
 private:
     struct SentRumble {
@@ -101,8 +113,16 @@ private:
     ControlSettings m_settings;
     PortStates m_ports{};
     std::vector<int> m_gamepadPorts;
-    MouseStick m_mouse;
+    MouseStick m_mouse; // the stick as the last game frame read it
     InputLayer m_layer;
+    // The window of samples since a game frame last read the ports (see
+    // sample()): the pad driver's polls at its start, its time, the mouse's
+    // motion, the stick it gives so far, the buttons held in it.
+    std::uint64_t m_windowPolls = 0;
+    double m_windowSeconds = 0.0;
+    Vec2 m_windowMotion;
+    MouseStick m_windowMouse;
+    PortStates m_held{};
     std::vector<SentRumble> m_sent;
     double m_time = 0.0;
 };
