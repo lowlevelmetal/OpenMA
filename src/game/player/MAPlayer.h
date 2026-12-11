@@ -250,6 +250,9 @@ public:
     std::int32_t lives() const { return m_lives; }
     void setLives(std::int32_t lives) { m_lives = lives; }
     std::int32_t teamSpawnIndex() const { return m_teamSpawnIndex; }
+    // +0xd8: the network skin index MAMech's Activate and Preload read (MA
+    // 0x000f4f10, 0x000f6150: MAMech::GetMultiplayerSkinName of it).
+    std::uint32_t skinIndex() const { return m_fieldD8; }
     void setTeamSpawnIndex(std::int32_t i) { m_teamSpawnIndex = i; }
     const Vec3& deathPosition() const { return m_deathPosition; }
     void setDeathPosition(const Vec3& p) { m_deathPosition = p; }

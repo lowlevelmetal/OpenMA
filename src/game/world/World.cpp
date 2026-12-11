@@ -810,8 +810,8 @@ std::uint32_t World::netSendKill(MoeEntity* victim, std::uint16_t b, MoeEntity* 
 std::uint32_t World::netSendDefense(MoeEntity* mover, std::uint8_t on) { // MA 0x000c72d0
     return m_netGame != nullptr ? m_netGame->sendDefense(mover, on) : 0;
 }
-std::uint32_t World::netSlot9(std::uint32_t a, std::int32_t b) { // MA 0x000c72f0
-    return m_netGame != nullptr ? m_netGame->slot9(a, b) : 0;
+std::uint32_t World::netSlot9(MoeEntity* mech, MoeEntity* powerUp) { // MA 0x000c72f0
+    return m_netGame != nullptr ? m_netGame->slot9(mech, powerUp) : 0;
 }
 std::uint32_t World::netSendSpawnEffect() { // MA 0x000c7310
     return m_netGame != nullptr ? m_netGame->sendSpawnEffect() : 0;

@@ -378,6 +378,8 @@ public:
         m_weaponLoadout = loadout;
     }
     const std::string& modelPath() const { return m_modelPath; }
+    // +0x120 rewritten by MAMech's limb skinning (MA 0x000f5f30, unit G05).
+    void setModelPath(const std::string& path) { m_modelPath = path; }
     const std::string& mtbPath() const { return m_mtbPath; }
     const std::string& soundEvent() const { return m_soundEvent; }
     // +0xc4: the 3D mix voice the corporal's sound events are routed into

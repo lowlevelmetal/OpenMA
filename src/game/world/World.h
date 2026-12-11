@@ -99,7 +99,7 @@ public:
     // slot 8 (+0x20) MA 0x001ad520 CD1Net::SendSpawnEffect (MAPowerupDrop).
     virtual std::uint32_t sendSpawnEffect() = 0;
     // slot 9 (+0x24) MA 0x001abe10 (MAMech::PostDamage).
-    virtual std::uint32_t slot9(std::uint32_t a, std::int32_t b) = 0;
+    virtual std::uint32_t slot9(engine::MoeEntity* mech, engine::MoeEntity* powerUp) = 0;
     // slot 10 (+0x28) MA 0x001af4f0 MANetGame::OnKillMessage (MechArmor::ApplyDamage
     // pushes the destroyed mech, 0, the attacking player's vehicle or null, 0).
     virtual std::uint32_t sendKill(engine::MoeEntity* victim, std::uint16_t b, engine::MoeEntity* vehicle,
@@ -359,7 +359,9 @@ public:
     std::uint32_t netSendKill(engine::MoeEntity* victim, std::uint16_t b, engine::MoeEntity* vehicle,
                               std::uint16_t d);                              // MA 0x000c72b0
     std::uint32_t netSendDefense(engine::MoeEntity* mover, std::uint8_t on); // MA 0x000c72d0
-    std::uint32_t netSlot9(std::uint32_t a, std::int32_t b);                 // MA 0x000c72f0
+    // MA 0x000c72f0: MAMech::PostDamage passes the mech and the power-up it
+    // picks up (the host of a network game).
+    std::uint32_t netSlot9(engine::MoeEntity* mech, engine::MoeEntity* powerUp);
     std::uint32_t netSendSpawnEffect();                                      // MA 0x000c7310
     std::uint32_t netSendDestroyed(engine::MoeEntity* entity, std::int32_t a, std::int32_t b, std::int32_t c,
                                    std::int32_t d, std::int32_t e); // MA 0x000c7330

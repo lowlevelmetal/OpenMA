@@ -392,7 +392,7 @@ bool SceneMgr::sphereQuery(const SceneQuery& query, std::list<SceneQueryResult>&
 }
 
 // MA 0x0004b890 SceneMgr::RayPick
-void SceneMgr::rayPick(const Vec3 (&ray)[2], SceneNode** node, SceneNode** leaf, SceneNode* exclude,
+bool SceneMgr::rayPick(const Vec3 (&ray)[2], SceneNode** node, SceneNode** leaf, SceneNode* exclude,
                        float length) {
     SceneQuery query;
     query.initRay(ray, length); // MA 0x00051f70
@@ -403,7 +403,9 @@ void SceneMgr::rayPick(const Vec3 (&ray)[2], SceneNode** node, SceneNode** leaf,
             *node = result.node;
         if (leaf != nullptr)
             *leaf = result.leaf;
+        return true;
     }
+    return false;
 }
 
 // MA 0x0004bbd0 SceneMgr::CollectSegmentNodes (the hit list's nodes are

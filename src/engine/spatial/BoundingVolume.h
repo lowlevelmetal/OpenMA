@@ -160,6 +160,9 @@ public:
 
     const Obb& world() const { return m_world; }
     const Obb& local() const { return m_local; }
+    // The local box written from outside (MAMech's hit box follows its torso,
+    // MA 0x000f2fe0 through MA 0x000ef540, the box's copy).
+    void setLocal(const Obb& box) { m_local = box; }
 
 private:
     // The original's boxes carry a vtable (0x2eba0c) at +0x14 and +0x54.

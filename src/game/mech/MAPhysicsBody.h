@@ -54,6 +54,10 @@ public:
     // the owner, every field of its own cleared. (MA 0x001870d0
     // MAPhysicsBody::SetOwner sets the owner again.)
     explicit MAPhysicsBody(MACorporal* owner);
+    // MA 0x000f1010 (emitted with MAMech, unit G05): the copy constructor,
+    // MoePhysicsBody's copy (MA 0x000ef1b0) and then every field of its own.
+    MAPhysicsBody(const MAPhysicsBody&) = default;
+    MAPhysicsBody& operator=(const MAPhysicsBody&) = default;
 
     // --- vtable 0x002fd518 ---------------------------------------------------
     // slot 0 (+0x00) MA 0x000f10d0 (scalar deleting), MA 0x001870c0 (the

@@ -147,7 +147,9 @@ public:
     // MA 0x0004b890 SceneMgr::RayPick: a ray query of `length` from `ray`
     // (origin, direction) skipping `exclude`; on a hit *node (the hit
     // subtree's top) and *leaf (the node whose test hit), when given.
-    void rayPick(const Vec3 (&ray)[2], SceneNode** node, SceneNode** leaf, SceneNode* exclude, float length);
+    // Answers whether the query hit (MAMech's sun-shadow and hit-side rays
+    // read it, unit G05).
+    bool rayPick(const Vec3 (&ray)[2], SceneNode** node, SceneNode** leaf, SceneNode* exclude, float length);
     // MA 0x0004bbd0 SceneMgr::CollectSegmentNodes: every hit of a query along
     // `ray` of `length` as (node, distance) pairs appended to `out`.
     bool collectSegmentNodes(const Vec3 (&ray)[2], float length,
