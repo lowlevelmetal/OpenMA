@@ -84,6 +84,10 @@ float MAProjectile_buildingHoleRadius(const engine::MoeEntity& projectile);
 std::uint32_t MAProjectile_damage(const engine::MoeEntity& projectile);
 void MAProjectile_setDamage(engine::MoeEntity& projectile, std::uint32_t damage);
 bool MAProjectile_playerFired(const engine::MoeEntity& projectile);
+// TerrainDecal (constructor MA 0x00197300) slot 6 (+0x18), e.g. MA
+// 0x00196810 ConformingTerrainDecal::Update: the decal rebuilt; whether it
+// changed. False while pending.
+bool TerrainDecal_update(void* decal);
 
 // --- G15 (misfiled): MABuilding's interior ------------------------------------------------------
 // MA 0x000e22c0 (unnamed; OpenMA: MABuilding::ShowInterior(on), filed under

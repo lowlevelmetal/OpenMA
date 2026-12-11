@@ -92,6 +92,11 @@ bool MAProjectile_playerFired(const MoeEntity& /*projectile*/) {
     return false;
 }
 
+bool TerrainDecal_update(void* /*decal*/) {
+    MA_PENDING(0x00197300, "TerrainDecal slot 6 (update)");
+    return false;
+}
+
 // --- G15 -----------------------------------------------------------------------------------------
 
 void MABuilding_showInterior(MABuilding& /*building*/, bool /*on*/) {
