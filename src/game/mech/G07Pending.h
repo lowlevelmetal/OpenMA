@@ -43,9 +43,7 @@ std::int32_t MAEffect_playerIndex(const engine::MoeEntity* e);
 void MAEffectShield_setRadius(engine::MoeEntity* shield, float radius);
 // MARubble +0x230 (class of unit G21): the damage its contact does.
 std::uint32_t MARubble_damage(const engine::MoeEntity* rubble);
-// MABuildingDestroyed (constructor MA 0x00126fd0) +0x194 and
 // MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
-float MABuildingDestroyed_damageRate(const engine::MoeEntity* e);
 float MACorporalDestroyed_damageRate(const engine::MoeEntity* e);
 
 

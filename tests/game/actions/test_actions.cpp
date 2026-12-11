@@ -38,6 +38,7 @@
 #include "game/mission/triggers/MATriggerTimer.h"
 #include "game/player/GameOptions.h"
 #include "game/units/MAFlyer.h"
+#include "game/structures/MASpawner.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -682,26 +683,27 @@ TEST(Actions, ResponseRequestsRespondStates) {
     without.setModifierTree(nullptr);
 }
 
-// MA 0x0016af80 MAActionAI::Execute: spawners, movers' AI objects and
-// triggers, by class (the spawners' and AI objects' units are pending).
+// MA 0x0016af80 MAActionAI::Execute: spawners (MASpawner::SetEnabled, MA
+// 0x00119280), movers' AI objects and triggers, by class (the AI objects'
+// unit is pending).
 TEST(Actions, AIDispatchesByClass) {
     game::test::g29::registerUnits();
     MoeEntityLibrary lib;
-    FakeEntity spawner("MASpawner");
+    auto* spawner = makeAs<MASpawner>(lib, "MASpawner");
+    spawner->setEnabled(false);
     // A mover (unit G07) without a brain (MAMover's slot 42 answers none; the
     // brains are unit G11's): the action leaves it alone.
     auto* mover = makeAs<MAMover>(lib, "MAMover");
     MATriggerTimer trigger;
-    join(lib, spawner);
     join(lib, trigger);
-    MoeEntitySet* set = makeSet(lib, {&spawner, mover});
+    MoeEntitySet* set = makeSet(lib, {spawner, mover});
     MAActionAI action;
     join(lib, action);
     action.setSetUid(set->uid());
     action.setEntityUid(trigger.uid());
     action.setEnable(true);
     action.perform(nullptr);
-    EXPECT_TRUE(pending::wasReported(0x00119280));
+    EXPECT_TRUE(spawner->enabled());
     EXPECT_EQ(mover->brain(), nullptr);
     EXPECT_TRUE(trigger.enabled());
 }

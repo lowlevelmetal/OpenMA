@@ -398,6 +398,9 @@ public:
     vfs::FileCache* fileCache() const { return m_fileCache; }      // +0x20
     vfs::FileManager* fileManager() const { return m_files; }      // +0x24
     engine::mgD3DRenderer* renderer() const { return m_renderer; } // +0x28
+    // MA 0x0006d530 (the folded "+0x2c" getter, as MABuilding::CutHole reads
+    // it): the shard mesh PreloadShardMesh made.
+    engine::mgMesh* shardMesh() const { return m_shardMesh; } // +0x2c
     bool levelSceneBegun() const { return m_levelSceneBegun; }     // +0x40
     void setFrameByte41(bool on) { m_frameByte41 = on; }           // +0x41 (GameSession::Frame clears it)
     bool frameByte41() const { return m_frameByte41; }

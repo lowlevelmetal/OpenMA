@@ -10,10 +10,4 @@ namespace ma::game::pendingG29 {
 using engine::MoeEntity;
 
 
-// --- G20 -----------------------------------------------------------------------------------
-
-void MASpawner_SetEnabled(MoeEntity* /*spawner*/, bool /*enabled*/) {
-    MA_PENDING(0x00119280, "MASpawner::SetEnabled");
-}
-
 } // namespace ma::game::pendingG29

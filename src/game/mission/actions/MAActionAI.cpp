@@ -7,6 +7,7 @@
 #include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/triggers/MATrigger.h"
+#include "game/structures/MASpawner.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -67,7 +68,7 @@ const moe::ClassInfo* MAActionAI::classInfo() const {
 // Inlined twice in MA 0x0016af80 MAActionAI::Execute.
 void MAActionAI::apply(MoeEntity* target) {
     if (target->isKindOf(action_ids::MASpawner())) {
-        pendingG29::MASpawner_SetEnabled(target, m_enable); // MA 0x00119280
+        static_cast<MASpawner*>(target)->setEnabled(m_enable); // MA 0x00119280
         return;
     }
     if (target->isKindOf(action_ids::MAMover())) {

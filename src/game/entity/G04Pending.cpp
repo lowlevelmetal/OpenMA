@@ -17,11 +17,6 @@ std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {
 
 // --- G20/G21 -------------------------------------------------------------------------------------
 
-float MABuildingDestroyed_damageRate(const MoeEntity* /*e*/) {
-    MA_PENDING(0x00126fd0, "MABuildingDestroyed +0x194");
-    return 0.0f;
-}
-
 float MACorporalDestroyed_damageRate(const MoeEntity* /*e*/) {
     MA_PENDING(0x0017aca0, "MACorporalDestroyed +0x190");
     return 0.0f;

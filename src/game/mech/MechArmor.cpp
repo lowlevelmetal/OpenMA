@@ -13,6 +13,7 @@
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "game/structures/MABuildingDestroyed.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/weapons/MAWeaponLoadout.h"
 #include "game/weapons/MAProjectile.h"
@@ -459,7 +460,7 @@ void MechArmor::damageFromMessage(const engine::MoeMsg& msg) {
                 player_access::addStat(p, 0x11, 1); // inlined: slot 0, slot 1 with one more, slot 0
         }
     } else if (sender->isExactly(classId("MABuildingDestroyed"))) {
-        amount = ftolU32(static_cast<X87>(pending::MABuildingDestroyed_damageRate(sender)) *
+        amount = ftolU32(static_cast<X87>(static_cast<MABuildingDestroyed*>(sender)->damageRate()) * // +0x194
                          engine::gameTimer().frameDt());
         attacker = static_cast<MACorporal*>(sender)->lastAttacker(); // +0x110
     } else if (sender->isExactly(classId("MACorporalDestroyed"))) {

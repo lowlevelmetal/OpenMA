@@ -17,9 +17,10 @@ namespace {
 class WorldReshape : public WorldTest {};
 
 int g_windowsMade = 0;
+const char* g_countedClass = "MAWindow";
 std::unique_ptr<MoeEntity> makeCountedWindow() {
     ++g_windowsMade;
-    return std::make_unique<FakeEntity>("MAWindow", "window");
+    return std::make_unique<FakeEntity>(g_countedClass, "counted");
 }
 
 } // namespace
@@ -44,8 +45,20 @@ TEST_F(WorldReshape, SingletonLifetime) {
 // of its list that has a factory.
 TEST_F(WorldReshape, ConstructorInstantiatesEachClassOnce) {
     engine::Registry& registry = engine::registry();
-    if (!registry.setFactory(engine::classId("MAWindow"), &makeCountedWindow))
-        GTEST_SKIP() << "MAWindow has a factory already";
+    // The first class of the World's list that has no factory yet (the units
+    // that port them attach theirs).
+    bool counted = false;
+    for (const char* name : {"MAWindow", "MAPathDB", "MAEnvState", "MATerrainInfo", "MACameraPan", "MAPatrol",
+                             "MAEvent", "MABehavior", "MAAIGroup", "MAEffectCluster"}) {
+        if (registry.moeFactory(engine::classId(name)) != nullptr)
+            continue;
+        g_countedClass = name;
+        counted = registry.setFactory(engine::classId(name), &makeCountedWindow);
+        if (counted)
+            break;
+    }
+    if (!counted)
+        GTEST_SKIP() << "every candidate class has a factory already";
     g_windowsMade = 0;
     World::get();
     EXPECT_EQ(g_windowsMade, 1);

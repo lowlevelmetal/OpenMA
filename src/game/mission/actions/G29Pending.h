@@ -38,9 +38,5 @@ class MAAIBrain; // G11
 namespace pendingG29 {
 
 
-// --- G20: MASpawner ------------------------------------------------------------------------
-// MA 0x00119280 (unnamed; OpenMA: MASpawner::SetEnabled).
-void MASpawner_SetEnabled(engine::MoeEntity* spawner, bool enabled);
-
 } // namespace pendingG29
 } // namespace ma::game
