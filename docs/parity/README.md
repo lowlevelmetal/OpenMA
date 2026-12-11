@@ -49,38 +49,38 @@ Missing table, original functions or areas nothing ports yet.
 | The player and its controls: MAPlayer, the player list, the voice warnings, MAInput and its control map, the input messages, the player controllers, the statistics, GameOptions, MechAssaultSettings | [G03](G03-player.md) | game | 176 | 156 | 2 | 17 | 0 | 0 | 1 | 1 |
 | The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 81 | 5 | 6 | 0 | 0 | 0 | 1 |
 | MAMech: attributes and skins, the frame, jump jets and air control, the torso, heat, terrain zones, the animation-driven speed and the animation table, falls, hit reactions, footfalls, the stomp, the sun-shadow dimming | [G05](G05-mech.md) | game | 86 | 74 | 8 | 2 | 0 | 0 | 2 | 4 |
-| The damage chassis: MAMover and its defensive systems, the 'Mech location armour, MAPhysicsBody with the ground probe, slope slide and zones, the damage and destroyed messages | [G07](G07-damage-chassis.md) | game | 85 | 77 | 1 | 4 | 0 | 0 | 3 | 2 |
+| The damage chassis: MAMover and its defensive systems, the 'Mech location armour, MAPhysicsBody with the ground probe, slope slide and zones, the damage and destroyed messages | [G07](G07-damage-chassis.md) | game | 85 | 77 | 1 | 4 | 0 | 0 | 3 | 1 |
 | Weapons: MABarrel (fire, charge, fuse, effects, the projectile and its arc walk, bursts), MAWeaponLoadout (classes, levels, salvos) | [G08](G08-weapons.md) | game | 93 | 87 | 0 | 2 | 0 | 1 | 3 | 3 |
 | Projectiles and decals: MAProjectile (flight, swarm, homing, hit test, impact), BlastDamage, the decal manager and its mesh pool, surface, terrain and conforming terrain decals | [G09](G09-projectiles-decals.md) | game | 89 | 83 | 1 | 5 | 0 | 0 | 0 | 3 |
 | The other units: MAPerson, MAFlyer (the helicopter's hover and height hold, the plane's bank, the crash), MATurret and MATank with their turret and barrel bodies, MAVehicle and the 'Mech's kick, MAElemental | [G10](G10-units.md) | game | 97 | 91 | 0 | 6 | 0 | 0 | 0 | 1 |
-| The AI brains: MAAIBrain (wake rules, target score, accuracy, fire cadence, locomotion modes), the mech, person, flyer, turret, tank and vehicle brains, the path database and its graphs, the decals' base | [G11](G11-ai-brains.md) | game | 85 | 79 | 2 | 4 | 0 | 0 | 0 | 1 |
-| AI states part 1: the 'Mech's and the infantry's states, the steering every brain embeds | [G12](G12-ai-states-1.md) | game | 80 | 73 | 1 | 1 | 1 | 0 | 4 | 1 |
+| The AI brains: MAAIBrain (wake rules, target score, accuracy, fire cadence, locomotion modes), the mech, person, flyer, turret, tank and vehicle brains, the path database and its graphs, the decals' base | [G11](G11-ai-brains.md) | game | 80 | 75 | 2 | 3 | 0 | 0 | 0 | 1 |
+| AI states part 1: the 'Mech's and the infantry's states, the steering every brain embeds | [G12](G12-ai-states-1.md) | game | 79 | 73 | 1 | 1 | 1 | 0 | 3 | 1 |
 | AI orders, waypoints and roads: MAAIGroup and its events, the follow, defend, attack and patrol behaviours, the waypoint routes, the road pieces, their definitions and joins | [G13](G13-ai-roads.md) | game | 103 | 88 | 0 | 13 | 0 | 1 | 1 | 0 |
 | The player's HUD logic and targeting: MAPlayerHUD and PlayerTargeting, the engage cone and cylinder, the target finder, the reticle and its caster | [G14](G14-hud-targeting.md) | game | 98 | 91 | 0 | 4 | 0 | 0 | 3 | 0 |
-| The cameras: the camera manager and its slots, MACamera and its fades, sequences and render camera, the third-person, first-person, spiral, pan and free cameras, the camera message, the load log | [G15](G15-cameras.md) | game | 188 | 155 | 0 | 29 | 0 | 0 | 4 | 0 |
-| The terrain entities: MATerrain (the terrain's creation, settings and samplers), MATerrainInfo's zone layers and channels, the layers' bitfields | [G17](G17-terrain.md) | game | 49 | 29 | 0 | 16 | 0 | 3 | 1 | 2 |
+| The cameras: the camera manager and its slots, MACamera and its fades, sequences and render camera, the third-person, first-person, spiral, pan and free cameras, the camera message, the load log | [G15](G15-cameras.md) | game | 189 | 156 | 0 | 29 | 0 | 0 | 4 | 0 |
+| The terrain entities: MATerrain (the terrain's creation, settings and samplers), MATerrainInfo's zone layers and channels, the layers' bitfields | [G17](G17-terrain.md) | game | 49 | 29 | 0 | 16 | 0 | 3 | 1 | 1 |
 | The weather: MAEnvironment (fog, lights, shadows, precipitation, the lightning state machine, the building effects, the terrain zone tables) and the environment transition MAEnvState | [G18](G18-weather.md) | game | 59 | 33 | 0 | 24 | 0 | 0 | 2 | 0 |
 | The sky and the placed lights: the sky node that follows the camera with its own fog, MASky, MASky2, the drifting clouds, the precipitation entity, the point, spot and directional lights | [G19](G19-sky-lights.md) | game | 88 | 66 | 0 | 18 | 0 | 1 | 3 | 0 |
-| Buildings and structure helpers: MABuilding with its holes and collapse, MABuildingDestroyed, MASpawner, MAWindow, the iteration lists, the building hole cutter, the decal node, the target ray filter | [G20](G20-structures.md) | game | 81 | 64 | 12 | 5 | 0 | 0 | 0 | 1 |
-| Effect entities and pickups: MAEffect, the cluster, the shield, rubble, the wrecks and their limit, the power-ups and their limit, the power-up drops, the crate generator | [G21](G21-effects-pickups.md) | game | 98 | 88 | 0 | 9 | 1 | 0 | 0 | 1 |
+| Buildings and structure helpers: MABuilding with its holes and collapse, MABuildingDestroyed, MASpawner, MAWindow, the iteration lists, the building hole cutter, the decal node, the target ray filter | [G20](G20-structures.md) | game | 81 | 65 | 11 | 5 | 0 | 0 | 0 | 1 |
+| Effect entities and pickups: MAEffect, the cluster, the shield, rubble, the wrecks and their limit, the power-ups and their limit, the power-up drops, the crate generator | [G21](G21-effects-pickups.md) | game | 106 | 96 | 0 | 9 | 1 | 0 | 0 | 0 |
 | Sub-object modifiers: MAModSubObject with its damage gate and node binding, the effect modifier, the four respond modifiers, the model replacement | [G22](G22-subobj-modifiers.md) | game | 87 | 68 | 0 | 17 | 0 | 0 | 2 | 3 |
-| Sub-object modifiers A: Shield, UVAnimate, DecalStamp, MoveFX, CamShake, Spawn, MoeEFX, RotSnap, LensFilter, Show; the modifiers' vertex shaders | [G23](G23-subobj-modifiers-a.md) | game | 78 | 67 | 0 | 11 | 0 | 0 | 0 | 2 |
+| Sub-object modifiers A: Shield, UVAnimate, DecalStamp, MoveFX, CamShake, Spawn, MoeEFX, RotSnap, LensFilter, Show; the modifiers' vertex shaders | [G23](G23-subobj-modifiers-a.md) | game | 78 | 67 | 0 | 11 | 0 | 0 | 0 | 1 |
 | Sub-object modifiers B: the elevator, the diffuse animation, the position and rotation recoils, the position snap, the 'Mech heat sink glow, the alpha falloff | [G24](G24-subobj-modifiers-b.md) | game | 66 | 52 | 2 | 10 | 0 | 0 | 2 | 4 |
 | Sub-object modifiers C: the tree rustle, terrain hit, position, kill entity, blend, state and scale modifiers | [G25](G25-subobj-modifiers-c.md) | game | 51 | 38 | 0 | 12 | 0 | 0 | 1 | 3 |
 | Sub-object modifiers D: the collapse pieces (physics), blink, orient, rotate and sound modifiers | [G26](G26-subobj-modifiers-d.md) | game | 66 | 53 | 0 | 11 | 0 | 2 | 0 | 4 |
 | Mission root and state: MARoot, the mission variables and objectives, the statistics, the game types, the ResourceCache, the resource zones, the start and level-change points, MAGroup, MAObjectiveType, MATemplate, MarkerInfo, ArtTestEntity | [G27](G27-mission.md) | game | 117 | 89 | 0 | 24 | 0 | 1 | 3 | 1 |
 | The mission triggers: MATrigger and its timer, stat-compare, nation-radius, game-time, height, destroyed, radius and point triggers, the trigger message | [G28](G28-triggers.md) | game | 113 | 85 | 0 | 24 | 0 | 0 | 4 | 1 |
-| The actions of the level scripts: MAAction and its 19 action classes | [G29](G29-actions.md) | game | 127 | 98 | 1 | 25 | 0 | 0 | 3 | 4 |
-| ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 5 |
+| The actions of the level scripts: MAAction and its 19 action classes | [G29](G29-actions.md) | game | 127 | 98 | 1 | 25 | 0 | 0 | 3 | 1 |
+| ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 2 |
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 74 | 2 | 12 | 0 | 1 | 3 | 0 |
 | The campaign and the single-player menus: the campaign runner over campaign.ini, the player profiles and MASave.sav, the profile, set-up, difficulty and keyboard screens, the credits, campaign movies, pause, objectives, attract, options, volume and controller menus, the 'Mech and mission choice and the confirmation dialogs | [G33](G33-campaign-menus.md) | game | 93 | 81 | 1 | 10 | 0 | 0 | 1 | 0 |
-| GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 1 |
+| GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 0 |
 | GoGui components B: the barrels and their selection components and arrows, the slider and its arrow, the list, the check box | [G35](G35-gogui-components-b.md) | game | 130 | 106 | 0 | 19 | 1 | 0 | 4 | 0 |
 | GoGui components C: the button sound, the briefing voice, movie and image, the statistic sprites and swipes, the right HUD band, the 3D model viewer, the frame rate graph | [G36](G36-gogui-components-c.md) | game | 77 | 63 | 1 | 12 | 0 | 0 | 1 | 0 |
 | The HUD's instruments: radar, compass, directicator, statistic text, targeting mode indicator; the weapon text, objective arrow, damage paper doll and linking component no form uses | [G37](G37-gogui-components-d.md) | game | 92 | 76 | 0 | 15 | 1 | 0 | 0 | 0 |
-| AI states part 2: the flyers', turrets', tanks' and vehicles' states, the shared patrol, defend and follow bodies | [G42](G42-ai-states-2.md) | game | 71 | 60 | 2 | 6 | 1 | 0 | 2 | 0 |
+| AI states part 2: the flyers', turrets', tanks' and vehicles' states, the shared patrol, defend and follow bodies | [G42](G42-ai-states-2.md) | game | 69 | 59 | 2 | 6 | 0 | 0 | 2 | 0 |
 | Weapon groups and target lists: MAWpnGrp with its aim and targeting helpers (leads, line of fire, arcs, the AI's obstacle probes), MAWpnGrpRef, TargetList | [G43](G43-weapon-groups.md) | game | 63 | 53 | 4 | 6 | 0 | 0 | 0 | 1 |
-| All | | | 3469 | 2807 | 64 | 363 | 79 | 8 | 148 | 155 |
+| All | | | 5464 | 4489 | 90 | 609 | 83 | 15 | 178 | 167 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
@@ -96,8 +96,20 @@ resource caches' roots, the materials and lights, the 2D layer, text and
 movies, the scene node types and the animation manager, mgFX, the terrain,
 the App, the player and its controls, the damage chassis, the mission root
 and state, the triggers and actions, the ChatterBox, the front end's core and
-the GoGui component bases. Wave 4 (G26) ported the collapse pieces and the
-blink, orient, rotate and sound sub-object modifiers. The other records cover the engine services,
+the GoGui component bases. Wave 4 (G05, G08, G09, G10, G11, G12, G13, G14,
+G15, G17, G18, G19, G20, G21, G23, G24, G25, G26, G33, G35, G36, G37, G42,
+G43) ported MAMech, the weapon barrels and loadout, the projectiles and
+decals, the other units, the AI brains and both parts of the AI states, the
+AI orders, waypoints and roads, the player's HUD and targeting, the cameras
+and the load log, the terrain entities, the weather, the sky and the placed
+lights, the buildings and spawners, the effect entities and pickups, the
+remaining sub-object modifiers and their shaders, the campaign and its
+menus, the GoGui menu widgets, mission components and HUD instruments, and
+the weapon groups and target lists; at its merge every stub between the
+game's units was replaced by the real call, leaving only the calls into the
+network game and the online menus (G39-G41, N03), the file layer's open log
+and content cache, the format writers and a few platform calls still to
+come. The other records cover the engine services,
 
 ## What a record cites
 

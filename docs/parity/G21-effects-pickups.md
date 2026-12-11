@@ -307,7 +307,7 @@ MAPowerUp.
 
 ## Summary
 
-98 rows: verified 88, fixed 0, deviation 9 (the eight Create rows and the
+106 rows: verified 96, fixed 0, deviation 9 (the eight Create rows and the
 HUD icons' release loop), inferred 1 (the wreck's fading flag at
 construction), open 0, openma 0 (many rows cover
 several functions; the 145 functions of the unit's list are all cited, the

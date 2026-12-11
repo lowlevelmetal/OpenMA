@@ -358,9 +358,9 @@ the wave-4 merge; the loading screen calls it directly.
 
 ## Summary
 
-188 rows (covering the 181 functions and the body without a function):
-verified 155, fixed 0, deviation 29, inferred 0, open 0,
-openma 4; reassigned 1 (G20); missing 0.
+189 rows (covering the 181 functions, the body without a function and
+LoadLog::Record, ported at the wave-4 merge): verified 156, fixed 0,
+deviation 29, inferred 0, open 0, openma 4; reassigned 1 (G20); missing 0.
 
 ## Review
 

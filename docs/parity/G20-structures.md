@@ -197,4 +197,4 @@ The stubs this unit's functions replaced: unit G29's `MASpawner_SetEnabled`
 | --- | --- | --- |
 | integration test | damage a Mission01 building until it collapses, dump the hole records | the renderer and the projectile (G09) in a headless world |
 
-Rows: 81. Verified 64, fixed 12, deviation 5, inferred 0, open 0, openma 0. Missing 1.
+Rows: 81. Verified 65, fixed 11, deviation 5, inferred 0, open 0, openma 0. Missing 1.

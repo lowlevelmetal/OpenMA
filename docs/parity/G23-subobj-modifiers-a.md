@@ -186,5 +186,5 @@ is core's since the wave-4 merge, called directly.)
 ## Summary
 
 78 rows: verified 67, fixed 0, deviation 11, inferred 0, open 0, openma 0;
-missing 2 rows.
+missing 1 row.
 All 204 functions of the unit's list are cited at their port.
