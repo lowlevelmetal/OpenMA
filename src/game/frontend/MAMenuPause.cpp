@@ -209,6 +209,12 @@ void MAMenuPause::close() {
     m_objectives = nullptr;
     removeAllForms();
     m_inputLocked = true; // +0x20
+    // OpenMA: the form's components go with it (the original keeps the
+    // stale pointers until the next form's are found).
+    m_friends = nullptr;
+    m_voiceName = nullptr;
+    m_voiceState = nullptr;
+    m_liveIcon = nullptr;
 }
 
 // MA 0x000a19e0 MAMenuPause::OnActivate

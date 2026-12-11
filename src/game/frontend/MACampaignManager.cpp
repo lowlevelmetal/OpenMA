@@ -744,6 +744,12 @@ void MACampaignManager::close() {
     delete m_form;
     m_form = nullptr;
     removeAllForms();
+    // OpenMA: the form's components go with it (the original keeps the
+    // stale pointers until the next form's are found).
+    m_barrelList = nullptr;
+    m_description = nullptr;
+    m_picture = nullptr;
+    m_barrel = nullptr;
 }
 
 // MA 0x0008aa40 MACampaignManager::OnActivate
