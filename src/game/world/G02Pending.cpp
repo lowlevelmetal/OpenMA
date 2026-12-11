@@ -39,16 +39,6 @@ std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* /*group*/) {
     return {};
 }
 
-bool MAEnvironment_HasShadowCasters() {
-    MA_PENDING(0x000d4ee0, "MAEnvironment::Get (+0x160/+0x164)");
-    return false;
-}
-
-bool MAEnvironment_EffectsFlag() {
-    MA_PENDING(0x000d6e60, "MAEnvironment (0x387d0c)");
-    return false;
-}
-
 void MAPowerUp_EnforceActiveLimit() {
     MA_PENDING(0x000cf780, "MAPowerUp::EnforceActiveLimit");
 }

@@ -63,8 +63,6 @@ using engine::MoeEntity;
 void FileManager_SetContentCacheEnabled(bool on);
 void ContentCache_Clear();
 
-// --- E10 scene node types ---------------------------------------------------------------
-
 // --- G33: the profile blocks 0x386260 / 0x3849f0 (+0x95: the extra mechs
 // unlocked) and the current difficulty 0x386394 (MA 0x00089ac0
 // MACampaignManager::CreateDefaultProfile sets their defaults) ---------------------
@@ -81,14 +79,6 @@ std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* group);
 
 // --- G13 roads ---------------------------------------------------------------------------------
 // MA 0x001206c0 (filed under G13 by the plan; GameRandom's destructor, ported here).
-
-
-// --- G18 weather ------------------------------------------------------------------------------------
-// MA 0x000d4ee0 MAEnvironment::Get: whether there is one with blob shadows
-// enabled (+0x160 != +0x164).
-bool MAEnvironment_HasShadowCasters();
-// MAEnvironment's flag 0x387d0c.
-bool MAEnvironment_EffectsFlag();
 
 // --- G21 effects --------------------------------------------------------------------------------------
 void MAPowerUp_EnforceActiveLimit();          // MA 0x000cf780

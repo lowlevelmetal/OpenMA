@@ -15,8 +15,9 @@
 // class not ported yet has no model, so GetNode binds nothing and
 // IsNearAnyCamera answers true (a target without a model counts as near),
 // and the damage gate sees it at full health (100 %). The World, the game
-// RNG, MACorporal, the sound voices, Object3D, mgFX and the ResourceCache
-// (units G02, G04, E02, E08, E11, E12, G27) are called directly.
+// RNG, MACorporal, the sound voices, Object3D, mgFX, the ResourceCache and
+// MAEnvironment (units G02, G04, E02, E08, E11, E12, G27, G18) are called
+// directly.
 
 #include "core/Math.h"
 #include "core/Random.h"
@@ -53,7 +54,6 @@ class Sequencer; // unit E11
 namespace ma::game {
 
 // Classes of other units, used through pointers only until they land.
-class MAEnvironment;                         // G18
 class MechArmor;                             // G07
 class ResourceCache;                         // G27
 struct MeshPart;                             // E04: the resource a mesh keeps at +0x2c
@@ -61,22 +61,9 @@ using FxSequencer = engine::mgfx::Sequencer; // E11
 using FxEmitter = engine::mgfx::Emitter;     // E12
 
 // Classes of other units, used through pointers only until they land.
-class MAEnvironment; // G18
 class MechArmor;     // G07
 
 namespace pendingG22 {
-
-// --- G18: MAEnvironment and the weather globals --------------------------------------
-// g_precipEnabled 0x387d0d (MA 0x000d4e60 MAEnvironment::SetPrecipEnabled).
-bool MAEnvironment_precipEnabled();
-// g_precipIntensity 0x387d10 (MA 0x000d4e30 MAEnvironment::SetPrecipIntensity).
-float MAEnvironment_precipIntensity();
-// g_rainEffect 0x387d0c (key RainEffect, MA 0x000da690 MAEnvironment::LoadProperties).
-bool MAEnvironment_rainEffect();
-// MA 0x000d4ee0 MAEnvironment::Get (0x387d00). Neutral: none.
-MAEnvironment* MAEnvironment_Get();
-// MA 0x000d4e00 MAEnvironment::GetDirectionalColor: its four floats (+0xa8).
-std::array<float, 4> MAEnvironment_GetDirectionalColor(MAEnvironment* environment);
 
 } // namespace pendingG22
 } // namespace ma::game

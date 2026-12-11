@@ -65,18 +65,4 @@ std::int32_t MAPowerupDrop_count(const MoeEntity* /*drop*/) {
     return 0;
 }
 
-// --- G18 ----------------------------------------------------------------------------------------
-
-void* MAEnvironment_get() {
-    MA_PENDING(0x000d4ee0, "MAEnvironment::Get");
-    return nullptr;
-}
-
-void MAEnvironment_spawnBuildingFire(void* /*environment*/, std::string_view /*path*/, const Vec3& /*local*/,
-                                     engine::SceneNode* /*node*/) {
-    MA_PENDING(0x000d6ac0, "MAEnvironment::SpawnBuildingFire");
-}
-
-// --- G13 -----------------------------------------------------------------------------------------
-
 } // namespace ma::game::g04_pending

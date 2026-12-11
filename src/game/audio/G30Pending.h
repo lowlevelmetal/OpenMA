@@ -14,6 +14,10 @@
 // World, MACorporal, the sound manager, the scene nodes, the renderer,
 // GameOptions and the players, MAMover, MARoot and the decal manager (units
 // G02, G03, G04, G07, G27, G09, E02, E07, E03) are called directly.
+// blob shadows draw nothing. The World, MACorporal, the sound manager, the
+// scene nodes, the renderer, GameOptions and the players, MAMover, MARoot and
+// MAEnvironment (units G02, G03, G04, G07, G27, G18, E02, E07, E03) are
+// called directly.
 
 #include "core/Vector.h"
 
@@ -33,13 +37,5 @@ class MAAIBrain; // G11
 } // namespace ma::game
 
 namespace ma::game::pendingG30 {
-
-
-// --- G18: MAEnvironment --------------------------------------------------------------------
-// MA 0x000d4ee0 MAEnvironment::Get (0x387d00; MA 0x000d6e60 its
-// constructor). Neutral: none.
-void* MAEnvironment_Get();
-// MAEnvironment +0x1ec: the blob shadows' alpha. Neutral: 0.3.
-float MAEnvironment_ShadowAlpha(void* environment);
 
 } // namespace ma::game::pendingG30

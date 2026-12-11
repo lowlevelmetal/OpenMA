@@ -23,6 +23,7 @@
 #include "game/world/World.h"
 #include "game/world/roads/MARoad.h"
 #include "game/world/terrain/MATerrain.h"
+#include "game/world/environment/MAEnvironment.h"
 
 #include <bit>
 
@@ -133,7 +134,9 @@ SceneNode* BlobShadow::findShadowLight(SceneNode* root) {
 bool BlobShadow::init() {
     World& world = World::get();
     engine::SceneMgr* scene = world.sceneMgr();
-    if (!pending::MAEnvironment_HasShadowCasters()) {
+    // MA 0x000d4ee0 MAEnvironment::Get: an environment with a LightMapName.
+    const MAEnvironment* environment = MAEnvironment::get();
+    if (environment == nullptr || environment->lightMapName().empty()) {
         if (scene != nullptr) // OpenMA: the original has a scene by now
             scene->setLightmapPassEnabled(false);
         game_state::setBlobShadows(game_state::shadowTexture(), false);

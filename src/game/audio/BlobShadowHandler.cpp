@@ -12,6 +12,7 @@
 #include "game/fx/Decal.h"
 #include "game/fx/DecalMgr.h"
 #include "game/world/terrain/MATerrain.h"
+#include "game/world/environment/MAEnvironment.h"
 
 namespace ma::game {
 
@@ -76,8 +77,8 @@ bool BlobShadowHandler::handleShadow(engine::SceneNode* node, const Vec3& lightD
         return true;
     // The node's position (MA 0x0004c200: its own, not the world matrix's).
     const Vec3 origin = shadowOrigin(node->position(), corporal->modelTop(), lightDir); // +0xe0
-    if (void* environment = pending::MAEnvironment_Get(); environment != nullptr) {     // MA 0x000d4ee0
-        const float shadowAlpha = pending::MAEnvironment_ShadowAlpha(environment);      // +0x1ec
+    if (MAEnvironment* environment = MAEnvironment::get(); environment != nullptr) {    // MA 0x000d4ee0
+        const float shadowAlpha = environment->shadowAlpha();                           // +0x1ec
         if (shadowAlpha != m_alpha) {
             m_alpha = shadowAlpha;
             if (m_material != nullptr) { // OpenMA: the original assumes the material

@@ -21,6 +21,7 @@
 #include "game/subobj/G22Pending.h"
 #include "game/subobj/MAModSubObjectEffect.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
 #include "moe/PropertyBag.h"
 #include "vfs/FileManager.h"
 
@@ -380,8 +381,8 @@ void MAModSubObject::bindVertexShaderToMeshes(SceneNode* node, engine::VertexSha
     // environment, where the original leaves them uninitialised.
     std::array<std::uint8_t, 3> directional{};
     if (!MoeEntityLibrary::editorMode()) {
-        if (MAEnvironment* environment = pending::MAEnvironment_Get()) {
-            const std::array<float, 4> d = pending::MAEnvironment_GetDirectionalColor(environment);
+        if (MAEnvironment* environment = MAEnvironment::get()) {                    // MA 0x000d4ee0
+            const std::array<float, 4> d = environment->directionalColor();         // MA 0x000d4e00
             const std::uint32_t argb = ColorF{{d[0], d[1], d[2], d[3]}}.toPacked(); // MA 0x000d4ef0
             directional[2] = static_cast<std::uint8_t>(argb >> 16);
             directional[1] = static_cast<std::uint8_t>(argb >> 8);

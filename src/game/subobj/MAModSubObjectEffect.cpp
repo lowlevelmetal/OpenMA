@@ -13,6 +13,7 @@
 #include "game/world/Game.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -191,8 +192,9 @@ bool MAModSubObjectEffect::loadProperties(const moe::PropertyBag& bag) {
 bool MAModSubObjectEffect::checkRain() {
     if ((m_state & kRainStarted) != 0)
         return true;
-    if (pending::MAEnvironment_precipEnabled() && pending::MAEnvironment_precipIntensity() > kRainThreshold &&
-        pending::MAEnvironment_rainEffect()) {
+    // The weather globals 0x387d0d, 0x387d10 and 0x387d0c (MAEnvironment).
+    if (MAEnvironment::precipEnabledGlobal() && MAEnvironment::precipIntensityGlobal() > kRainThreshold &&
+        MAEnvironment::rainEffect()) {
         engine::mgfx::SceneNode::from(m_effect)->setEmissionRate(m_emissionRate); // MA 0x0020e440
         m_state |= kRainStarted;
         return true;
@@ -268,7 +270,7 @@ void MAModSubObjectEffect::updateLoop() {
 
 // MA 0x00120e10 MAModSubObjectEffect::ApplyRainIntensity
 void MAModSubObjectEffect::applyRainIntensity() {
-    const float intensity = pending::MAEnvironment_precipIntensity(); // 0x387d10
+    const float intensity = MAEnvironment::precipIntensityGlobal(); // 0x387d10
     if (engine::mgfx::Sequencer* sequencer = engine::mgfx::SceneNode::from(m_effect)->sequencer()) { // +0x16c
         if (engine::mgfx::Emitter* emitter = sequencer->getEmitter(0)) // MA 0x0005cf90
             emitter->setAlphaOverride(intensity);                      // slot 8, MA 0x002105b0

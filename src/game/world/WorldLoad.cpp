@@ -19,6 +19,7 @@
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
 
 #include <cstdio>
 
@@ -235,7 +236,7 @@ bool World::removeRedundantEntityCB(MoeEntity& entity) {
         MoeEntityLibrary* library = entity.library();
         if (library->root() != nullptr &&
             library->findFirstOfClass(*library->root(), class_ids::MAEnvironment()) != nullptr) {
-            if (!pending::MAEnvironment_EffectsFlag())
+            if (!MAEnvironment::rainEffect()) // 0x387d0c RainEffect
                 entity.setPendingDelete(true);
             return true;
         }

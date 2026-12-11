@@ -675,19 +675,13 @@ bool MACorporal::loadModel() {
     return true;
 }
 
-// MA 0x000e5dc0: the shadow type's scene mode (MA 0x00103350: 0 -> 1, 1 ->
-// 2, 2 -> 3, anything else 0); modes 2 and 3 cast shadows (flag 0x8000 and
-// the node's), then the node's slot 27 takes the mode.
+// MA 0x000e5dc0: the shadow type's scene mode (MA 0x00103350, shadowModeOf);
+// modes 2 and 3 cast shadows (flag 0x8000 and the node's), then the node's
+// slot 27 takes the mode.
 void MACorporal::applyShadowType() {
     if (!m_node)
         return;
-    std::int32_t mode = 0;
-    if (m_shadowType == 0)
-        mode = 1;
-    else if (m_shadowType == 1)
-        mode = 2;
-    else if (m_shadowType == 2)
-        mode = 3;
+    const std::int32_t mode = shadowModeOf(m_shadowType);
     const bool casts = mode > 1 && mode < 4;
     m_corporalFlags = withFlag(m_corporalFlags, cf::CastShadows, casts);
     m_node->setCastShadow(casts);

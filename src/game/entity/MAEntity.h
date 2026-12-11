@@ -132,6 +132,11 @@ protected:
     bool m_indestructible = false;   // +0x94 Indestructible
 };
 
+// MA 0x00103350 (unnamed; OpenMA: ShadowModeOf): a shadow type's scene shadow
+// mode: 0 -> 1, 1 -> 2, 2 -> 3, anything else 0 (MACorporal's shadow type,
+// MAEnvironment's EnvironmentMaxShadowType).
+std::int32_t shadowModeOf(std::int32_t type);
+
 // The percentage MAEntity keeps: value * 100 / maximum in 32-bit integers
 // (MA 0x00103330 and its inline copies). OpenMA: a maximum of 0, a division
 // by zero in the original, gives 0.

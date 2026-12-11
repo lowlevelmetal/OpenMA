@@ -62,11 +62,4 @@ void MAPowerupDrop_spawnPowerups(engine::MoeEntity* drop, std::int32_t count, st
                                  const Vec3& position, std::int32_t a, std::int32_t b, std::int32_t c);
 std::int32_t MAPowerupDrop_count(const engine::MoeEntity* drop);
 
-// --- G18: the environment ------------------------------------------------------------------
-// MA 0x000d4ee0 MAEnvironment::Get: null while pending.
-void* MAEnvironment_get();
-// MA 0x000d6ac0 MAEnvironment::SpawnBuildingFire(path, localPosition, node)
-void MAEnvironment_spawnBuildingFire(void* environment, std::string_view path, const Vec3& local,
-                                     engine::SceneNode* node);
-
 } // namespace ma::game::g04_pending
