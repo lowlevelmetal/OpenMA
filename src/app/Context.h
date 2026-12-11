@@ -65,7 +65,9 @@ struct Context {
     vfs::Vfs disc;
 
     // Takes `source` (accepted by checkGameSource, which opened its files)
-    // for this run and mounts its root as `disc`.
+    // for this run, mounts its root as `disc` and gives the engine the
+    // executable the source was identified by (engine::setGameExecutable),
+    // which the original's embedded shaders are read from.
     void useGameSource(GameSource source);
 
     render::Device& device() { return *renderer.device; }

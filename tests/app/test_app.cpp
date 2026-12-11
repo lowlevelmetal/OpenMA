@@ -1,11 +1,18 @@
 #include "TestData.h"
 #include "app/CommandLine.h"
+#include "app/Context.h"
 #include "app/GameData.h"
 #include "app/Settings.h"
+#include "engine/render/EmbeddedPrograms.h"
+#include "xgfx/EmbeddedShaders.h"
+#include "xgfx/Xbe.h"
 
 #include <gtest/gtest.h>
 
+#include <format>
 #include <fstream>
+#include <string>
+#include <utility>
 #include <vector>
 
 using namespace ma;
@@ -112,4 +119,50 @@ TEST(GameData, RetailSourceChecks) {
     MA_REQUIRE_GAME_DATA();
     const SourceCheck r = checkGameSource(test::gameSource()->path);
     EXPECT_TRUE(r.ok) << r.message;
+}
+
+// The source taken for the run gives the engine the executable it was
+// identified by: the original's embedded vertex programs and pixel shaders
+// are read from it (engine/render/EmbeddedPrograms.h). Without it the game
+// drew every DETAIL_BLENDED terrain cell with no pixel shader, black.
+TEST(GameData, UsingASourceGivesTheEngineItsExecutable) {
+    const test::TempDir dir("gameexe");
+    test::writeMinimalDisc(dir.path());
+    SourceCheck r = checkGameSource(dir.path());
+    ASSERT_TRUE(r.ok) << r.message;
+    engine::setGameExecutable(nullptr);
+    {
+        Context ctx;
+        ctx.useGameSource(std::move(*r.source));
+        const xgfx::XbeImage* xbe = engine::gameExecutable();
+        ASSERT_NE(xbe, nullptr);
+        // test::makeXbe's image.
+        EXPECT_EQ(xbe->baseAddress(), 0x10000u);
+        ASSERT_EQ(xbe->sections().size(), 1u);
+        EXPECT_EQ(xbe->sections()[0].name, ".data");
+        EXPECT_EQ(xbe->read(0x20000, 16).size(), 16u);
+    }
+    engine::setGameExecutable(nullptr);
+}
+
+TEST(GameData, RetailSourceGivesTheEngineTheEmbeddedShaders) {
+    MA_REQUIRE_GAME_DATA();
+    SourceCheck r = checkGameSource(test::gameSource()->path);
+    ASSERT_TRUE(r.ok) << r.message;
+    engine::setGameExecutable(nullptr);
+    {
+        Context ctx;
+        ctx.useGameSource(std::move(*r.source));
+        const xgfx::XbeImage* xbe = engine::gameExecutable();
+        ASSERT_NE(xbe, nullptr);
+        for (const xgfx::EmbeddedPixelShader& shader : xgfx::kEmbeddedPixelShaders) {
+            std::string error;
+            EXPECT_TRUE(xgfx::loadEmbeddedPixelShader(*xbe, shader.address, &error))
+                << std::format("{:#010x}: {}", shader.address, error);
+        }
+        for (const xgfx::EmbeddedVertexProgram& program : xgfx::kEmbeddedVertexPrograms)
+            EXPECT_NE(engine::embeddedVertexProgram(program.address), nullptr)
+                << std::format("{:#010x}", program.address);
+    }
+    engine::setGameExecutable(nullptr);
 }
