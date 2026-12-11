@@ -24,7 +24,7 @@ kicks over; MAElemental, the debug-driven walker.
 | `src/game/units/RegisterG10.cpp`, `G10.regunit` | 28 / 1 | P | the factories |
 | `src/game/units/G10Pending.h/.cpp` | 100 / 142 | O | the stubs of G10's calls into code not ported yet |
 | `tests/game/units/*` | 1118 | O | unit tests and the retail Mission01 run (every unit record a real object with its record's values; 300 game frames with the AI off) |
-| `tests/game/units/test_retail_person_animation.cpp` | | O | Mission01 on a real renderer with its models: a person driven forward walks, then runs, with its animations (state, the animation by name, its progress on the game clock, the legs posed every game frame, the bones' drawn blend); the player's 'Mech walks with ApplyAnimSpeed's rate |
+| `tests/game/units/test_retail_person_animation.cpp` | 381 | O | Mission01 on a real renderer with its models: a person driven forward walks, then runs, with its animations (state, the animation by name, its progress on the game clock, the legs posed every game frame, the bones' drawn blend); the player's 'Mech walks with ApplyAnimSpeed's rate |
 
 Original address ranges: 0x110310-0x110397, 0x110440-0x1108bd,
 0x1109e0-0x1113f7, 0x111510-0x1117d9, 0x111a80-0x11315a, 0x137870-0x137926,
@@ -196,13 +196,17 @@ moved. Nothing in the chain was found to differ from the executable. What
 the player sees far away is the model's LOD: the people's `.node` files
 bind the skeleton's bones only in the near LOD (child 0 of a SWITCH with
 `first_switch 100` and `last_switch` 200 or 250 in the four that have
-one); the middle and far LODs are single meshes. Beyond 100 units from the camera node (about 60 from the player's
-'Mech, whose third-person camera sits about 40 behind it) a person is drawn
-in one pose, sliding, as the original draws it (E10's parity record, Frame
-rate). The game is the same at every display rate: with OPENMA_DEBUG_SEED
-and the same recording, the persons' positions, states and animations
-logged at 30 and 144 frames a second (OPENMA_DEBUG_FIXED_DT) matched over
-the whole run.
+one); the middle and far LODs are single meshes. Beyond 100 units from the
+camera node (about 60 from the player's 'Mech, whose third-person camera
+sits about 40 behind it) a person is drawn in one pose, sliding, as the
+original draws it (E10's parity record, Frame rate). In the recording the
+infantry run towards the player at LOD 2 and 1 and stop to fire about 125
+units from the camera. The game is the same at every display rate: with
+OPENMA_DEBUG_SEED and the same recording, the persons' positions, states,
+LODs, animations and progress and the upper leg's world position and axis,
+logged in every game frame for those within 160 units of the camera,
+matched over 1666 game frames at 30, 144 and 500 frames a second
+(OPENMA_DEBUG_FIXED_DT) and at 400 a second paced by the real clock.
 
 ## Missing
 

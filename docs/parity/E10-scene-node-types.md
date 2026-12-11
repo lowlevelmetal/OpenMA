@@ -303,7 +303,15 @@ sliding over from its old place for one game frame (beyond the 10-unit jump
 limit it would only be drawn unblended). Select therefore settles the new
 subtree after its update: its matrices as they are now are the previous ones
 of the game frame its changes belong to (tests/engine/scene
-`SwitchNodes.ANewlySelectedChildIsDrawnFromWhereItIsNow`).
+`SwitchNodes.ANewlySelectedChildIsDrawnFromWhereItIsNow`). A select made in
+a game frame before its scene update starts the child where the frame
+starts, and the update's move is blended from there. A select made after the
+scene update, as the prepare pass's SelectLOD is, belongs to the next game
+frame: until that frame the drawn frames show the new child at its game-frame
+matrix, up to one game frame's move ahead of its blended carrier. That is
+left as it is: of the 2210 `.node` files in the retail packages only four
+have a SWITCH, the people's LOD switches at 100 units, where one game frame
+of a person's run is a pixel or two.
 
 Checked on the retail data with a running level (tests/game/units
 `RetailPersonAnimation`): a Mission01 person driven forward walks and then
