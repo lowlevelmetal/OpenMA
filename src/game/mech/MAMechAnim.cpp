@@ -1,8 +1,6 @@
 // MAMech (unit G05): the animations (the 26-entry table's choice and rate,
 // the ankles' twist, the ground speed from the animation), the falls and
 // the getting up, the hit reactions, the footfalls and their effects.
-#include "game/mech/MAMech.h"
-
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
@@ -17,6 +15,7 @@
 #include "game/audio/ChatterBox.h"
 #include "game/audio/MusicController.h"
 #include "game/mech/G05Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/mission/ResourceCache.h"
 #include "game/player/GameOptions.h"
@@ -52,19 +51,19 @@ std::uint32_t gameTimeMs() {
 
 // MA 0x002ea128: degrees to radians as the float the code multiplies by.
 constexpr float kDegToRad = 0.017453292f;
-constexpr float kPercent = 100.0f;      // MA 0x002e95d0
-constexpr float kHundredth = 0.01f;     // MA 0x002f5c84
-constexpr float kHalf = 0.5f;           // MA 0x002e9e64
-constexpr float kTenth = 0.1f;          // MA 0x002e8678
-constexpr float kQuarterTurn = 90.0f;   // MA 0x002fb20c
-constexpr float kHalfTurn = 180.0f;     // MA 0x002fd4dc
-constexpr float kFallPush = 25.0f;      // MA 0x002fd4d8
-constexpr float kGetUpDelay = 2.75f;    // MA 0x002fd4d4
-constexpr float kBrake = 0.95f;         // MA 0x002fda10
-constexpr float kBrakePercent = 95.0f;  // MA 0x002fda14
-constexpr float kMsToSeconds = 0.001f;  // MA 0x002e9b94
-constexpr float kStepSeconds = 3.0f;    // MA 0x002ecd40 (the footfalls' "moving a while")
-constexpr float kQuietStep = 0.6352f;   // 0x3f229c78 and MA 0x002fdb3c
+constexpr float kPercent = 100.0f;     // MA 0x002e95d0
+constexpr float kHundredth = 0.01f;    // MA 0x002f5c84
+constexpr float kHalf = 0.5f;          // MA 0x002e9e64
+constexpr float kTenth = 0.1f;         // MA 0x002e8678
+constexpr float kQuarterTurn = 90.0f;  // MA 0x002fb20c
+constexpr float kHalfTurn = 180.0f;    // MA 0x002fd4dc
+constexpr float kFallPush = 25.0f;     // MA 0x002fd4d8
+constexpr float kGetUpDelay = 2.75f;   // MA 0x002fd4d4
+constexpr float kBrake = 0.95f;        // MA 0x002fda10
+constexpr float kBrakePercent = 95.0f; // MA 0x002fda14
+constexpr float kMsToSeconds = 0.001f; // MA 0x002e9b94
+constexpr float kStepSeconds = 3.0f;   // MA 0x002ecd40 (the footfalls' "moving a while")
+constexpr float kQuietStep = 0.6352f;  // 0x3f229c78 and MA 0x002fdb3c
 // MA 0x0034c364 and 0x0034c368 (int32): a projectile hit below 50 does
 // nothing; below 120 the reaction is light.
 constexpr std::uint32_t kMinHitDamage = 50;
@@ -183,7 +182,8 @@ void MAMech::updateAnimState() {
                     model->setSynchPoint(stand, 0.5f); // slot 12
                     return;
                 }
-            } else if (cur == mech_anim::LandStand || cur == mech_anim::Getup || cur == mech_anim::GetupRight) {
+            } else if (cur == mech_anim::LandStand || cur == mech_anim::Getup ||
+                       cur == mech_anim::GetupRight) {
                 model->setSynchPoint(stand, 0.0f);
                 return;
             }
@@ -275,8 +275,8 @@ void MAMech::applyAnimSpeed(float speed, Vec3& forward) {
     const float own = m_animNaturalSpeed[static_cast<std::size_t>(cur)];
     float natural = static_cast<float>(static_cast<X87>(a.natural) * kHundredth);
     if (own != 0.0f)
-        natural = static_cast<float>(math::abs(static_cast<float>(static_cast<X87>(m_body->maxSpeed()) / own)) *
-                                     natural);
+        natural = static_cast<float>(
+            math::abs(static_cast<float>(static_cast<X87>(m_body->maxSpeed()) / own)) * natural);
     if (natural != 0.0f)
         rate = static_cast<float>(math::abs(static_cast<float>(static_cast<X87>(v) / natural)));
     if (a.natural == 0.0f)
@@ -305,7 +305,8 @@ void MAMech::updateTurnAnimSpeed() {
     const MechAnimInfo& a = anim(cur);
     if (math::abs(pctF) < a.minPercent)
         pctF = a.minPercent;
-    const X87 clamped = math::abs(pctF) > a.maxPercent ? static_cast<X87>(a.maxPercent) : static_cast<X87>(pctF);
+    const X87 clamped =
+        math::abs(pctF) > a.maxPercent ? static_cast<X87>(a.maxPercent) : static_cast<X87>(pctF);
     const float speed = static_cast<float>(static_cast<X87>(sign) * clamped * kHundredth * maxRot);
     float natural = static_cast<float>(static_cast<X87>(a.natural) * kHundredth);
     const float own = m_animNaturalSpeed[static_cast<std::size_t>(cur)];
@@ -323,16 +324,14 @@ void MAMech::updateTurnAnimSpeed() {
 // left gimp turn), the second half the right (not in the right gimp turn).
 void MAMech::updateAnkleTwist() {
     const float heading = m_body->state().heading;
-    m_rightAnkleTwist =
-        m_rightFootLocked
-            ? static_cast<float>(static_cast<X87>(m_rightFootHeading) - heading)
-            : static_cast<float>(engine::MoePhysics::stepAngleTowardAtRate(m_rightAnkleTwist, 0.0f, 180.0f,
-                                                                           engine::gameTimer().frameDtMs()));
-    m_leftAnkleTwist =
-        m_leftFootLocked
-            ? static_cast<float>(static_cast<X87>(m_leftFootHeading) - heading)
-            : static_cast<float>(engine::MoePhysics::stepAngleTowardAtRate(m_leftAnkleTwist, 0.0f, 180.0f,
-                                                                           engine::gameTimer().frameDtMs()));
+    m_rightAnkleTwist = m_rightFootLocked
+                            ? static_cast<float>(static_cast<X87>(m_rightFootHeading) - heading)
+                            : static_cast<float>(engine::MoePhysics::stepAngleTowardAtRate(
+                                  m_rightAnkleTwist, 0.0f, 180.0f, engine::gameTimer().frameDtMs()));
+    m_leftAnkleTwist = m_leftFootLocked
+                           ? static_cast<float>(static_cast<X87>(m_leftFootHeading) - heading)
+                           : static_cast<float>(engine::MoePhysics::stepAngleTowardAtRate(
+                                 m_leftAnkleTwist, 0.0f, 180.0f, engine::gameTimer().frameDtMs()));
     const std::int32_t cur = findPlayingAnim(kMechAnimCount);
     if (cur != mech_anim::Turn && cur != mech_anim::LeftGimpTurn && cur != mech_anim::RightGimpTurn) {
         m_leftFootLocked = false;
@@ -347,13 +346,15 @@ void MAMech::updateAnkleTwist() {
         m_rightFootLocked = false;
         if (!m_leftFootLocked && cur != mech_anim::LeftGimpTurn) {
             m_leftFootLocked = true;
-            m_leftFootHeading = static_cast<float>(static_cast<X87>(m_body->state().heading) + m_leftAnkleTwist);
+            m_leftFootHeading =
+                static_cast<float>(static_cast<X87>(m_body->state().heading) + m_leftAnkleTwist);
         }
     } else {
         m_leftFootLocked = false;
         if (!m_rightFootLocked && cur != mech_anim::RightGimpTurn) {
             m_rightFootLocked = true;
-            m_rightFootHeading = static_cast<float>(static_cast<X87>(m_body->state().heading) + m_rightAnkleTwist);
+            m_rightFootHeading =
+                static_cast<float>(static_cast<X87>(m_body->state().heading) + m_rightAnkleTwist);
         }
     }
 }
@@ -423,8 +424,8 @@ void MAMech::startFall(bool destroyed) {
     default:
         return;
     }
-    body->setSteerToAngle(true);   // MA 0x00216fd0
-    body->setDriveEnabled(false);  // MA 0x00217000
+    body->setSteerToAngle(true);  // MA 0x00216fd0
+    body->setDriveEnabled(false); // MA 0x00217000
     m_torsoBody.setSteerToAngle(true);
     m_torsoBody.setMaxRotationSpeed(180.0f);
     m_torsoBody.setMaxRotationAccel(50000.0f);
@@ -435,7 +436,7 @@ void MAMech::startFall(bool destroyed) {
         body->setTargetAngles(heading, pitch, roll, false, 1.0f);
     // The pitch and roll go in as degrees (not converted), as in the listing.
     Transform t;
-    t.setIdentityEuler(); // MA 0x001f56a0
+    t.setIdentityEuler();                                                               // MA 0x001f56a0
     t.setEuler(static_cast<float>(static_cast<X87>(heading) * kDegToRad), pitch, roll); // MA 0x001f5580
     Vec3 dir;
     Vec3 up;
@@ -521,8 +522,8 @@ std::int32_t MAMech::chooseFallDirection(const Vec3& direction) const {
     t.setEuler(static_cast<float>(static_cast<X87>(a.x) * kDegToRad),
                static_cast<float>(static_cast<X87>(a.y) * kDegToRad),
                static_cast<float>(static_cast<X87>(a.z) * kDegToRad));
-    Mat44 m = t.matrix(); // MA 0x001f55e0
-    m.transpose();        // MA 0x001f6520
+    Mat44 m = t.matrix();       // MA 0x001f55e0
+    m.transpose();              // MA 0x001f6520
     m.transformPointInPlace(d); // MA 0x001f6670
     const float az = static_cast<float>(math::abs(d.z));
     std::int32_t dir;
@@ -543,7 +544,8 @@ std::int32_t MAMech::chooseFallDirection(const Vec3& direction) const {
 // (two function statics set once).
 void MAMech::playHitReaction(bool light) {
     static const float s_lightWeight = static_cast<float>(static_cast<X87>(m_hitWeight) * 0.5); // 0x00387eb8
-    static const float s_lightSpeed = static_cast<float>(static_cast<X87>(m_hitSpeed) + m_hitSpeed); // 0x00387eb4
+    static const float s_lightSpeed =
+        static_cast<float>(static_cast<X87>(m_hitSpeed) + m_hitSpeed); // 0x00387eb4
     const float weight = light ? s_lightWeight : m_hitWeight;
     const float speed = light ? s_lightSpeed : m_hitSpeed;
     engine::AnimNode* model = animModel();
@@ -611,7 +613,7 @@ void MAMech::onProjectileHit(const engine::MoeMsg& msg, MoeEntity* projectile) {
     SceneNode* hit = nullptr;
     GameRandom& rng = GameRandom::get(); // MA 0x000c74a0
     bool knock = false;
-    if (pending::MAProjectile_canKnockdown(projectile)) { // +0x2b4
+    if (pending::MAProjectile_canKnockdown(projectile)) {  // +0x2b4
         const X87 roll = rng.randFloatRange(0.0f, 100.0f); // MA 0x001f7110
         if (roll < m_knockdownChance || roll == m_knockdownChance)
             knock = true;
@@ -631,7 +633,8 @@ void MAMech::onProjectileHit(const engine::MoeMsg& msg, MoeEntity* projectile) {
     const Vec3 at = hit->worldPosition(); // MA 0x0004c900
     SceneNode* from = m_torsoNode != nullptr ? m_torsoNode : m_node;
     const Vec3 centre = from->worldPosition();
-    Vec3 d{static_cast<float>(static_cast<X87>(at.x) - centre.x), static_cast<float>(static_cast<X87>(at.y) - centre.y),
+    Vec3 d{static_cast<float>(static_cast<X87>(at.x) - centre.x),
+           static_cast<float>(static_cast<X87>(at.y) - centre.y),
            static_cast<float>(static_cast<X87>(at.z) - centre.z)};
     auto inverseRotation = [](const Vec3& angles) {
         Transform t;
@@ -692,16 +695,18 @@ void MAMech::updateFootfallSounds() {
     const float aboveGround = static_cast<float>(static_cast<X87>(s.position.y) - groundY);
     const float aboveTerrain = static_cast<float>(static_cast<X87>(s.position.y) - terrain);
     std::int32_t music = 0;
-    if (Game* game = GameOptions::get().game()) // +0x124, MA 0x000cbdc0
+    if (Game* game = GameOptions::get().game())   // +0x124, MA 0x000cbdc0
         music = game->musicController()->level(); // MA 0x000c6eb0
-    auto step = [&](const Vec3& at, SceneNode* ankle, std::int32_t& type, SceneNode*& fx, std::uint32_t& end) {
+    auto step = [&](const Vec3& at, SceneNode* ankle, std::int32_t& type, SceneNode*& fx,
+                    std::uint32_t& end) {
         if (aboveTerrain <= kHalf) {
             stampFootprint(at, m_footprintRadius, m_body->state().heading);
             updateFootEffect(ankle, at, type, fx, end);
         }
         if (music < 1 && m_movingTime < kStepSeconds && port > -1 && playerRumbleOn() && isVibrationEnabled())
             if (input::InputLayer* input = World::inputLayer())
-                input->rumble().start(port, input::Rumble::kRight, 0.35f, 60, false, gameTimeMs()); // (1, 0.35, 10, 60, 0)
+                input->rumble().start(port, input::Rumble::kRight, 0.35f, 60, false,
+                                      gameTimeMs()); // (1, 0.35, 10, 60, 0)
         if (!m_footprintSound.empty()) {
             float volume = 1.0f;
             if (m_movingTime > kStepSeconds)
@@ -709,8 +714,9 @@ void MAMech::updateFootfallSounds() {
             if (music != 0)
                 volume = static_cast<float>(static_cast<X87>(volume) * kQuietStep);
             if (ChatterBox* chatter = ChatterBox::get()) {
-                const std::uint32_t handle = chatter->playEvent(m_footprintSound, this, false); // MA 0x000d2060
-                chatter->setEventVolumeScale(handle, volume);                                 // MA 0x000d12c0
+                const std::uint32_t handle =
+                    chatter->playEvent(m_footprintSound, this, false); // MA 0x000d2060
+                chatter->setEventVolumeScale(handle, volume);          // MA 0x000d12c0
             }
         }
     };
@@ -800,11 +806,11 @@ void MAMech::onTreeCollide(SceneNode* node, std::int32_t zone, SceneNode*& effec
         effect = cache->instantiateEffect(pending::MATerrainInfo_zoneEffect(info, zone)); // MA 0x0013ba00
     if (effect == nullptr)
         return;
-    if (node != nullptr) // OpenMA: the original assumes the ankle
+    if (node != nullptr)        // OpenMA: the original assumes the ankle
         node->addChild(effect); // slot 1
     if (zone == kLeavesFx)
         effect->setPosition(Vec3{0.0f, 5.0f, 0.0f}); // slot 12
-    engine::mgfx::SceneNode::from(effect)->start(); // MA 0x0020e340
+    engine::mgfx::SceneNode::from(effect)->start();  // MA 0x0020e340
 }
 
 // MA 0x000f41e0: the scene's hits of a downward ray 30 long from the
@@ -845,7 +851,8 @@ void MAMech::stampFootprint(const Vec3& position, float radius, float heading) {
         return;
     MoeEntity* surface = findFootprintSurface(position);
     if (surface != nullptr)
-        pending::DecalMgr_stampManaged(ray, surface, m_footprintMat, radius, heading); // MA 0x000cc060, 0x00182be0
+        pending::DecalMgr_stampManaged(ray, surface, m_footprintMat, radius,
+                                       heading); // MA 0x000cc060, 0x00182be0
 }
 
 } // namespace ma::game

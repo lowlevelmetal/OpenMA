@@ -3,7 +3,6 @@
 // reads them; each load takes the current value as its default but
 // MechSkin's, which defaults to "").
 #include "game/mech/MAMech.h"
-
 #include "game/mech/MechArmor.h"
 #include "moe/PropertyBag.h"
 
@@ -129,8 +128,9 @@ bool MAMech::loadProperties(const moe::PropertyBag& bag) {
     m_rightArmLimb = getUInt(bag, "MechRightArmLimb", m_rightArmLimb);
     m_deathWait = getFloat(bag, "MechDeathWait", m_deathWait);
     for (int i = 0; i < 6; ++i) {
-        m_armor->setMaxHitPoints(i, getInt(bag, kArmorKeys[i].max, m_armor->maxHitPoints(i))); // MA 0x00104e00
-        m_armor->setHitPoints(i, getInt(bag, kArmorKeys[i].cur, m_armor->hitPoints(i)));       // MA 0x00104e30
+        m_armor->setMaxHitPoints(i,
+                                 getInt(bag, kArmorKeys[i].max, m_armor->maxHitPoints(i))); // MA 0x00104e00
+        m_armor->setHitPoints(i, getInt(bag, kArmorKeys[i].cur, m_armor->hitPoints(i)));    // MA 0x00104e30
     }
     m_animStandPercent = getFloat(bag, "AnimationStandPercentage", m_animStandPercent);
     m_animWalkPercent = getFloat(bag, "AnimationWalkPercentage", m_animWalkPercent);

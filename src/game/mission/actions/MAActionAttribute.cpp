@@ -123,7 +123,8 @@ void MAActionAttribute::apply(MoeEntity* entity) {
     case 2: // Heat: (frame step * delta + heat), stored as a float, clamped
         if (entity->isKindOf(action_ids::MAMech())) {
             MAMech* mech = static_cast<MAMech*>(entity);
-            const float heat = heatAfter(engine::gameTimer().frameDt(), m_delta, mech->heat(), mech->heatMax());
+            const float heat =
+                heatAfter(engine::gameTimer().frameDt(), m_delta, mech->heat(), mech->heatMax());
             mech->setHeat(heat); // MA 0x000ef050
         }
         return;

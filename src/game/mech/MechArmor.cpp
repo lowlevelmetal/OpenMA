@@ -272,7 +272,8 @@ void MechArmor::detachArm(bool left, SceneNode* parentNode) {
     if (m_owner == nullptr || parentNode == nullptr)
         return;
     const MAMech* mech = asMech(m_owner);
-    const std::uint32_t templateUid = mech == nullptr ? 0u : (left ? mech->leftArmLimb() : mech->rightArmLimb()); // +0x970 / +0x974
+    const std::uint32_t templateUid =
+        mech == nullptr ? 0u : (left ? mech->leftArmLimb() : mech->rightArmLimb()); // +0x970 / +0x974
     if (templateUid == 0)
         return;
     MoeEntity* limb = World::get().spawnTemplate(m_owner->library(), templateUid, true, false, false);
@@ -280,7 +281,7 @@ void MechArmor::detachArm(bool left, SceneNode* parentNode) {
         return;
     (void)limb->isKindOf(classId("MACorporal")); // the original asks and drops the answer
     engine::traversePreOrder(*limb, &applyTemplateCB);
-    mech->applySkinToLimb(limb); // MA 0x000f5f30
+    mech->applySkinToLimb(limb);                            // MA 0x000f5f30
     engine::traversePreOrder(*limb, &MAEntity::activateCB); // MA 0x00104cb0
     limb->setDescription(left ? "Left Arm" : "Right Arm");  // MA 0x00300030 / 0x00300024
     limb->attachTo(m_owner, true);                          // MA 0x00070bc0
@@ -412,7 +413,8 @@ void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int
     if (!underPlayer || (GameOptions::get().isMultiplayer() && draw > 1))
         damageLocation(amount, limb);
     const bool vibration = isVibrationEnabled();
-    if (port > -1 && (mech == nullptr || mech->playerRumbleOn()) && vibration && rumbleTag != -1 && amount > 0xa0)
+    if (port > -1 && (mech == nullptr || mech->playerRumbleOn()) && vibration && rumbleTag != -1 &&
+        amount > 0xa0)
         startDamageRumble(port, amount);
     if (!GameOptions::get().isMultiplayer())
         return;

@@ -149,7 +149,7 @@ void MechController::onFrameEnd() {
         mech->setJumpThrottle(throttle); // slot 50
         mech->setAirLateral(lateral);    // slot 52
     }
-    if (mech->isJumping()) { // slot 58
+    if (mech->isJumping()) {            // slot 58
         mech->setBodyTurn(twist, true); // slot 53
         body->state().yawRate = 0.0f;
         body->targetState().yawRate = 0.0f;
@@ -193,7 +193,7 @@ void MechController::onFrameEnd() {
             m_turnFactor = static_cast<float>(factor);
     }
 
-    mech->setGroundThrottle(magnitude); // slot 49
+    mech->setGroundThrottle(magnitude);          // slot 49
     const bool turnBlocked = mech->turnLocked(); // +0x8a6
     if (body->state().getSpeed() == 0.0 && body->targetState().getSpeed() == 0.0) {
         body->state().yawRate = 0.0f;

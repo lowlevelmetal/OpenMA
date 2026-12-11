@@ -83,7 +83,7 @@ X87 MAPlayer::healthFraction() const {
         return fraction;
     fraction = static_cast<float>(static_cast<X87>(e->hitPoints()) / static_cast<X87>(e->maxHitPoints()));
     if (v->isKindOf(classId("MAMech"))) {
-        if (const MechArmor* armor = asMech(v)->armor()) { // +0x1e4
+        if (const MechArmor* armor = asMech(v)->armor()) {                // +0x1e4
             const auto current = static_cast<float>(armor->hitPoints(0)); // MA 0x00104eb0 MechArmor::GetCurHP
             return static_cast<X87>(current) /
                    static_cast<X87>(armor->maxHitPoints(0)); // MA 0x00104e70 MechArmor::GetMaxHP

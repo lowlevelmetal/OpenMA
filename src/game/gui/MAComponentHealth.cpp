@@ -142,7 +142,7 @@ void MAComponentHealth::fill(std::int32_t* length) {
     switch (m_indicator) {
     case kOverallHealth:
         if (m_vehicle->isKindOf(class_ids::MAMech())) {
-            const MechArmor* armor = static_cast<MAMech*>(m_vehicle)->armor(); // +0x1e4
+            const MechArmor* armor = static_cast<MAMech*>(m_vehicle)->armor();          // +0x1e4
             const std::int32_t maximum = armor != nullptr ? armor->maxHitPoints(0) : 0; // MA 0x00104e70
             if (maximum != 0)
                 *length = div32(mul32(armor->hitPoints(0), *length), maximum); // MA 0x00104eb0
@@ -162,15 +162,14 @@ void MAComponentHealth::fill(std::int32_t* length) {
             const MAMech* mech = static_cast<const MAMech*>(m_vehicle);
             const float capacity = mech->jumpDuration(); // +0x514
             if (!(capacity == 0.0f)) // skipped when ordered equal: NaN goes on
-                *length = ftol32(static_cast<X87>(mech->fuel()) / capacity *
-                                 static_cast<X87>(*length));
+                *length = ftol32(static_cast<X87>(mech->fuel()) / capacity * static_cast<X87>(*length));
         }
         break;
     case kHeat:
         if (m_vehicle->isKindOf(class_ids::MAMech())) {
             const MAMech* mech = static_cast<const MAMech*>(m_vehicle);
-            const X87 a = mech->heatMax(); // +0x590
-            const X87 b = mech->heat();    // +0x598
+            const X87 a = mech->heatMax();       // +0x590
+            const X87 b = mech->heat();          // +0x598
             const X87 smaller = (a > b) ? b : a; // `test ah, 0x41`: a when less, equal or unordered
             if (!(a == 0.0))
                 *length = ftol32(static_cast<X87>(*length) / a * smaller);

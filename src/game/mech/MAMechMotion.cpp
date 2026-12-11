@@ -1,11 +1,10 @@
 // MAMech (unit G05): the frame (Update), the jump jets and air control, the
 // throttle and the turn, the torso, heat, the terrain zones, the model sync,
 // the stomp and the building check, the sun-shadow dimming.
-#include "game/mech/MAMech.h"
-
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
+#include "engine/fx/FxSceneNode.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoeImpactInfo.h"
 #include "engine/physics/MoePhysics.h"
@@ -13,8 +12,8 @@
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
-#include "engine/fx/FxSceneNode.h"
 #include "game/mech/G05Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/mech/MechArmor.h"
@@ -171,8 +170,8 @@ void MAMech::update(std::uint32_t dtMs) {
                 World& world = World::get();
                 const std::uint32_t mission = GameOptions::levelMissionType(); // MA 0x000e5260
                 if (player != nullptr) {
-                    std::uint32_t vehicle = player_access::loadoutTemplate(player); // +0x194
-                    if (!mp_game_type::hasRespawn(static_cast<std::int32_t>(mission)))       // MA 0x000fe1f0
+                    std::uint32_t vehicle = player_access::loadoutTemplate(player);    // +0x194
+                    if (!mp_game_type::hasRespawn(static_cast<std::int32_t>(mission))) // MA 0x000fe1f0
                         vehicle = specialMechTemplate();
                     if (world.netIsHost()) {
                         const std::uint32_t spawn = Game::pickTeamSpawnPoint(player); // MA 0x000cdac0
@@ -401,26 +400,24 @@ void MAMech::updateTorso() {
     m_torsoBody.setSteerToAngle(false);
     m_torsoBody.setMaxRotationSpeed(static_cast<float>(static_cast<X87>(kTorsoAimRate) + m_baseTurnRate));
     const float wrapped = static_cast<float>(math::wrapDegrees180(m_torsoBody.state().heading));
-    const float diff =
-        static_cast<float>(math::wrapDegrees180(static_cast<float>(static_cast<X87>(m_torsoAimTarget) - wrapped)));
+    const float diff = static_cast<float>(
+        math::wrapDegrees180(static_cast<float>(static_cast<X87>(m_torsoAimTarget) - wrapped)));
     float legs = 0.0f;
     float torso = 0.0f;
     float turn = 0.0f;
     std::uint32_t dt = 0;
     computeTorsoLimits(m_torsoAimRate, legs, torso, turn, dt);
-    const float a =
-        static_cast<float>(math::wrapDegrees180(static_cast<float>(static_cast<X87>(m_torsoAimPrevTarget) - torso)));
-    const X87 b =
-        math::wrapDegrees180(static_cast<float>(static_cast<X87>(m_torsoAimPrevTarget) - wrapped));
+    const float a = static_cast<float>(
+        math::wrapDegrees180(static_cast<float>(static_cast<X87>(m_torsoAimPrevTarget) - torso)));
+    const X87 b = math::wrapDegrees180(static_cast<float>(static_cast<X87>(m_torsoAimPrevTarget) - wrapped));
     if (b * a < 0.0) {
-        const X87 c =
-            math::wrapDegrees180(static_cast<float>(static_cast<X87>(m_torsoAimTarget) - torso));
+        const X87 c = math::wrapDegrees180(static_cast<float>(static_cast<X87>(m_torsoAimTarget) - torso));
         if (c * diff < 0.0) {
             const X87 twice = static_cast<X87>(turn) + turn;
             const float twiceF = static_cast<float>(twice);
             const float q = static_cast<float>(diff / (twice + m_torsoAimRate));
-            const float legsRate =
-                static_cast<float>(math::abs(q) * twiceF / frameDt() + m_torsoAimRate); // MA 0x001f5870 Math::Abs
+            const float legsRate = static_cast<float>(math::abs(q) * twiceF / frameDt() +
+                                                      m_torsoAimRate); // MA 0x001f5870 Math::Abs
             m_body->setMaxRotationSpeed(
                 static_cast<float>(static_cast<X87>(kTorsoAimRate) + kTorsoAimRate + m_baseTurnRate));
             m_body->state().yawRate = legsRate;
@@ -476,7 +473,8 @@ void MAMech::updateHeat() {
         float cooling = 0.0f;
         for (std::int32_t channel = 3; channel <= 7; ++channel) {
             if (pending::MATerrainInfo_isInZone(info, 0, channel, p.x, p.z)) { // MA 0x0013baa0
-                cooling = pending::MAEnvironment_field(env, 0x218u + static_cast<std::uint32_t>(channel - 3) * 4u);
+                cooling =
+                    pending::MAEnvironment_field(env, 0x218u + static_cast<std::uint32_t>(channel - 3) * 4u);
                 break;
             }
         }
@@ -535,16 +533,16 @@ void MAMech::updateTerrainZone(const Vec3& position) {
         }
         if (MAPhysicsBody::isOnGround(m_body->state().position)) { // MA 0x00187520
             damageRate = pending::MAEnvironment_field(env, 0x230u + zone * 4u);
-            m_zoneSpeedScale =
-                static_cast<float>(static_cast<X87>(pending::MAEnvironment_field(env, 0x278u + zone * 4u)) * kHundredth);
+            m_zoneSpeedScale = static_cast<float>(
+                static_cast<X87>(pending::MAEnvironment_field(env, 0x278u + zone * 4u)) * kHundredth);
         }
-        m_zoneJumpScale =
-            static_cast<float>(static_cast<X87>(pending::MAEnvironment_field(env, 0x254u + zone * 4u)) * kHundredth);
+        m_zoneJumpScale = static_cast<float>(
+            static_cast<X87>(pending::MAEnvironment_field(env, 0x254u + zone * 4u)) * kHundredth);
         if (damageRate > 0.0f) {
             const X87 acc = frameDt() * damageRate + m_zoneDamage;
             m_zoneDamage = static_cast<float>(acc);
             if (!(acc < 1.0)) {
-                MADamageMsg msg(this, this); // MA 0x00188670
+                MADamageMsg msg(this, this);     // MA 0x00188670
                 msg.impact.initFromBody(m_body); // MA 0x0021b030
                 msg.impact.leverArm = Vec3{};
                 msg.impact.normal = Vec3{};
@@ -559,7 +557,8 @@ void MAMech::updateTerrainZone(const Vec3& position) {
         }
     }
     engine::MoePhysicsBody* body = physicsBody(); // MA 0x000e5e30
-    body->setSpeedCap(static_cast<float>(static_cast<X87>(body->maxSpeed()) * m_zoneSpeedScale)); // MA 0x00216f30
+    body->setSpeedCap(
+        static_cast<float>(static_cast<X87>(body->maxSpeed()) * m_zoneSpeedScale)); // MA 0x00216f30
 }
 
 // MA 0x000f1110 (named maybe_MAMech__ComputeJumpReference): a jump of `fuel`
@@ -733,7 +732,7 @@ void MAMech::updateSunShadow() {
     static std::int32_t s_countdown = 0; // MA 0x00387ec0
     if (--s_countdown < 1) {
         Vec3 ray[2];
-        ray[0] = m_node->worldSphere().center; // the node's +0xd8
+        ray[0] = m_node->worldSphere().center;                              // the node's +0xd8
         const Vec3 dir = pending::MADirectionalLight_direction(m_sunLight); // +0xa0, MA 0x001f57d0
         ray[1] = Vec3{-dir.x, -dir.y, -dir.z};
         SceneNode* hit = nullptr;

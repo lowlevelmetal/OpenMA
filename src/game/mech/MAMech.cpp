@@ -20,9 +20,9 @@
 #include "game/mech/G05Pending.h"
 #include "game/mech/MechArmor.h"
 #include "game/mission/ResourceCache.h"
-#include "game/subobj/MAModSubObject.h"
 #include "game/player/GameOptions.h"
 #include "game/player/PlayerAccess.h"
+#include "game/subobj/MAModSubObject.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "vfs/FileManager.h"
@@ -175,7 +175,9 @@ bool MAMech::validate(void* context, std::string& error) {
     if (!MAMover::validate(context, error))
         return false;
     MoeEntityLibrary* lib = m_library;
-    auto missing = [lib](std::uint32_t uid) { return uid != 0 && (lib == nullptr || !lib->findTemplate(uid)); };
+    auto missing = [lib](std::uint32_t uid) {
+        return uid != 0 && (lib == nullptr || !lib->findTemplate(uid));
+    };
     if (missing(m_postFallEffect)) {
         error = "Mech destruction effect does not exist in global table";
         return false;
@@ -201,7 +203,7 @@ bool MAMech::validate(void* context, std::string& error) {
 void MAMech::onRemove() {
     if (m_leftSteamFx != nullptr) {
         engine::mgfx::SceneNode::from(m_leftSteamFx)->markStopped(); // MA 0x0020e500
-        m_leftSteamFx->destroyTree();                                 // slot 4
+        m_leftSteamFx->destroyTree();                                // slot 4
         m_leftSteamFx = nullptr;
     }
     if (m_rightSteamFx != nullptr) {
@@ -255,7 +257,7 @@ bool MAMech::preActivate() {
     if (!m_footprintMaterial.empty()) {
         engine::mgMaterialBase* found = nullptr;
         if (engine::mgD3DRenderer* r = engine::mgD3DRenderer::get()) // MA 0x00033620
-            r->findMaterial(m_footprintMaterial.c_str(), &found);   // slot 14; the answer dropped
+            r->findMaterial(m_footprintMaterial.c_str(), &found);    // slot 14; the answer dropped
     }
     if (ResourceCache* cache = world.resourceCache()) { // OpenMA: none before the World loads
         cache->preloadEffect(kCoolingSteam);            // MA 0x000fcc10
@@ -296,8 +298,8 @@ bool MAMech::activate() {
     m_hitLeft = m_hitRight = m_hitFront = m_hitBack = false;
     m_fallDirection = 2;
     if (!MoeEntityLibrary::editorMode() && m_node != nullptr && m_modelNode != nullptr) {
-        m_torsoBody.setSteerToAngle(true); // MA 0x00216fd0
-        findTorsoNode();                   // MA 0x000eef70
+        m_torsoBody.setSteerToAngle(true);                                     // MA 0x00216fd0
+        findTorsoNode();                                                       // MA 0x000eef70
         m_leftAnkle = m_node->find("lankle", engine::FindMode::Substring, 1);  // slot 21
         m_rightAnkle = m_node->find("rankle", engine::FindMode::Substring, 1); // slot 21
         m_torsoBaseMaxSpeed = m_torsoBody.maxRotationSpeed();
@@ -315,8 +317,8 @@ bool MAMech::activate() {
             fx = cache ? cache->instantiateEffect(kCoolingSteam) : nullptr; // MA 0x000fc680
             if (fx == nullptr)
                 return;
-            ankle->addChild(fx);                                 // slot 1
-            engine::mgfx::SceneNode::from(fx)->start();          // MA 0x0020e340
+            ankle->addChild(fx);                                      // slot 1
+            engine::mgfx::SceneNode::from(fx)->start();               // MA 0x0020e340
             engine::mgfx::SceneNode::from(fx)->setEmissionRate(0.0f); // MA 0x0020e440
         };
         steam(m_leftAnkle, m_leftAnkleRest, m_leftSteamFx);
@@ -344,7 +346,8 @@ bool MAMech::activate() {
     m_fuel = m_jumpDuration;
     m_jumpPeakHeight = static_cast<float>(computeJumpReference(m_jumpDuration, &m_jumpPeakTime));
     if (m_body != nullptr)
-        m_body->state().groundHeight = static_cast<float>(m_body->groundHeight(m_body->state().position)); // slot 4
+        m_body->state().groundHeight =
+            static_cast<float>(m_body->groundHeight(m_body->state().position)); // slot 4
     MoeEntity* p = parent();
     if (isPlayerKind(p) && p->hasFlag(engine::moe_flag::ExecuteEnabled) && player_access::index(p) > -1)
         m_corporalFlags |= 0x8000000u;
@@ -352,7 +355,7 @@ bool MAMech::activate() {
     if (m_aiMaxFireSpeed > 0.0f && m_aiMaxFireSpeed < kMinFireSpeed)
         m_aiMaxFireSpeed = kMinFireSpeed;
     if (isPlayerExactly(p) && !player_access::isLocal(p))
-        m_flags |= 0x20000u; // a remote player's mech
+        m_flags |= 0x20000u;                                        // a remote player's mech
     engine::mgD3DRenderer* renderer = engine::mgD3DRenderer::get(); // MA 0x00033620
     if (!m_footprintMaterial.empty() && renderer != nullptr) {
         engine::mgMaterialBase* found = nullptr;
@@ -362,7 +365,8 @@ bool MAMech::activate() {
     m_heatMaxEffective = m_heatMax;
     if (m_library != nullptr && !MoeEntityLibrary::editorMode() && !GameOptions::get().isMultiplayer() &&
         isPlayerKind(p)) {
-        m_heatMaxEffective = static_cast<float>(MADifficulty::getScale(6, 4) * m_heatMaxEffective); // MA 0x00181b00
+        m_heatMaxEffective =
+            static_cast<float>(MADifficulty::getScale(6, 4) * m_heatMaxEffective); // MA 0x00181b00
         m_aiWeaponChange = static_cast<float>(MADifficulty::getScale(3, 4) * m_aiWeaponChange);
     }
     if (m_node != nullptr) {
@@ -632,7 +636,7 @@ void MAMech::onDestroyedMsg(const engine::MoeMsg& msg) {
     const MADestroyedMsg* destroyed = MADestroyedMsg::from(msg);
     if (destroyed != nullptr)
         m_destroyedMsg = *destroyed; // MA 0x000f0730 (MADestroyedMsg's copy)
-    m_destroyedMsg.setSender(this); // the message's +0xc
+    m_destroyedMsg.setSender(this);  // the message's +0xc
     const Vec3 dir = destroyed ? destroyed->impact.velocity : Vec3{};
     m_fallDirection = chooseFallDirection(dir);
     startFall(true);
@@ -721,7 +725,8 @@ std::int32_t MAMech::playerIndex() const {
 
 // MA 0x000ef660: the walk stops at the first type-22 mech (exactly MAMech).
 bool MAMech::findSpecialMechTemplateCB(MoeEntity& entity, std::uint32_t& out) {
-    if (entity.isExactly(classId("MAMech")) && static_cast<MAMech&>(entity).m_mechType == mech_type::Special22) {
+    if (entity.isExactly(classId("MAMech")) &&
+        static_cast<MAMech&>(entity).m_mechType == mech_type::Special22) {
         out = entity.templateId(); // +0x28
         return false;
     }
@@ -733,7 +738,8 @@ std::uint32_t MAMech::specialMechTemplate() {
     std::uint32_t found = 0;
     MoeEntityLibrary* lib = World::get().globalLibrary(); // World +0x4, its root (+0x8)
     if (lib != nullptr && lib->root() != nullptr)
-        engine::traversePostOrder(*lib->root(), [&found](MoeEntity& e) { return findSpecialMechTemplateCB(e, found); });
+        engine::traversePostOrder(*lib->root(),
+                                  [&found](MoeEntity& e) { return findSpecialMechTemplateCB(e, found); });
     return found;
 }
 
@@ -762,7 +768,8 @@ engine::OBBVolume* MAMech::findHitBox(SceneNode* node) {
     engine::BoundingVolume* volume = found->volume();
     if (volume == nullptr || volume->kind() != engine::VolumeKind::Compound) // slot 3
         return nullptr;
-    const engine::BoundingVolume* part = static_cast<engine::CompoundVolume*>(volume)->part(0); // MA 0x001f8830
+    const engine::BoundingVolume* part =
+        static_cast<engine::CompoundVolume*>(volume)->part(0); // MA 0x001f8830
     if (part == nullptr || part->kind() != engine::VolumeKind::Obb)
         return nullptr;
     return const_cast<engine::OBBVolume*>(static_cast<const engine::OBBVolume*>(part));
@@ -782,13 +789,15 @@ void MAMech::updateHitBox() {
 // MA 0x000eef70
 void MAMech::findTorsoNode() {
     if (m_modifierTree != nullptr)
-        engine::traversePostOrder(*m_modifierTree, [this](MoeEntity& e) { return findTorsoNodeCallback(e, *this); });
+        engine::traversePostOrder(*m_modifierTree,
+                                  [this](MoeEntity& e) { return findTorsoNodeCallback(e, *this); });
 }
 
 // MA 0x000eef30 MAMech::FindTorsoNodeCallback: an MAModSubObjectState whose
 // flags (+0xe0) have bit 0 gives its node (slot 29); the walk goes on.
 bool MAMech::findTorsoNodeCallback(MoeEntity& entity, MAMech& mech) {
-    if (entity.isKindOf(classId("MAModSubObjectState")) && (pending::MAModSubObjectState_flags(&entity) & 1u) != 0)
+    if (entity.isKindOf(classId("MAModSubObjectState")) &&
+        (pending::MAModSubObjectState_flags(&entity) & 1u) != 0)
         mech.m_torsoNode = static_cast<MAModSubObject&>(entity).node(); // slot 29 (+0x74)
     return true;
 }
@@ -876,9 +885,9 @@ void MAMech::setMultiplayerSkin(std::int32_t index) {
 // kept for the limbs (+0x9b8, +0x9c4). Without a match (or the file),
 // [global]'s `default = "file"` makes the model path the directory + file.
 void MAMech::loadSkinIni() {
-    const fmt::SplitPath model = fmt::splitPath(m_modelPath);  // MA 0x000285f0
-    const std::string modelDir = model.drive + model.dir;      // Path::Split's directory
-    const std::string iniPath = modelDir + "skins.ini";        // MA 0x002fdb94
+    const fmt::SplitPath model = fmt::splitPath(m_modelPath); // MA 0x000285f0
+    const std::string modelDir = model.drive + model.dir;     // Path::Split's directory
+    const std::string iniPath = modelDir + "skins.ini";       // MA 0x002fdb94
     if (!fileExists(iniPath))
         return;
     fmt::IniFile ini; // MA 0x001feeb0
@@ -888,8 +897,8 @@ void MAMech::loadSkinIni() {
     bool matched = false;
     for (auto value = ini.findKey("skin"); value; value = ini.nextKey(std::string_view("skin"))) {
         std::string name, suffix, file, part;
-        if (fmt::scan(*value, " \"%[^\"]\", \"%[^\"]\", \"%[^\"]\", \"%[^\"]\"", &name, &suffix, &file, &part) !=
-                4 ||
+        if (fmt::scan(*value, " \"%[^\"]\", \"%[^\"]\", \"%[^\"]\", \"%[^\"]\"", &name, &suffix, &file,
+                      &part) != 4 ||
             strcasecmp(name.c_str(), m_skin.c_str()) != 0) // MA 0x001d09b2 _stricmp
             continue;
         const fmt::SplitPath f = fmt::splitPath(file);

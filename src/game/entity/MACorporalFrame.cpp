@@ -509,7 +509,8 @@ void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAl
     // The receiver is this corporal (the message's +0x10).
     MoeEntity* receiver = entityOf(msg.receiver());
     if (fields.direct && sender && sender->isExactly(classId("MAMech")) &&
-        static_cast<MAMech*>(sender)->movingTime() > 1.0f && static_cast<MAMech*>(sender)->playerIndex() >= 0 && receiver &&
+        static_cast<MAMech*>(sender)->movingTime() > 1.0f &&
+        static_cast<MAMech*>(sender)->playerIndex() >= 0 && receiver &&
         ((receiver->isKindOf(classId("MATank")) && !pending::MATank_field8a5(receiver)) ||
          receiver->isKindOf(classId("MAVehicle")) || receiver->isKindOf(classId("MAFlyer")) ||
          receiver->isKindOf(classId("MAMech"))) &&

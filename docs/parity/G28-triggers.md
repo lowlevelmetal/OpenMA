@@ -25,7 +25,6 @@ helpers that sit next to MATriggerTimer in the executable.
 | `src/game/mission/triggers/MAMsg.h/.cpp` | 56 / 28 | P | MAMsg::IsValid (the shared slot 1 of the MA messages), MATriggerMsg (0x18 bytes) |
 | `src/game/mission/triggers/TriggerHelpers.h/.cpp` | 84 / 67 | M | the helper sphere, the stat names, the alive-'Mech count; OpenMA: the spatial database seam for tests |
 | `src/game/mission/triggers/RegisterG28.cpp`, `G28.regunit` | 35 / 1 | P | the nine classes' factories |
-| `src/game/mission/triggers/G28Pending.h/.cpp` | 46 / 22 | O | the stubs of G28's calls into code not ported yet |
 | `tests/game/mission/*` | 1372 | O | unit tests; `test_retail_triggers.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x102520-0x1025d5, 0x102650-0x1026f8,
@@ -164,7 +163,7 @@ keeps a drawn state.
 | `MATriggerDestroyed::copyFrom` | `0x001726c0` | deviation | combine, set, level; guard as above |
 | `MATriggerDestroyed::classInfo` | `0x00172690` | verified | |
 | `MATriggerDestroyed::saveProperties`, `loadProperties` | `0x00172cd0`, `0x00172f50` | verified | CombineMethod (int32), DestroySet, DamageLevel (uint32) |
-| `MATriggerDestroyed::isDestroyed` | `0x001729a0` (named maybe_MATriggerDestroyed::IsDestroyed) | verified | assembly read; x87: see the scope. None: destroyed. An MAEntity without flag 0x100: health = hit points / maximum, a 'Mech's (exactly MAMech) armour current / maximum of location 0 (MechArmor's GetCurHP and GetMaxHP, G07, called directly; the armour pointer MAMech +0x1e4 pending G05) or 0 without armour; destroyed when health * 100 <= level (int read, 2^32 added when negative) |
+| `MATriggerDestroyed::isDestroyed` | `0x001729a0` (named maybe_MATriggerDestroyed::IsDestroyed) | verified | assembly read; x87: see the scope. None: destroyed. An MAEntity without flag 0x100: health = hit points / maximum, a 'Mech's (exactly MAMech) armour current / maximum of location 0 (MechArmor's GetCurHP and GetMaxHP, G07, called directly; the armour pointer MAMech +0x1e4, unit G05) or 0 without armour; destroyed when health * 100 <= level (int read, 2^32 added when negative) |
 | `MATriggerRadius::MATriggerRadius` | `0x00173590 MATriggerRadius::MATriggerRadius` | verified | radius 50, combine 1, state 0, check 1, state change only, not inverse, no set, nation -1, no random reset, no radius entity; flags \| 0x8 |
 | `MATriggerRadius::create` | `0x00173a70` | deviation | allocator |
 | `MATriggerRadius::~MATriggerRadius` | `0x00173620`, `0x001731b0` | verified | |
@@ -193,7 +192,7 @@ keeps a drawn state.
 | `MATriggerNationRadius::collectMechsInRadius` | `0x00170dc0` (unnamed) | verified | assembly read: out cleared; the sphere query; owners kind of MAMech within FastLength3 <= radius; not exclusive: the nation's (all when negative); exclusive: one nation (the first decides; a second empties the list and stops), the asked nation consulted only after a 'Mech of nation < -1 (as the original) |
 | `drawTriggerSphere` | `0x00170cd0` (unnamed) | verified | RenderHelper::Get (MA 0x00011900), then the 20-segment sphere in the colour ff 00 00 40 (MA 0x0004aea0; E06, called directly) |
 | `globalStatName`, `nationStatName` | `0x00103070`, `0x00103080` (unnamed) | deviation | the tables 0x0034c3e8 (11 names) and 0x0034c418 (25 names, the original's spellings). OpenMA: an index outside a table answers "" (the original reads past it) |
-| `countAlivePlayerMechs` | `0x00103090` (unnamed) | verified | the players (G03) whose vehicle is kind of MAMech with +0x8ec set (pending G05); MAGlobalStats::Get answers it for "Alive" and players minus it for "Dead" |
+| `countAlivePlayerMechs` | `0x00103090` (unnamed) | verified | the players (G03) whose vehicle is kind of MAMech with +0x8ec set (MAMech's, called directly since unit G05 landed); MAGlobalStats::Get answers it for "Alive" and players minus it for "Dead" |
 | `triggerSpatialDatabase`, `setTriggerSpatialDatabaseForTests` | World::Get (MA 0x000cb000) and its +0x18 getter (MA 0x00070b30) | openma | the database the radius triggers query; a test may put its own in the World's place |
 | `registerG28` | `0x002354d0 StaticInit_Register_MATriggerTimer`, `0x00236250`-`0x00236330` (the other eight) | verified | the factories; the class registrations are the registry's (slots 159, 267-274) |
 

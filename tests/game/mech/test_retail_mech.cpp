@@ -5,9 +5,9 @@
 // the data itself (no executable-derived values).
 #include "TestData.h"
 #include "engine/gogui/GoGuiManager.h"
-#include "game/app/AppTestSupport.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoePhysicsBody.h"
+#include "game/app/AppTestSupport.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/world/WorldTestSupport.h"

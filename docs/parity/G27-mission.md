@@ -30,7 +30,6 @@ MATemplate, MarkerInfo and the art department's ArtTestEntity.
 | `src/game/mission/ArtTestEntity.h/.cpp` | 76 / 76 | P | ArtTestEntity (0x18c bytes, 42 slots), the art test list 0x00388ab0 |
 | `src/game/mission/PropertyHelpers.h` | 21 | P | the loaders' string rule (up to the first NUL) |
 | `src/game/mission/RegisterG27.cpp`, `G27.regunit` | 38 / 1 | P | the nine classes' factories |
-| `src/game/mission/G27Pending.h/.cpp` | 44 / 51 | O | the stubs of G27's calls into code not ported yet |
 | `tests/game/mission/*` | 991 | O | unit tests; `test_retail_mission.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0xfc1a0-0xfd3a5, 0xfd3d0-0xfdcc5, 0xfdea0-0xfe20d,
@@ -220,12 +219,9 @@ MALevelStart's debug helper (slot 19), drawn from the current state.
 
 ## Calls into units not landed
 
-The stubs of `G27Pending.h` (one per target, `MA_PENDING` with the target's
-address):
-
-| MA | Owner | Called by | Neutral value |
-| --- | --- | --- | --- |
-| `0x000ef030`, `0x000ef050 MAMech::SetHeat`, MAMech +0x598, +0x590, +0x50c, +0x514 (`0x000f43b0`), the armour +0x1e4 (`0x000f3cd0`) | G05 | the resource zones, the armour pads (MechArmor::ApplyDamage, G07, is called directly on it) | nothing, 0, none |
+None: since unit G05 landed the resource zones call MAMech directly
+(SetResourceZoneFlag, SetHeat, the heat and jet fields, the armour) and
+`G27Pending.h` is gone.
 
 Since the stub sweep after wave 3 the players and their statistics (G03),
 MechArmor::ApplyDamage (G07), the mgFX scene node (E12) and the render

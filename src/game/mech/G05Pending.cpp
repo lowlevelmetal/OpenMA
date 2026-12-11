@@ -68,8 +68,8 @@ bool MAPowerUp_field1b8(const MoeEntity* /*powerUp*/) {
 
 // --- G08 -----------------------------------------------------------------------------------------
 
-void MAWeaponLoadout_setClassEffects(MoeEntity* /*loadout*/, std::int32_t /*fireClass*/, std::int32_t /*mode*/,
-                                     std::int32_t /*b*/, float /*scale*/) {
+void MAWeaponLoadout_setClassEffects(MoeEntity* /*loadout*/, std::int32_t /*fireClass*/,
+                                     std::int32_t /*mode*/, std::int32_t /*b*/, float /*scale*/) {
     MA_PENDING(0x000c66a0, "MAWeaponLoadout::SetClassEffects");
 }
 

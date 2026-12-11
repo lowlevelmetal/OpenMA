@@ -347,34 +347,34 @@ public:
     // --- fields --------------------------------------------------------------------
     MechArmor* armor() const { return m_armor.get(); }
     bool running() const { return m_running; }                  // MA 0x000eecc0
-    void setRunning(bool running);                               // MA 0x000eecd0
-    float turnRate() const { return m_baseTurnRate; }            // +0x228
-    bool hasTorso() const { return m_torsoNode != nullptr; }     // +0x4b0
-    engine::MoePhysicsBody& torsoBody() { return m_torsoBody; }   // +0x23c
-    void clearTorsoTurn();                                       // +0x2c0, +0x304
-    std::int32_t mechType() const { return m_mechType; }         // +0x4bc
-    bool moveInput() const { return m_moveInput; }               // +0x52c
-    void setMoveInput(bool on) { m_moveInput = on; }             // +0x52c
-    float fuel() const { return m_fuel; }                        // +0x50c
-    void setFuel(float fuel) { m_fuel = fuel; }                  // +0x50c
-    float jumpDuration() const { return m_jumpDuration; }        // +0x514
-    float movingTime() const { return m_movingTime; }            // +0x500
-    float heatMax() const { return m_heatMaxEffective; }         // +0x590
-    float heat() const { return m_heat; }                        // +0x598
-    std::int32_t heatPercent() const { return m_heatPercent; }   // +0x59c
-    bool leftLegGimp() const { return m_leftLegGimp; }           // +0x8a4
-    bool rightLegGimp() const { return m_rightLegGimp; }         // +0x8a5
+    void setRunning(bool running);                              // MA 0x000eecd0
+    float turnRate() const { return m_baseTurnRate; }           // +0x228
+    bool hasTorso() const { return m_torsoNode != nullptr; }    // +0x4b0
+    engine::MoePhysicsBody& torsoBody() { return m_torsoBody; } // +0x23c
+    void clearTorsoTurn();                                      // +0x2c0, +0x304
+    std::int32_t mechType() const { return m_mechType; }        // +0x4bc
+    bool moveInput() const { return m_moveInput; }              // +0x52c
+    void setMoveInput(bool on) { m_moveInput = on; }            // +0x52c
+    float fuel() const { return m_fuel; }                       // +0x50c
+    void setFuel(float fuel) { m_fuel = fuel; }                 // +0x50c
+    float jumpDuration() const { return m_jumpDuration; }       // +0x514
+    float movingTime() const { return m_movingTime; }           // +0x500
+    float heatMax() const { return m_heatMaxEffective; }        // +0x590
+    float heat() const { return m_heat; }                       // +0x598
+    std::int32_t heatPercent() const { return m_heatPercent; }  // +0x59c
+    bool leftLegGimp() const { return m_leftLegGimp; }          // +0x8a4
+    bool rightLegGimp() const { return m_rightLegGimp; }        // +0x8a5
     void clearLegGimps() { m_leftLegGimp = m_rightLegGimp = false; }
-    bool turnLocked() const { return m_turnLocked; }             // +0x8a6
+    bool turnLocked() const { return m_turnLocked; } // +0x8a6
     // +0x8ac, +0x8ad, +0x8ae: falling, the getup animation playing, getting up.
     bool isDown() const { return m_falling || m_gettingUpAnim || m_gettingUp; }
-    bool deathWaitActive() const { return m_deathWaitActive; }   // +0x8ec
-    std::uint32_t leftArmLimb() const { return m_leftArmLimb; }  // +0x970
+    bool deathWaitActive() const { return m_deathWaitActive; }    // +0x8ec
+    std::uint32_t leftArmLimb() const { return m_leftArmLimb; }   // +0x970
     std::uint32_t rightArmLimb() const { return m_rightArmLimb; } // +0x974
-    const std::string& skin() const { return m_skin; }           // +0x9ac
-    void setSkin(const std::string& skin) { m_skin = skin; }     // +0x9ac
-    float aiMaxFireSpeed() const { return m_aiMaxFireSpeed; }    // +0x794
-    float aiWeaponChange() const { return m_aiWeaponChange; }    // +0x588
+    const std::string& skin() const { return m_skin; }            // +0x9ac
+    void setSkin(const std::string& skin) { m_skin = skin; }      // +0x9ac
+    float aiMaxFireSpeed() const { return m_aiMaxFireSpeed; }     // +0x794
+    float aiWeaponChange() const { return m_aiWeaponChange; }     // +0x588
     std::int32_t animHandle(std::int32_t i) const { return m_animHandles[static_cast<std::size_t>(i)]; }
     float animNaturalSpeed(std::int32_t i) const { return m_animNaturalSpeed[static_cast<std::size_t>(i)]; }
 
@@ -391,15 +391,15 @@ private:
     bool m_running = false;             // +0x1e9 the throttle is at 70 % or more
     engine::MoePath m_path;             // +0x1ec (0x20 bytes; the brain's)
     std::string m_footprintMaterial = "/tmpDev/footprint/footprint.mat"; // +0x20c MechFootprintDecal
-    std::string m_footprintSound;                                         // +0x218 MechFootprintSound
-    float m_footprintRadius = 2.2f;                                       // +0x224 MechFootprintRadius
-    float m_baseTurnRate = 50.0f;     // +0x228 the body's maximum rotation speed (the template's)
-    float m_torsoAimRate = 0;         // +0x22c
-    float m_torsoAimTarget = 0;       // +0x230
-    float m_torsoAimPrevTarget = 0;   // +0x234
-    bool m_torsoAimPending = false;   // +0x238
-    bool m_notifyGroupPending = false; // +0x239 (NotifyWeaponGroupSelected once the mech is up again)
-    engine::MoePhysicsBody m_torsoBody; // +0x23c (0x274 bytes)
+    std::string m_footprintSound;                                        // +0x218 MechFootprintSound
+    float m_footprintRadius = 2.2f;                                      // +0x224 MechFootprintRadius
+    float m_baseTurnRate = 50.0f;             // +0x228 the body's maximum rotation speed (the template's)
+    float m_torsoAimRate = 0;                 // +0x22c
+    float m_torsoAimTarget = 0;               // +0x230
+    float m_torsoAimPrevTarget = 0;           // +0x234
+    bool m_torsoAimPending = false;           // +0x238
+    bool m_notifyGroupPending = false;        // +0x239 (NotifyWeaponGroupSelected once the mech is up again)
+    engine::MoePhysicsBody m_torsoBody;       // +0x23c (0x274 bytes)
     engine::SceneNode* m_torsoNode = nullptr; // +0x4b0
     float m_torsoMaxSpeed = 60.0f;            // +0x4b4 MaxSpeedTorsoRotation
     float m_torsoMaxAccel = 1000.0f;          // +0x4b8 MaxAccelTorsoRotation
@@ -462,16 +462,16 @@ private:
     float m_heatCoolRate = 2.0f;                  // +0x594 HeatCoolRate
     float m_heat = 0;                             // +0x598 HeatCurrent
     std::int32_t m_heatPercent = 0;               // +0x59c
-    MAAIBrain* m_brain = nullptr; // +0x5a0 MAMechAIBrain (0x1f0 bytes embedded; unit G11)
-    bool m_aiSlowToFire = false;  // +0x790 SlowToFire
-    float m_aiMaxFireSpeed = 0;   // +0x794 MaxFireSpeed
-    float m_aiAtSpeedTime = 0.01f; // +0x798 AtSpeedTime
-    float m_aiEvasionArc = 50.0f;  // +0x79c EvasionArc
-    bool m_aiEvasionShot = false;  // +0x7a0 EvasionShot
-    bool m_aiEvasionRun = false;   // +0x7a1 EvasionRun
-    float m_torsoBaseMaxSpeed = 0; // +0x7a4 the torso body's maximum rotation speed at activation
-    float m_bodyBaseMaxRotSpeed = 0; // +0x7a8 the body's at activation
-    float m_bodyBaseMaxRotAccel = 0; // +0x7ac the body's at activation
+    MAAIBrain* m_brain = nullptr;                 // +0x5a0 MAMechAIBrain (0x1f0 bytes embedded; unit G11)
+    bool m_aiSlowToFire = false;                  // +0x790 SlowToFire
+    float m_aiMaxFireSpeed = 0;                   // +0x794 MaxFireSpeed
+    float m_aiAtSpeedTime = 0.01f;                // +0x798 AtSpeedTime
+    float m_aiEvasionArc = 50.0f;                 // +0x79c EvasionArc
+    bool m_aiEvasionShot = false;                 // +0x7a0 EvasionShot
+    bool m_aiEvasionRun = false;                  // +0x7a1 EvasionRun
+    float m_torsoBaseMaxSpeed = 0;           // +0x7a4 the torso body's maximum rotation speed at activation
+    float m_bodyBaseMaxRotSpeed = 0;         // +0x7a8 the body's at activation
+    float m_bodyBaseMaxRotAccel = 0;         // +0x7ac the body's at activation
     engine::MoeEntity* m_sunLight = nullptr; // +0x7b0 the level's MADirectionalLight
     bool m_inShadow = false;                 // +0x7b4
     float m_zoneSpeedScale = 1.0f;           // +0x7b8 the terrain zone's Speed / 100
@@ -481,51 +481,51 @@ private:
     float m_animWalkPercent = 0.3f;          // +0x7c8 AnimationWalkPercentage
     float m_animTurnPercent = 0.1f;          // +0x7cc AnimationTurnPercentage
     float m_animBackPercent = 0.1f;          // +0x7d0 AnimationBackPercentage
-    std::array<float, kMechAnimCount> m_animNaturalSpeed; // +0x7d4 (1.0 each; the table's keys)
+    std::array<float, kMechAnimCount> m_animNaturalSpeed;     // +0x7d4 (1.0 each; the table's keys)
     std::array<std::int32_t, kMechAnimCount> m_animHandles{}; // +0x83c
-    bool m_leftLegGimp = false;   // +0x8a4
-    bool m_rightLegGimp = false;  // +0x8a5
-    bool m_turnLocked = false;    // +0x8a6 landing or getting up: no turning
-    float m_getUpTime = 0;        // +0x8a8 (not set by the constructor)
-    bool m_falling = false;       // +0x8ac
-    bool m_gettingUpAnim = false; // +0x8ad the getup animation plays
-    bool m_gettingUp = false;     // +0x8ae
-    bool m_fallDestroyed = false; // +0x8af the fall is the death fall
-    float m_savedMaxRotSpeed = 0; // +0x8b0 the body's before the fall
-    float m_savedMaxRotAccel = 0; // +0x8b4
-    float m_knockdownChance = 0;  // +0x8b8 KnockdownChance (percent)
-    std::int32_t m_fallCount = 0; // +0x8bc
-    std::int32_t m_fallDirection = 0; // +0x8c0 (not set by the constructor; 2 at activation)
-    bool m_rotateDuringFall = true;   // +0x8c4 RotateDuringFall
-    float m_collisionMult = 0;        // +0x8c8 CollisionMult
-    float m_fallRotateAccelRight = 90.0f; // +0x8cc FallRotateAccelRight
-    float m_fallRotateSpeedRight = 90.0f; // +0x8d0 FallRotateSpeedRight
-    float m_fallRotateAccelLeft = 90.0f;  // +0x8d4 FallRotateAccelLeft
-    float m_fallRotateSpeedLeft = 90.0f;  // +0x8d8 FallRotateSpeedLeft
-    float m_fallRotateAccelBack = 180.0f; // +0x8dc FallRotateAccelBack
-    float m_fallRotateSpeedBack = 180.0f; // +0x8e0 FallRotateSpeedBack
-    float m_deathWait = 5.0f;             // +0x8e4 MechDeathWait (seconds)
-    float m_deathWaitEnd = 0;             // +0x8e8
-    bool m_deathWaitActive = false;       // +0x8ec
-    float m_lastStompTime = 0;            // +0x8f0 (not set by the constructor)
-    MADestroyedMsg m_destroyedMsg;        // +0x8f4 (0x6c bytes) the message that felled the mech
-    bool m_postFallPending = false;       // +0x960
-    float m_postFallTime = 0;             // +0x964
-    std::int32_t m_postFallDelay = 0;     // +0x968 PostFallDestructionDelay (ms)
-    std::uint32_t m_postFallEffect = 0;   // +0x96c PostFallDestructionEffect
-    std::uint32_t m_leftArmLimb = 0;      // +0x970 MechLeftArmLimb
-    std::uint32_t m_rightArmLimb = 0;     // +0x974 MechRightArmLimb
-    bool m_hitFront = false;              // +0x978
-    bool m_hitBack = false;               // +0x979
-    bool m_hitLeft = false;               // +0x97a
-    bool m_hitRight = false;              // +0x97b
-    float m_hitWeight = 0;                // +0x97c (1 at activation)
-    float m_hitSpeed = 0;                 // +0x980 (1 at activation)
-    bool m_treeCollided = false;          // +0x984
-    engine::SceneNode* m_leftFootFx = nullptr;  // +0x988
-    engine::SceneNode* m_leftSteamFx = nullptr; // +0x98c
-    std::int32_t m_leftFootFxType = -2;         // +0x990
-    std::uint32_t m_leftFootFxEnd = 0;          // +0x994
+    bool m_leftLegGimp = false;                               // +0x8a4
+    bool m_rightLegGimp = false;                              // +0x8a5
+    bool m_turnLocked = false;                                // +0x8a6 landing or getting up: no turning
+    float m_getUpTime = 0;                                    // +0x8a8 (not set by the constructor)
+    bool m_falling = false;                                   // +0x8ac
+    bool m_gettingUpAnim = false;                             // +0x8ad the getup animation plays
+    bool m_gettingUp = false;                                 // +0x8ae
+    bool m_fallDestroyed = false;                             // +0x8af the fall is the death fall
+    float m_savedMaxRotSpeed = 0;                             // +0x8b0 the body's before the fall
+    float m_savedMaxRotAccel = 0;                             // +0x8b4
+    float m_knockdownChance = 0;                              // +0x8b8 KnockdownChance (percent)
+    std::int32_t m_fallCount = 0;                             // +0x8bc
+    std::int32_t m_fallDirection = 0;            // +0x8c0 (not set by the constructor; 2 at activation)
+    bool m_rotateDuringFall = true;              // +0x8c4 RotateDuringFall
+    float m_collisionMult = 0;                   // +0x8c8 CollisionMult
+    float m_fallRotateAccelRight = 90.0f;        // +0x8cc FallRotateAccelRight
+    float m_fallRotateSpeedRight = 90.0f;        // +0x8d0 FallRotateSpeedRight
+    float m_fallRotateAccelLeft = 90.0f;         // +0x8d4 FallRotateAccelLeft
+    float m_fallRotateSpeedLeft = 90.0f;         // +0x8d8 FallRotateSpeedLeft
+    float m_fallRotateAccelBack = 180.0f;        // +0x8dc FallRotateAccelBack
+    float m_fallRotateSpeedBack = 180.0f;        // +0x8e0 FallRotateSpeedBack
+    float m_deathWait = 5.0f;                    // +0x8e4 MechDeathWait (seconds)
+    float m_deathWaitEnd = 0;                    // +0x8e8
+    bool m_deathWaitActive = false;              // +0x8ec
+    float m_lastStompTime = 0;                   // +0x8f0 (not set by the constructor)
+    MADestroyedMsg m_destroyedMsg;               // +0x8f4 (0x6c bytes) the message that felled the mech
+    bool m_postFallPending = false;              // +0x960
+    float m_postFallTime = 0;                    // +0x964
+    std::int32_t m_postFallDelay = 0;            // +0x968 PostFallDestructionDelay (ms)
+    std::uint32_t m_postFallEffect = 0;          // +0x96c PostFallDestructionEffect
+    std::uint32_t m_leftArmLimb = 0;             // +0x970 MechLeftArmLimb
+    std::uint32_t m_rightArmLimb = 0;            // +0x974 MechRightArmLimb
+    bool m_hitFront = false;                     // +0x978
+    bool m_hitBack = false;                      // +0x979
+    bool m_hitLeft = false;                      // +0x97a
+    bool m_hitRight = false;                     // +0x97b
+    float m_hitWeight = 0;                       // +0x97c (1 at activation)
+    float m_hitSpeed = 0;                        // +0x980 (1 at activation)
+    bool m_treeCollided = false;                 // +0x984
+    engine::SceneNode* m_leftFootFx = nullptr;   // +0x988
+    engine::SceneNode* m_leftSteamFx = nullptr;  // +0x98c
+    std::int32_t m_leftFootFxType = -2;          // +0x990
+    std::uint32_t m_leftFootFxEnd = 0;           // +0x994
     engine::SceneNode* m_rightFootFx = nullptr;  // +0x998
     engine::SceneNode* m_rightSteamFx = nullptr; // +0x99c
     std::uint32_t m_rightFootFxEnd = 0;          // +0x9a0

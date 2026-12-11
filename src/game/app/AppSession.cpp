@@ -285,7 +285,7 @@ void App::preloadMechTemplate(engine::MoeEntityLibrary* library, std::uint32_t t
     if (mech == nullptr) // OpenMA: the original goes on with it
         return;
     (void)mech->isExactly(engine::classId("MAMech")); // the answer is not used
-    if (MAMech* m = asMech(mech)) { // OpenMA: the original treats any template as a mech
+    if (MAMech* m = asMech(mech)) {                   // OpenMA: the original treats any template as a mech
         if (skinIndex >= 0)
             m->setMultiplayerSkin(skinIndex); // MA 0x000f4eb0
         else
