@@ -126,14 +126,41 @@ TEST(FixedFunction, ActiveStagesStopAtTheFirstDisable) {
     FixedPixelKey pk = modulateTexture();
     pk.stages[2].colorOp = D3DTOP_MODULATE;
     pk.stages[2].colorArg1 = D3DTA_TEXTURE;
-    EXPECT_EQ(pk.activeStages(), 1u);
+    EXPECT_EQ(pk.stageEnd(), 1u);
     EXPECT_EQ(pk.stagesUsingTextures(), 1u);
     pk.stages[1].colorOp = D3DTOP_SELECTARG1;
     pk.stages[1].colorArg1 = D3DTA_DIFFUSE;
     pk.stages[1].alphaOp = D3DTOP_BLENDTEXTUREALPHA;
-    EXPECT_EQ(pk.activeStages(), 3u);
+    EXPECT_EQ(pk.stageEnd(), 3u);
     EXPECT_EQ(pk.stagesUsingTextures(), 0b111u);
     const PixelPart p = fixedPixelPart(pk);
     EXPECT_EQ(p.statements.find("stage 3"), std::string::npos);
     EXPECT_TRUE(p.applyFog);
+}
+
+// With point sprites the D3D library's texture stages start at stage 3 (MA
+// 0x00270ed0): the game's particles bind their texture and operations there
+// and leave stages 0-2 as the previous draw set them.
+TEST(FixedFunction, PointSpriteStagesStartAtStageThree) {
+    FixedPixelKey pk = modulateTexture(); // stage 0: what an earlier draw left
+    pk.stages[3] = pk.stages[0];
+    pk.stages[3].colorOp = D3DTOP_MODULATE2X;
+    pk.firstStage = kPointSpriteFirstStage;
+    EXPECT_EQ(pk.stageEnd(), 4u);
+    EXPECT_EQ(pk.stagesUsingTextures(), 0b1000u);
+    const PixelPart p = fixedPixelPart(pk);
+    EXPECT_EQ(p.statements.find("stage 0"), std::string::npos) << p.statements;
+    EXPECT_NE(p.statements.find("stage 3"), std::string::npos) << p.statements;
+    EXPECT_NE(p.statements.find("2.0 * x1.rgb * x2.rgb"), std::string::npos) << p.statements;
+    // Stage 3 disabled: no stage runs, the diffuse colour is drawn.
+    pk.stages[3].colorOp = D3DTOP_DISABLE;
+    EXPECT_EQ(pk.stageEnd(), 3u);
+    EXPECT_EQ(pk.stagesUsingTextures(), 0u);
+    EXPECT_EQ(fixedPixelPart(pk).statements.find("stage"), std::string::npos);
+    FixedVertexKey vk;
+    vk.fvf = Fvf::XYZ | Fvf::Diffuse;
+    vk.stagesUsed = 0b1000;
+    pk.stages[3].colorOp = D3DTOP_MODULATE2X;
+    pk.stages[3].texture = TextureKind::Tex2D;
+    EXPECT_TRUE(ma::test::compilesForBothBackends(build(vk, pk)));
 }

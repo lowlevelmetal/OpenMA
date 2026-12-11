@@ -45,8 +45,8 @@ std::uint32_t texCoordSize(std::uint32_t fvf, std::uint32_t set) {
 
 } // namespace
 
-std::uint32_t FixedPixelKey::activeStages() const {
-    std::uint32_t n = 0;
+std::uint32_t FixedPixelKey::stageEnd() const {
+    std::uint32_t n = firstStage;
     while (n < 4 && stages[n].colorOp != D3DTOP_DISABLE)
         ++n;
     return n;
@@ -54,8 +54,8 @@ std::uint32_t FixedPixelKey::activeStages() const {
 
 std::uint8_t FixedPixelKey::stagesUsingTextures() const {
     std::uint8_t mask = 0;
-    const std::uint32_t n = activeStages();
-    for (std::uint32_t s = 0; s < n; ++s) {
+    const std::uint32_t n = stageEnd();
+    for (std::uint32_t s = firstStage; s < n; ++s) {
         const StageKey& k = stages[s];
         bool uses = false;
         for (std::uint8_t a : {k.colorArg0, k.colorArg1, k.colorArg2, k.alphaArg0, k.alphaArg1, k.alphaArg2})
@@ -363,8 +363,9 @@ PixelPart fixedPixelPart(const FixedPixelKey& k) {
     PixelPart p;
     std::string& s = p.statements;
     s += "    vec4 pCur = xD0;\n    vec4 pTemp = vec4(0.0);\n    vec4 pTF = xU.xPs[0];\n";
-    const std::uint32_t n = k.activeStages();
-    for (std::uint32_t st = 0; st < n; ++st) {
+    // The first stage's CURRENT is the diffuse colour, whichever stage it is.
+    const std::uint32_t n = k.stageEnd();
+    for (std::uint32_t st = k.firstStage; st < n; ++st) {
         const StageKey& sk = k.stages[st];
         switch (sk.texture) {
         case TextureKind::Tex2D:

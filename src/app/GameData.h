@@ -5,6 +5,10 @@
 
 #include <string>
 
+namespace ma::vfs {
+class Vfs;
+}
+
 namespace ma::app {
 
 struct Settings;
@@ -21,5 +25,14 @@ using vfs::suggestGameSources;
 
 // The game data source to use: the per-user setting, else the installer default.
 std::string configuredGameSource(const Settings& settings);
+
+// OpenMA: gives the ported engine the source's executable (its identity
+// file, default.bak or default.xbe, read from `disc` as data), from which
+// it reads the vertex programs, declarations and pixel shaders the original
+// passes by address (engine::setGameExecutable). Without it the renderer
+// makes none of those shaders, and every draw that sets one draws with the
+// previous vertex shader instead. False (and `error`) when the executable
+// cannot be read or parsed; the engine then has none.
+bool useGameExecutable(const vfs::Vfs& disc, const GameSource& source, std::string* error = nullptr);
 
 } // namespace ma::app

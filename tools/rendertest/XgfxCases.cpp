@@ -792,16 +792,29 @@ void caseXgfxPoints(Ctx& c) {
     const std::vector<D3DCOLOR> quadrants = {D3DCOLOR_ARGB(255, 255, 0, 0), D3DCOLOR_ARGB(255, 0, 255, 0),
                                              D3DCOLOR_ARGB(255, 0, 0, 255), D3DCOLOR_ARGB(255, 255, 255, 0)};
     xgfx::Texture* t = argbTexture(c, 2, 2, D3DFMT_A8R8G8B8, quadrants);
-    if (!t)
+    xgfx::Texture* other =
+        argbTexture(c, 2, 2, D3DFMT_A8R8G8B8, std::vector<D3DCOLOR>(4, D3DCOLOR_ARGB(255, 255, 0, 255)));
+    if (!t || !other)
         return;
-    x.SetTexture(0, t);
-    x.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
-    x.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
-    x.SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-    x.SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
-    x.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    x.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    x.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    // With point sprites the D3D library's texture stages start at stage 3
+    // (MA 0x00270ed0), where the game binds its particles' texture and
+    // operations (MA 0x0003a170 PointSpriteMesh's pass parameter): stages
+    // 0-2, here a magenta texture and a constant colour, do not run.
+    x.SetTexture(0, other);
+    stageSelect(x, 0, D3DTA_TEXTURE, D3DTA_TEXTURE);
+    stageSelect(x, 1, D3DTA_TFACTOR, D3DTA_TFACTOR);
+    x.SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(255, 0, 255, 255));
+    x.SetTexture(3, t);
+    x.SetTextureStageState(3, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+    x.SetTextureStageState(3, D3DTSS_MINFILTER, D3DTEXF_POINT);
+    x.SetTextureStageState(3, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    x.SetTextureStageState(3, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    x.SetTextureStageState(3, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    x.SetTextureStageState(3, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    x.SetTextureStageState(3, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    x.SetTextureStageState(3, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    x.SetTextureStageState(3, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    x.SetTextureStageState(3, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
     x.SetRenderState(D3DRS_POINTSPRITEENABLE, 1);
     x.SetRenderState(D3DRS_POINTSIZE, FtoDW(48.0f)); // back-buffer pixels: 24 scene pixels
     x.SetRenderState(D3DRS_POINTSIZE_MAX, FtoDW(256.0f));
@@ -826,7 +839,10 @@ void caseXgfxPoints(Ctx& c) {
     // POINTSCALEENABLE: size = height * size * sqrt(1 / (A + B d + C d^2)),
     // here 480 * 0.5 / 10 = 24 back-buffer pixels.
     x.SetTexture(0, nullptr);
+    x.SetTexture(3, nullptr);
     stageSelect(x, 0, D3DTA_DIFFUSE, D3DTA_DIFFUSE);
+    x.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    x.SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
     x.SetRenderState(D3DRS_POINTSPRITEENABLE, 0);
     x.SetRenderState(D3DRS_POINTSCALEENABLE, 1);
     x.SetRenderState(D3DRS_POINTSIZE, FtoDW(0.5f));
@@ -846,6 +862,60 @@ void caseXgfxPoints(Ctx& c) {
     c.probeXgfx(p.x + 8, p.y + 8, rgbOf(rgbfOf(p3.color)), "scaled point inside", 2);
     c.probeXgfx(p.x + 18, p.y, {0, 0, 0}, "scaled point outside", 2);
     x.SetRenderState(D3DRS_POINTSCALEENABLE, 0);
+
+    // The game's particle sprites, when its executable is at hand: MA
+    // 0x00041f30 PointSpriteMesh::Draw's program 0x00345cb0 and declaration
+    // 0x00345d54 ({x, y, z, size, D3DCOLOR}, oPts = size * c4.x / w), the
+    // material's stage (BaseMaterial MODULATE2X texture x diffuse) at stage 3
+    // and an earlier draw's stage 0 left magenta.
+    if (auto xbe = gameXbe()) {
+        std::string error;
+        const auto words = loadEmbeddedVertexProgramWords(*xbe, 0x00345cb0, &error);
+        const auto decl = loadEmbeddedDeclaration(*xbe, 0x00345d54, &error);
+        std::uint32_t handle = 0;
+        if (!words || !decl || !x.CreateVertexShader(decl->data(), words->data(), &handle)) {
+            c.errors().push_back("retail program 0x00345cb0: " + (error.empty() ? x.lastError() : error));
+        } else {
+            x.SetVertexShader(handle);
+            x.SetTexture(0, other);
+            stageSelect(x, 0, D3DTA_TEXTURE, D3DTA_TEXTURE);
+            x.SetTexture(3, t);
+            x.SetTextureStageState(3, D3DTSS_COLOROP, D3DTOP_MODULATE2X);
+            x.SetRenderState(D3DRS_POINTSPRITEENABLE, 1);
+            x.SetRenderState(D3DRS_POINTSCALEENABLE, 1);
+            setTransformConstants(x, Mat44::identity());
+            const float c4[4] = {480.0f, 0.0f, 0.0f, 1.0f};
+            x.SetVertexShaderConstant(4, c4, 1);
+            const float c80[4] = {0.5f, 1.0f, 0.0f, 0.0f};
+            x.SetVertexShaderConstant(80, c80, 1);
+            struct SV {
+                float x, y, z, size;
+                D3DCOLOR color;
+            };
+            const SV sprite = {-2.5f, 1.5f, 10.0f, 1.0f, D3DCOLOR_ARGB(255, 128, 128, 128)};
+            x.DrawVerticesUP(D3DPT_POINTLIST, 1, &sprite, sizeof(SV));
+            x.SetRenderState(D3DRS_POINTSCALEENABLE, 0);
+            x.SetRenderState(D3DRS_POINTSPRITEENABLE, 0);
+            nv::ExecutionState st = referenceState(x);
+            st.inputs[0] = {sprite.x, sprite.y, sprite.z, 1.0f};
+            st.inputs[1] = {sprite.size, 0, 0, 1};
+            st.inputs[2] = float4Of(sprite.color);
+            nv::execute(*x.vertexProgram(handle), st);
+            const float cx = st.outputs[nv::Out::Pos][0], cy = st.outputs[nv::Out::Pos][1];
+            const float quarter = st.outputs[nv::Out::Pts][0] * 0.25f; // 12 back-buffer pixels
+            const float g = 2.0f * 128.0f / 255.0f;
+            for (int q = 0; q < 4; ++q) {
+                const float dx = (q & 1) ? quarter : -quarter, dy = (q & 2) ? quarter : -quarter;
+                const Rgbf h = rgbfOf(quadrants[static_cast<std::size_t>(q)]);
+                c.probeXgfx(
+                    cx + dx, cy + dy,
+                    rgbOf(Rgbf{std::min(h.r * g, 1.0f), std::min(h.g * g, 1.0f), std::min(h.b * g, 1.0f)}),
+                    std::format("retail particle sprite quadrant {}", q), 3);
+            }
+            c.probeXgfx(cx + 3 * quarter, cy, {0, 0, 0}, "retail particle sprite outside", 2);
+        }
+        x.SetVertexShader(0);
+    }
     x.Present();
 }
 

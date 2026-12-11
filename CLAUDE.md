@@ -128,9 +128,10 @@ controllers laid out like the Xbox controller, a settings page).
   (`OPENMA_DEBUG_TIMING`, `OPENMA_DEBUG_HITCHES`, `OPENMA_DEBUG_FIXED_DT`,
   `OPENMA_DEBUG_SHOT_FRAMES`, `OPENMA_DEBUG_SETTINGS`,
   `OPENMA_DEBUG_INPUT_PLAYBACK`/`_RECORD`, `OPENMA_DEBUG_XGFX_SHADERS`,
-  `OPENMA_DEBUG_XGFX_TRACE` (`<first>[-<last>]`: every draw of those
-  frames, counted by `Present`, described in `xgfx_trace_<frame>.txt`)),
-  off unless set.
+  `OPENMA_DEBUG_XGFX_TRACE=<first>[-<last>]`: every draw of those frames,
+  counted by `Present`, with its geometry, shaders, stages, textures and
+  states, to `xgfx_trace_<frame>.txt` in the working directory), off unless
+  set.
 - Errors: no exceptions in `src/`; failures return `bool`, `std::optional`
   or a null pointer and fill an optional `std::string* error`. Log with a
   lower-case subsystem prefix (`log::info("vfs: ...")`).

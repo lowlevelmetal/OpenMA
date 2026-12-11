@@ -197,13 +197,15 @@ private:
               std::span<const std::uint16_t> indices, const std::byte* upData, std::uint32_t upStride);
     render::ShaderHandle shaderFor(std::array<render::TextureKind, 4>& textures, std::uint8_t& stagesUsed);
     void packConstants(bool program);
-    render::TextureHandle depthFor(Surface* depth, render::Extent2D size);
-    void applyGamma();
-    // OPENMA_DEBUG_XGFX_TRACE: one line per draw of the traced frames.
+    // OPENMA_DEBUG_XGFX_TRACE: whether this frame's draws are traced, one
+    // draw's description, and the frame's file written at Present.
     bool tracing() const;
     void traceDraw(std::uint32_t primitive, std::uint32_t count, std::uint32_t firstVertex, bool indexed,
-                   bool userData, std::uint32_t stride, std::uint64_t bytesRead,
+                   const std::byte* upData, const render::VertexLayout& layout, std::uint64_t bytesRead,
                    const std::array<render::TextureKind, 4>& kinds, std::uint8_t stagesUsed);
+    void flushTrace();
+    render::TextureHandle depthFor(Surface* depth, render::Extent2D size);
+    void applyGamma();
 
     render::Device& m_rhi;
     D3DPRESENT_PARAMETERS m_present;
