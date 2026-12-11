@@ -13,6 +13,7 @@
 #include "game/frontend/MenuInput.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentImage.h"
+#include "game/gui/MAComponentMsnSound.h"
 #include "game/player/GameOptions.h"
 
 #include <cstdio>
@@ -176,8 +177,8 @@ bool MAMenuMissionBriefing::objectiveDone() {
 // MA 0x00087560 MAMenuMissionBriefing::Close
 void MAMenuMissionBriefing::close() {
     if (!m_accepted) {
-        if (m_voice != nullptr)
-            pending::MsnSound_Stop(m_voice); // slot 25
+        if (MAComponentMsnSound* voice = MAComponentMsnSound::from(m_voice))
+            voice->stop(); // slot 25
         stopVoiceEvent();
     }
     MAGoGuiDispatch::close();
@@ -185,11 +186,12 @@ void MAMenuMissionBriefing::close() {
 
 // MA 0x000875a0
 void MAMenuMissionBriefing::playVoice() {
-    if (m_voice == nullptr)
+    MAComponentMsnSound* voice = MAComponentMsnSound::from(m_voice);
+    if (voice == nullptr)
         return;
-    pending::MsnSound_Stop(m_voice);
+    voice->stop(); // slot 25
     stopVoiceEvent();
-    g_voice = pending::MsnSound_Play(m_voice); // slot 24
+    g_voice = voice->play(); // slot 24
     m_voicePlayed = true;
 }
 
@@ -240,8 +242,8 @@ void MAMenuMissionBriefing::open() {
         m_current = 0;
         m_selected = 0;
         showCurrent();
-        if (m_voice != nullptr) {
-            pending::MsnSound_SetIndex(m_voice, 0); // slot 22
+        if (MAComponentMsnSound* voice = MAComponentMsnSound::from(m_voice)) {
+            voice->setIndex(0); // slot 22
             playVoice();
         }
         if (text(1) != nullptr)

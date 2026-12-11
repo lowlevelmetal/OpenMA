@@ -9,12 +9,12 @@
 // Reads and writes of other units' objects' fields go through stubs too,
 // cited with the owning class's constructor (or the function the field
 // belongs to) and the offset, so that the owner finds them the same way.
-// Most are the GoGui component classes of units G35 and G36, whose objects
-// the front end makes (DBNodeDB::createNode) and fills: MAComponentList
-// (constructor MA 0x000ac070) and MAComponentMsnSound (MA 0x000adca0). The
-// classes of the merged units (E06's text, fonts, 2D layer and movies, G01's
-// music, G03's options and players, G27's game types and objectives, G29's
-// winner, G34's components and controller monitor) are called directly.
+// Most are the GoGui component classes of unit G35, whose objects the front
+// end makes (DBNodeDB::createNode) and fills: MAComponentList (constructor
+// MA 0x000ac070). The classes of the merged units (E06's text, fonts, 2D
+// layer and movies, G01's music, G03's options and players, G27's game types
+// and objectives, G29's winner, G34's components and controller monitor,
+// G36's briefing voice) are called directly.
 
 #include "core/LaunchData.h"
 #include "core/X87.h"
@@ -82,11 +82,6 @@ int List_RowCount(GoGuiComponent* list);                            // (+0x98 - 
 void List_SetFontPath(GoGuiComponent* list, std::string_view path); // the font path string
 void List_SetRowHeight(GoGuiComponent* list, int height);           // +0x13c
 void List_SetByte142(GoGuiComponent* list, bool on);                // +0x142
-
-// --- G36: MAComponentMsnSound (MA 0x000adca0) ----------------------------------------------------
-void MsnSound_SetIndex(GoGuiComponent* sound, int index); // slot 22 (+0x58), MA 0x000adbf0
-std::uint32_t MsnSound_Play(GoGuiComponent* sound);       // slot 24 (+0x60), MA 0x000add70
-void MsnSound_Stop(GoGuiComponent* sound);                // slot 25 (+0x64), MA 0x000adc30
 
 // --- G40 / G41: the network game (CD1Net, MA 0x001b0600 CD1Net::Get) ------------------------------
 int CD1Net_GameType();        // +0x350
