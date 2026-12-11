@@ -118,7 +118,7 @@ float 1.5259022e-05f, rounded once by the FSTP of the argument.
 | `populateMissionSelect` | `0x0008ada0 PopulateMissionSelect` | verified | the barrel (the root's first exact MAComponentCycle) filled with the records' titles (values 1..n) and, unless the campaign is finished, "continue" (value 0) selected; the first record's (then the current) picture and description. The lookup's outputs carry over between rows, as there |
 | `update` | `0x0008a080 Update` (assembly read) | verified | no form: the next command; a new barrel choice shows SelectMission%.2d.tif and title + 1 (0xe from mission 50). OpenMA: a file without a row shows mission 0 (the original's locals are uninitialised) |
 | `open` | `0x0008b060 Open` | verified | music on, the profile reloaded, "mission_sel", the mission select or the step (END: finished, mission select; LEVEL with set-up: briefing; LEVEL: command 4; MOVIE: the movie; RESET: the profile cleared but for "StartCampaign" (the options too), saved, the step re-read, OnMissionEnd(false)); "menu_start". OpenMA: without a form no barrel is filled (the original reads the missing form) |
-| `close` | `0x00088ca0 Close` | verified | |
+| `close` | `0x00088ca0 Close` | verified | OpenMA also forgets the form's components (the original keeps stale pointers until the next form's are found) |
 | `campaign::*` | 0x00383a30, 0x003839f0, 0x00383a74-0x00383a76, 0x00383a70, 0x0034aeb8, 0x0034aed8 | verified | the globals; `campaign::gameFiles` is OpenMA's way to the engine's FileManager singleton (MA 0x00026790) |
 
 ### The screens
@@ -164,7 +164,7 @@ float 1.5259022e-05f, rounded once by the FSTP of the argument.
 | MAMenuPause boilerplate | `0x000a17c0`, `0x000a18f0`, `0x000a1810`, `0x000a1980`, `0x000a17b0`, `0x000a1800` | verified | |
 | `MAMenuPause::open` | `0x000a1bc0 Open` | verified | menu device = pausing port + 1; the variant form (and MAGoGuiDispatch::Open) only the first time; the current objective's text; the friends button's state and its disabled colour (0x14, 0x14, 0x14, 0xff; alpha 1.0f) |
 | `findFriendsButton` | `0x000a19a0` (unnamed) | verified | |
-| `MAMenuPause::onActivate`, `update`, `close`, `showVoice` | `0x000a19e0`, `0x000a1df0`, `0x000a1890`, `0x000a1a50` (named ToggleVoice) | verified | renamed ShowVoice; network parts through the pending CD1Net/friends stubs |
+| `MAMenuPause::onActivate`, `update`, `close`, `showVoice` | `0x000a19e0`, `0x000a1df0`, `0x000a1890`, `0x000a1a50` (named ToggleVoice) | verified | renamed ShowVoice; network parts through the pending CD1Net/friends stubs; Close also forgets the form's components (OpenMA) |
 | MAMenuObjectives boilerplate | `0x000a1ff0`, `0x000a28b0`, `0x000a20b0`, `0x000a2910`, `0x000a1f80`, `0x000a20a0` | verified | White (13) bound |
 | `MAMenuObjectives::open`, `updateForm`, `update`, `close`, `stopVoice` | `0x000a2110` (assembly read), `0x000a2450`, `0x000a2870`, `0x000a1fc0`, `0x000a1f90` | verified | "COMPLETED", "NO IMAGE AVAILABLE"; the voice once per focus change unless the form's +0x3c. OpenMA checks the tab-3 notice (read unchecked) |
 | MAGenericLoadingScreen boilerplate | `0x000a2940`, `0x000a29e0`, `0x000a2a50`, `0x000a2b70`, `0x000a2930`, `0x000a2960` | verified | |
