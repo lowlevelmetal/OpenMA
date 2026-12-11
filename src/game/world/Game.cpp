@@ -18,6 +18,7 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/LoadingScreen.h"
+#include "game/hud/MAPlayerHUD.h"
 #include "game/mission/ResourceCache.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/player/GameOptions.h"
@@ -530,7 +531,7 @@ void Game::renderPlayerHUDs() {
         }
         MAPlayerHUD* hud = player_access::hud(player);
         if (hud != nullptr && vehicle != nullptr && entity_access::hitPoints(vehicle) > 0)
-            pending::MAPlayerHUD_Draw(hud);
+            hud->render(); // slot 7 (+0x1c) MA 0x00186c80
     }
 }
 

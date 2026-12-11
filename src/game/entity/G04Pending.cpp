@@ -8,26 +8,6 @@ namespace ma::game::g04_pending {
 using engine::MoeEntity;
 using engine::MoePhysicsBody;
 
-// --- G14 -----------------------------------------------------------------------------------------
-
-void MAPlayerHUD_beginStickyLock(void* /*hud*/) {
-    MA_PENDING(0x001852b0, "MAPlayerHUD::BeginStickyLock (slot 10)");
-}
-
-void MAPlayerHUD_endStickyLock(void* /*hud*/) {
-    MA_PENDING(0x001852c0, "MAPlayerHUD::EndStickyLock (slot 11)");
-}
-
-bool MAPlayerHUD_isStickyLock(void* /*hud*/) {
-    MA_PENDING(0x001852d0, "MAPlayerHUD::IsStickyLock (slot 12)");
-    return false;
-}
-
-const void* PlayerTargeting_getTargetList(void* /*hud*/) {
-    MA_PENDING(0x00199320, "PlayerTargeting::GetTargetList (slot 13)");
-    return nullptr;
-}
-
 // --- G05 -----------------------------------------------------------------------------------------
 
 std::int32_t MAMech_playerIndex(const MoeEntity* /*mech*/) {

@@ -9,6 +9,7 @@
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
+#include "game/hud/MAPlayerHUD.h"
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
 
@@ -99,7 +100,7 @@ void MechController::readSticks(float& throttle, float& lateral, float& twist) {
     if (!g_skipTwistCurve)
         target = applyStickCurve(target, kTwistCurve);
     if (m_hud != nullptr)
-        target = static_cast<float>(pending::MAPlayerHUD_inputScale(m_hud) * static_cast<X87>(target));
+        target = static_cast<float>(m_hud->inputScale() * static_cast<X87>(target)); // slot 17 MA 0x00185350
     if (target == 0.0f) {
         twist = 0.0f;
         m_smoothedTwist = twist;

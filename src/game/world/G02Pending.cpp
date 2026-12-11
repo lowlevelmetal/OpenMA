@@ -25,10 +25,6 @@ std::int32_t Profile_CurrentDifficulty() {
     return {};
 }
 
-void MAPlayerHUD_Draw(MAPlayerHUD* /*hud*/) {
-    MA_PENDING(0x00186c80, "MAPlayerHUD slot 7 (the draw)");
-}
-
 void MACorporal_SetFlag19(MoeEntity* /*corporal*/, bool /*on*/) {
     MA_PENDING(0x000c6c90, "MACorporal +0x9c bit 19 (0xc6c90)");
 }

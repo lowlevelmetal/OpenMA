@@ -22,6 +22,7 @@
 #include "game/audio/ChatterBox.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
+#include "game/hud/PlayerTargeting.h"
 #include "game/mech/MAMessages.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
@@ -1226,12 +1227,12 @@ void MACorporal::cycleWeaponGroup() {
 }
 
 // MA 0x000e9200 (named MAEntity::TriggerDefensive)
-void MACorporal::triggerDefensive(const void* input, void* hud) {
+void MACorporal::triggerDefensive(const void* input, PlayerTargeting* hud) {
     setWeaponTrigger(input, hud, 4, 0);
 }
 
 // MA 0x000e9220 (named MAEntity::TriggerSelected)
-void MACorporal::triggerSelected(const void* input, void* hud) {
+void MACorporal::triggerSelected(const void* input, PlayerTargeting* hud) {
     setWeaponTrigger(input, hud, m_selectedWeaponGroup, (m_weaponBits >> 1) & 1u);
     m_weaponBits &= ~2u;
 }
@@ -1277,7 +1278,8 @@ void MACorporal::refillWeaponGroups(std::uint32_t count) {
 // sticky lock follows the trigger and the loadout fires at the HUD's target
 // list (reported in a network game unless flag 0x10000); without one the
 // class effects follow the trigger.
-void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t group, std::uint32_t arg) {
+void MACorporal::setWeaponTrigger(const void* input, PlayerTargeting* hud, std::int32_t group,
+                                  std::uint32_t arg) {
     if (!m_weaponLoadout)
         return;
     std::uint32_t mode = pending::MAWeaponLoadout_c64e0(m_weaponLoadout, input, group, arg);
@@ -1295,11 +1297,11 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
         return;
     }
     const bool pressed = !(value == 0.0f);
-    if (pending::MAPlayerHUD_isStickyLock(hud)) {
+    if (hud->isStickyLock()) { // slot 12 (+0x30) MA 0x001852d0
         if (!pressed)
-            pending::MAPlayerHUD_endStickyLock(hud);
+            hud->endStickyLock(); // slot 11 (+0x2c) MA 0x001852c0
     } else if (pressed) {
-        pending::MAPlayerHUD_beginStickyLock(hud);
+        hud->beginStickyLock(); // slot 10 (+0x28) MA 0x001852b0
     }
     std::uint32_t netMode = 0;
     float netValue = 0.0f;
@@ -1309,11 +1311,10 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
     }
     // The target list (slot 13) is fetched after the other arguments, as
     // the original evaluates them, and again for the report.
-    const void* targets = pending::PlayerTargeting_getTargetList(hud);
+    const void* targets = hud->targetList(); // slot 13 (+0x34) MA 0x00199320
     if (pending::MAWeaponLoadout_fireSalvo(m_weaponLoadout, targets, group, mode, inverse, true) &&
         GameOptions::get().isMultiplayer() && !(m_flags & 0x10000u)) {
-        World::get().netSendWeaponTrigger(this, pending::PlayerTargeting_getTargetList(hud), group, netMode,
-                                          netValue);
+        World::get().netSendWeaponTrigger(this, hud->targetList(), group, netMode, netValue);
     }
 }
 

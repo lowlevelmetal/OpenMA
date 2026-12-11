@@ -208,7 +208,7 @@ heading, `bodyPosition`/`bodyAngles`), and a modifier that
 stands in for a class not ported yet has no node. Every call into a unit not
 landed goes through `G04Pending.h` (one stub per target, `MA_PENDING` with
 the target's address): G03
-(GameOptions, MAPlayer), G14 (the HUD's sticky lock and target list), G05
+(GameOptions, MAPlayer), G05
 (MAMech fields), G08
 (the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
 damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
@@ -219,6 +219,9 @@ points (0x001f71e0) are core's `Obb::corners`, called directly. File::Exists (0x
 one (`World::defaultFileManager`, which the application sets, as G27's
 MARoot does), since the stub sweep after wave 3; nothing exists without
 one.
+The aim object SetWeaponTrigger is handed is unit G14's `PlayerTargeting`
+(the player's MAPlayerHUD), whose slots 10-13 are called directly since G14
+landed (the parameter was a `void*` before).
 
 The network game's slots 4-6 (MA 0x000c7370, 0x000c7350, 0x000c7330, through
 the World's wrappers) take the argument lists G04's callers push (the

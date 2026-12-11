@@ -66,56 +66,6 @@ bool MACameraActiveMsg_isActive(const engine::MoeMsg& /*msg*/) {
     return false;
 }
 
-// --- G14 -----------------------------------------------------------------------------------------
-
-MAPlayerHUD* MAPlayerHUD_create() {
-    MA_PENDING(0x00185190, "MAPlayerHUD::MAPlayerHUD");
-    return nullptr;
-}
-
-void MAPlayerHUD_destroy(MAPlayerHUD* /*hud*/) {
-    MA_PENDING(0x00186eb0, "MAPlayerHUD (slot 0, the deleting destructor)");
-}
-
-void MAPlayerHUD_init(MAPlayerHUD* /*hud*/, engine::MoeEntityLibrary* /*library*/,
-                      engine::SceneMgr* /*scene*/, std::uint32_t /*cameraUid*/, MoeEntity* /*vehicle*/) {
-    MA_PENDING(0x00185360, "MAPlayerHUD slot 1 (Init)");
-}
-
-void MAPlayerHUD_setCamera(MAPlayerHUD* /*hud*/, std::uint32_t /*cameraUid*/) {
-    MA_PENDING(0x001850d0, "MAPlayerHUD slot 3 (the camera)");
-}
-
-void MAPlayerHUD_selectWeaponGroup(MAPlayerHUD* /*hud*/, std::int32_t /*group*/) {
-    MA_PENDING(0x001995f0, "MAPlayerHUD slot 4 (the weapon group)");
-}
-
-void MAPlayerHUD_setGroupInRange(MAPlayerHUD* /*hud*/, bool /*inRange*/) {
-    MA_PENDING(0x00186bb0, "MAPlayerHUD slot 6 (the group in range)");
-}
-
-void MAPlayerHUD_drawMarkers(MAPlayerHUD* /*hud*/, std::uint32_t /*arg*/) {
-    MA_PENDING(0x001850c0, "MAPlayerHUD slot 8 (the markers)");
-}
-
-X87 MAPlayerHUD_inputScale(MAPlayerHUD* /*hud*/) {
-    MA_PENDING(0x00185350, "MAPlayerHUD::GetInputScale (slot 17)");
-    return 1.0; // the unchanged input
-}
-
-void MAPlayerHUD_slot22(MAPlayerHUD* /*hud*/, std::uint32_t /*value*/) {
-    MA_PENDING(0x00185300, "MAPlayerHUD slot 22");
-}
-
-bool MAPlayerHUD_canFire(MAPlayerHUD* /*hud*/) {
-    MA_PENDING(0x00185190, "MAPlayerHUD slot 23 (may fire, MA 0x0005bf00)");
-    return false;
-}
-
-void MAPlayerHUD_setWeaponGroupInfo(MAPlayerHUD* /*hud*/, std::uint8_t /*info*/) {
-    MA_PENDING(0x00185190, "MAPlayerHUD +0xe4");
-}
-
 // --- G43 -----------------------------------------------------------------------------------------
 
 TargetList* TargetList_create() {
