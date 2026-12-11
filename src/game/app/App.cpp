@@ -6,6 +6,7 @@
 
 #include "core/LaunchData.h"
 #include "core/StringUtil.h"
+#include "core/Timer.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/bootstrap/StaticObjects.h"
 #include "engine/core/DBNode.h"
@@ -53,7 +54,6 @@
 #include "vfs/FileCache.h"
 #include "vfs/FileManager.h"
 
-#include <chrono>
 #include <cstdarg>
 #include <cstdio>
 #include <format>
@@ -113,12 +113,9 @@ void verifyFailed(const char* /*message*/, const char* /*file*/, int /*line*/) {
     frontend::relaunchXbe((""));                    // MA 0x00081810, which requests the relaunch
 }
 
-// GetTickCount (MA 0x00016876, KeTickCount): milliseconds. OpenMA: the
-// steady clock's.
+// GetTickCount (MA 0x00016876, KeTickCount): milliseconds (World::tickCount).
 std::uint32_t tickCount() {
-    using namespace std::chrono;
-    return static_cast<std::uint32_t>(
-        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+    return World::tickCount();
 }
 
 // MA 0x0001cfd0 RuntimeObj::IsClass: exactly that class.
@@ -289,6 +286,12 @@ void App::setHost(AppHost* host) {
 
 AppHost* App::host() {
     return g_host;
+}
+
+double App::midFrameClock() {
+    const double now = g_host != nullptr ? g_host->frameClockNow() : realClockSeconds();
+    input::InputLayer* in = inputLayer();
+    return in != nullptr ? in->frameClock(now) : now;
 }
 
 double App::frameClock() const {
@@ -576,9 +579,7 @@ bool App::enterFrontEnd() {
     engine::FrameHashTable::get();
     world.loadMpMissionTable(); // MA 0x000cb830
     engine::FrameHashTable::get();
-    const double now = g_host != nullptr ? g_host->frameClockNow() : m_frameClock;
-    input::InputLayer* in = inputLayer();
-    engine::gameTimer().tick(s.paused, in != nullptr ? in->frameClock(now) : now); // MA 0x0001f280
+    engine::gameTimer().tick(s.paused, g_host != nullptr ? midFrameClock() : tickClock()); // MA 0x0001f280
     startFrontEndMusic();
     return true;
 }

@@ -45,6 +45,16 @@
 // background) stops the clock: no game frames run, the real time passing is
 // not counted, alpha stays. The game's own pause is not this: its frames go
 // on running (menus, sound), with Timer::Tick told it is paused.
+//
+// Lockstep, while an input recording plays back (the original's /Si switch,
+// input/Recorder.h): the recording replaces FrameClock() (MA 0x0001c5f0
+// FrameClock::Now), so the original ran exactly one recorded frame per
+// presented picture and real time had no say in how far the game got. In
+// lockstep every drawn frame runs exactly one game frame whatever real time
+// passed (a slow drawn frame, a screenshot being saved, a slower backend),
+// alpha is 1 and no real time accumulates; so the n-th drawn frame of a
+// playback shows the same game frame on every machine and backend. Turning
+// lockstep on drops the frames due; turning it off counts real time afresh.
 
 #include <cstdint>
 
@@ -70,9 +80,14 @@ public:
     void setMode(Mode mode) { m_mode = mode; }
     Mode mode() const { return m_mode; }
 
+    // Lockstep (see above): on while an input recording plays back.
+    void setLockstep(bool on);
+    bool lockstep() const { return m_lockstep; }
+
     // A drawn frame begins, `realSeconds` after the previous one (negative,
     // infinite and NaN count as 0). Returns the game frames due now, which
-    // pendingFrames() also counts (with any not run yet).
+    // pendingFrames() also counts (with any not run yet). In lockstep exactly
+    // one is due, whatever `realSeconds` is.
     int advance(double realSeconds);
 
     // Begins the next due game frame: the virtual clock moves on by its step
@@ -85,7 +100,7 @@ public:
 
     // The blend of the previous game frame's drawn state (0) and the current
     // one (1) to draw now.
-    double alpha() const { return m_mode == Mode::Original ? 1.0 : m_alpha; }
+    double alpha() const { return m_mode == Mode::Original || m_lockstep ? 1.0 : m_alpha; }
 
     void setPaused(bool paused) { m_paused = paused; }
     bool paused() const { return m_paused; }
@@ -105,6 +120,7 @@ public:
 private:
     Mode m_mode;
     bool m_paused = false;
+    bool m_lockstep = false;
     double m_accumulated = 0.0;
     int m_pending = 0;
     double m_lateStep = 0.0;

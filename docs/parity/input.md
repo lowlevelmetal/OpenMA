@@ -100,6 +100,12 @@ double, seconds, its low dword raised to at least 20); one below 20 is a
 channel record `{int32 channel (0-19), float value}` for device 1 (port 0)
 in the frame whose clock precedes it. The first entry is a clock.
 
+The original ran one recorded frame per presented picture; OpenMA's game
+screen does the same while a recording plays back (its GameClock in
+lockstep, B01, G01), and the game's GetTickCount reads the recording's clock
+then (`game::World::tickCount`, G02), so a playback plays the same game at
+every run and on either backend.
+
 ## Missing
 
 | MA | What | Needs |

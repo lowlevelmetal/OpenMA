@@ -41,11 +41,13 @@
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/GameRandom.h"
+#include "input/InputLayer.h"
 #include "vfs/FileCache.h"
 #include "vfs/FileManager.h"
 #include "vfs/StreamIO.h"
 
 #include <array>
+#include <chrono>
 #include <cstdio>
 
 namespace ma::game {
@@ -284,6 +286,14 @@ void World::setInputLayer(input::InputLayer* input) {
 
 input::InputLayer* World::inputLayer() {
     return g_input;
+}
+
+std::uint32_t World::tickCount() {
+    if (const input::InputLayer* in = g_input; in != nullptr && in->recorder().isPlayback())
+        return static_cast<std::uint32_t>(static_cast<std::uint64_t>(in->recorder().frameTime() * 1000.0));
+    using namespace std::chrono;
+    return static_cast<std::uint32_t>(
+        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
 
 namespace {

@@ -17,6 +17,7 @@
 #include "engine/text/TextManager.h"
 #include "engine/text/TextWriter.h"
 #include "engine/text/mgFont.h"
+#include "game/app/App.h"
 #include "game/app/Launch.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/G32Pending.h"
@@ -505,8 +506,8 @@ std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::option
     do {
         for (;;) {
             if (ownFrames || g_modalHook == nullptr) {
-                engine::gameTimer().tick(true); // MA 0x0001f280 Timer::Tick(1)
-                engine::mem::newFrame();        // MA 0x0001e860
+                engine::gameTimer().tick(true, App::midFrameClock()); // MA 0x0001f280 Timer::Tick(1)
+                engine::mem::newFrame();                              // MA 0x0001e860
                 if (input != nullptr)
                     input->update(true);
                 ChatterBox::get()->update(); // MA 0x000d2220, 0x000d13a0 // MA 0x000d2220, MA 0x000d13a0

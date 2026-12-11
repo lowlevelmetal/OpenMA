@@ -153,6 +153,20 @@ So OpenMA separates the two halves of the original frame:
 
   Menus and the HUD show the state of the last game frame.
 
+While an input recording plays back (`OPENMA_DEBUG_INPUT_PLAYBACK`, the
+original's /Si switch, which replaces the frame clock with the recording's)
+the clock runs in lockstep: every drawn frame runs exactly one game frame,
+whatever real time passed, as the original ran one recorded frame per
+presented picture. A playback then reaches the same game frame at the same
+drawn frame on any machine and backend, however slowly the frames are drawn
+(screenshots being saved, a slower backend), and the game's other clocks
+follow the recording too: GetTickCount (`game::World::tickCount`, which
+seeds the game RNG) reads the recording's clock while one plays back.
+`OPENMA_DEBUG_GAME_TRACE` writes the game state of each game frame to compare
+two runs. What still follows real time in a playback is what followed it on
+the console: the sounds' playback (a sound event whose sample has ended starts
+its next one) and the movies.
+
 The clock is `engine::GameClock` (`src/engine/core/GameClock.h`): each
 drawn frame tells it the real time that passed (`advance`), the game frames
 due run one by one (`beginGameFrame` returns the virtual clock's reading,

@@ -36,9 +36,23 @@ boots the executable again. OpenMA's application owns the frame (docs/architectu
   a queued menu, a modal dialog's frames through the frame callback) are presented and then handed to
   the host (`AppHost::pictureOutsideDrawFrame`), which ends the RHI frame, handles the window's events
   and begins the next.
-* **Mid-frame clock reads** (EnterFrontEnd's Timer::Tick, a modal dialog's frames) read the
-  GameClock's reading plus the real time since the game frame began (`AppHost::frameClockNow`), so a
-  long load ahead of them is a hitch as on the console.
+* **Mid-frame clock reads** (EnterFrontEnd's Timer::Tick, a modal dialog's frames, the entity error
+  screen's loop) read the GameClock's reading plus the real time since the game frame began
+  (`AppHost::frameClockNow`, through `App::midFrameClock`), so a long load ahead of them is a hitch as
+  on the console. Every Timer::Tick of the original reads FrameClock::Now itself (MA 0x0001f280), so
+  every one goes through the input recorder, which replaces the clock with a recording's while one
+  plays back. (Until the drift review the modal dialog's own frames, MA 0x00085d20, and the error
+  screen, MA 0x000ddca0, ticked on the steady clock: a playback read the real time there, and live,
+  the next game frame's reading of the GameClock came before it by the machine's uptime.)
+* **Input playback** (`OPENMA_DEBUG_INPUT_PLAYBACK`, the original's /Si) runs the GameClock in
+  lockstep: one game frame per drawn frame whatever real time passed, as the original ran one
+  recorded frame per presented picture. Before, real time decided how many game frames a drawn frame
+  ran even during a playback, so the same drawn frame showed different game frames on a slower
+  backend or while screenshots were being saved (the 'Mech walking at drawn frame 1200 on Vulkan and
+  standing on OpenGL). The game itself did not differ: given the same game RNG seed (which
+  GetTickCount gave, now the recording's clock: `World::tickCount`, G02), both backends' states per
+  game frame (the player's position, the C runtime's rand() stream, the game RNG) were the same;
+  nothing drawn feeds back into the game.
 * **The relaunch** (XLaunchNewImage) is requested (`launch::requestRelaunch`, the first request of a
   frame wins) and done by GameMain at the end of the game frame: App::Shutdown, the App deleted, the
   World, the renderer and the process state released, the host's archives unmounted, the launch-data
@@ -116,7 +130,8 @@ boots the executable again. OpenMA's application owns the frame (docs/architectu
 | `verifyFailed` | `0x000116c0` (unnamed; the verify hook, also main's exception handler `0x000115b0`) | deviation | PersistDisplay, then RelaunchXbe(""), which requests the relaunch with the serialised store: the relaunch at the end of the game frame (OpenMA raises no structured exceptions). Since the stub sweep RelaunchXbe writes the App's store and asks for the relaunch itself; the App no longer requests a second one with a store the front end had not written. |
 | `launch::store`, `launch::commandLine`, `launch::requestRelaunch` | (the singleton MA 0x00022660, XLaunchNewImage) | openma | the process's store and its "cmd" as the command line; the relaunch request. Tests. |
 | `app_trace::note` | - | openma | the frames' steps for the order tests. |
-| `app::GameScreen` (src/app) | - | openma | the host: the GameClock (Original mode at [Display] FrameCap 30), the file layer (D: the source's root, T: the user's data), the World's statics, the original's switches as the launch data's "cmd", the pictures outside drawn frames. |
+| `app::GameScreen` (src/app) | - | openma | the host: the GameClock (Original mode at [Display] FrameCap 30; in lockstep while an input recording plays back, from the game frame whose FrameClock::Now found the recording), the file layer (D: the source's root, T: the user's data), the World's statics, the original's switches as the launch data's "cmd", the pictures outside drawn frames; the `OPENMA_DEBUG_GAME_TRACE` aid (a line per game frame: the application and game frames, the frame clock, the game time and step, the rand() state, the game RNG, player 1's position). |
+| `App::midFrameClock` | `0x0001c5f0 FrameClock::Now` (as Timer::Tick reads it) | openma | the host's mid-frame clock (the real clock without a host) through the input recorder; EnterFrontEnd, the modal dialog's own frames (MA 0x00085d20) and the entity error screen (MA 0x000ddca0) tick on it. |
 
 ## Not ported
 

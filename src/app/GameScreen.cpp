@@ -16,25 +16,76 @@
 #include "app/Screens.h"
 #include "core/Log.h"
 #include "core/Paths.h"
+#include "core/Random.h"
 #include "core/StringUtil.h"
 #include "engine/core/GameClock.h"
+#include "engine/core/GameTimer.h"
+#include "engine/moe/MoeEntityLibrary.h"
 #include "game/app/App.h"
 #include "game/app/AppHost.h"
 #include "game/app/GameMain.h"
 #include "game/app/Launch.h"
 #include "game/frontend/PlayerProfile.h"
 #include "game/frontend/SaveGames.h"
+#include "game/player/MAPlayer.h"
+#include "game/world/EntityAccess.h"
+#include "game/world/GameRandom.h"
 #include "game/world/World.h"
+#include "input/Recorder.h"
 #include "platform/Platform.h"
 #include "render/Device.h"
 #include "vfs/FileManager.h"
 #include "vfs/GameSource.h"
 
+#include <cstdint>
+#include <cstdlib>
 #include <filesystem>
+#include <format>
+#include <fstream>
 #include <memory>
 
 namespace ma::app {
 namespace {
+
+// Development aid: OPENMA_DEBUG_GAME_TRACE=<file> writes a line per game
+// frame: the application frame it ran in (OPENMA_DEBUG_SHOT_FRAMES's numbers
+// when the game screen is the first), the game frame, the frame clock
+// Timer::Tick read, the game time and step, the C runtime's rand() state, the
+// game RNG's draws and last output, and player 1's vehicle position. Two runs
+// of an input recording (on two backends, say) played the same game when their
+// traces are the same.
+class GameTrace {
+public:
+    GameTrace() {
+        if (const char* path = std::getenv("OPENMA_DEBUG_GAME_TRACE"); path != nullptr && *path != '\0') {
+            m_out.open(str::toPath(path), std::ios::trunc);
+            if (!m_out)
+                log::warn("game: cannot write the game trace {}", path);
+        }
+    }
+
+    void frame(std::uint64_t appFrame, std::uint64_t gameFrame) {
+        if (!m_out.is_open())
+            return;
+        Vec3 at;
+        if (engine::MoeEntity* player = game::PlayerList::getPlayer(0, nullptr);
+            player != nullptr && player->library() != nullptr) {
+            const std::uint32_t uid = static_cast<game::MAPlayer*>(player)->vehicleUid();
+            if (engine::MoeEntity* vehicle = player->library()->findInUidMap(uid))
+                at = game::entity_access::position(vehicle);
+        }
+        const game::GameRandom* rng = game::GameRandom::instance();
+        const Timer& timer = engine::gameTimer();
+        m_out << std::format(
+            "app {} game {} clock {:.6f} time {} dt {} crt {:08x} rng {} {:08x} player {} {} {}\n", appFrame,
+            gameFrame, timer.lastNow(), timer.gameTimeMs(), timer.frameDtMs(), crtRand().state(),
+            rng != nullptr ? rng->calls() : 0u, rng != nullptr ? rng->lastOutput() : 0u, at.x, at.y, at.z);
+        m_out.flush();
+    }
+
+private:
+    std::ofstream m_out;
+};
 
 class GameScreen final : public Screen, public game::AppHost {
 public:
@@ -75,18 +126,28 @@ public:
     }
 
     void update(Context& ctx, double dt) override {
+        const std::uint64_t appFrame = m_appFrames++;
         if (!m_main)
             return;
         m_frame = true;
         m_clock.setMode(ctx.display.frameCap == 30 ? engine::GameClock::Mode::Original
                                                    : engine::GameClock::Mode::Blended);
         m_clock.setPaused(ctx.gamePaused);
+        // A recording playing back (OPENMA_DEBUG_INPUT_PLAYBACK, the original's
+        // /Si) is the game's clock: one game frame per drawn frame (lockstep).
+        const input::InputRecorder& recorder = ctx.pads.layer().recorder();
+        m_clock.setLockstep(recorder.isPlayback());
         m_clock.advance(dt);
         const bool original = m_clock.mode() == engine::GameClock::Mode::Original;
         while (m_clock.pendingFrames() > 0) {
             const bool last = m_clock.pendingFrames() == 1;
             m_frameStart = platform::nowSeconds();
             m_main->gameFrame(m_clock.beginGameFrame(), original && last);
+            m_trace.frame(appFrame, m_clock.gameFrames());
+            // The recorder decides on its first FrameClock::Now, in a game
+            // frame: a playback that starts there drops the other frames due.
+            if (!m_clock.lockstep() && recorder.isPlayback())
+                m_clock.setLockstep(true);
         }
     }
 
@@ -148,6 +209,8 @@ private:
     std::unique_ptr<game::GameMain> m_main;
     double m_frameStart = 0.0;
     bool m_frame = false; // an RHI frame is open
+    std::uint64_t m_appFrames = 0;
+    GameTrace m_trace;
 };
 
 } // namespace

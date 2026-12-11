@@ -125,7 +125,7 @@ review read them in assembly and fixed what differed (rows marked fixed).
 | `MABuilding::MABuilding`, `create`, destructor | `0x00117e80`, `0x00118350`, `0x00118400`, `0x00117fe0`, `0x00117fd0`, `0x0018e2c0` | verified | 0.01 hole normal, +0x254 = 1.0, shadow caster 1, flags 0x4004 cleared and 0x10000 set |
 | `WindowCutParams` | `0x0018e260` (named maybe_MABuilding::WindowCutParams::Init) | verified | no reader: the six containers' element types are unknown |
 | `typeName`, `classInfo` | `0x001171d0`, `0x00117050` | verified | "Building" |
-| `update` | `0x00117820` | verified | no MACorporal::Update; one hole a frame cut into the collapse; the lights flicker on real time (GetTickCount: the steady clock) |
+| `update` | `0x00117820` | verified | no MACorporal::Update; one hole a frame cut into the collapse; the lights flicker on real time (GetTickCount: `World::tickCount`, the steady clock, or a playing input recording's clock) |
 | `activate` | `0x00118070` | verified | the "win" lights block depends on 0x388bec, which nothing writes (left out as constant false) |
 | `onRemove` | `0x00117a60` | verified | |
 | `preActivate` | `0x001174f0 MABuilding::Preload` | verified | |

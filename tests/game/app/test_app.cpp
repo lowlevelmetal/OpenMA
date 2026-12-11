@@ -7,6 +7,11 @@
 #include "game/app/AppSingletons.h"
 #include "game/app/DebugOpt.h"
 #include "game/app/GameMain.h"
+#include "input/InputLayer.h"
+
+#include <bit>
+#include <cstdint>
+#include <vector>
 
 using namespace ma;
 using namespace ma::game;
@@ -184,4 +189,28 @@ TEST_F(AppObject, AccountModuleMemoryMakesTheModulesHeap) {
     GameMain::accountModuleMemory();
     engine::mem::Heap* heap = nullptr;
     EXPECT_TRUE(engine::mem::findHeap("Modules", &heap));
+}
+
+// App::midFrameClock: FrameClock::Now as Timer::Tick reads it in the middle of
+// a game frame (EnterFrontEnd, a modal dialog's own frames, the entity error
+// screen): the host's clock live, and the recording's while one plays back
+// (the modal dialog and the error screen read the steady clock instead before
+// the drift review).
+TEST_F(AppObject, MidFrameClockIsTheHostsOrTheRecordings) {
+    NoWindowHost host;
+    App::setHost(&host);
+    EXPECT_EQ(App::midFrameClock(), 0.0); // no input layer: the host's
+    input::PortStates none{};
+    input::InputLayer layer;
+    layer.pad().setSource(&none);
+    World::setInputLayer(&layer);
+    EXPECT_EQ(App::midFrameClock(), 0.0); // live
+    std::vector<std::byte> stream;
+    const auto bits = std::bit_cast<std::uint64_t>(7.5) | 20u; // a frame's clock, low dword at least 20
+    for (int i = 0; i < 8; ++i)
+        stream.push_back(static_cast<std::byte>((bits >> (8 * i)) & 0xffu));
+    layer.recorder().startPlayback(stream);
+    EXPECT_EQ(App::midFrameClock(), std::bit_cast<double>(bits));
+    World::setInputLayer(nullptr);
+    App::setHost(nullptr);
 }

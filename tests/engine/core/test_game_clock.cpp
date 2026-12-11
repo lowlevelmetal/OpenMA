@@ -192,3 +192,38 @@ TEST(GameClock, BadIntervalsCountAsNothing) {
     EXPECT_EQ(clock.now(), 0.0);
     EXPECT_EQ(clock.gameFrames(), 0u);
 }
+
+// Lockstep, while an input recording plays back: the recording is the clock,
+// so every drawn frame runs exactly one game frame whatever real time it took
+// (a slow backend, a screenshot being saved: drawn frames of 0.12 s ran four
+// game frames each before, those of 0.17 s one late frame, an early one none),
+// and the n-th drawn frame shows the same game frame on every machine.
+TEST(GameClock, LockstepRunsOneGameFramePerDrawnFrame) {
+    for (const GameClock::Mode mode : {GameClock::Mode::Original, GameClock::Mode::Blended}) {
+        GameClock clock(mode);
+        EXPECT_EQ(clock.advance(F * 1.25), 1);
+        clock.setLockstep(true);
+        EXPECT_TRUE(clock.lockstep());
+        EXPECT_EQ(clock.pendingFrames(), 0); // what real time made due is dropped
+        int drawn = 0;
+        for (const double real : {0.0, 0.001, F, 0.05, 0.12, 0.17, 5.0}) {
+            EXPECT_EQ(clock.advance(real), 1) << real;
+            EXPECT_EQ(clock.pendingFrames(), 1) << real;
+            EXPECT_EQ(clock.alpha(), 1.0) << real;
+            clock.beginGameFrame();
+            EXPECT_EQ(clock.lastStep(), F) << real;
+            EXPECT_EQ(clock.pendingFrames(), 0) << real;
+            ++drawn;
+        }
+        EXPECT_EQ(clock.gameFrames(), static_cast<std::uint64_t>(drawn));
+        EXPECT_EQ(clock.accumulated(), 0.0);
+        // OpenMA's own pause still stops it.
+        clock.setPaused(true);
+        EXPECT_EQ(clock.advance(1.0), 0);
+        clock.setPaused(false);
+        // The recording ends: real time counts afresh.
+        clock.setLockstep(false);
+        EXPECT_EQ(clock.advance(F * 0.4), 0);
+        EXPECT_EQ(clock.advance(F * 0.7), 1);
+    }
+}

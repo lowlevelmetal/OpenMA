@@ -1,12 +1,12 @@
 // The World's screen and menu helpers: the entity-initialisation error
 // screen after a level load and the multiplayer lobby's allowed-mech lists.
-#include "core/Timer.h"
 #include "engine/core/GameTimer.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "engine/text/TextManager.h"
 #include "engine/text/TextWriter.h"
 #include "engine/text/mgFont.h"
+#include "game/app/App.h"
 #include "game/app/AppSingletons.h"
 #include "game/camera/LoadLog.h"
 #include "game/frontend/PlayerProfile.h"
@@ -148,7 +148,7 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
     bool lastPageShown = false;
     char line[512];
     for (;;) {
-        engine::gameTimer().tick(false);
+        engine::gameTimer().tick(false, App::midFrameClock()); // MA 0x0001f280 Timer::Tick(0)
         input->update(false);
         if (pressed(*input, 4))
             startPressed = true;

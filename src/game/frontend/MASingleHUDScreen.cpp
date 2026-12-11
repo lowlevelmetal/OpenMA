@@ -1,6 +1,5 @@
 #include "game/frontend/MASingleHUDScreen.h"
 
-#include "core/Timer.h"
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/DBNode.h"
@@ -25,6 +24,7 @@
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "game/world/World.h"
 
 #include <algorithm>
 #include <bit>
@@ -89,10 +89,10 @@ const MissionObjective* objectiveRecord(int index) {
     return &MissionState::get().objective(index);
 }
 
-// GetTickCount (MA 0x00016876, the kernel's; replaced): milliseconds of the
-// real clock.
+// GetTickCount (MA 0x00016876, the kernel's; replaced): milliseconds
+// (World::tickCount).
 std::uint32_t tickCount() {
-    return static_cast<std::uint32_t>(static_cast<std::uint64_t>(realClockSeconds() * 1000.0));
+    return World::tickCount();
 }
 
 void setFlag(GoGuiComponent* c, std::uint32_t flag, bool on) {
