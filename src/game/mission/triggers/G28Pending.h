@@ -12,13 +12,11 @@
 // constructor of the class that owns the field (or the function that owns
 // the global); calls through another unit's vtables are cited with the slot.
 //
-// What the neutral values leave working: every mission variable reads 1 (the
-// value MissionState::Reset gives them), so a trigger gated on a variable
-// that must be 1 runs and one that must be 0 waits; the game is not a network
-// game; the statistics read 0 and there are no players; until MAAction (G29)
-// lands its classes are stand-ins, which Fire does not count as actions. The
-// World, the game RNG, the entity base and the scene (units G02, G04, E07,
-// E08, E18) are called directly.
+// What the neutral values leave working: without MAMech (G05) no mech counts
+// as alive for MAGlobalStats and a mech's armour is not read. The World, the
+// game RNG, the entity base, the scene, the players and GameOptions, the
+// mission state, the actions, the armour and the render helper (units G02,
+// G03, G04, G07, G27, G29, E06, E07, E08, E18) are called directly.
 
 #include "core/Math.h"
 
@@ -32,8 +30,7 @@ class MoeEntityLibrary;
 namespace ma::game {
 
 class MATrigger;
-class MechArmor;    // G07
-class RenderHelper; // G01
+class MechArmor; // G07
 
 namespace pendingG28 {
 
@@ -44,12 +41,6 @@ bool MAMech_flag8ec(const engine::MoeEntity& mech);
 // MAMech +0x1e4 (constructor MA 0x000f3cd0): the location armour
 // (MechArmor). Neutral: none.
 MechArmor* MAMech_armor(const engine::MoeEntity& mech);
-
-// --- G01 / E06: the helper drawing ------------------------------------------------------------
-// MA 0x0004aea0 (unnamed, unit E06): a wire sphere of `segments` segments in
-// the colour (the bytes ff 00 00 40 in memory). Neutral: nothing.
-void RenderHelper_drawSphere(RenderHelper* helper, const Vec3& centre, float radius, std::int32_t segments,
-                             std::uint32_t colour);
 
 } // namespace pendingG28
 } // namespace ma::game

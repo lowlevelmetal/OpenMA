@@ -19,11 +19,4 @@ MechArmor* MAMech_armor(const engine::MoeEntity& /*mech*/) {
     return nullptr;
 }
 
-// --- G01 / E06 -----------------------------------------------------------------------------------
-
-void RenderHelper_drawSphere(RenderHelper* /*helper*/, const Vec3& /*centre*/, float /*radius*/,
-                             std::int32_t /*segments*/, std::uint32_t /*colour*/) {
-    MA_PENDING(0x0004aea0, "RenderHelper draw sphere (unit E06)");
-}
-
 } // namespace ma::game::pendingG28
