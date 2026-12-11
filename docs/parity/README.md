@@ -56,7 +56,8 @@ Missing table, original functions or areas nothing ports yet.
 | ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 5 |
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 74 | 2 | 12 | 0 | 1 | 3 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 1 |
-| All | | | 3383 | 2733 | 56 | 361 | 79 | 8 | 146 | 151 |
+| GoGui components B: the barrels and their selection components and arrows, the slider and its arrow, the list, the check box | [G35](G35-gogui-components-b.md) | game | 130 | 106 | 0 | 19 | 1 | 0 | 4 | 0 |
+| All | | | 3513 | 2839 | 56 | 380 | 80 | 8 | 150 | 151 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit

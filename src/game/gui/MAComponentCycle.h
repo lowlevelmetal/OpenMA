@@ -251,6 +251,7 @@ public:
     std::int32_t itemHeightLaidOut() const { return m_itemHeight; } // +0x1b0
     std::int32_t itemsShown() const { return m_itemsShown; }        // +0x1b4
     std::int32_t itemGap() const { return m_gap; }                  // +0x1b8
+    std::uint32_t word1cc() const { return m_unknown1cc; }          // +0x1cc
 
 protected:
     // The sprites' frame multipliers (+0x128), which CycleMechs sets.

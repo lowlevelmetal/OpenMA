@@ -11,10 +11,13 @@
 // are jumps to MAComponent's, MA 0x000aa2b0 and MA 0x000aa2c0, shared with
 // MAComponentMsnMovie) and its font is the screen's.
 //
-// The rows and cells are STLport vectors in the original; the many STLport
-// helpers that build, copy, insert and free them (MA 0x000aaaf0 ...
-// 0x000ac4b0, listed in the parity record) are std::vector's and
-// std::u16string's here.
+// The rows and cells are STLport vectors in the original; the STLport
+// helpers that build, copy, insert and free them are std::vector's and
+// std::u16string's here: MA 0x000aaaf0, 0x000aad50, 0x000aad90, 0x000aae10,
+// 0x000aae40, 0x000aaf70, 0x000aaff0, 0x000ab050, 0x000ab140, 0x000ab220,
+// 0x000ab2af, 0x000ab2d0, 0x000ab3fb, 0x000ab430, 0x000ab4c0, 0x000abbf0,
+// 0x000abc50, 0x000abd80, 0x000abdb0, 0x000abe40, 0x000ac010, 0x000ac2d0,
+// 0x000ac3fb and 0x000ac4b0.
 //
 // Frame rate (PLAN 4.11): the original's Render also clamps the scroll
 // (no rows above the first when all fit) and drops a selection past the last
@@ -162,6 +165,7 @@ public:
     const Colour& colour(std::size_t i) const { return m_colours[i]; }
     void setColour(std::size_t i, const Colour& c) { m_colours[i] = c; }
     const Colour& headerColour() const { return m_headerColour; }
+    bool flag143() const { return m_unknown143; } // +0x143
     const Rgba8& highlightColour() const { return m_highlight; }
     engine::TextWriter* writer() const { return m_writer.get(); }
 
