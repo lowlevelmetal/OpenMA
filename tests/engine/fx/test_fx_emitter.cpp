@@ -524,15 +524,16 @@ TEST(FxParticle, DrawStateBlendsOnlyTheLastGameFrame) {
     EXPECT_EQ(p.drawState(0.5f, frame + 2).position, p.position);
 }
 
-// OpenMA (frame rate, docs/framerate.md 3.11): between two game frames a
-// particle born in the last one (which has no state of the game frame
-// before) is drawn with the effect's node that emitted it, where it is
-// relative to the node, instead of where the game frame put it, a game
-// frame's move ahead of the drawn node (the MD_Coolant_Glow sprites on a
-// walking Cougar); an attached particle (parameter 0x2a) is drawn on the
-// node too, also when the node jumps. Older particles of an emitter that is
-// not attached stay where they are in the world.
-TEST(FxEmitter, ParticlesAreDrawnWithTheEffectsNode) {
+// OpenMA (frame rate, docs/framerate.md 3.11): between two game frames the
+// particles of an attached emitter (parameter 0x2a) are drawn on the
+// effect's drawn node, also when the node jumps; one born in the last game
+// frame (which has no state of the game frame before) where it is relative
+// to the node, instead of where the game frame put it, a game frame's move
+// ahead of the drawn node (the MD_Coolant_Glow sprites on a walking Cougar).
+// The particles of an emitter that is not attached, the newborn one
+// included, stay where they are in the world: carried with the node over
+// its first game frame, a newborn one would be left behind at the next.
+TEST(FxEmitter, AttachedParticlesAreDrawnWithTheEffectsNode) {
     auto module = makeModule();
     for (const bool attached : {true, false}) {
         SCOPED_TRACE(attached);
@@ -571,11 +572,12 @@ TEST(FxEmitter, ParticlesAreDrawnWithTheEffectsNode) {
             EXPECT_EQ(nodeDrawn.z, 2.0f + alpha);
             for (const Particle* p : e->particles()) {
                 const Vec3 drawn = e->drawnParticle(*p, f).position;
-                if (attached || p == newborn) {
+                if (attached) {
                     // Where it is relative to the node, on the drawn node.
                     EXPECT_NEAR(drawn.z - nodeDrawn.z, p->position.z - nodeNow.z, 1e-6f);
                 } else {
-                    EXPECT_EQ(drawn.z, p->position.z) << "a particle left behind in the world";
+                    EXPECT_EQ(drawn.z, p->position.z)
+                        << "a particle left in the world" << (p == newborn ? " (newborn)" : "");
                 }
             }
         }

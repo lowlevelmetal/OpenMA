@@ -613,8 +613,8 @@ void Emitter::emit(std::uint32_t t) {
                 p->angularVelocity.y = static_cast<float>(static_cast<X87>(jitterAy) + p->angularVelocity.y);
                 p->angularVelocity.z = static_cast<float>(static_cast<X87>(jitterAz) + p->angularVelocity.z);
                 // OpenMA (frame rate): a new particle has no previous state;
-                // over its first game frame it is drawn with the emitter
-                // (drawnParticle).
+                // over its first game frame an attached one is drawn with
+                // the emitter's node (drawnParticle).
                 p->resetPrevious(frame);
                 p->bornFrame = frame;
             }
@@ -733,7 +733,8 @@ Emitter::DrawnFrame Emitter::drawnFrame(float alpha) const {
     f.frame = SceneNode::gameFrame();
     f.blended = alpha < 1.0f;
     const SceneNode* node = m_sequencer != nullptr ? m_sequencer->ownerNode() : nullptr;
-    if (!f.blended || node == nullptr)
+    // Only attached particles are drawn with the node (drawnParticle).
+    if (!f.blended || node == nullptr || !m_attached)
         return f;
     const Vec3 now = node->world().row(3);
     const Vec3 drawn = node->drawWorld(alpha).row(3);
@@ -750,12 +751,9 @@ Emitter::DrawnFrame Emitter::drawnFrame(float alpha) const {
 // OpenMA (frame rate): see the header.
 Particle Emitter::drawnParticle(const Particle& p, const DrawnFrame& f) const {
     Particle d = p.drawState(f.alpha, f.frame);
-    if (!f.blended)
+    if (!f.blended || !m_attached)
         return d;
-    if (p.bornFrame + 1 == f.frame)
-        d.position = d.position + f.newbornShift;
-    else if (m_attached)
-        d.position = d.position + f.attachedShift;
+    d.position = d.position + (p.bornFrame + 1 == f.frame ? f.newbornShift : f.attachedShift);
     return d;
 }
 

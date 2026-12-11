@@ -56,7 +56,7 @@ one and draws the blend by alpha; nothing computed for drawing feeds back.
 | Scene nodes (models, bones, lights, effects' nodes, sky, decals) | `SceneNode::drawWorld` (E07), `RenderItem::drawnWorld` | the world matrix before its first change in a game frame is kept (a game frame being all of it, ended by `App::gameFrame`: the scene's update and what moves after it, section 3.10); drawing blends it with the current one (positions lerped, orientations slerped, scales lerped; OpenMM2's `blendTransform`). Each node blends its own world matrix (children are not re-derived from blended parents; for rigid parts the difference is the chord against the arc of a rotation, a few millimetres). A node whose move is over the jump limits (a fan turning 133 degrees a game frame) or that has nothing to blend from (computed for the first time, a switch's child selected again) is drawn on its parent: its place on the parent as the game frame left it, on the parent's drawn matrix (section 3.11); under the root, or under a parent drawn as it is (a teleport), it is drawn as it is. |
 | Animated models | `AnimNode` (E10) | the pose is the game frame's; the bone nodes' world matrices blend |
 | Cameras | `CameraNode::beginView` (E10) | the view is the camera node's blended world matrix; `endView` puts the game frame's pose back, so `WorldToScreen` and the frustum the game reads stay the game frame's |
-| Particles | `Emitter::drawnParticle` (E12) | each particle's previous position, size, rotation and colour (`Particle::drawState`); a particle born in the last game frame is drawn where it is relative to the effect's drawn node, and an attached one (parameter 0x2a) on the effect's drawn node (section 3.11) |
+| Particles | `Emitter::drawnParticle` (E12) | each particle's previous position, size, rotation and colour (`Particle::drawState`); an attached one (parameter 0x2a) on the effect's drawn node, one born in the last game frame where it is relative to that node (section 3.11) |
 | Flipbook materials | `AnimatedMaterial` (E05) | drawn at the game time blended by alpha (`App::drawFrame` sets it) |
 | Tree rustle, UV scroll, shield shaders | `ModifierShaders` (G23) | the blended game time or scroll offsets |
 | Blob shadows | `BlobShadow::render` | the casters' blended positions |
@@ -423,10 +423,10 @@ Two causes:
 
 * **The fans** spin at 69.81 radians a second (cougar.mtb's
   MAModSubObjectRotate), 133 degrees a game frame: over the jump limit's 92
-  degrees (a slerp could not tell the way round), so each fan was drawn as
-  the game frame left it, its position included, while the torso it sits on
-  was drawn blended: up to a game frame's walk (about 1 unit) ahead of the
-  'Mech, snapping back at every game frame. The same rule drew the Karnov's
+  degrees, so each fan was drawn as the game frame left it, its position
+  included, while the torso it sits on was drawn blended: up to a game
+  frame's walk (about 1 unit) ahead of the 'Mech, snapping back at every
+  game frame. The same rule drew the Karnov's
   and the other aircraft's propellers (`Prop01`, `Prop02`), the muzzle
   flashes put on a hardpoint as a weapon fires (`Root Node` under
   `Weapon_ltorso`, its flash, glow and pin light, computed for the first
@@ -445,20 +445,26 @@ Two causes:
   (measured: a new sprite at age 0 moves 0.77 model units backward relative
   to the 'Mech during its first game frame, then follows it). The newest
   sprites are the brightest (alpha 30 fading to 0). `Emitter::drawnParticle`
-  now draws a particle born in the last game frame where it is relative to
-  the effect's drawn node (it moves with what emitted it over that game
-  frame, as it sat relative to the emitter in the original's picture; for a
-  trail from a moving emitter, a missile's smoke, the newest puffs no longer
-  appear ahead of it), and an attached particle on the effect's drawn node,
-  so that it stays with the node also when the node is drawn otherwise than
-  its game frames' positions blended (a jump, a node drawn on its parent).
-  Older particles of an emitter that is not attached are left in the world
-  as before. At alpha 1 every particle is the game frame's.
+  now draws the particles of an attached emitter on the effect's drawn
+  node: one born in the last game frame where it is relative to the node
+  (it moves with what emitted it over that game frame, as it sits relative
+  to the emitter in the original's pictures before and after), an older one
+  at its place relative to the node blended, so that it stays with the node
+  also when the node is drawn otherwise than its game frames' positions
+  blended (a jump, a node drawn on its parent). The particles of an emitter
+  that is not attached, newborn ones included, stay where they are in the
+  world, as before: carried with the node over their first game frame they
+  would be left behind at the next, a change of their drawn speed by the
+  node's at every game frame (the review measured that on the muzzle
+  flash's own sprites, `PulseLaser_Fire_L1_Flash.cfx`, and the footstep
+  dust: below). At alpha 1 every particle is the game frame's.
 
 Mission01, the scenario of section 2, game frames 1250-2400, Vulkan; the
 change of the drawn speed in the 'Mech's drawn frame from drawn frame to
 drawn frame (units per second, `framelog.py parts`; the torso is the
-reference of a part that moves with the 'Mech):
+reference of a part that moves with the 'Mech; in parentheses what the
+first version of the fix gave, which carried every newborn particle with
+its node, attached or not):
 
 | Part (144 Hz) | before: mean / p99 / max | after: mean / p99 / max |
 | --- | ---: | ---: |
@@ -466,6 +472,8 @@ reference of a part that moves with the 'Mech):
 | `Cgr_rfan` (fan) | 44.5 / 216.3 / 408.3 | 0.97 / 7.9 / 22.1 |
 | `MD_Coolant_Glow` sprites (2328) | 1.22 / 15.0 / 57.0 | 0.95 / 8.0 / 26.7 |
 | `Pulse LaserFire L1 Glow` (muzzle flash) | 2.24 / 29.9 / 43.3 | 0.82 / 6.8 / 38.4 |
+| `PulseLaser_Fire_L1_Flash.cfx` sprites (312, not attached) | 0.81 / 10.6 / 47.8 | the same (2.19 / 33.7 / 70.9 carried with the node) |
+| `env_footstep_dust_mech.cfx` sprites (735, not attached) | 0.78 / 12.1 / 166.9 | the same (0.90 / 16.0 / 166.9 carried with the node) |
 | `cougar_li0` (light glow) | 1.01 / 8.1 / 22.2 | 1.01 / 8.1 / 22.2 |
 | `Cgr_torso` (reference) | 0.91 / 7.4 / 18.9 | 0.91 / 7.4 / 18.9 |
 
@@ -474,6 +482,7 @@ reference of a part that moves with the 'Mech):
 | `Cgr_lfan` (fan) | 45.0 / 361.7 / 658.1 | 0.97 / 8.1 / 28.7 |
 | `MD_Coolant_Glow` sprites | 1.19 / 14.5 / 63.3 | 0.94 / 8.2 / 29.4 |
 | `Pulse LaserFire L1 Glow` (muzzle flash) | 2.08 / 29.1 / 36.2 | 0.79 / 7.8 / 34.1 |
+| `PulseLaser_Fire_L1_Flash.cfx` sprites (not attached) | 0.77 / 13.7 / 42.6 | the same (1.98 / 26.8 / 55.4 carried with the node) |
 | `Cgr_torso` (reference) | 0.92 / 7.6 / 28.8 | 0.92 / 7.6 / 28.8 |
 
 The other vehicles of the run, with `OPENMA_DEBUG_FRAME_LOG_PARTS` set to
@@ -517,9 +526,19 @@ the torso's 0.1; after, 0.1 and 0.5.
   after the frame's work. At uncapped rates the frames that run a game frame
   are about 2 ms longer, an offset the next frame corrects.
 * The fans and propellers spin in the original's 30 Hz steps (133 degrees
-  a game frame for the Cougar's fans), on a blended model: a slerp cannot
-  tell the way round past 180 degrees, and the original's picture is that
-  stepping.
+  a game frame for the Cougar's fans), on a blended model: their turn is
+  over the jump limit (a slerp takes the short way round, which is the
+  right one only below 180 degrees a game frame), and the original's
+  picture is that stepping.
+* A particle of an emitter that is not attached is drawn where its game
+  frame put it from its birth on, static in the world. The original's
+  Emit (MA 0x0020f920) spreads the particles of a game frame along the
+  effect's move since the last emission, so between two game frames the
+  newest of a fast emitter's (a missile's smoke) lie ahead of the drawn
+  emitter, up to its move in a game frame. Carrying them with the emitter
+  instead leaves them behind at the next game frame (section 3.11); showing
+  each only once the drawn emitter has passed its place along the walk
+  would need the particle's share of the walk kept at its birth.
 * A point or spot light's renderer light (not the fake lights of the
   'Mechs) is placed at its node's game-frame position when its world matrix
   is computed (LightNode::ApplyTransform), so a light carried by a moving

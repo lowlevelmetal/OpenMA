@@ -144,7 +144,8 @@ public:
 
     // OpenMA (frame rate, PLAN 4.11): where a drawn frame at `alpha` shows
     // the particles, worked out once per drawing from the effect's node (the
-    // sequencer's owner) and applied to each particle by drawnParticle.
+    // sequencer's owner) and applied to each particle by drawnParticle (no
+    // shifts for an emitter that is not attached).
     struct DrawnFrame {
         float alpha = 1.0f;
         std::uint32_t frame = 0; // SceneNode::gameFrame() when drawing
@@ -154,16 +155,20 @@ public:
     };
     DrawnFrame drawnFrame(float alpha) const;
     // OpenMA (frame rate): the state to draw of particle `p`: its own two
-    // game frames blended (Particle::drawState), and between game frames
-    //   * a particle born in the last game frame (which has no state of the
-    //     game frame before) drawn where it is relative to the effect's drawn
-    //     node: it moves with the node that emitted it over that game frame
-    //     instead of showing up a game frame's move ahead of it;
-    //   * an attached particle (parameter 0x2a: it moves with the effect,
-    //     updateParticle) drawn on the effect's drawn node: its place
-    //     relative to the node blended, so that it stays with the node when
-    //     the node is drawn otherwise than its game frames' positions blended
-    //     (a jump drawn as it is, a node drawn on its parent).
+    // game frames blended (Particle::drawState), and between game frames, for
+    // an attached emitter (parameter 0x2a: its particles move with the
+    // effect, updateParticle), the particle on the effect's drawn node:
+    //   * one born in the last game frame (which has no state of the game
+    //     frame before) where it is relative to the node, instead of where the
+    //     game frame put it, a game frame's move ahead of the drawn node and
+    //     sliding back to it (the Cougar's MD_Coolant_Glow);
+    //   * an older one at its place relative to the node blended, so that it
+    //     stays with the node also when the node is drawn otherwise than its
+    //     game frames' positions blended (a jump drawn as it is, a node drawn
+    //     on its parent).
+    // A particle of an emitter that is not attached stays in the world from
+    // its birth: carrying a newborn one with the node would leave it behind
+    // at the next game frame, a change of its drawn speed by the node's.
     // At alpha 1 the particle as the game frame left it (the original's).
     Particle drawnParticle(const Particle& p, const DrawnFrame& f) const;
 

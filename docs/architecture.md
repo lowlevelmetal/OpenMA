@@ -154,8 +154,8 @@ So OpenMA separates the two halves of the original frame:
   - the cameras
   - animated models, through their bone nodes' world matrices (the pose is
     sampled at the game frame's clock)
-  - particle positions and sizes, a particle born in the last game frame
-    and an attached one with the effect's drawn node
+  - particle positions and sizes; an attached particle (a newborn one
+    included) with the effect's drawn node
   - time-driven sprite and UV animation
 
   Menus and the HUD show the state of the last game frame. The input is

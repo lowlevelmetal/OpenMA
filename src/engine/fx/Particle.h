@@ -33,8 +33,8 @@ struct Particle {
 
     // OpenMA (frame rate): the drawn state at the end of the previous game
     // frame, and the game frame (SceneNode::gameFrame()) it was kept in; the
-    // game frame the particle was born in (Emitter::drawnParticle draws a
-    // particle with its emitter over that game frame).
+    // game frame the particle was born in (Emitter::drawnParticle draws an
+    // attached particle with its effect's node over that game frame).
     Vec3 previousPosition;
     float previousSize = 0.0f;
     Vec3 previousRotation;
