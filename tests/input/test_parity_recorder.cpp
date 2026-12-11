@@ -199,8 +199,49 @@ TEST(ParityRecorder, FileRoundTrip) {
     // Neither file usable: live.
     InputLayer live;
     live.recorder().setFiles(dir.path() / "missing.rec", {});
+    EXPECT_FALSE(live.recorder().playbackActive());
     EXPECT_EQ(live.frameClock(3.0), 3.0);
     EXPECT_EQ(live.recorder().mode(), RecordMode::Off);
+}
+
+// MA 0x0001c5f0 FrameClock::Now decides the mode on its first call, and an
+// Input::Update before it (App::Init's) leaves the stream alone, as the
+// original's mode 0 does: the recording's first clock and records go to the
+// first game frame. OpenMA reads the file when it is set, so the playback is
+// known (playbackActive) before then.
+TEST(ParityRecorder, ModeIsDecidedByTheFirstFrameClock) {
+    test::TempDir dir("input_recorder");
+    const auto path = dir.path() / "run.rec";
+    PortStates ports{};
+    std::vector<FrameView> expected;
+    {
+        InputLayer layer;
+        layer.pad().setSource(&ports);
+        layer.recorder().setFiles({}, path);
+        EXPECT_FALSE(layer.recorder().playbackActive());
+        expected = recordRun(layer, ports);
+    }
+    PortStates none{};
+    none[0].connected = true;
+    InputLayer layer;
+    layer.pad().setSource(&none);
+    layer.recorder().setFiles(path, {});
+    EXPECT_EQ(layer.recorder().mode(), RecordMode::Undecided);
+    EXPECT_TRUE(layer.recorder().playbackActive());
+    EXPECT_FALSE(layer.recorder().isPlayback());
+    layer.update(true); // App::Init's Input::Update(1): the pads, no stream
+    layer.update(false);
+    EXPECT_EQ(layer.recorder().mode(), RecordMode::Undecided);
+    for (int i = 0; i < kFrames; ++i) {
+        const double clock = layer.frameClock(50.0 + i); // the recording's, its low dword raised
+        EXPECT_EQ(std::bit_cast<std::uint64_t>(clock) >> 32,
+                  std::bit_cast<std::uint64_t>(expected[static_cast<std::size_t>(i)].clock) >> 32)
+            << "frame " << i;
+        layer.update(true);
+        EXPECT_EQ(view(layer, clock).values, expected[static_cast<std::size_t>(i)].values) << "frame " << i;
+    }
+    EXPECT_EQ(layer.recorder().mode(), RecordMode::Off);
+    EXPECT_FALSE(layer.recorder().playbackActive());
 }
 
 // A malformed recording is reported, never trusted: a channel record before

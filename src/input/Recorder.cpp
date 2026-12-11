@@ -43,11 +43,30 @@ void InputRecorder::setFiles(std::filesystem::path playback, std::filesystem::pa
         return;
     m_playbackPath = std::move(playback);
     m_recordPath = std::move(record);
+    m_pendingPlayback.reset();
+    if (m_playbackPath.empty())
+        return;
+    // OpenMA: the playback file is read now, so that the live devices are
+    // kept out from the run's first Input::Update (playbackActive), which
+    // comes before the first FrameClock::Now. The mode is still decided
+    // there (decide), and a file that cannot be read leaves recording or
+    // live input to it, as the original's failed "rb" open does.
+    std::error_code ec;
+    const std::uintmax_t size = std::filesystem::file_size(m_playbackPath, ec);
+    if (!ec && size > kMaxPlaybackBytes) {
+        log::warn("input: the input recording {} is too large ({} bytes); not playing it back",
+                  str::fromPath(m_playbackPath), size);
+    } else if (auto bytes = file::readBinary(m_playbackPath)) {
+        m_pendingPlayback = std::move(*bytes);
+    } else {
+        log::warn("input: cannot read the input recording {}", str::fromPath(m_playbackPath));
+    }
 }
 
 void InputRecorder::startPlayback(std::vector<std::byte> stream) {
     flush();
     m_file.close();
+    m_pendingPlayback.reset();
     m_in = std::move(stream);
     m_inPos = 0;
     m_eof = false;
@@ -58,6 +77,7 @@ void InputRecorder::startPlayback(std::vector<std::byte> stream) {
 void InputRecorder::startRecording() {
     flush();
     m_file.close();
+    m_pendingPlayback.reset();
     m_out.clear();
     m_mode = RecordMode::Recording;
 }
@@ -65,6 +85,7 @@ void InputRecorder::startRecording() {
 void InputRecorder::stop() {
     flush();
     m_file.close();
+    m_pendingPlayback.reset();
     m_mode = RecordMode::Off;
 }
 
@@ -73,20 +94,12 @@ void InputRecorder::decide() {
     // FrameClock::OpenRecordFile 0x0001c560: "/Si<file>" opened "rb" plays
     // back (mode 3), else "/So<file>" opened "wb" records (mode 2), else
     // live (mode 1). The original reads the switches from the command line
-    // and puts the file on D:\.
-    if (!m_playbackPath.empty()) {
-        std::error_code ec;
-        const std::uintmax_t size = std::filesystem::file_size(m_playbackPath, ec);
-        if (!ec && size > kMaxPlaybackBytes) {
-            log::warn("input: the input recording {} is too large ({} bytes); not playing it back",
-                      str::fromPath(m_playbackPath), size);
-        } else if (auto bytes = file::readBinary(m_playbackPath)) {
-            log::info("input: playing back {} ({} bytes)", str::fromPath(m_playbackPath), bytes->size());
-            startPlayback(std::move(*bytes));
-            return;
-        } else {
-            log::warn("input: cannot read the input recording {}", str::fromPath(m_playbackPath));
-        }
+    // and puts the file on D:\; OpenMA's playback file was read by setFiles.
+    if (m_pendingPlayback) {
+        std::vector<std::byte> bytes = std::move(*m_pendingPlayback);
+        log::info("input: playing back {} ({} bytes)", str::fromPath(m_playbackPath), bytes.size());
+        startPlayback(std::move(bytes));
+        return;
     }
     if (!m_recordPath.empty()) {
         m_file.open(m_recordPath, std::ios::binary | std::ios::trunc);

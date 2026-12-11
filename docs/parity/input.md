@@ -85,10 +85,11 @@ Read from the executable with REA and checked against the retail XBE by
 | `input::Rumble::clearEffects` | `0x0001c680 Rumble::ClearEffects` | verified | every slot freed, nothing sent. Both also clear two dwords (`0x356630`, `0x356634`) nothing reads |
 | `input::Rumble::update` | `0x0001c920 Rumble::Update` | verified | paused: (0, 0) to all four ports on the first paused frame only (latch). Otherwise one running maximum of left and right over all slots in index order (not per port), sent to each slot's port; an expired timed slot is freed, sends (0, 0) and resets the maximum; a sustained slot with duration 0 is freed after its send |
 | `input::InputRecorder::now` | `0x0001c5f0 FrameClock::Now` | verified | live: the real clock, cached; playing back: the cached clock, read from the stream only while it is 0.0 (the first frame) |
-| `input::InputRecorder::decide` | `0x0001c560 FrameClock::OpenRecordFile`, `0x0001c5f0 FrameClock::Now` (first call) | deviation | the original finds `/Si<file>` (playback, "rb") and then `/So<file>` (record, "wb") on its command line and puts the path on `D:\`; OpenMA takes host paths from `OPENMA_DEBUG_INPUT_PLAYBACK` and `OPENMA_DEBUG_INPUT_RECORD`, in the same order, with the same modes 1-3. OpenMA reads a playback file whole and refuses one over 1 GiB (the original streams it with fread) |
+| `input::InputRecorder::decide`, `setFiles` | `0x0001c560 FrameClock::OpenRecordFile`, `0x0001c5f0 FrameClock::Now` (first call) | deviation | the original finds `/Si<file>` (playback, "rb") and then `/So<file>` (record, "wb") on its command line and puts the path on `D:\`; OpenMA takes host paths from `OPENMA_DEBUG_INPUT_PLAYBACK` and `OPENMA_DEBUG_INPUT_RECORD`, in the same order, with the same modes 1-3, still decided at the first `FrameClock::Now`. OpenMA reads a playback file whole, when the files are set (so that `playbackActive` knows of the playback before the first `FrameClock::Now`), and refuses one over 1 GiB (the original streams it with fread) |
 | `input::InputRecorder::isPlayback` | `0x0001c5e0 FrameClock::IsPlayback` | verified | |
 | `input::InputRecorder::recordOrPlayback` | `0x0001cdf0 Input::ReadPlaybackRecords` | deviation | record: the cached clock's low dword raised to at least 20 (unsigned), the 8 bytes written, then `{int32 channel, float value}` for each of device 1's live channels that differs from the snapshot (float compare). Playback: 8-byte entries read over the cached clock while the low dword is below 20, each applied with SetButtonValue to device 1. Deviation: at the end of the stream OpenMA stops; the original tests feof only after the loop, so when the last frame changed a channel the failed read leaves that record in place and the loop never ends (a hang). A truncated last entry is ignored (the C runtime would have copied the partial bytes) |
 | `input::InputRecorder::inspect`, `startPlayback`, `startRecording`, `stop`, `flush` | | openma | in-memory recordings for tests and tools; a parser that reports malformed streams |
+| `input::InputRecorder::playbackActive` | | openma | a recording plays back, or will at the first `FrameClock::Now`: what `Pads` isolates the live devices by (below) |
 | `input::InputLayer::update` | `0x0001cf20 Input::Update` | verified | stamp from the cached clock; the pads unless playing back with `allowRecord`; with `allowRecord` the recorder; device 0, snapshot, directions |
 | `input::InputLayer::frameClock` | `0x0001c5f0 FrameClock::Now` | verified | see `InputRecorder::now` |
 | `input::InputLayer::isDeviceConnected` | `0x0001c500 Input::IsDeviceConnected` | verified | 0: any port open; 1-4: that port; else false (unsigned) |
@@ -105,6 +106,27 @@ screen does the same while a recording plays back (its GameClock in
 lockstep, B01, G01), and the game's GetTickCount reads the recording's clock
 then (`game::World::tickCount`, G02), so a playback plays the same game at
 every run and on either backend.
+
+The recording replaces device 1's channels only in `Input::Update(1)` once
+the mode is 3, and stores only the channels that change. The game also polls
+the pads outside it: `App::Init`'s `Input::Update(1)` (`0x00012ba0`) runs
+before the first `FrameClock::Now` (whose only callers are `Timer::Step`
+`0x0001f1b0` and `Timer::Tick` `0x0001f280`, none reached from `App::Init`),
+`App::TryDirectMissionLaunch` (`0x000143d0`) calls `Input::Update(0)` twice,
+and `LoadLog::ShowEntityInitErrors` (`0x000ddca0`) once. On the console those
+polls read a controller nobody held. OpenMA's devices are live, so a key held
+then (or typed into another window and delivered to the newest game window)
+latched a channel the recording never wrote again, and the run diverged
+(Mission02's mech walking from game frame 65). From the start of the run
+until the recording ends (`InputRecorder::playbackActive`), `Pads::sample`
+therefore reports an untouched controller in port 0 and nothing in ports 1-3,
+whatever the keyboard, the mouse and the gamepads do, the focus and
+`[Controls]` (the keyboard on no port included). The game's polls and
+`Input::IsDeviceConnected` then see what the console saw, and the gamepads
+feed no port and get no rumble. The game's own calls are unchanged. A
+recording made while a control was already held before its first frame
+still plays back without that control: the original writes only the
+channels that differ from the snapshot the earlier polls left.
 
 ## Missing
 
@@ -139,7 +161,7 @@ and the driver's dead zone, threshold and channels apply unchanged.
 | `input::keyboardMouseReport`, `sampleKeyboardMouse`, `MouseStick`, `stickRawFor` | the keyboard and mouse as a controller; the mouse as the right stick (docs/controls.md) |
 | `input::gamepadReport`, `mergeReport`, `assignPadPorts`, `padKey` | SDL gamepads as Xbox controllers, several devices on a port, which pad feeds which port |
 | `input::ControlSettings`, `Source`, `Rebinder`, `defaultKeyBindings`, `defaultPadBindings` | the `[Controls]` settings and the rebinding rules (from OpenMM2's controls page) |
-| `input::Pads` | the four ports per frame, rumble forwarded to the SDL pads (`planRumble`) |
+| `input::Pads` | the four ports per frame, rumble forwarded to the SDL pads (`planRumble`); while a recording plays back, an untouched controller in port 0 and no device or rumble at all |
 | `input::drawControlsPage` | the settings page's Controls tab |
 
 Checks that it does not change game behaviour: with only an Xbox-like
@@ -160,26 +182,27 @@ feeds only the right stick and only through the original's channel rules.
 | `src/input/Channels.cpp` | 220 | P | input |
 | `src/input/Rumble.h` | 79 | P | input |
 | `src/input/Rumble.cpp` | 164 | P | input |
-| `src/input/Recorder.h` | 99 | M | input |
-| `src/input/Recorder.cpp` | 214 | M | input |
+| `src/input/Recorder.h` | 112 | M | input |
+| `src/input/Recorder.cpp` | 227 | M | input |
 | `src/input/InputLayer.h` | 60 | P | input |
 | `src/input/InputLayer.cpp` | 33 | P | input |
 | `src/input/Bindings.h` | 220 | O | input |
 | `src/input/Bindings.cpp` | 477 | O | input |
 | `src/input/VirtualPad.h` | 88 | O | input |
 | `src/input/VirtualPad.cpp` | 193 | O | input |
-| `src/input/Pads.h` | 110 | O | input |
-| `src/input/Pads.cpp` | 119 | O | input |
+| `src/input/Pads.h` | 115 | O | input |
+| `src/input/Pads.cpp` | 138 | O | input |
 | `src/input/ControlsPage.h` | 68 | O | input |
 | `src/input/ControlsPage.cpp` | 610 | O | input |
 | `src/input/CMakeLists.txt` | 16 | O | input |
 | `tests/input/test_parity_input.cpp` | 501 | O | input (parity tests) |
-| `tests/input/test_parity_recorder.cpp` | 239 | O | input (parity tests) |
+| `tests/input/test_parity_recorder.cpp` | 280 | O | input (parity tests) |
+| `tests/input/test_playback_input.cpp` | 361 | O | input (a playback isolated from the live devices) |
 | `tests/input/test_parity_retail.cpp` | 163 | O | input (parity tests, retail data) |
 | `tests/input/test_virtual_pad.cpp` | 353 | O | input |
 | `tests/input/test_bindings.cpp` | 247 | O | input |
 | `tests/input/test_controls_page.cpp` | 159 | O | input |
 | `tests/input/test_robustness.cpp` | 216 | O | input (malformed and extreme inputs) |
 
-Summary: 40 rows verified, 0 fixed, 2 deviation, 1 inferred, 0 open, 3
+Summary: 40 rows verified, 0 fixed, 2 deviation, 1 inferred, 0 open, 4
 openma; 11 Missing rows (the layers above the channel table).

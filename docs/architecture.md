@@ -171,6 +171,23 @@ two runs. What still follows real time in a playback is what followed it on
 the console: the sounds' playback (a sound event whose sample has ended starts
 its next one) and the movies.
 
+A playback is also isolated from the live devices. The recording replaces
+port 1's channels only in the game frames' `Input::Update(1)`; the game polls
+the pads in its other calls, which on the console read a controller nobody
+held. These are `App::Init`'s `Input::Update(1)` (MA 0x00012ba0), which runs
+before the first `FrameClock::Now` decides the mode,
+`App::TryDirectMissionLaunch`'s two `Input::Update(0)` (MA 0x000143d0) and
+`LoadLog::ShowEntityInitErrors`' (MA 0x000ddca0). The recording holds only the
+channels that change, so a value one of these polls latched from the keyboard
+would stay for the whole run. From the start of the run until the recording
+ends, `input::Pads` therefore feeds the pad driver an untouched controller in
+port 1 and nothing in the other ports, whatever the keyboard, the mouse and
+the gamepads do, whichever window has the focus and whatever `[Controls]`
+says. The game always finds a controller in port 1, and the gamepads get
+none of the game's rumble. The recorder reads the playback file when it is
+set (`InputRecorder::playbackActive`); the mode is still decided at the first
+`FrameClock::Now`, as the original decides it.
+
 The clock is `engine::GameClock` (`src/engine/core/GameClock.h`): each
 drawn frame tells it the real time that passed (`advance`), the game frames
 due run one by one (`beginGameFrame` returns the virtual clock's reading,
