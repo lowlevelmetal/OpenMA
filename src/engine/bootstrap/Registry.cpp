@@ -101,6 +101,14 @@ bool Registry::replaceFactory(std::uint32_t id, RuntimeFactory factory) {
     return true;
 }
 
+bool Registry::replaceFactory(std::uint32_t id, MoeFactory factory) {
+    const std::size_t i = indexOf(moe::ClassFamily::Moe, id);
+    if (i == kNone)
+        return false;
+    m_moeFactories[i] = factory;
+    return true;
+}
+
 MoeFactory Registry::moeFactory(std::uint32_t id) const {
     const std::size_t i = indexOf(moe::ClassFamily::Moe, id);
     return i == kNone ? nullptr : m_moeFactories[i];

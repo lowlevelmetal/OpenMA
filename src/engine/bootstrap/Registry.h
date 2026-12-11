@@ -96,9 +96,10 @@ public:
     // ported yet.
     MoeFactory moeFactory(std::uint32_t classId) const;
     RuntimeFactory runtimeFactory(std::uint32_t classId) const;
-    // OpenMA, for tests: replaces a runtime class's factory (null detaches
-    // it). False when the id is not a registered runtime class.
+    // OpenMA, for tests: replaces a class's factory (null detaches it).
+    // False when the id is not a registered class of that family.
     bool replaceFactory(std::uint32_t classId, RuntimeFactory factory);
+    bool replaceFactory(std::uint32_t classId, MoeFactory factory);
 
     // Adds the static initialiser of one slot. False (and an error logged)
     // when the slot is not a constructor, data or atexit slot of the table,

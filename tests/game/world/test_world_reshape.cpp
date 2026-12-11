@@ -42,23 +42,12 @@ TEST_F(WorldReshape, SingletonLifetime) {
 }
 
 // World::World constructs (and destroys at once) one object of every class
-// of its list that has a factory.
+// of its list that has a factory. The first class of the list, MAWindow
+// (unit G20), is made by a counting factory for the test.
 TEST_F(WorldReshape, ConstructorInstantiatesEachClassOnce) {
     engine::Registry& registry = engine::registry();
-    // The first class of the World's list that has no factory yet (the units
-    // that port them attach theirs).
-    bool counted = false;
-    for (const char* name : {"MAWindow", "MAPathDB", "MAEnvState", "MATerrainInfo", "MACameraPan", "MAPatrol",
-                             "MAEvent", "MABehavior", "MAAIGroup", "MAEffectCluster"}) {
-        if (registry.moeFactory(engine::classId(name)) != nullptr)
-            continue;
-        g_countedClass = name;
-        counted = registry.setFactory(engine::classId(name), &makeCountedWindow);
-        if (counted)
-            break;
-    }
-    if (!counted)
-        GTEST_SKIP() << "every candidate class has a factory already";
+    g_countedClass = "MAWindow";
+    ASSERT_TRUE(registry.replaceFactory(engine::classId(g_countedClass), &makeCountedWindow));
     g_windowsMade = 0;
     World::get();
     EXPECT_EQ(g_windowsMade, 1);
