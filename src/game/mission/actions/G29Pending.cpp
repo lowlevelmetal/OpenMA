@@ -53,10 +53,4 @@ void MACamera_StartSequenceDelayed(MoeEntity* /*camera*/, float /*delay*/, std::
     MA_PENDING(0x0013fff0, "MACamera::StartSequenceDelayed (slot 27)");
 }
 
-// --- G20 -----------------------------------------------------------------------------------
-
-void MASpawner_SetEnabled(MoeEntity* /*spawner*/, bool /*enabled*/) {
-    MA_PENDING(0x00119280, "MASpawner::SetEnabled");
-}
-
 } // namespace ma::game::pendingG29

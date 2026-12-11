@@ -29,6 +29,7 @@
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
+#include "game/structures/MABuildingDestroyed.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
@@ -464,7 +465,7 @@ void MACorporal::preDamage(const engine::MoeMsg& msg) {
         attacker = pending::MAProjectile_playerIndex(sender);
     } else if (sender->isExactly(classId("MABuildingDestroyed"))) {
         if (m_hitPoints != 0) {
-            const X87 rate = static_cast<X87>(pending::MABuildingDestroyed_damageRate(sender)) *
+            const X87 rate = static_cast<X87>(static_cast<MABuildingDestroyed*>(sender)->damageRate()) * // +0x194
                              engine::gameTimer().frameDt();
             amount = ftolU32(rate);
             attacker = static_cast<MACorporal*>(sender)->m_lastAttacker;

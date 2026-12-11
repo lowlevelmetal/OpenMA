@@ -65,9 +65,5 @@ void MAFlyer_SetDropShipOrders(engine::MoeEntity* flyer, bool takeOff, bool land
 void MACamera_StartSequenceDelayed(engine::MoeEntity* camera, float delay, std::int32_t slot,
                                    const std::vector<std::uint32_t>* list, std::int32_t index);
 
-// --- G20: MASpawner ------------------------------------------------------------------------
-// MA 0x00119280 (unnamed; OpenMA: MASpawner::SetEnabled).
-void MASpawner_SetEnabled(engine::MoeEntity* spawner, bool enabled);
-
 } // namespace pendingG29
 } // namespace ma::game

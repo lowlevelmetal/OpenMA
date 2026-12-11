@@ -115,11 +115,6 @@ std::uint32_t MARubble_damage(const MoeEntity* /*rubble*/) {
     return 0;
 }
 
-float MABuildingDestroyed_damageRate(const MoeEntity* /*e*/) {
-    MA_PENDING(0x00126fd0, "MABuildingDestroyed +0x194 (damage rate)");
-    return 0.0f;
-}
-
 float MACorporalDestroyed_damageRate(const MoeEntity* /*e*/) {
     MA_PENDING(0x0017aca0, "MACorporalDestroyed +0x190 (damage rate)");
     return 0.0f;

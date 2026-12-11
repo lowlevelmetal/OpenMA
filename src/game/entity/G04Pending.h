@@ -102,9 +102,7 @@ std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* modifier);
 std::uint32_t MAProjectile_splashDamage(const engine::MoeEntity* p);
 std::uint32_t MAProjectile_damage(const engine::MoeEntity* p);
 std::int32_t MAProjectile_playerIndex(const engine::MoeEntity* p);
-// MABuildingDestroyed (constructor MA 0x00126fd0) +0x194 and
 // MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
-float MABuildingDestroyed_damageRate(const engine::MoeEntity* e);
 float MACorporalDestroyed_damageRate(const engine::MoeEntity* e);
 // MAEffect (constructor MA 0x001309f0): +0x190 splash damage, +0x220 direct
 // damage, +0x22c the player index of its source. SpawnEffect reads and
