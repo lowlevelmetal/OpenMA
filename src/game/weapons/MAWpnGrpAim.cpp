@@ -19,13 +19,18 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
 #include "game/entity/MACorporal.h"
+#include "game/fx/MAEffect.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/player/GameOptions.h"
-#include "game/weapons/G43Pending.h"
+#include "game/units/MATank.h"
+#include "game/weapons/MABarrel.h"
 #include "game/weapons/MAWpnGrp.h"
 #include "game/weapons/WeaponClassIds.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
+#include "game/world/terrain/MATerrainInfo.h"
 
 #include <array>
 #include <bit>
@@ -35,7 +40,6 @@
 namespace ma::game {
 
 using engine::MoeEntity;
-namespace pending = g43_pending;
 namespace ids = weapon_ids;
 
 namespace {
@@ -221,8 +225,8 @@ bool MAWpnGrp::inTorsoArc(MACorporal* target, MACorporal* mech, float arc) {
     if (bodyOf(target) == nullptr || bodyOf(mech) == nullptr)
         return false;
     X87 heading = bodyOf(mech)->state().heading;
-    if (pending::MAMech_hasTorso(mech))
-        heading += pending::MAMech_torsoYaw(mech);
+    if ((asMech(mech) != nullptr && asMech(mech)->hasTorso()))
+        heading += asMech(mech)->torsoBody().state().heading;
     return withinArc(target, mech, arc, heading);
 }
 
@@ -232,8 +236,8 @@ bool MAWpnGrp::inTurretArc(MACorporal* target, MACorporal* vehicle, float arc) {
     if (bodyOf(target) == nullptr || bodyOf(vehicle) == nullptr)
         return false;
     X87 heading = bodyOf(vehicle)->state().heading;
-    if (pending::MAMech_hasField624(vehicle))
-        heading += pending::MAMech_field424(vehicle);
+    if ((asTank(vehicle) != nullptr && asTank(vehicle)->turretNode() != nullptr))
+        heading += asTank(vehicle)->turretBody().state().heading;
     return withinArc(target, vehicle, arc, heading);
 }
 
@@ -249,10 +253,10 @@ bool MAWpnGrp::probeTerrain(MACorporal* corporal, Vec3 dir, ObstacleHit& out) {
     ray.set(body->state().position, dir); // MA 0x001f7d20
     bool tank8a5 = false;
     if (corporal->isExactly(ids::MATank()))
-        tank8a5 = pending::MATank_field8a5(corporal);
-    if (corporal->isExactly(ids::MAMech()) && pending::MAMech_slot57(corporal))
+        tank8a5 = asTank(corporal)->isBoat();
+    if (corporal->isExactly(ids::MAMech()) && static_cast<MAMech*>(corporal)->isThrusting())
         return false;
-    const auto terrainHeight = static_cast<float>(pending::MATerrain_getHeight(body->state().position));
+    const auto terrainHeight = static_cast<float>(MATerrain::getHeight(body->state().position));
     Vec3 q;
     if (!tank8a5 && !MAPhysicsBody::isOnGround(body->state().position) && // MA 0x00187520
         !(body->state().groundHeight == terrainHeight)) {
@@ -265,7 +269,7 @@ bool MAWpnGrp::probeTerrain(MACorporal* corporal, Vec3 dir, ObstacleHit& out) {
     }
     if (body->zoneMask() == 0) // MA 0x001880b0
         return false;
-    if (pending::MATerrainInfo_get() == nullptr)
+    if (MATerrainInfo::get() == nullptr)
         return false;
     if (!blocked) {
         const std::int32_t steps = ftol32(engine::vec3Length(dir) * kStepScale); // MA 0x00037c20, 0x001d0a50
@@ -286,7 +290,7 @@ bool MAWpnGrp::probeTerrain(MACorporal* corporal, Vec3 dir, ObstacleHit& out) {
             if (body->isZoneAllowed(q)) // MA 0x001880d0
                 continue;
             const auto ground = static_cast<float>(body->groundHeight(q));
-            const X87 terrain = pending::MATerrain_getHeight(q);
+            const X87 terrain = MATerrain::getHeight(q);
             // A tank with +0x8a5, ground no more than 0.25 above the terrain,
             // or a probe point 0.25 below the ground stops the walk (each test
             // also on NaN).
@@ -362,7 +366,7 @@ Vec3 MAWpnGrp::aimAtEntity(MACorporal* shooter, const Vec3& muzzle, MACorporal* 
     const float accel = group->m_projectileAccel;
     if (group->m_ballistic) {
         from = {tp.x, tp.y, tp.z};
-        from.y = pending::MABarrel_dropHeight(group->barrel()); // MA 0x00113630, +0xe4
+        from.y = asBarrel(group->barrel())->dropHeight(); // MA 0x00113630, +0xe4
     }
     const X87 dx = static_cast<X87>(tp.x) - from.x;
     const X87 dy = static_cast<X87>(tp.y) - from.y;
@@ -416,7 +420,7 @@ Vec3 MAWpnGrp::aimAtPoint(MACorporal* shooter, const Vec3& muzzle, const Vec3& p
     const float accel = group->m_projectileAccel;
     if (group->m_ballistic) {
         from = point;
-        from.y = pending::MABarrel_dropHeight(group->barrel()); // MA 0x00113630, +0xe4
+        from.y = asBarrel(group->barrel())->dropHeight(); // MA 0x00113630, +0xe4
     }
     const X87 dx = static_cast<X87>(point.x) - from.x;
     const X87 dy = static_cast<X87>(point.y) - from.y;
@@ -506,7 +510,7 @@ bool MAWpnGrp::probeObstacles(MACorporal* corporal, Vec3 dir, ObstacleHit& out, 
     bool mechSpecial = false;
     if (corporal->isExactly(ids::MAMech())) {
         mech = true;
-        mechSpecial = pending::MAMech_slot58(corporal);
+        mechSpecial = static_cast<MAMech*>(corporal)->isJumping();
     }
     const auto heading = static_cast<float>(math::atan2(dir.x, dir.z));
     const Vec3& pos = body->state().position;
@@ -561,14 +565,15 @@ bool MAWpnGrp::probeObstacles(MACorporal* corporal, Vec3 dir, ObstacleHit& out, 
             const bool terrain = owner->isExactly(ids::MATerrain());
             if (!terrain && !owner->isKindOf(ids::MACorporal()))
                 continue;
-            const bool effectHole = owner->isExactly(ids::MAEffect()) && pending::MAEffect_field1a8(owner);
+            const bool effectHole = owner->isExactly(ids::MAEffect()) && asEffect(owner)->blastDone();
             if (!terrain && !effectHole && !corporal->shouldCollideWith(owner)) // slot 33
                 continue;
             if (mech) {
-                // OpenMA: a terrain owner's +0x9c through MATerrain's stub.
+                // A terrain owner has no corporal flags: the original reads
+                // MATerrain's +0x9c, its engine Terrain pointer, as them.
+                // OpenMA: no flag is set for it (deviation).
                 const MACorporal* oc = asCorporal(owner);
-                const std::uint32_t flags =
-                    oc != nullptr ? oc->corporalFlags() : pending::MATerrain_field9c(owner);
+                const std::uint32_t flags = oc != nullptr ? oc->corporalFlags() : 0u;
                 if (flags & corporal_flag::MechCrush)
                     continue;
                 if (flags & corporal_flag::MechTopples)
@@ -603,7 +608,7 @@ bool MAWpnGrp::probeObstacles(MACorporal* corporal, Vec3 dir, ObstacleHit& out, 
             out.distance = result.distance;
             out.flags |= 1u << i;
             if (effectHole) {
-                const float r = pending::MAEffect_field18c(owner);
+                const float r = asEffect(owner)->blastRadius();
                 out.point = ray.pointAt(static_cast<float>(static_cast<X87>(result.distance) - r));
                 out.distance = static_cast<float>(static_cast<X87>(result.distance) - r);
             }

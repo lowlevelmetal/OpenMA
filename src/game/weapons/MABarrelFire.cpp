@@ -11,23 +11,27 @@
 #include "engine/scene/SceneNode.h"
 #include "game/audio/ChatterBox.h"
 #include "game/entity/MACorporal.h"
+#include "game/fx/MAEffect.h"
+#include "game/hud/MAPlayerHUD.h"
+#include "game/mech/MAMech.h"
 #include "game/player/GameOptions.h"
 #include "game/player/InputEvent.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
-#include "game/weapons/G08Pending.h"
 #include "game/weapons/MABarrel.h"
+#include "game/weapons/MAProjectile.h"
 #include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "input/InputLayer.h"
 
 #include <array>
 
 namespace ma::game {
 
-namespace pending = g08_pending;
 using engine::MoeEntity;
 using engine::SceneNode;
 
@@ -171,12 +175,13 @@ void MABarrel::applyHeat(float scale) {
     if (owner == nullptr || !m_ownerIsMech)
         return;
     if (scale == -1.0f) { // MA 0x002e8dc4
-        pending::MAMech_setHeat(
-            owner, static_cast<float>(static_cast<X87>(pending::MAMech_heat(owner)) + m_heatUnits));
+        static_cast<MAMech*>(owner)->setHeat(
+            static_cast<float>(static_cast<X87>(static_cast<const MAMech*>(owner)->heat()) + m_heatUnits));
         return;
     }
     const X87 heat = ((static_cast<X87>(m_chargeHeatRate) * m_heatUnits) * kPercent) * scale;
-    pending::MAMech_setHeat(owner, static_cast<float>(heat + pending::MAMech_heat(owner)));
+    static_cast<MAMech*>(owner)->setHeat(
+        static_cast<float>(heat + static_cast<const MAMech*>(owner)->heat()));
 }
 
 // MA 0x00109430
@@ -340,7 +345,7 @@ bool MABarrel::hasAmmo(bool overheated) const {
 // MA 0x00109ea0: the charge effects (MAEffect children of kind 1) deleted.
 void MABarrel::removeChargeEffects() {
     for (MoeEntity* c = m_child; c != nullptr; c = c->sibling()) {
-        if (c->isKindOf(class_ids::MAEffect()) && pending::MAEffect_barrelKind(c) == barrel_effect::Charge)
+        if (c->isKindOf(class_ids::MAEffect()) && asEffect(c)->barrelKind() == barrel_effect::Charge)
             c->setPendingDelete(true);
     }
 }
@@ -363,7 +368,7 @@ void attachEffect(MoeEntity* effect, SceneNode* barrelNode, MoeEntity* barrel, s
     effect->attachTo(barrel, true); // MA 0x00070bc0
     if (corporal != nullptr)
         corporal->setCorporalFlags(corporal->corporalFlags() & ~corporal_flag::StaticModel);
-    pending::MAEffect_setBarrelKind(effect, kind);
+    asEffect(effect)->setBarrelKind(kind);
 }
 
 } // namespace
@@ -376,7 +381,7 @@ bool MABarrel::playChargeEffect(SceneNode* node, bool on) {
         return true;
     bool found = false;
     for (MoeEntity* c = m_child; c != nullptr; c = c->sibling()) {
-        if (c->isKindOf(class_ids::MAEffect()) && pending::MAEffect_barrelKind(c) == barrel_effect::Charge) {
+        if (c->isKindOf(class_ids::MAEffect()) && asEffect(c)->barrelKind() == barrel_effect::Charge) {
             if (!on) {
                 c->setPendingDelete(true);
                 return true;
@@ -403,7 +408,7 @@ bool MABarrel::playFireEffect(SceneNode* node) {
         return true;
     bool found = false;
     for (MoeEntity* c = m_child; c != nullptr; c = c->sibling()) {
-        if (c->isKindOf(class_ids::MAEffect()) && pending::MAEffect_barrelKind(c) == barrel_effect::Fire) {
+        if (c->isKindOf(class_ids::MAEffect()) && asEffect(c)->barrelKind() == barrel_effect::Fire) {
             if (m_resetFireEffect)
                 c->setPendingDelete(true);
             else
@@ -465,8 +470,8 @@ bool MABarrel::canFire(bool checkReady, bool ignoreHeat) const {
         return true;
     if (m_ownerIsMech && !ignoreHeat) {
         if (MoeEntity* owner = findOwner()) {
-            const float heat = pending::MAMech_heat(owner);
-            const float maximum = pending::MAMech_maxHeat(owner);
+            const float heat = static_cast<const MAMech*>(owner)->heat();
+            const float maximum = static_cast<const MAMech*>(owner)->heatMax();
             if (maximum < heat || maximum == heat)
                 return false;
         }
@@ -491,10 +496,9 @@ void MABarrel::setPlayerChargeEffects(std::int32_t index, bool on) {
         return;
     for (MoeEntity* group = loadout->firstGroup(); group != nullptr;
          group = MAWeaponLoadout::nextGroup(group)) {
-        MABarrel* barrel = pending::MAWpnGrp_barrel(group); // MA 0x00113630
-        if (pending::MAWpnGrp_fireClass(group) != kDefensiveClass && barrel != nullptr &&
-            barrel->m_chargeable) {
-            SceneNode* node = pending::MAWpnGrp_updateBarrelNode(group); // MA 0x00113770
+        MABarrel* barrel = asBarrel(asWpnGrp(group)->barrel()); // MA 0x00113630
+        if (asWpnGrp(group)->fireClass() != kDefensiveClass && barrel != nullptr && barrel->m_chargeable) {
+            SceneNode* node = asWpnGrp(group)->updateBayNode(); // MA 0x00113770
             barrel->playChargeEffect(node, node != nullptr && on);
         }
     }
@@ -520,7 +524,7 @@ void MABarrel::startChargeRumble() {
     const std::int32_t port = ownerPlayerPort();
     if (port <= -1 || !ownerPlayerIsLocal() || m_rumbleSlot != -1 || m_parent == nullptr)
         return;
-    if (!pending::MAMech_isVibrationEnabled(m_parent))
+    if (!MAMech::isVibrationEnabledFor(m_parent))
         return;
     ChargeRumble r;
     if (m_fusedAmmo)
@@ -531,7 +535,7 @@ void MABarrel::startChargeRumble() {
         r.strength = kChargeRumbleMin;
     std::int32_t fireClass = kDefensiveClass;
     if (m_parent != nullptr && m_parent->isExactly(class_ids::MAWpnGrp()))
-        fireClass = pending::MAWpnGrp_fireClass(m_parent);
+        fireClass = asWpnGrp(m_parent)->fireClass();
     if (m_ownerIsMech && fireClass == kDefensiveClass) {
         r.strength = kDefensiveRumble;
         r.motor = input::Rumble::kLeft;
@@ -548,7 +552,7 @@ void MABarrel::updateChargeRumble() {
         return;
     if (ownerPlayerPort() <= -1 || !ownerPlayerIsLocal() || m_rumbleSlot == -1 || m_parent == nullptr)
         return;
-    if (!pending::MAMech_isVibrationEnabled(m_parent))
+    if (!MAMech::isVibrationEnabledFor(m_parent))
         return;
     ChargeRumble r;
     if (m_fusedAmmo)
@@ -557,7 +561,7 @@ void MABarrel::updateChargeRumble() {
         r.strength = static_cast<float>((static_cast<X87>(m_chargePercent) * kPercent) * kHalf);
     std::int32_t fireClass = kDefensiveClass;
     if (m_parent != nullptr && m_parent->isExactly(class_ids::MAWpnGrp()))
-        fireClass = pending::MAWpnGrp_fireClass(m_parent);
+        fireClass = asWpnGrp(m_parent)->fireClass();
     if (m_ownerIsMech && fireClass == kDefensiveClass) {
         r.strength = kDefensiveRumble;
         r.motor = input::Rumble::kLeft;
@@ -627,7 +631,7 @@ Mat44 MABarrel::ownerInverseMatrix() const {
     MoeEntity* owner = findOwner();
     if (owner != nullptr) { // OpenMA: the original reads the owner unchecked
         if (owner->isKindOf(class_ids::MAMech())) {
-            if (SceneNode* torso = pending::MAMech_torsoNode(owner))
+            if (SceneNode* torso = static_cast<const MAMech*>(owner)->torsoNode())
                 return torso->inverseWorldMatrix(); // MA 0x0004c250
         }
         MACorporal* corporal = asCorporal(owner);
@@ -646,9 +650,9 @@ Vec3 MABarrel::burstAimPoint(MoeEntity* target, SceneNode* node) const {
         MoeEntity* player = owner->parent();
         if (player->isKindOf(class_ids::MAPlayer()) && player_access::isLocal(player)) {
             if (MAPlayerHUD* hud = player_access::hud(player)) {
-                Vec3 p;
-                if (pending::MAPlayerHUD_getPrimaryTarget(hud, p)) // slot 16
-                    return p;
+                TargetRec rec;
+                if (hud->primaryTarget(&rec)) // slot 16 (the record's point at +0x00)
+                    return rec.point;
             }
         }
     }
@@ -696,18 +700,23 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
     if (projectile == nullptr)
         return false;
     (void)projectile->isKindOf(engine::classId("MAProjectile")); // the original's cast check, unused
+    // OpenMA: a template of another class is left as spawned (the original
+    // writes the projectile's fields into it regardless).
+    MAProjectile* shot = asProjectile(projectile);
+    if (shot == nullptr)
+        return false;
 
     Vec3 origin = muzzle;
     Vec3 aimPoint = aim != nullptr ? *aim : Vec3{};
     if (m_ownerIsMech) {
         if (MoeEntity* owner = findOwner())
-            pending::MAMech_setField1c4(owner, kMechShotValue);
+            static_cast<MAMover*>(owner)->setCloakAlpha(kMechShotValue);
     }
     // The point the shot goes to. OpenMA: zero where the original leaves it
     // uninitialised (no aim point and not a dropped projectile; the burst
     // reads it).
     Vec3 dest;
-    if (pending::MAProjectile_type(projectile) == 2) {
+    if (shot->projectileType() == 2) {
         // Dropped from above: the target point (the aim, or the first
         // player's vehicle's position pushed forward by the inaccuracy
         // radius) scattered by the radius; the projectile starts above it at
@@ -740,26 +749,26 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
         const X87 rz = random.randFloatRange(-m_inaccuracyRadius, m_inaccuracyRadius);
         dest.z = static_cast<float>(rz + dest.z);
         origin.z = dest.z;
-        const X87 ground = pending::MATerrain_getHeightXZ(dest.x, dest.z); // MA 0x000de970
+        const X87 ground = MATerrain::getHeightXZ(dest.x, dest.z); // MA 0x000de970
         origin.y = static_cast<float>((ground + m_dropHeight) + origin.y);
         placeProjectile(origin, orientation, projectile); // MA 0x0010a0c0
         aimProjectile(projectile, Vec3{});                // MA 0x0010a150
     } else {
         placeProjectile(origin, orientation, projectile);
         if (target != nullptr)
-            pending::MAProjectile_setTargetUid(projectile, target->uid());
+            shot->setTargetUid(target->uid());
         bool aimed = true;
-        if (pending::MAProjectile_seeker(projectile)) {
+        if (shot->seeker()) {
             // A seeker homes only on a locked target; a missile class fired
             // at a mech with +0x9a8 set goes for that entity instead.
             if (!locked) {
-                pending::MAProjectile_clearSeeker(projectile);
+                shot->setSeeker(false);
             } else if (target != nullptr) {
                 const std::uint32_t decoy = isMissileClass() && target->isExactly(class_ids::MAMech())
-                                                ? pending::MAMech_field9a8(target)
+                                                ? static_cast<const MAMech*>(target)->unknown9a8()
                                                 : 0u;
                 if (decoy != 0) {
-                    pending::MAProjectile_setTargetUid(projectile, decoy);
+                    shot->setTargetUid(decoy);
                     if (aim == nullptr) {
                         aimed = false;
                     } else if (MoeEntity* other = m_library->findByUid(decoy, true)) {
@@ -771,10 +780,9 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
                 if (aimed && aim != nullptr) {
                     if (engine::MoePhysicsBody* body = bodyOf(target)) {
                         const Vec3& at = body->state().position; // +0x48
-                        pending::MAProjectile_setTargetOffset(
-                            projectile, Vec3{static_cast<float>(static_cast<X87>(aimPoint.x) - at.x),
-                                             static_cast<float>(static_cast<X87>(aimPoint.y) - at.y),
-                                             static_cast<float>(static_cast<X87>(aimPoint.z) - at.z)});
+                        shot->setTargetOffset(Vec3{static_cast<float>(static_cast<X87>(aimPoint.x) - at.x),
+                                                   static_cast<float>(static_cast<X87>(aimPoint.y) - at.y),
+                                                   static_cast<float>(static_cast<X87>(aimPoint.z) - at.z)});
                     }
                 }
             }
@@ -785,15 +793,15 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
                 dest = Vec3{static_cast<float>(static_cast<X87>(aimPoint.x) + offset->x),
                             static_cast<float>(static_cast<X87>(aimPoint.y) + offset->y),
                             static_cast<float>(static_cast<X87>(aimPoint.z) + offset->z)};
-            pending::MAProjectile_setAimPointField(projectile, dest);
+            shot->setTargetPoint(dest);
             // The arc walk (hotter mechs miss more): the direction turned by
             // the yaw arc, then the pitch arc, and the turn's displacement
             // added to the aim point and to the destination.
             float heat = 0.0f;
             if (m_ownerIsMech) {
                 if (MoeEntity* owner = findOwner())
-                    heat =
-                        static_cast<float>(static_cast<X87>(pending::MAMech_heatPercent(owner)) * kPercent);
+                    heat = static_cast<float>(
+                        static_cast<X87>(static_cast<const MAMech*>(owner)->heatPercent()) * kPercent);
             }
             const Vec3 d{static_cast<float>(static_cast<X87>(dest.x) - origin.x),
                          static_cast<float>(static_cast<X87>(dest.y) - origin.y),
@@ -818,22 +826,22 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
                                            static_cast<float>(static_cast<X87>(dest.y) - origin.y),
                                            static_cast<float>(static_cast<X87>(dest.z) - origin.z)});
         }
-        if (pending::MAProjectile_swarmer(projectile)) {
+        if (shot->swarmer()) {
             if (aim != nullptr) {
-                pending::MAProjectile_SetAimPoint(projectile, dest);
+                shot->startSpread(dest);
             } else {
                 // The point at the barrel's range straight out of the muzzle.
                 Vec3 forward{0.0f, 0.0f, 1.0f};
                 orientation.matrix().rotateInPlace(forward); // MA 0x001f55e0, 0x001f6770
                 Ray ray;
-                ray.set(origin, forward);                                            // MA 0x001f7d20
-                pending::MAProjectile_SetAimPoint(projectile, ray.pointAt(m_range)); // MA 0x001f7d50
+                ray.set(origin, forward);                // MA 0x001f7d20
+                shot->startSpread(ray.pointAt(m_range)); // MA 0x001f7d50
             }
         }
     }
 
     if (m_antiMissile)
-        pending::MAProjectile_initAntiMissile(projectile);
+        shot->initAntiMissile();
     MoeEntity* owner = findOwner();
     if (owner == nullptr)
         return false;
@@ -855,15 +863,17 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
     if (m_holeSize >= kMinHoleSize && hole < kMinHoleSize)
         hole = kMinHoleSize;
 
-    pending::MAProjectile_setOwnerUid(projectile, owner->uid());
-    if (MoeEntity* terrain = pending::MATerrain_instance()) // OpenMA: no terrain entity while it is pending
+    shot->setShooterUid(owner->uid());
+    if (MoeEntity* terrain = MATerrain::instance()) // OpenMA: a level may have none
         projectile->attachTo(terrain, false);
-    pending::MAProjectile_c129ea0(projectile, this);
-    pending::MAProjectile_setOrigin(projectile, origin);
-    pending::MAProjectile_setDamage(projectile, damage, splash, m_splashDamage, hole);
-    pending::MAProjectile_setFuse(projectile, m_fusedAmmo,
-                                  static_cast<float>(engine::gameTimer().gameTime() + m_fuseTime),
-                                  m_fusedDirectDamage);
+    shot->setBarrel(this);
+    shot->setStartPosition(origin);
+    shot->setDamage(damage);                 // +0x218
+    shot->blast().setRadius(splash);         // +0x1ec
+    shot->blast().setAmount(m_splashDamage); // +0x1f0
+    shot->setBuildingHoleRadius(hole);       // +0x204
+    shot->setFuse(m_fusedAmmo, static_cast<float>(engine::gameTimer().gameTime() + m_fuseTime),
+                  m_fusedDirectDamage);
 
     // The projectile's body: its speed is the shooter body's Max Speed; its
     // free velocity is the shooter's velocity (or `speed` along its forward)
@@ -872,8 +882,10 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
     engine::MoePhysicsBody* body = bodyOf(projectile);
     if (shooterBody != nullptr && body != nullptr)       // OpenMA: a stand-in has no body
         body->state().setSpeed(shooterBody->maxSpeed()); // MA 0x0021b0c0
-    if (owner->parent() != nullptr && owner->parent()->isExactly(class_ids::MAPlayer()))
-        pending::MAProjectile_setOwnerPlayer(projectile, player_access::index(owner->parent()));
+    if (owner->parent() != nullptr && owner->parent()->isExactly(class_ids::MAPlayer())) {
+        shot->setOwnerIsPlayer(true);                                // +0x254
+        shot->setPlayerIndex(player_access::index(owner->parent())); // +0x258
+    }
     if (body != nullptr && shooterBody != nullptr) {
         Vec3 dir;
         body->getForward(dir);
@@ -975,7 +987,7 @@ bool MABarrel::fire(std::uint32_t projectileTemplate, SceneNode* node, bool over
             !m_parent->isExactly(class_ids::MAWpnGrp()))
             return false;
         const char* event = nullptr;
-        switch (pending::MAWpnGrp_fireClass(m_parent)) {
+        switch (asWpnGrp(m_parent)->fireClass()) {
         case 0:
             event = "Wpn-TooFast-Energy";
             break;
@@ -1047,10 +1059,10 @@ bool MABarrel::fire(std::uint32_t projectileTemplate, SceneNode* node, bool over
     }
     std::int32_t fireClass = kDefensiveClass;
     if (m_parent != nullptr && m_parent->isExactly(class_ids::MAWpnGrp()))
-        fireClass = pending::MAWpnGrp_fireClass(m_parent);
+        fireClass = asWpnGrp(m_parent)->fireClass();
     if (m_ownerIsMech && fireClass != kDefensiveClass)
-        pending::MAMech_setResourceZoneFlag(owner, fireClassToHeatSlot(fireClass), m_triggerHeld);
-    if (m_ownerIsMech && m_antiMissile && pending::MAMech_field9a8(owner) != 0)
+        static_cast<MAMech*>(owner)->setResourceInUse(fireClassToHeatSlot(fireClass), m_triggerHeld);
+    if (m_ownerIsMech && m_antiMissile && static_cast<const MAMech*>(owner)->unknown9a8() != 0)
         return noShot();
 
     std::uint32_t projectile = projectileTemplate;
@@ -1144,7 +1156,7 @@ void MABarrel::updateBurst() {
     }
     if (!m_damaged && (m_curAmmo > 0 || m_maxAmmo < 1) && m_parent != nullptr &&
         m_parent->isExactly(class_ids::MAWpnGrp())) {
-        if (SceneNode* node = pending::MAWpnGrp_updateBarrelNode(m_parent)) { // MA 0x00113770
+        if (SceneNode* node = asWpnGrp(m_parent)->updateBayNode()) { // MA 0x00113770
             std::uint32_t trigger = barrel_trigger::Held;
             if (m_releasedAfterHold) {
                 trigger = barrel_trigger::ReleasedAfterHold;

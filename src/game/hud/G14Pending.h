@@ -11,6 +11,7 @@
 // offset, so that the owner finds them the same way.
 
 #include "core/Math.h"
+#include "game/weapons/TargetList.h"
 
 #include <cstdint>
 
@@ -28,25 +29,6 @@ class MechArmor;
 // which PlayerTargeting embeds at +0x3c.
 class TargetList;
 
-// A target record (TargetRec, 0x30 bytes, unit G43) as this unit reads it
-// (local/re/maps/camera.md 11): the bytes the HUD reads and writes. The rest
-// of the original record is not read.
-struct TargetRecord {
-    Vec3 point;            // +0x00 the aim point
-    std::uint32_t uid = 0; // +0x0c the entity's UID; 0 for a point target
-    Vec3 offset;           // +0x10 its position raised by its model top less its node's (MA 0x001858f0)
-    bool locked = false;   // +0x1c
-    float lockTime = 0.0f; // +0x20 seconds of lock accumulated
-};
-
-// One entry of the target list's memory of recent targets (+0x18, ten of
-// them, 0xc bytes each).
-struct RecentTarget {
-    std::uint32_t uid = 0; // +0x00
-    float lockTime = 0.0f; // +0x04
-    float time = 0.0f;     // +0x08 the game time it was remembered
-};
-
 namespace g14_pending {
 
 // --- G43: the target list ---------------------------------------------------------------------
@@ -61,9 +43,9 @@ std::int32_t TargetList_previousCount(const TargetList* list);
 // MA 0x00115f90 TargetList::GetCurrent, MA 0x001160e0 TargetList::GetPrevious,
 // MA 0x00116070 TargetList::GetLocked (the index-th locked one): false out of
 // range.
-bool TargetList_getCurrent(TargetList* list, std::int32_t index, TargetRecord* out);
-bool TargetList_getPrevious(TargetList* list, std::int32_t index, TargetRecord* out);
-bool TargetList_getLocked(TargetList* list, std::int32_t index, TargetRecord* out);
+bool TargetList_getCurrent(TargetList* list, std::int32_t index, TargetRec* out);
+bool TargetList_getPrevious(TargetList* list, std::int32_t index, TargetRec* out);
+bool TargetList_getLocked(TargetList* list, std::int32_t index, TargetRec* out);
 // MA 0x00116040 TargetList::CountLocked
 std::int32_t TargetList_countLocked(TargetList* list);
 // MA 0x00116280 TargetList::CurrentContains, MA 0x001162f0 TargetList::PreviousContains
@@ -72,9 +54,9 @@ bool TargetList_previousContains(TargetList* list, std::uint32_t uid);
 // MA 0x001162b0 TargetList::SetLockState(uid, lockTime, locked)
 void TargetList_setLockState(TargetList* list, std::uint32_t uid, float lockTime, bool locked);
 // MA 0x00116360 TargetList::RememberRecent(record)
-void TargetList_rememberRecent(TargetList* list, const TargetRecord& record);
+void TargetList_rememberRecent(TargetList* list, const TargetRec& record);
 // MA 0x00115f40 TargetList::FindRecent(uid, out)
-bool TargetList_findRecent(TargetList* list, std::uint32_t uid, RecentTarget* out);
+bool TargetList_findRecent(TargetList* list, std::uint32_t uid, TargetMemory* out);
 // MA 0x00115f10 TargetList::ForgetRecent(uid)
 void TargetList_forgetRecent(TargetList* list, std::uint32_t uid);
 // MA 0x001163d0 TargetList::SwapAndClear

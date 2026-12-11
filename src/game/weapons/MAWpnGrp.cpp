@@ -5,7 +5,9 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/entity/MACorporal.h"
 #include "game/subobj/MAModSubObject.h"
-#include "game/weapons/G43Pending.h"
+#include "game/subobj/MAModSubObjectState.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAProjectile.h"
 #include "game/weapons/WeaponClassIds.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -14,8 +16,6 @@ namespace ma::game {
 
 using engine::MoeEntity;
 using moe::Variant;
-namespace pending = g43_pending;
-
 namespace {
 
 // MA 0x00388b90: the state FindBayStateCallback found.
@@ -27,6 +27,10 @@ MAWpnGrp* asWpnGrp(MoeEntity* entity) {
     if (entity == nullptr || entity->standInFor() != 0 || !entity->isKindOf(weapon_ids::MAWpnGrp()))
         return nullptr;
     return static_cast<MAWpnGrp*>(entity);
+}
+
+const MAWpnGrp* asWpnGrp(const MoeEntity* entity) {
+    return asWpnGrp(const_cast<MoeEntity*>(entity));
 }
 
 // MA 0x001132f0 MAWpnGrp::MAWpnGrp
@@ -104,14 +108,14 @@ bool MAWpnGrp::activate() {
             MACorporal* corporal = asCorporal(projectile);
             const engine::MoePhysicsBody* body =
                 corporal != nullptr ? corporal->physicsBody() : nullptr; // MA 0x000e5e30
-            m_seeker = pending::MAProjectile_seeker(projectile);
-            m_swarmer = pending::MAProjectile_swarmer(projectile);
+            m_seeker = asProjectile(projectile)->seeker();
+            m_swarmer = asProjectile(projectile)->swarmer();
             m_projectileSpeed = body != nullptr ? body->maxSpeed() : 0.0f; // body +0x114
-            m_swarmDistance = pending::MAProjectile_swarmDistance(projectile);
-            m_swarmSpeed = pending::MAProjectile_swarmSpeed(projectile);
+            m_swarmDistance = asProjectile(projectile)->swarmDistance();
+            m_swarmSpeed = asProjectile(projectile)->swarmSpeed();
             if (m_swarmSpeed == 0.0f) // MA 0x002e83ac
                 m_swarmSpeed = m_projectileSpeed;
-            if (pending::MAProjectile_type(projectile) == 2) {
+            if (asProjectile(projectile)->projectileType() == 2) {
                 m_ballistic = true;
                 m_projectileAccel = static_cast<float>(math::abs(body != nullptr ? body->gravity().y : 0.0f));
             } else {
@@ -123,8 +127,8 @@ bool MAWpnGrp::activate() {
     if (m_barrelTemplate != 0) {
         MoeEntity* barrel = world.spawnTemplate(m_library, m_barrelTemplate, false, false, true);
         if (barrel != nullptr) {
-            m_barrelClass = pending::MABarrel_barrelClass(barrel);
-            m_barrelClassName = pending::MABarrel_barrelClassName(barrel);
+            m_barrelClass = asBarrel(barrel)->barrelClass();
+            m_barrelClassName = asBarrel(barrel)->barrelClassName();
             m_library->destroyEntityTree(*barrel);
         }
     }
@@ -194,8 +198,8 @@ bool MAWpnGrp::loadProperties(const moe::PropertyBag& bag) {
 bool MAWpnGrp::findBayStateCallback(MoeEntity& entity, std::uint32_t bay) {
     if (!entity.isKindOf(weapon_ids::MAModSubObjectState()))
         return true;
-    const std::uint32_t flags = pending::MAModSubObjectState_flags(&entity); // +0xe0
-    if ((flags & pending::MAModSubObjectState_weaponBayBit(bay)) == 0)       // MA 0x0015d870
+    const std::uint32_t flags = static_cast<const MAModSubObjectState*>(&entity)->subObjState(); // +0xe0
+    if ((flags & MAModSubObjectState::weaponBayBit(bay)) == 0) // MA 0x0015d870
         return true;
     g_foundBayState = &entity;
     return false;
@@ -231,13 +235,16 @@ engine::SceneNode* MAWpnGrp::updateBayNode() {
 }
 
 // MA 0x00113790 MAWpnGrp::Fire
-bool MAWpnGrp::fire(const TargetRec* rec, bool overheated, std::uint32_t trigger, MoeEntity* target,
+bool MAWpnGrp::fire(const Vec3* aim, bool overheated, std::uint32_t trigger, MoeEntity* target,
                     const Vec3* lead, float value, bool locked) {
     m_bayNode = findBayNode(this, m_weaponBay);
     if (m_bayNode == nullptr)
         return false;
-    return pending::MABarrel_fire(barrel(), m_projectileTemplate, m_bayNode, overheated, trigger, rec, target,
-                                  lead, value, locked, 0, 0, 0); // MA 0x0010b510
+    MABarrel* b = asBarrel(barrel());
+    if (b == nullptr) // OpenMA: the original asserts the class
+        return false;
+    return b->fire(m_projectileTemplate, m_bayNode, overheated, trigger, aim, target, lead, value, locked,
+                   false, 0.0f, false); // MA 0x0010b510
 }
 
 // MA 0x00113810 MAWpnGrp::FireEffectOnly
@@ -245,8 +252,11 @@ bool MAWpnGrp::fireEffectOnly(bool overheated, std::uint32_t trigger, float valu
     m_bayNode = findBayNode(this, m_weaponBay);
     if (m_bayNode == nullptr)
         return false;
-    return pending::MABarrel_fire(barrel(), m_projectileTemplate, m_bayNode, overheated, trigger, nullptr,
-                                  nullptr, nullptr, value, true, 0, 0, 0); // MA 0x0010b510
+    MABarrel* b = asBarrel(barrel());
+    if (b == nullptr) // OpenMA: the original asserts the class
+        return false;
+    return b->fire(m_projectileTemplate, m_bayNode, overheated, trigger, nullptr, nullptr, nullptr, value,
+                   true, false, 0.0f, false); // MA 0x0010b510
 }
 
 } // namespace ma::game

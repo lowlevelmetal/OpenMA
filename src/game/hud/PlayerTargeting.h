@@ -28,7 +28,7 @@ namespace ma::game {
 
 class MACorporal;
 class TargetList;
-struct TargetRecord;
+struct TargetRec;
 
 class PlayerTargeting {
 public:
@@ -83,7 +83,7 @@ public:
     // GetPrimaryTarget, GetInputScale and SetReticleScreenY.
     virtual engine::MoeEntity* lockedEntity() const = 0;
     virtual bool reticleRay(Ray* out, bool refresh) = 0;
-    virtual bool primaryTarget(TargetRecord* out) const = 0;
+    virtual bool primaryTarget(TargetRec* out) const = 0;
     virtual X87 inputScale() const = 0;
     virtual void setReticleScreenY(float fraction) = 0;
     // slot 19 (+0x4c) MA 0x00199530 PlayerTargeting::AdjustAimPitchLimits:

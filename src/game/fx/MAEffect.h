@@ -115,6 +115,10 @@ public:
     float blastDelay() const { return m_blastDelay; }
     bool blastDone() const { return m_blastDone; }
     std::uint32_t directDamage() const { return m_directDamage; }
+    // +0x188: what a barrel spawned the effect for (1 its charge effect, 2 its
+    // fire effect, 0 otherwise; unit G08's MABarrel writes and reads it).
+    std::int32_t barrelKind() const { return static_cast<std::int32_t>(m_unknown188); }
+    void setBarrelKind(std::int32_t kind) { m_unknown188 = static_cast<std::uint32_t>(kind); }
     std::int32_t playerIndex() const { return m_playerIndex; }
     void setPlayerIndex(std::int32_t index) { m_playerIndex = index; }
     std::uint32_t attachedUid() const { return m_attachedUid; }
@@ -126,7 +130,7 @@ public:
     float killTime() const { return m_killTime; }
 
 protected:
-    std::uint32_t m_unknown188 = 0;   // +0x188 (copied by CopyFromTemplate; no reader found)
+    std::uint32_t m_unknown188 = 0;   // +0x188 (copied by CopyFromTemplate; see barrelKind())
     g21_pending::BlastDamage m_blast; // +0x18c radius, +0x190 damage (unit G09's BlastDamage)
     float m_blastDelay = 0.0f;        // +0x1a4 EffectBlastDelay (seconds)
     bool m_blastDone = false;         // +0x1a8 EffectBlastDamageDone

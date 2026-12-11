@@ -4,13 +4,14 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
-#include "game/weapons/G08Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWpnGrp.h"
+#include "game/weapons/TargetList.h"
 #include "game/world/GameClassIds.h"
 
 namespace ma::game {
 
-namespace pending = g08_pending;
 using engine::MoeEntity;
 
 namespace {
@@ -22,7 +23,7 @@ bool s_refreshAll = false;
 // IsOwnerOverheated; SetClassEffects tests it as "not below 100").
 bool mechOverheated(const MoeEntity* entity) {
     return entity != nullptr && entity->isKindOf(class_ids::MAMech()) &&
-           pending::MAMech_heatPercent(entity) > 99;
+           static_cast<const MAMech*>(entity)->heatPercent() > 99;
 }
 
 } // namespace
@@ -88,14 +89,13 @@ std::int32_t MAWeaponLoadout::levelOf(std::int32_t fireClass) const {
 }
 
 bool MAWeaponLoadout::matches(const MoeEntity* group, std::int32_t fireClass) const {
-    return pending::MAWpnGrp_fireClass(group) == fireClass &&
-           pending::MAWpnGrp_level(group) == levelOf(fireClass);
+    return asWpnGrp(group)->fireClass() == fireClass && asWpnGrp(group)->upgradeLevel() == levelOf(fireClass);
 }
 
 MABarrel* MAWeaponLoadout::firstBarrel(std::int32_t fireClass) const {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (matches(g, fireClass))
-            return pending::MAWpnGrp_barrel(g); // MA 0x00113630
+            return asBarrel(asWpnGrp(g)->barrel()); // MA 0x00113630
     }
     return nullptr;
 }
@@ -190,7 +190,7 @@ bool MAWeaponLoadout::targetsMultiple(std::int32_t fireClass) const {
 bool MAWeaponLoadout::isGroupSeeker(std::int32_t fireClass) const {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (matches(g, fireClass))
-            return pending::MAWpnGrp_isSeeker(g);
+            return asWpnGrp(g)->seeker();
     }
     return false;
 }
@@ -243,7 +243,7 @@ float MAWeaponLoadout::groupMaxRange(std::int32_t fireClass, bool overheated, bo
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        const MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel == nullptr) // OpenMA: the original reads it unchecked
             continue;
         if (!ignoreAmmo && !barrel->hasAmmo(overheated)) // MA 0x00109e40
@@ -262,7 +262,7 @@ std::int32_t MAWeaponLoadout::countActiveBarrels(std::int32_t fireClass, bool ov
         if (!matches(g, fireClass))
             continue;
         if (!ignoreAmmo) {
-            const MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+            const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
             if (barrel == nullptr || !barrel->hasAmmo(overheated))
                 continue;
         }
@@ -276,7 +276,7 @@ bool MAWeaponLoadout::isGroupDisabled(std::int32_t fireClass) const {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        const MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel != nullptr && !barrel->damaged())
             return false;
     }
@@ -288,7 +288,7 @@ float MAWeaponLoadout::groupEngageArc(std::int32_t fireClass, bool overheated, b
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        const MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel != nullptr && (ignoreAmmo || barrel->hasAmmo(overheated)))
             return barrel->engageArc();
     }
@@ -300,7 +300,7 @@ float MAWeaponLoadout::groupEngageCylinder(std::int32_t fireClass, bool overheat
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        const MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel != nullptr && (ignoreAmmo || barrel->hasAmmo(overheated)))
             return barrel->engageCylinder();
     }
@@ -313,7 +313,7 @@ std::int32_t MAWeaponLoadout::groupCurrentAmmo(std::int32_t fireClass) const {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        if (const MABarrel* barrel = pending::MAWpnGrp_barrel(g))
+        if (const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel()))
             sum += static_cast<std::uint32_t>(barrel->curAmmo());
     }
     return static_cast<std::int32_t>(sum);
@@ -325,7 +325,7 @@ std::int32_t MAWeaponLoadout::groupMaxAmmo(std::int32_t fireClass) const {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        if (const MABarrel* barrel = pending::MAWpnGrp_barrel(g))
+        if (const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel()))
             sum += static_cast<std::uint32_t>(barrel->maxAmmo());
     }
     return static_cast<std::int32_t>(sum);
@@ -337,7 +337,7 @@ std::uint32_t MAWeaponLoadout::groupMaxCharge(std::int32_t fireClass) const {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        const MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel != nullptr && highest < barrel->chargePercent())
             highest = barrel->chargePercent();
     }
@@ -350,7 +350,7 @@ float MAWeaponLoadout::groupMaxFuseTime(std::int32_t fireClass) const {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        const MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel != nullptr && highest < barrel->fuseTime())
             highest = barrel->fuseTime();
     }
@@ -388,7 +388,7 @@ std::uint32_t MAWeaponLoadout::triggerMode(const InputEvent& input, std::int32_t
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        const MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        const MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel != nullptr && !barrel->damaged())
             return barrel->triggerMode(input, forcePress); // MA 0x00109450
     }
@@ -402,7 +402,7 @@ void MAWeaponLoadout::setGroupMaxAmmo(std::int32_t fireClass, std::int32_t maxim
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel != nullptr && !barrel->damaged())
             barrel->setMaxAmmo(maximum < 1 ? 0 : maximum);
     }
@@ -414,7 +414,7 @@ void MAWeaponLoadout::refillGroup(std::int32_t fireClass) {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
-        MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel == nullptr || barrel->damaged())
             continue;
         std::int32_t ammo = barrel->maxAmmo() < 1 ? 0 : barrel->maxAmmo();
@@ -477,8 +477,8 @@ bool MAWeaponLoadout::removeChargeEffectsCB(MoeEntity& entity) {
 // MA 0x000c5f40
 void MAWeaponLoadout::releaseTriggers(bool clearTrigger) {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
-        if (MABarrel* barrel = pending::MAWpnGrp_barrel(g)) // OpenMA: the original reads it unchecked
-            barrel->release(clearTrigger);                  // MA 0x0010a710
+        if (MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel())) // OpenMA: the original reads it unchecked
+            barrel->release(clearTrigger);                      // MA 0x0010a710
     }
     engine::traversePostOrder(*this, &removeChargeEffectsCB); // MA 0x0006d900
 }
@@ -487,11 +487,11 @@ void MAWeaponLoadout::releaseTriggers(bool clearTrigger) {
 void MAWeaponLoadout::refreshGroups() {
     std::array<std::array<bool, 3>, kClassCount> sounding{};
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
-        const std::int32_t c = pending::MAWpnGrp_fireClass(g);
-        const std::int32_t l = pending::MAWpnGrp_level(g);
+        const std::int32_t c = asWpnGrp(g)->fireClass();
+        const std::int32_t l = asWpnGrp(g)->upgradeLevel();
         if (c < 0 || c >= kClassCount || l < 0 || l >= 3)
             continue;
-        MABarrel* barrel = pending::MAWpnGrp_barrel(g);
+        MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
         if (barrel == nullptr) // OpenMA: the original reads it unchecked
             continue;
         bool& seen = sounding[static_cast<std::size_t>(c)][static_cast<std::size_t>(l)];
@@ -508,8 +508,8 @@ void MAWeaponLoadout::refreshGroups() {
 // MA 0x000c6110
 void MAWeaponLoadout::updateDamagedBarrels() {
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
-        MABarrel* barrel = pending::MAWpnGrp_barrel(g);
-        const bool hasNode = pending::MAWpnGrp_updateBarrelNode(g) != nullptr; // MA 0x00113770
+        MABarrel* barrel = asBarrel(asWpnGrp(g)->barrel());
+        const bool hasNode = asWpnGrp(g)->updateBayNode() != nullptr; // MA 0x00113770
         if (barrel == nullptr) // OpenMA: the original reads it unchecked
             continue;
         if (!hasNode) {
@@ -530,8 +530,8 @@ bool MAWeaponLoadout::fireClass(const Vec3* aim, std::int32_t fireClass, std::ui
     const bool overheated = mechOverheated(m_parent);
     bool fired = false;
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
-        if (matches(g, fireClass) && pending::MAWpnGrp_fire(g, aim, overheated, trigger, target, offset,
-                                                            rateScale, locked)) // MA 0x00113790
+        if (matches(g, fireClass) &&
+            asWpnGrp(g)->fire(aim, overheated, trigger, target, offset, rateScale, locked)) // MA 0x00113790
             fired = true;
     }
     return fired;
@@ -544,7 +544,7 @@ bool MAWeaponLoadout::setClassEffects(std::int32_t fireClass, std::uint32_t trig
     bool fired = false;
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (matches(g, fireClass) &&
-            pending::MAWpnGrp_fireEffectOnly(g, overheated, trigger, rateScale)) // MA 0x00113810
+            asWpnGrp(g)->fireEffectOnly(overheated, trigger, rateScale)) // MA 0x00113810
             fired = true;
     }
     return fired;
@@ -553,19 +553,19 @@ bool MAWeaponLoadout::setClassEffects(std::int32_t fireClass, std::uint32_t trig
 // MA 0x000c5060
 bool MAWeaponLoadout::fireGroupEffect(MoeEntity* group, bool overheated, std::uint32_t trigger,
                                       float rateScale) {
-    return pending::MAWpnGrp_fireEffectOnly(group, overheated, trigger, rateScale);
+    return asWpnGrp(group)->fireEffectOnly(overheated, trigger, rateScale);
 }
 
 // MA 0x000c6810
 bool MAWeaponLoadout::fireSalvo(TargetList* targets, std::int32_t fireClass, std::uint32_t trigger,
                                 float rateScale, bool storeAim) {
     // OpenMA: no list counts as an empty one (the original reads it unchecked).
-    const std::int32_t count = targets != nullptr ? pending::TargetList_currentCount(targets) : 0;
+    const std::int32_t count = targets != nullptr ? static_cast<std::int32_t>(targets->current().size()) : 0;
     if (count == 0)
         return setClassEffects(fireClass, trigger, !(rateScale == 0.0f), 1.0f);
     bool fired = false;
     const bool overheated = m_parent != nullptr && m_parent->isKindOf(class_ids::MAMech()) &&
-                            pending::MAMech_heatPercent(m_parent) >= 100;
+                            static_cast<const MAMech*>(m_parent)->heatPercent() >= 100;
     MoeEntity* shooter =
         m_parent != nullptr && m_parent->isKindOf(class_ids::MACorporal()) ? m_parent : nullptr;
     // Each record takes `perTarget` barrels (0 when there are more records
@@ -573,15 +573,15 @@ bool MAWeaponLoadout::fireSalvo(TargetList* targets, std::int32_t fireClass, std
     const std::int32_t perTarget = countActiveBarrels(fireClass, overheated, false) / count;
     std::int32_t taken = perTarget;
     std::int32_t index = 0;
-    pending::TargetRecord record;
-    pending::TargetRecord* stored = nullptr;
+    TargetRec record;
+    TargetRec* stored = nullptr;
     MoeEntity* target = nullptr;
     for (MoeEntity* g = firstGroup(); g != nullptr; g = nextGroup(g)) {
         if (!matches(g, fireClass))
             continue;
         if (taken >= perTarget) {
-            pending::TargetList_getCurrent(targets, index, record);     // MA 0x00115f90
-            stored = pending::TargetList_getCurrentPtr(targets, index); // MA 0x00115ff0
+            (void)targets->getCurrent(index, record); // MA 0x00115f90
+            stored = targets->getCurrentPtr(index);   // MA 0x00115ff0
             taken = 0;
             const std::int32_t next = index + 1;
             const std::int32_t last = count - 1;
@@ -592,23 +592,23 @@ bool MAWeaponLoadout::fireSalvo(TargetList* targets, std::int32_t fireClass, std
         }
         ++taken;
         Vec3 aimOffset;
-        if (engine::SceneNode* node = pending::MAWpnGrp_updateBarrelNode(g)) { // MA 0x00113770
+        if (engine::SceneNode* node = asWpnGrp(g)->updateBayNode()) { // MA 0x00113770
             const Vec3 from = node->worldPosition();
             if (target != nullptr)
-                aimOffset = pending::MAWpnGrp_aimAtEntity(shooter, from, target, g, 1.0f,
-                                                          record.locked); // MA 0x00114c40
+                aimOffset = MAWpnGrp::aimAtEntity(asCorporal(shooter), from, asCorporal(target), asWpnGrp(g),
+                                                  1.0f, record.locked); // MA 0x00114c40
             else
-                aimOffset = pending::MAWpnGrp_aimAtPoint(shooter, from, record.point, g, 1.0f,
-                                                         record.locked); // MA 0x00114f90
+                aimOffset = MAWpnGrp::aimAtPoint(asCorporal(shooter), from, record.point, asWpnGrp(g),
+                                                 1.0f); // MA 0x00114f90
         }
         if (storeAim) {
             if (stored != nullptr)
-                stored->aimOffset = aimOffset;
+                stored->lead = aimOffset;
         } else {
-            aimOffset = record.aimOffset;
+            aimOffset = record.lead;
         }
-        if (pending::MAWpnGrp_fire(g, &record.point, overheated, trigger, target, &aimOffset, rateScale,
-                                   record.locked)) // MA 0x00113790
+        if (asWpnGrp(g)->fire(&record.point, overheated, trigger, target, &aimOffset, rateScale,
+                              record.locked)) // MA 0x00113790
             fired = true;
     }
     return fired;

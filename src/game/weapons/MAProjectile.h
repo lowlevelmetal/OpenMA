@@ -108,7 +108,7 @@ public:
     // anti-missile shots): gravity back on (the body's +0x25d cleared).
     void initAntiMissile();
     // MA 0x00128ea0 MAProjectile::SetFuse(fused, time, damage)
-    void setFuse(bool fused, float time, float damage);
+    void setFuse(bool fused, float time, std::uint32_t damage);
     // MA 0x00129ea0 (unnamed; OpenMA: SetBarrel)(barrel): the barrel's UID
     // and projectile range kept; the seek distance becomes 1.1 times the
     // range when it is 0 or shorter.
@@ -181,6 +181,7 @@ public:
     // +0x1f0, the splash damage (the barrel's "Splash Damage").
     std::uint32_t splashDamage() const { return m_blast.amount(); }
     float buildingHoleRadius() const { return m_buildingHoleRadius; }
+    void setBuildingHoleRadius(float r) { m_buildingHoleRadius = r; }
     float distanceFlown() const { return m_distanceFlown; }
     float seekDistance() const { return m_seekDistance; }
     void setSeekDistance(float d) { m_seekDistance = d; }
@@ -215,7 +216,7 @@ public:
     bool isLarge() const { return m_isLarge; }
     bool fused() const { return m_fused; }
     float fuseTime() const { return m_fuseTime; }
-    float fuseDamage() const { return m_fuseDamage; }
+    std::uint32_t fuseDamage() const { return m_fuseDamage; }
     bool canKnockdown() const { return m_canKnockdown; }
     float maxSpeedAdjust() const { return m_maxSpeedAdjust; }
     float maxSpeedAdjustDuration() const { return m_maxSpeedAdjustDuration; }
@@ -264,7 +265,7 @@ protected:
     bool m_isLarge = false;                     // +0x2a8 ProjectileIsLarge
     bool m_fused = false;                       // +0x2a9
     float m_fuseTime = 0.0f;                    // +0x2ac game seconds
-    float m_fuseDamage = 0.0f;                  // +0x2b0
+    std::uint32_t m_fuseDamage = 0;             // +0x2b0 (the barrel's fused direct damage)
     bool m_canKnockdown = false;                // +0x2b4 CanKnockdown
     float m_maxSpeedAdjust = 1.0f;              // +0x2b8 MaxSpeedAdjust
     float m_maxSpeedAdjustDuration = 0.0f;      // +0x2bc MaxSpeedAdjustDuration

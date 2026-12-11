@@ -27,17 +27,17 @@ std::int32_t TargetList_previousCount(const TargetList* /*list*/) {
     return 0;
 }
 
-bool TargetList_getCurrent(TargetList* /*list*/, std::int32_t /*index*/, TargetRecord* /*out*/) {
+bool TargetList_getCurrent(TargetList* /*list*/, std::int32_t /*index*/, TargetRec* /*out*/) {
     MA_PENDING(0x00115f90, "TargetList::GetCurrent");
     return false;
 }
 
-bool TargetList_getPrevious(TargetList* /*list*/, std::int32_t /*index*/, TargetRecord* /*out*/) {
+bool TargetList_getPrevious(TargetList* /*list*/, std::int32_t /*index*/, TargetRec* /*out*/) {
     MA_PENDING(0x001160e0, "TargetList::GetPrevious");
     return false;
 }
 
-bool TargetList_getLocked(TargetList* /*list*/, std::int32_t /*index*/, TargetRecord* /*out*/) {
+bool TargetList_getLocked(TargetList* /*list*/, std::int32_t /*index*/, TargetRec* /*out*/) {
     MA_PENDING(0x00116070, "TargetList::GetLocked");
     return false;
 }
@@ -62,11 +62,11 @@ void TargetList_setLockState(TargetList* /*list*/, std::uint32_t /*uid*/, float 
     MA_PENDING(0x001162b0, "TargetList::SetLockState");
 }
 
-void TargetList_rememberRecent(TargetList* /*list*/, const TargetRecord& /*record*/) {
+void TargetList_rememberRecent(TargetList* /*list*/, const TargetRec& /*record*/) {
     MA_PENDING(0x00116360, "TargetList::RememberRecent");
 }
 
-bool TargetList_findRecent(TargetList* /*list*/, std::uint32_t /*uid*/, RecentTarget* /*out*/) {
+bool TargetList_findRecent(TargetList* /*list*/, std::uint32_t /*uid*/, TargetMemory* /*out*/) {
     MA_PENDING(0x00115f40, "TargetList::FindRecent");
     return false;
 }

@@ -18,6 +18,8 @@
 #include "game/world/GameRandom.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
+#include "game/world/terrain/MATerrainInfo.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -384,7 +386,7 @@ void MAProjectile::update(std::uint32_t dtMs) {
             dies = true;
         }
     } else if (m_projectileType == projectile_type::Ballistic) {
-        if (pending::MATerrain_getHeightXZ(at.x, at.z) > at.y) { // MA 0x000de970
+        if (MATerrain::getHeightXZ(at.x, at.z) > at.y) { // MA 0x000de970
             spawnImpactEffects(at, nullptr);
             m_blast.fire(at, this); // MA 0x0018ef00
             dies = true;
@@ -431,7 +433,7 @@ void MAProjectile::initAntiMissile() {
 }
 
 // MA 0x00128ea0 MAProjectile::SetFuse
-void MAProjectile::setFuse(bool fused, float time, float damage) {
+void MAProjectile::setFuse(bool fused, float time, std::uint32_t damage) {
     m_fused = fused;
     m_fuseTime = time;
     m_fuseDamage = damage;
@@ -819,7 +821,7 @@ void MAProjectile::spawnImpactEffects(const Vec3& point, MoeEntity* hit) {
 std::int32_t MAProjectile::zoneHitEffect(const Vec3& point, MoeEntity* hit) {
     if (hit == nullptr || !hit->isExactly(classId("MATerrain"))) // 0x00387d30
         return 0;
-    void* info = pending::MATerrainInfo_get(); // MA 0x0013b9f0
+    void* info = MATerrainInfo::get(); // MA 0x0013b9f0
     if (info == nullptr)
         return 0;
     const auto inZone = [&](std::int32_t zone) {

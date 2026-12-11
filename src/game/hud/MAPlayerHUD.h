@@ -87,7 +87,7 @@ public:
     bool reticleRay(Ray* out, bool refresh) override;
     // slot 16 (+0x40) MA 0x001850a0 MAPlayerHUD::GetPrimaryTarget: the first
     // current target record.
-    bool primaryTarget(TargetRecord* out) const override;
+    bool primaryTarget(TargetRec* out) const override;
     // slot 17 (+0x44) MA 0x00185350 MAPlayerHUD::GetInputScale (+0x164).
     X87 inputScale() const override { return m_inputScale; }
     // slot 18 (+0x48) MA 0x00185340 MAPlayerHUD::SetReticleScreenY (+0x260).

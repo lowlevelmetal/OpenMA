@@ -176,7 +176,7 @@ void MAPlayerHUD::drawMarkers(bool skip) {
 MoeEntity* MAPlayerHUD::lockedEntity() const {
     if (!m_hasTargets || m_library == nullptr)
         return nullptr;
-    TargetRecord record;
+    TargetRec record;
     if (!pending::TargetList_getCurrent(m_targets, 0, &record))
         return nullptr;
     MoeEntity* entity = m_library->findInUidMap(record.uid);
@@ -197,7 +197,7 @@ bool MAPlayerHUD::reticleRay(Ray* out, bool refresh) {
 }
 
 // MA 0x001850a0 MAPlayerHUD::GetPrimaryTarget (a jump to TargetList::GetCurrent(0, out))
-bool MAPlayerHUD::primaryTarget(TargetRecord* out) const {
+bool MAPlayerHUD::primaryTarget(TargetRec* out) const {
     return pending::TargetList_getCurrent(m_targets, 0, out);
 }
 
@@ -245,7 +245,7 @@ bool MAPlayerHUD::computeReticleRay() {
 void MAPlayerHUD::clampNearTargets(float minDistance, const Ray& ray) {
     const std::int32_t count = pending::TargetList_currentCount(m_targets);
     for (std::int32_t i = 0; i < count; ++i) {
-        TargetRecord record;
+        TargetRec record;
         if (!pending::TargetList_getCurrent(m_targets, i, &record))
             continue;
         const auto dx = static_cast<float>(static_cast<X87>(record.point.x) - ray.origin.x);
@@ -333,7 +333,7 @@ bool MAPlayerHUD::updateMechAimRay() {
 void MAPlayerHUD::initNewTargetOffsets() {
     const std::int32_t count = pending::TargetList_currentCount(m_targets);
     for (std::int32_t i = 0; i < count; ++i) {
-        TargetRecord record;
+        TargetRec record;
         if (!pending::TargetList_getCurrent(m_targets, i, &record) ||
             pending::TargetList_copyOffsetFromPrevious(m_targets, i))
             continue;
@@ -429,7 +429,7 @@ bool MAPlayerHUD::targetsNeedReacquire() {
         return reacquire;
     const std::int32_t count = pending::TargetList_currentCount(m_targets);
     for (std::int32_t i = 0; i < count; ++i) {
-        TargetRecord record;
+        TargetRec record;
         pending::TargetList_getCurrent(m_targets, i, &record); // the answer not checked
         MoeEntity* entity = m_library != nullptr ? m_library->findInUidMap(record.uid) : nullptr;
         MACorporal* corporal = asCorporal(entity);
@@ -477,7 +477,7 @@ void MAPlayerHUD::updateTargetAimPoints() {
         return;
     }
     for (std::int32_t i = 0; i < count; ++i) {
-        TargetRecord record;
+        TargetRec record;
         pending::TargetList_getCurrent(m_targets, i, &record); // the answer not checked
         MoeEntity* entity = m_library != nullptr ? m_library->findInUidMap(record.uid) : nullptr;
         Vec3 point;
@@ -496,7 +496,7 @@ void MAPlayerHUD::updateTargetAimPoints() {
 void MAPlayerHUD::updateLockTimers() {
     const std::int32_t previous = pending::TargetList_previousCount(m_targets);
     for (std::int32_t i = 0; i < previous; ++i) {
-        TargetRecord record;
+        TargetRec record;
         pending::TargetList_getPrevious(m_targets, i, &record); // the answer not checked
         if (!pending::TargetList_currentContains(m_targets, record.uid)) {
             pending::TargetList_rememberRecent(m_targets, record);
@@ -510,12 +510,12 @@ void MAPlayerHUD::updateLockTimers() {
     }
     const std::int32_t current = pending::TargetList_currentCount(m_targets);
     for (std::int32_t i = 0; i < current; ++i) {
-        TargetRecord record;
+        TargetRec record;
         pending::TargetList_getCurrent(m_targets, i, &record); // the answer not checked
         if (pending::TargetList_previousContains(m_targets, record.uid))
             continue;
         float lock = 0.0f;
-        RecentTarget recent;
+        TargetMemory recent;
         if (pending::TargetList_findRecent(m_targets, record.uid, &recent)) {
             const X87 value = recent.lockTime -
                               (engine::gameTimer().gameTime() - recent.time) * m_loseLockRate; // 0x00364610
@@ -557,7 +557,7 @@ void MAPlayerHUD::clampTargetPitch() {
     Transform rotation;
     rotation.setIdentityEuler(); // MA 0x001f56a0
     for (std::int32_t i = 0; i < count; ++i) {
-        TargetRecord record;
+        TargetRec record;
         if (!pending::TargetList_getCurrent(m_targets, i, &record))
             continue;
         const Vec3 d{static_cast<float>(static_cast<X87>(record.point.x) - m_mechAimRay.origin.x),
@@ -661,7 +661,7 @@ void MAPlayerHUD::updateLockMarkers() {
                        m_hasTargets;
     m_reticle.setLockMarkerCount(shown ? static_cast<std::uint32_t>(locked) : 0u); // +0x20c
     for (std::int32_t i = 0; i < locked; ++i) {
-        TargetRecord record;
+        TargetRec record;
         if (!pending::TargetList_getLocked(m_targets, i, &record))
             continue;
         Vec3 point = record.point;
@@ -735,7 +735,7 @@ bool MAPlayerHUD::drawAllTargetInfo() {
     if (isHoverTargetValid())
         return drawTargetInfo(m_hoverUid);
     for (std::int32_t i = 0; i < count; ++i) {
-        TargetRecord record;
+        TargetRec record;
         if (pending::TargetList_getCurrent(m_targets, i, &record))
             drawn = drawTargetInfo(record.uid) && drawn;
     }

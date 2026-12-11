@@ -161,12 +161,13 @@ public:
     // FindBayNode(this, bay).
     engine::SceneNode* updateBayNode();
 
-    // MA 0x00113790 MAWpnGrp::Fire(rec, overheated, trigger, target, lead,
+    // MA 0x00113790 MAWpnGrp::Fire(aim, overheated, trigger, target, lead,
     // value, locked): the bay node found again (+0xb4); without one, false.
     // Otherwise the barrel fires the projectile template from it
     // (MABarrel::Fire MA 0x0010b510, with the three trailing arguments 0)
-    // and its answer is returned.
-    bool fire(const TargetRec* rec, bool overheated, std::uint32_t trigger, engine::MoeEntity* target,
+    // and its answer is returned. `aim` is the aim point: a TargetRec's
+    // point at its +0x00 when FireSalvo fires, a point when FireClass does.
+    bool fire(const Vec3* aim, bool overheated, std::uint32_t trigger, engine::MoeEntity* target,
               const Vec3* lead, float value, bool locked);
     // MA 0x00113810 MAWpnGrp::FireEffectOnly(overheated, trigger, value): as
     // Fire, with no record, target or lead, locked set.
@@ -317,5 +318,6 @@ protected:
 
 // The entity as an MAWpnGrp: null when it is none.
 MAWpnGrp* asWpnGrp(engine::MoeEntity* entity);
+const MAWpnGrp* asWpnGrp(const engine::MoeEntity* entity);
 
 } // namespace ma::game

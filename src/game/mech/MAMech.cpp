@@ -816,8 +816,12 @@ X87 MAMech::torsoTwist() const {
 // setting, unless the MAPlayer parent is remote (then off) or is a local
 // player above the first (then the second player's).
 bool MAMech::isVibrationEnabled() const {
+    return isVibrationEnabledFor(this);
+}
+
+bool MAMech::isVibrationEnabledFor(const MoeEntity* self) {
     const bool first = profiles::slot(0).vibration(); // 0x0038637d
-    MoeEntity* p = parent();
+    MoeEntity* p = self->parent();
     if (p != nullptr && isPlayerExactly(p) && !player_access::isLocal(p))
         return false;
     if (isPlayerKind(p) && player_access::localIndex(p) > 0) // MA 0x000d2700

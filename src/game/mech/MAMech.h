@@ -277,6 +277,10 @@ public:
     X87 torsoTwist() const;
     // MA 0x000f0a10 MAMech::IsVibrationEnabled
     bool isVibrationEnabled() const;
+    // The same with `self` as ECX: the barrels call it with their parent, the
+    // weapon group (MA 0x00109240 and others, unit G08); it reads only that
+    // object's parent.
+    static bool isVibrationEnabledFor(const engine::MoeEntity* self);
     // MA 0x000f0a80 MAMech::ComputeAirControl(out)
     void computeAirControl(Vec3& out) const;
     // MA 0x000f0b40 (unnamed; OpenMA: HasMoveInput): FastLength3 of the input
@@ -346,24 +350,32 @@ public:
 
     // --- fields --------------------------------------------------------------------
     MechArmor* armor() const { return m_armor.get(); }
-    bool running() const { return m_running; }                  // MA 0x000eecc0
-    void setRunning(bool running);                              // MA 0x000eecd0
-    float turnRate() const { return m_baseTurnRate; }           // +0x228
-    bool hasTorso() const { return m_torsoNode != nullptr; }    // +0x4b0
-    engine::MoePhysicsBody& torsoBody() { return m_torsoBody; } // +0x23c
-    void clearTorsoTurn();                                      // +0x2c0, +0x304
-    std::int32_t mechType() const { return m_mechType; }        // +0x4bc
-    bool moveInput() const { return m_moveInput; }              // +0x52c
-    void setMoveInput(bool on) { m_moveInput = on; }            // +0x52c
-    float fuel() const { return m_fuel; }                       // +0x50c
-    void setFuel(float fuel) { m_fuel = fuel; }                 // +0x50c
-    float jumpDuration() const { return m_jumpDuration; }       // +0x514
-    float movingTime() const { return m_movingTime; }           // +0x500
-    float heatMax() const { return m_heatMaxEffective; }        // +0x590
-    float heat() const { return m_heat; }                       // +0x598
-    std::int32_t heatPercent() const { return m_heatPercent; }  // +0x59c
-    bool leftLegGimp() const { return m_leftLegGimp; }          // +0x8a4
-    bool rightLegGimp() const { return m_rightLegGimp; }        // +0x8a5
+    bool running() const { return m_running; }                   // MA 0x000eecc0
+    void setRunning(bool running);                               // MA 0x000eecd0
+    float turnRate() const { return m_baseTurnRate; }            // +0x228
+    bool hasTorso() const { return m_torsoNode != nullptr; }     // +0x4b0
+    engine::SceneNode* torsoNode() const { return m_torsoNode; } // +0x4b0
+    engine::MoePhysicsBody& torsoBody() { return m_torsoBody; }  // +0x23c
+    void clearTorsoTurn();                                       // +0x2c0, +0x304
+    std::int32_t mechType() const { return m_mechType; }         // +0x4bc
+    bool moveInput() const { return m_moveInput; }               // +0x52c
+    void setMoveInput(bool on) { m_moveInput = on; }             // +0x52c
+    float fuel() const { return m_fuel; }                        // +0x50c
+    void setFuel(float fuel) { m_fuel = fuel; }                  // +0x50c
+    float jumpDuration() const { return m_jumpDuration; }        // +0x514
+    float movingTime() const { return m_movingTime; }            // +0x500
+    float heatMax() const { return m_heatMaxEffective; }         // +0x590
+    float heat() const { return m_heat; }                        // +0x598
+    std::int32_t heatPercent() const { return m_heatPercent; }   // +0x59c
+    // +0x9a8: a UID no MAMech code writes but the constructor's 0; the
+    // mech's anti-missile barrels hold fire while it is set and a seeking
+    // missile fired at the mech goes for it instead (unit G08's MABarrel),
+    // the projectiles and the effects read it (G09, G21) and a power-up
+    // clears it (G21). Its meaning is not known.
+    std::uint32_t unknown9a8() const { return m_unknown9a8; }
+    void setUnknown9a8(std::uint32_t uid) { m_unknown9a8 = uid; }
+    bool leftLegGimp() const { return m_leftLegGimp; }   // +0x8a4
+    bool rightLegGimp() const { return m_rightLegGimp; } // +0x8a5
     void clearLegGimps() { m_leftLegGimp = m_rightLegGimp = false; }
     bool turnLocked() const { return m_turnLocked; } // +0x8a6
     // +0x8ac, +0x8ad, +0x8ae: falling, the getup animation playing, getting up.
@@ -530,7 +542,7 @@ private:
     engine::SceneNode* m_rightSteamFx = nullptr; // +0x99c
     std::uint32_t m_rightFootFxEnd = 0;          // +0x9a0
     std::int32_t m_rightFootFxType = -2;         // +0x9a4
-    std::uint32_t m_unknown9a8 = 0;              // +0x9a8 (no reader found)
+    std::uint32_t m_unknown9a8 = 0;              // +0x9a8 a UID (see unknown9a8())
     std::string m_skin;                          // +0x9ac MechSkin
     std::string m_skinDir;                       // +0x9b8 the skin's directory (LoadSkinIni)
     std::string m_modelDir;                      // +0x9c4 the model's own directory (LoadSkinIni)
