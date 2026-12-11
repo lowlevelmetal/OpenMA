@@ -248,6 +248,52 @@ modifiers: SetEmissionRate, GetEmissionRate, SetDriftVelocity, MarkStopped,
 IsFinished, Start, TriggerEvent, the sequencer at +0x16c, the rain intensity
 at +0x190, Emitter::SetAlphaOverride).
 
+## The laser hits' discs (original behaviour)
+
+A pulse laser hit on the ground or on water draws, for its first five or
+six game frames, a hard-edged disc of one colour (pure green in the first
+frame, then white), cut flat where the ground hides its lower half, and
+then breaks up into green sparks. The visual audit of the second rendering
+round took these for a texture or decode fault. They are the original's
+own sums, traced on 2026-12-11 (`OPENMA_DEBUG_XGFX_TRACE` with every point
+of a point list, `OPENMA_DEBUG_XGFX_SKIP=Shared_Spark` to leave the sparks
+out: the discs go away on both backends and nothing else does):
+
+* `PulseLaser_Hit_L1.mtb` (the hit's entity) runs
+  `PulseLaser_Hit_L1_Sparks.cfx`: one type-0 emitter in sprite mode
+  (`Shared_Spark.tif`, R5G6B5 64x64, additive) at 600 particles a second,
+  lifetime 0.5 s, **no spawn box**, velocity (0, 3, 0) jittered by +-3,
+  gravity 17, size an exponential fade 2 -> 0.2, colour fades 255 -> 0
+  (red, blue) and 255 -> 254 (green), alpha 255, stopped by event 2 at
+  100 ms. So 20 particles a game frame for three frames, each frame's 20
+  born on one point with one size and colour (Emit `0x0020f920`: the spawn
+  box is 0; new particles are drawn before they are first updated). The
+  exponential fade starts 0.3 % past its first value (fx.md 6), so red and
+  blue are 255.77 at birth, which the inline `FISTP` rounds to 256 and the
+  byte keeps as 0: the newborns are pure green.
+* RenderSprites (`0x002112f0`) copies the colour bytes as they are (the mesh
+  path's point-sprite fallback halves them, `0x00210d60`); the particle
+  program (`0x00345cb0`) moves `v2` to `oD0` unchanged (the c80 = (0.5, 1,
+  0, 0) that PointSpriteMesh's bind sets is not read by it); the material's
+  stage (BaseMaterial `0x0003fd90`, on stage 3 for point sprites) is
+  MODULATE2X of texture and diffuse; the back buffer is X8R8G8B8
+  (`0x000336b0` depth mode 0, `0x000370b0`). A spark therefore adds
+  `min(2 x colour x texel, 1)` to the target.
+* `Shared_Spark.tif` (all six copies have the same texels) is a soft glow
+  whose black surround is dithered: texels of 1/63 green and 1/31 red and
+  blue reach out to about 90 % of its radius. One sprite leaves them
+  invisible; 20 to 60 sprites on the same few pixels add them up past 1, so
+  the whole round area saturates and its rim is a hard edge. The sparks stay
+  within their own width of the hit for the first 0.2 s, then fall apart.
+
+`test_retail_fx.cpp` (PulseLaserHitSparksStartOnOnePoint) keeps these facts:
+20 new particles a frame for three frames, on the hit, pure green, 2.005
+wide, white a frame later, and never farther from the hit than the widest
+sprite for 0.2 s. Not ported, so not a difference here: the console's free
+memory, which the port does not emulate (E01, `mem::availablePhysicalMemory`)
+and which below 1.6 MB would lower the 20 a frame; and the NV2A's point size
+limit of 64 back-buffer pixels, which only hits closer than about 15 m.
+
 ## Missing
 
 | MA | What | Needs |
@@ -278,7 +324,9 @@ at +0x190, Emitter::SetAlphaOverride).
   exponential fade) and take their track-0 parameters, every controller
   binding being a per-particle curve (0x10-0x17); BD_DustBurst_MD (Mission01)
   for 60 game frames: 9 particles, 12 rand() each, the alpha and size curves
-  against their linear fades frame by frame, all back in the pool.
+  against their linear fades frame by frame, all back in the pool;
+  PulseLaser_Hit_L1_Sparks (Mission01): the stacked, wrapped newborn sparks
+  of "The laser hits' discs".
 
 ## Corrections to the maps and names
 

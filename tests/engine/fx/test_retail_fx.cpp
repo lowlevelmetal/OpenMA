@@ -20,7 +20,10 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <cmath>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -44,6 +47,56 @@ void applyList(const fmt::CfxFile& file, std::size_t list, ParameterInterface& t
             curve(p.param, p.index);
     }
 }
+
+// One retail effect with a single type-0 emitter, its controllers made
+// through the module and its tracks applied as the sequencer applies them.
+struct RetailEffect {
+    std::optional<fmt::CfxFile> cfx;
+    std::unique_ptr<ParticleModule> module = std::make_unique<ParticleModule>(nullptr, nullptr);
+    StdCtrlModule controllers;
+    std::vector<std::unique_ptr<Controller>> made;
+    std::unique_ptr<TestEmitter> emitter;
+
+    // The file from Mission01.mgf.
+    bool load(const char* path) {
+        const ma::test::ArchiveIndex* mission = ma::test::archiveIndex("Mission01.mgf");
+        if (mission == nullptr)
+            return false;
+        const ma::test::RetailFile* file = mission->find(path);
+        if (file == nullptr)
+            return false;
+        cfx = fmt::readCfx(ma::test::readRetailFile(*file));
+        if (!cfx)
+            return false;
+        for (const fmt::CfxObjectType& t : cfx->controllers) {
+            Controller* c = nullptr;
+            controllers.createController(nullptr, static_cast<std::int16_t>(t.type), &c);
+            made.emplace_back(c);
+        }
+        emitter = std::make_unique<TestEmitter>(nullptr, nullptr, nullptr, module.get());
+        return true;
+    }
+
+    // The tracks of an event: lists applied to the emitter or a controller.
+    void runTrack(std::uint32_t event) {
+        for (const fmt::CfxTrack& track : cfx->tracks) {
+            if (track.eventId != event)
+                continue;
+            for (const fmt::CfxAction& a : track.actions) {
+                if (a.action != 0)
+                    continue;
+                if (a.targetIsController == 0)
+                    applyList(*cfx, a.paramList, *emitter, [&](std::uint32_t id, std::uint32_t index) {
+                        if (id >= param::kFirstCurve)
+                            emitter->setCurve(id, made[index].get());
+                    });
+                else
+                    applyList(*cfx, a.paramList, *made[a.index], [](std::uint32_t, std::uint32_t) {});
+            }
+            return;
+        }
+    }
+};
 
 TEST(RetailFx, EveryEffectBuildsItsControllersAndEmitters) {
     MA_REQUIRE_GAME_DATA();
@@ -142,44 +195,14 @@ TEST(RetailFx, EveryEffectBuildsItsControllersAndEmitters) {
 // event 2 at 100 ms sets the rate to 0. Run for 60 game frames of 33 ms.
 TEST(RetailFx, DustBurstRunsSixtyFrames) {
     MA_REQUIRE_GAME_DATA();
-    const ma::test::ArchiveIndex* mission = ma::test::archiveIndex("Mission01.mgf");
-    ASSERT_NE(mission, nullptr);
-    const ma::test::RetailFile* file = mission->find("SpecialEffects\\BD_DustBurst_MD\\BD_DustBurst_MD.cfx");
-    ASSERT_NE(file, nullptr);
-    const auto cfx = fmt::readCfx(ma::test::readRetailFile(*file));
-    ASSERT_TRUE(cfx);
+    RetailEffect fx;
+    ASSERT_TRUE(fx.load("SpecialEffects\\BD_DustBurst_MD\\BD_DustBurst_MD.cfx"));
+    const auto& cfx = fx.cfx;
     ASSERT_EQ(cfx->emitters.size(), 1u);
     ASSERT_EQ(cfx->timedEvents.size(), 1u);
-
-    auto module = std::make_unique<ParticleModule>(nullptr, nullptr);
-    StdCtrlModule controllers;
-    std::vector<std::unique_ptr<Controller>> made;
-    for (const fmt::CfxObjectType& t : cfx->controllers) {
-        Controller* c = nullptr;
-        controllers.createController(nullptr, static_cast<std::int16_t>(t.type), &c);
-        made.emplace_back(c);
-    }
-    TestEmitter emitter(nullptr, nullptr, nullptr, module.get());
-
-    // The tracks of an event: lists applied to the emitter or a controller.
-    const auto runTrack = [&](std::uint32_t event) {
-        for (const fmt::CfxTrack& track : cfx->tracks) {
-            if (track.eventId != event)
-                continue;
-            for (const fmt::CfxAction& a : track.actions) {
-                if (a.action != 0)
-                    continue;
-                if (a.targetIsController == 0)
-                    applyList(*cfx, a.paramList, emitter, [&](std::uint32_t id, std::uint32_t index) {
-                        if (id >= param::kFirstCurve)
-                            emitter.setCurve(id, made[index].get());
-                    });
-                else
-                    applyList(*cfx, a.paramList, *made[a.index], [](std::uint32_t, std::uint32_t) {});
-            }
-            return;
-        }
-    };
+    auto& module = fx.module;
+    TestEmitter& emitter = *fx.emitter;
+    const auto runTrack = [&fx](std::uint32_t event) { fx.runTrack(event); };
     runTrack(0);
     EXPECT_EQ(emitter.rate(), 80.0f);
 
@@ -233,6 +256,91 @@ TEST(RetailFx, DustBurstRunsSixtyFrames) {
     EXPECT_TRUE(emitter.isEmpty());
     EXPECT_EQ(emitter.particleCount(), 0);
     EXPECT_EQ(module->freeCount(), ParticleModule::kPoolSize);
+}
+
+// PulseLaser_Hit_L1_Sparks (Mission01), the sparks of every pulse laser hit:
+// one type-0 emitter in sprite mode (rate 600 per second, lifetime 0.5 s, no
+// spawn box, velocity (0, 3, 0) jittered by +-3, gravity 17), its size an
+// exponential fade 2 -> 0.2 and its colour fades 255 -> 0 (red, blue),
+// 255 -> 254 (green) and 255 (alpha), stopped by event 2 at 100 ms. The
+// facts behind the hard-edged discs a hit draws for its first frames (E12
+// record, "the laser hits' discs"): each frame's twenty new particles start
+// on one point, all the same, and the cloud never grows past the newest
+// particles' size, so the twenty to sixty additive sprites cover each other.
+TEST(RetailFx, PulseLaserHitSparksStartOnOnePoint) {
+    MA_REQUIRE_GAME_DATA();
+    RetailEffect fx;
+    ASSERT_TRUE(fx.load("SpecialEffects\\Weapons\\Energy\\ParticleEffects\\PulseLaser_Hit_L1_Sparks\\"
+                        "PulseLaser_Hit_L1_Sparks.cfx"));
+    ASSERT_EQ(fx.cfx->emitters.size(), 1u);
+    ASSERT_EQ(fx.cfx->timedEvents.size(), 1u);
+    ASSERT_EQ(fx.cfx->timedEvents[0].eventId, 2u);
+    TestEmitter& emitter = *fx.emitter;
+    fx.runTrack(0);
+    EXPECT_EQ(emitter.rate(), 600.0f);
+
+    gameTimer().reset(0.0);
+    gameTimer().step(1.0 / 30.0, 1.0);
+    bool stopped = false;
+    std::size_t total = 0;
+    for (std::uint32_t frame = 1; frame <= 30; ++frame) {
+        const std::uint32_t t = 33 * frame;
+        if (!stopped && t >= fx.cfx->timedEvents[0].timeMs) {
+            fx.runTrack(2);
+            emitter.stop();
+            stopped = true;
+        }
+        const std::size_t before = emitter.particles().size();
+        emitter.update(t);
+        const std::size_t born = emitter.particles().size() - std::min(before, emitter.particles().size());
+        if (!stopped) {
+            // round(600 * 0.033) = 20 new particles, at the back of the deque.
+            ASSERT_EQ(born, 20u) << "frame " << frame;
+            total += born;
+            for (std::size_t i = emitter.particles().size() - born; i < emitter.particles().size(); ++i) {
+                const Particle* p = emitter.particles()[i];
+                ASSERT_NE(p, nullptr);
+                // On the hit itself (the effect at the origin), not updated
+                // in their birth frame.
+                EXPECT_EQ(p->position, (Vec3{0.0f, 0.0f, 0.0f}));
+                EXPECT_EQ(p->age, 0.0f);
+                // The fades start 0.3 % past their first value: red and blue
+                // at 255.77, which rounds to 256 and wraps to 0 (MA
+                // 0x0020f920), green at 255.003: the newborn sparks are pure
+                // green, the next frame's white.
+                EXPECT_EQ(p->color[kRed], 0);
+                EXPECT_EQ(p->color[kGreen], 255);
+                EXPECT_EQ(p->color[kBlue], 0);
+                EXPECT_EQ(p->color[kAlpha], 255);
+                EXPECT_GT(p->size, 2.0f);
+                EXPECT_LT(p->size, 2.01f);
+            }
+        }
+        float farthest = 0.0f; // from the hit
+        float widest = 0.0f;
+        for (const Particle* p : emitter.particles()) {
+            if (p == nullptr)
+                continue;
+            if (p->age > 0.0f && p->age < 0.1f) {
+                // A frame old: white (red and blue back in range, equal).
+                EXPECT_EQ(p->color[kRed], p->color[kBlue]);
+                EXPECT_GT(p->color[kRed], 192);
+                EXPECT_EQ(p->color[kGreen], 255);
+            }
+            const Vec3& q = p->position;
+            farthest = std::max(farthest, std::sqrt(q.x * q.x + q.y * q.y + q.z * q.z));
+            widest = std::max(widest, p->size);
+        }
+        // For the first 0.2 s no spark is farther from the hit than the
+        // widest sparks are wide (sprites of `size` world units): the
+        // sprites lie over each other.
+        if (frame <= 6) {
+            EXPECT_LT(farthest, widest) << "frame " << frame;
+        }
+    }
+    // Three frames before the stop at 100 ms (t = 33, 66 and 99).
+    EXPECT_EQ(total, 60u);
+    EXPECT_TRUE(emitter.isEmpty());
 }
 
 } // namespace
