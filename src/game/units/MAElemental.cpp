@@ -70,10 +70,9 @@ const char* MAElemental::typeName() const {
     return "Elemental";
 }
 
-// MA 0x00137970
+// MA 0x00137970: a jump to MAMover::Update (no brain).
 void MAElemental::update(std::uint32_t dtMs) {
-    updateDefense();          // MA 0x00107270
-    MACorporal::update(dtMs); // MA 0x000e9530
+    MAMover::update(dtMs); // MA 0x00107410
 }
 
 // MA 0x001378b0

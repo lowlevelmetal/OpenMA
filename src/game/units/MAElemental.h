@@ -40,8 +40,8 @@ public:
     bool isValidParent(engine::MoeEntity* parent) override;
     // slot 4 (+0x10) MA 0x00137900: "Elemental".
     const char* typeName() const override;
-    // slot 7 (+0x1c) MA 0x00137970: MAMover's UpdateDefense, then
-    // MACorporal's Update (MAMover's Update inlined; no brain).
+    // slot 7 (+0x1c) MA 0x00137970: a jump to MAMover::Update (MA
+    // 0x00107410); no brain.
     void update(std::uint32_t dtMs) override;
     // slot 9 (+0x24) MA 0x001378b0: MAMover's.
     bool activate() override;

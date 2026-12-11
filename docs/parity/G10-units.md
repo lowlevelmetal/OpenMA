@@ -109,7 +109,7 @@ executable (0x0034c5e8, 0x0034c640-0x0034c677, 0x0034cc30, 0x00302254,
 | `MAElemental::~MAElemental` | `0x00137880`, `0x00137a50` (scalar deleting), `0x001379c0` (observer thunk) | verified | MAMover's |
 | `MAElemental::classInfo`, `typeName` | `0x00137870 MAElemental::GetClassInfo`, `0x00137900` | verified | 0x0034cc08; "Elemental" |
 | `MAElemental::isValidParent` | `0x00137910` | verified | as MAFlyer's |
-| `MAElemental::update` | `0x00137970` | verified | decomp: MAMover::UpdateDefense, MACorporal::Update (no brain) |
+| `MAElemental::update` | `0x00137970` | verified | assembly: a jump to MAMover::Update (MA 0x00107410); no brain |
 | `MAElemental::activate` | `0x001378b0` | verified | decomp: MAMover::Activate's answer |
 | `MAElemental::copyFrom` | `0x00137990` | verified | decomp: IsKindOf(MAElemental) asked, the answer dropped; MAMover::CopyFrom |
 | `MAElemental::syncModelToBody` | `0x00137980` | verified | as MAFlyer's |
