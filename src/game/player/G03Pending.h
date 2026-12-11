@@ -27,16 +27,9 @@ class SceneNode;
 
 namespace ma::game {
 
-// Unit G43: the target list MAPlayer embeds at +0xf8 (0x9c bytes).
-class TargetList;
 class MechArmor; // G07
 
 namespace g03_pending {
-
-// --- G43: the target list -------------------------------------------------------------------
-// MA 0x00116640 TargetList::TargetList, MA 0x001166d0 TargetList::~TargetList
-TargetList* TargetList_create();
-void TargetList_destroy(TargetList* list);
 
 } // namespace g03_pending
 } // namespace ma::game

@@ -21,6 +21,7 @@
 
 #include "core/Math.h"
 #include "game/entity/MADummyObj.h"
+#include "game/weapons/TargetList.h"
 
 #include <array>
 #include <cstdint>
@@ -40,7 +41,6 @@ class MAInput;
 class MAPlayerHUD;
 class PlayerController;
 class PlayerStats;
-class TargetList;
 
 class MAPlayer : public MADummyObj {
 public:
@@ -261,7 +261,8 @@ public:
     PlayerStats* stats() const { return m_stats.get(); }
     PlayerController* controller() const { return m_controller.get(); }
     MAPlayerHUD* hud() const { return m_hud; }
-    TargetList* targetList() const { return m_targetList; }
+    TargetList& targetList() { return m_targetList; }
+    const TargetList& targetList() const { return m_targetList; }
     std::uint32_t loadoutTemplate() const { return m_loadoutTemplate; }
     void setLoadoutTemplate(std::uint32_t uid) { m_loadoutTemplate = uid; }
     bool frozen() const { return m_frozen; }
@@ -298,7 +299,7 @@ private:
     std::unique_ptr<PlayerStats> m_stats;           // +0xec
     std::unique_ptr<PlayerController> m_controller; // +0xf0
     MAPlayerHUD* m_hud = nullptr;                   // +0xf4 (owned; deleted through its slot 0)
-    TargetList* m_targetList = nullptr;             // +0xf8 (embedded, 0x9c bytes; unit G43)
+    TargetList m_targetList;                        // +0xf8 (0x9c bytes in the original)
     std::uint32_t m_loadoutTemplate = 0;            // +0x194 the vehicle's template
     bool m_frozen = false;                          // +0x198
     std::array<PowerupTimer, 1> m_powerupTimers{};  // +0x19c

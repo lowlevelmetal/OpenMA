@@ -84,8 +84,8 @@ const MAPlayer* asMAPlayer(const MoeEntity* entity) {
 }
 
 // MA 0x000d3fe0 MAPlayer::MAPlayer
+// (the target list is MA 0x00116640 TargetList::TargetList)
 MAPlayer::MAPlayer() {
-    m_targetList = pending::TargetList_create();
     m_flags |= engine::moe_flag::Group;
 }
 
@@ -93,8 +93,6 @@ MAPlayer::MAPlayer() {
 // 0x001166d0), then MADummyObj's (MA 0x0017c130).
 MAPlayer::~MAPlayer() {
     m_bettyQueue.clear();
-    if (m_targetList != nullptr)
-        pending::TargetList_destroy(m_targetList);
 }
 
 // MA 0x000d42b0 MAPlayer::Create

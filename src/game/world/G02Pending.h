@@ -63,14 +63,6 @@ using engine::MoeEntity;
 void FileManager_SetContentCacheEnabled(bool on);
 void ContentCache_Clear();
 
-// --- G43: weapon group references ---------------------------------------------------------------
-// MAWpnGrpRef (MA 0x00127c60): its group template UID +0x74 and the values
-// +0x78/+0x7c/+0x80 copied to the MAWpnGrp (MA 0x001132f0: +0xac, +0xa8,
-// +0xb0); MAWpnGrp +0xa0, the barrel template.
-std::uint32_t MAWpnGrpRef_GroupTemplate(MoeEntity* ref);
-void MAWpnGrp_CopyFromRef(MoeEntity* group, MoeEntity* ref);
-std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* group);
-
 // --- G13 roads ---------------------------------------------------------------------------------
 // MA 0x001206c0 (filed under G13 by the plan; GameRandom's destructor, ported here).
 

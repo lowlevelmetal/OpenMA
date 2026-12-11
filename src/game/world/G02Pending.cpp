@@ -15,18 +15,4 @@ void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear");
 }
 
-std::uint32_t MAWpnGrpRef_GroupTemplate(MoeEntity* /*ref*/) {
-    MA_PENDING(0x00127c60, "MAWpnGrpRef +0x74");
-    return {};
-}
-
-void MAWpnGrp_CopyFromRef(MoeEntity* /*group*/, MoeEntity* /*ref*/) {
-    MA_PENDING(0x001132f0, "MAWpnGrp +0xa8/+0xac/+0xb0");
-}
-
-std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* /*group*/) {
-    MA_PENDING(0x001132f0, "MAWpnGrp +0xa0");
-    return {};
-}
-
 } // namespace ma::game::g02_pending
