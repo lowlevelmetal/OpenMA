@@ -183,5 +183,6 @@ void caseXgfxVertexProgram(Ctx& c);
 void caseXgfxCombiners(Ctx& c);
 void caseXgfxTargets(Ctx& c);
 void caseXgfxBuffers(Ctx& c);
+void caseXgfxTexelCopy(Ctx& c);
 
 } // namespace conformance

@@ -87,6 +87,14 @@ public:
                std::uint32_t stencil);
     void SetViewport(const D3DVIEWPORT8& viewport);
     void GetViewport(D3DVIEWPORT8& viewport) const { viewport = m_viewport; }
+    // D3DDevice_SetScreenSpaceOffset (MA 0x00265560): every vertex's screen
+    // position is moved by (kScreenSpaceOffsetBias + x, kScreenSpaceOffsetBias
+    // + y) back-buffer pixels (render::FixedState::screenOffset), and the
+    // programs' c[-37] holds the move. The default state (resetState, as MA
+    // 0x0026a840) sets (0, 0); the game never calls it.
+    void SetScreenSpaceOffset(float x, float y);
+    // OpenMA: the move SetScreenSpaceOffset stored (the bias included).
+    Vec2 screenSpaceOffset() const { return m_screenSpaceOffset; }
     Surface* GetBackBuffer() { return &m_backBuffer; }
     Surface* GetRenderTarget() { return m_target; }
     Surface* GetDepthStencilSurface() { return m_depthSurface; }
@@ -236,6 +244,7 @@ private:
     std::uint32_t m_baseVertex = 0;
 
     D3DVIEWPORT8 m_viewport;
+    Vec2 m_screenSpaceOffset{}; // device + 0xaa8 / + 0xaac
     Surface m_backBuffer;
     Surface m_autoDepth;
     Surface* m_target = &m_backBuffer;
@@ -245,6 +254,7 @@ private:
 
     std::unordered_map<std::string, render::ShaderHandle> m_shaders;
     std::vector<float> m_constants; // the USER_BLOCK of the current draw
+    std::vector<std::byte> m_padded; // a draw's vertices with their tail past the stream (streamFit)
 
     render::TextureHandle m_gammaCopy, m_gammaLut;
     render::Extent2D m_gammaCopySize;

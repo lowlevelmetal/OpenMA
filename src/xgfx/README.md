@@ -41,6 +41,20 @@ Vertex programs keep the Xbox's screen-space output: the program writes
 oPos through the viewport constants (the XDK's epilogue), and the
 translated shader maps it back to clip space with the same constants.
 
+Every vertex is moved by the D3D library's screen-space offset, 0.53125
+back-buffer pixels right and down (MA 0x00265560 SetScreenSpaceOffset with
+the (0, 0) of the library's default state; `kScreenSpaceOffsetBias`), as the
+library moves them on all three paths (fixed function, programs through
+c[-37], pre-transformed vertices). It puts Direct3D's integer pixel centres
+on the samples at (i + 0.5): a quad whose corners the 2D layer moves by -0.5
+samples every texel inside it, so the game's point-sampled render-target
+copies (the terrain lightmap every frame) are exact.
+
+A vertex shader wider than the stream's stride is drawn as the NV2A draws
+it: each element at its declared offset, reading into the next vertex, and
+zeros where the last vertex runs past the buffer (`streamFit`; the game's
+salvage auras). Vertices themselves past the end are refused with a warning.
+
 Point sprites follow the Xbox library: with `D3DRS_POINTSPRITEENABLE` the
 texture stages start at stage 3 (the D3D library's texture-stage set-up,
 MA 0x00270ed0), where the game binds its particles' texture and operations;

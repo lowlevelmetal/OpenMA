@@ -325,15 +325,17 @@ void setTransformConstants(xgfx::Device& x, const Mat44& world, int base = 0) {
 }
 
 // The CPU reference state of a program with the device's constants and the
-// viewport constants the device keeps.
+// viewport constants the device keeps (c[-37] holds the screen-space offset,
+// as the D3D library's, MA 0x00266ec0).
 nv::ExecutionState referenceState(xgfx::Device& x) {
     nv::ExecutionState st;
     for (int n = -nv::kConstantBias; n < static_cast<int>(nv::kConstantCount) - nv::kConstantBias; ++n)
         x.GetVertexShaderConstant(n, st.constants[static_cast<std::size_t>(n + nv::kConstantBias)].data(), 1);
     D3DVIEWPORT8 vp;
     x.GetViewport(vp);
+    const Vec2 offset = x.screenSpaceOffset();
     st.constants[58] = {vp.Width * 0.5f, -(vp.Height * 0.5f), 16777215.0f, 1.0f};
-    st.constants[59] = {vp.X + vp.Width * 0.5f, vp.Y + vp.Height * 0.5f, 0.0f, 0.0f};
+    st.constants[59] = {vp.X + offset.x + vp.Width * 0.5f, vp.Y + offset.y + vp.Height * 0.5f, 0.0f, 0.0f};
     return st;
 }
 
@@ -1751,19 +1753,135 @@ void caseXgfxBuffers(Ctx& c) {
                                      {288, 256, 0.5f, 1, colors[1], 0, 0}}};
     x.DrawVerticesUP(D3DPT_QUADLIST, 4, quad.data(), sizeof(XV));
     c.probeXgfx(336, 208, rgbOf(rgbfOf(colors[1])), "quad list", 2);
-    // A line loop: the closing edge (left side) is drawn. Odd back-buffer
-    // coordinates land on pixel centres of the half-size conformance target,
-    // so every sample is covered at any MSAA level.
-    const std::array<XV, 4> loop = {{{433.0f, 161.0f, 0.5f, 1, colors[3], 0, 0},
-                                     {561.0f, 161.0f, 0.5f, 1, colors[3], 0, 0},
-                                     {561.0f, 289.0f, 0.5f, 1, colors[3], 0, 0},
-                                     {433.0f, 289.0f, 0.5f, 1, colors[3], 0, 0}}};
+    // A line loop: the closing edge (left side) is drawn. Back-buffer
+    // coordinates one screen-space offset (kScreenSpaceOffsetBias) short of
+    // odd ones land on pixel centres of the half-size conformance target, so
+    // every sample is covered at any MSAA level.
+    const float lo = 433.0f - kScreenSpaceOffsetBias, hi = 561.0f - kScreenSpaceOffsetBias;
+    const float top = 161.0f - kScreenSpaceOffsetBias, bottom = 289.0f - kScreenSpaceOffsetBias;
+    const std::array<XV, 4> loop = {{{lo, top, 0.5f, 1, colors[3], 0, 0},
+                                     {hi, top, 0.5f, 1, colors[3], 0, 0},
+                                     {hi, bottom, 0.5f, 1, colors[3], 0, 0},
+                                     {lo, bottom, 0.5f, 1, colors[3], 0, 0}}};
     x.DrawVerticesUP(D3DPT_LINELOOP, 4, loop.data(), sizeof(XV));
-    c.probeXgfx(433.0f, 224, rgbOf(rgbfOf(colors[3])), "line loop, closing edge", 2);
-    c.probeXgfx(496, 161.0f, rgbOf(rgbfOf(colors[3])), "line loop, first edge", 2);
+    c.probeXgfx(lo, 224, rgbOf(rgbfOf(colors[3])), "line loop, closing edge", 2);
+    c.probeXgfx(496, top, rgbOf(rgbfOf(colors[3])), "line loop, first edge", 2);
     c.probeXgfx(496, 224, {0, 0, 0}, "line loop, inside", 2);
+
+    // A vertex shader wider than the stream's stride (StreamFit): XYZ |
+    // NORMAL vertices, 24 bytes, drawn with the XYZ | NORMAL | TEX1 vertex
+    // (32 bytes), as the game draws the salvage auras (ModifierShaderA, FVF
+    // 0x1003, over XYZ | NORMAL meshes). Each vertex's texture coordinate
+    // reads the next vertex's first bytes and the last vertex's runs 8 bytes
+    // past the buffer; the NV2A draws it, and so must xgfx.
+    struct PN {
+        float x, y, z, nx, ny, nz;
+    };
+    xgfx::VertexBuffer* narrow = c.keep(x.CreateVertexBuffer(4 * sizeof(PN)), "narrow vertex buffer");
+    if (!narrow)
+        return;
+    const auto pnQuad = [](const Vec3& centre, float s) {
+        return std::array<PN, 4>{{{centre.x - s, centre.y + s, centre.z, 0, 0, -1},
+                                  {centre.x + s, centre.y + s, centre.z, 0, 0, -1},
+                                  {centre.x - s, centre.y - s, centre.z, 0, 0, -1},
+                                  {centre.x + s, centre.y - s, centre.z, 0, 0, -1}}};
+    };
+    const Vec3 wideAt{-5.0f, -3.8f, 10.0f}, pastAt{-1.5f, -3.8f, 10.0f};
+    const auto wide = pnQuad(wideAt, 0.8f);
+    std::memcpy(narrow->Lock(0, sizeof(wide)), wide.data(), sizeof(wide));
+    narrow->Unlock();
+    const D3DCOLOR factor = D3DCOLOR_ARGB(255, 90, 200, 220);
+    x.SetRenderState(D3DRS_TEXTUREFACTOR, factor);
+    stageSelect(x, 0, D3DTA_TFACTOR, D3DTA_TFACTOR);
+    x.SetVertexShader(Fvf::XYZ | Fvf::Normal | Fvf::texCount(1));
+    x.SetStreamSource(0, narrow, sizeof(PN));
+    x.DrawVertices(D3DPT_TRIANGLESTRIP, 0, 4);
+    const Vec2 wideCentre = project(wideAt);
+    c.probeXgfx(wideCentre.x, wideCentre.y, rgbOf(rgbfOf(factor)), "vertex shader wider than the stride", 2);
+    // Vertices past the end (2..5 of 4) do not match their data: refused.
+    const auto past = pnQuad(pastAt, 0.8f);
+    std::memcpy(narrow->Lock(0, sizeof(past)), past.data(), sizeof(past));
+    narrow->Unlock();
+    x.DrawVertices(D3DPT_TRIANGLESTRIP, 2, 4);
+    if (x.lastError().find("past the end") == std::string::npos)
+        c.errors().push_back("xgfx: a draw of vertices past the end of the buffer was not refused");
+    const Vec2 pastCentre = project(pastAt);
+    c.probeXgfx(pastCentre.x, pastCentre.y, {0, 0, 0}, "vertices past the end: not drawn", 2);
     x.SetStreamSource(0, nullptr, 0);
     x.SetIndices(nullptr, 0);
+    x.Present();
+}
+
+void caseXgfxTexelCopy(Ctx& c) {
+    // The D3D library's screen-space offset (kScreenSpaceOffsetBias): a
+    // point-sampled copy of a 256x256 texture into a 256x256 render target
+    // through a pre-transformed quad whose corners are moved by -0.5, as the
+    // game's overlay material copies a terrain's lightmap each frame (MA
+    // 0x0003a240 InternalMaterial::renderSourceToTarget through Sprite2DMgr,
+    // MA 0x000481e0), gives every texel back in its place: each pixel samples
+    // u = (i + 0.46875) / 256. Without the offset the pixel centres sample
+    // the texel edges and the copy moves by a texel. The target is drawn
+    // back magnified (8 back-buffer pixels a texel) and probed texel by
+    // texel at two of its corners.
+    xgfx::Device& x = c.xgfx();
+    beginXgfx(x, D3DCOLOR_ARGB(255, 0, 0, 0));
+    x.SetRenderState(D3DRS_LIGHTING, 0);
+    x.SetRenderState(D3DRS_ZENABLE, 0);
+    x.SetVertexShader(kFvfXV);
+    stageSelect(x, 0, D3DTA_TEXTURE, D3DTA_TEXTURE);
+    x.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+    x.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
+    x.SetTextureStageState(0, D3DTSS_MIPFILTER, D3DTEXF_NONE);
+    constexpr std::uint32_t kSize = 256;
+    // Neighbours differ by at least 53 in some channel.
+    const auto texel = [](std::uint32_t i, std::uint32_t j) {
+        return D3DCOLOR_ARGB(255, (i * 97u) & 0xFFu, (j * 89u) & 0xFFu, ((i + j) * 53u) & 0xFFu);
+    };
+    std::vector<D3DCOLOR> texels(std::size_t{kSize} * kSize);
+    for (std::uint32_t j = 0; j < kSize; ++j)
+        for (std::uint32_t i = 0; i < kSize; ++i)
+            texels[std::size_t{j} * kSize + i] = texel(i, j);
+    xgfx::Texture* source = argbTexture(c, kSize, kSize, D3DFMT_A8R8G8B8, texels);
+    xgfx::Texture* target =
+        c.keep(x.CreateTexture(kSize, kSize, 1, D3DUSAGE_RENDERTARGET, D3DFMT_A8R8G8B8), "copy target");
+    if (!source || !target)
+        return;
+    xgfx::Surface* back = x.GetBackBuffer();
+    xgfx::Surface* depth = x.GetDepthStencilSurface();
+    x.SetRenderTarget(target->GetSurfaceLevel(0), nullptr);
+    x.SetTexture(0, source);
+    const float edge = static_cast<float>(kSize) - 0.5f;
+    const std::array<XV, 4> copy = {{{-0.5f, -0.5f, 0.5f, 1, 0xFFFFFFFF, 0, 0},
+                                     {edge, -0.5f, 0.5f, 1, 0xFFFFFFFF, 1, 0},
+                                     {-0.5f, edge, 0.5f, 1, 0xFFFFFFFF, 0, 1},
+                                     {edge, edge, 0.5f, 1, 0xFFFFFFFF, 1, 1}}};
+    drawUP(x, D3DPT_TRIANGLESTRIP, copy);
+    x.SetRenderTarget(back, depth);
+    x.SetTexture(0, target);
+    // Texels i0..i0+39, j0..j0+59 of the target over half the back buffer.
+    const auto show = [&](float left, std::uint32_t i0, std::uint32_t j0) {
+        const float n = static_cast<float>(kSize);
+        const float u0 = static_cast<float>(i0) / n, u1 = static_cast<float>(i0 + 40) / n;
+        const float v0 = static_cast<float>(j0) / n, v1 = static_cast<float>(j0 + 60) / n;
+        const std::array<XV, 4> q = {{{left, 0.0f, 0.5f, 1, 0xFFFFFFFF, u0, v0},
+                                      {left + 320.0f, 0.0f, 0.5f, 1, 0xFFFFFFFF, u1, v0},
+                                      {left, 480.0f, 0.5f, 1, 0xFFFFFFFF, u0, v1},
+                                      {left + 320.0f, 480.0f, 0.5f, 1, 0xFFFFFFFF, u1, v1}}};
+        drawUP(x, D3DPT_TRIANGLESTRIP, q);
+        const auto probeTexel = [&](std::uint32_t di, std::uint32_t dj) {
+            c.probeXgfx(left + 8.0f * static_cast<float>(di) + 4.0f, 8.0f * static_cast<float>(dj) + 4.0f,
+                        rgbOf(rgbfOf(texel(i0 + di, j0 + dj))),
+                        std::format("copied texel {},{}", i0 + di, j0 + dj), 1);
+        };
+        for (std::uint32_t di = 0; di < 40; ++di)
+            for (const std::uint32_t dj : {0u, 1u, 30u, 58u, 59u})
+                probeTexel(di, dj);
+        for (std::uint32_t dj = 0; dj < 60; ++dj)
+            for (const std::uint32_t di : {0u, 1u, 20u, 38u, 39u})
+                probeTexel(di, dj);
+    };
+    show(0.0f, 0, 0);
+    show(320.0f, kSize - 40, kSize - 60);
     x.Present();
 }
 

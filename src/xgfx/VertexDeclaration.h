@@ -62,4 +62,28 @@ std::optional<InputBinding> bindFvf(std::uint32_t fvf);
 // shader built on the RHI prelude.
 const char* inputExpression(render::VertexSemantic slot);
 
+// Where a draw's vertices lie in a stream of `size` bytes: vertices up to
+// `hi`, `stride` bytes apart, each read to `vertexBytes` (the end of the
+// declaration's last element, the vertex shader's width).
+//
+// The stride is the stream's (MA 0x00263aa0 D3DDevice_SetStreamSource keeps
+// it per stream at 0x00272750 and marks the attribute formats dirty when it
+// changes) and each element is read at its declared offset from the vertex's
+// start, whatever the stride: a vertex shader wider than the stride reads the
+// next vertex's first bytes, and the last vertex reads past the end of the
+// buffer. The game does it: MA 0x000415a0 mgMesh::SetVertexShader compares
+// the shader's FVF with the vertex data's only in an assertion the retail
+// build drops, so MAModSubObjectAlphaFalloff (MA 0x00156830) binds its
+// ModifierShaderA (program 0x0034de28, FVF 0x1003: 32-byte vertices) to the
+// salvage pickups' aura meshes, whose vertex data is XYZ | NORMAL (24 bytes:
+// Models\Environment\Salvage\*\Meshes\aura*.geomVert), and the Xbox draws
+// them. What the NV2A reads after the buffer is whatever memory follows it
+// (inferred: the GPU reads memory with no bounds); xgfx reads zeros there.
+enum class StreamFit {
+    Inside,         // every byte read is in the stream
+    TailPastEnd,    // the last vertex's bytes beyond the stride run past the end
+    VerticesPastEnd // vertices themselves run past the end (a draw that does not match its data)
+};
+StreamFit streamFit(std::uint64_t hi, std::uint32_t stride, std::uint64_t vertexBytes, std::uint64_t size);
+
 } // namespace ma::xgfx

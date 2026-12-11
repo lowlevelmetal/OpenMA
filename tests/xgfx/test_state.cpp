@@ -253,6 +253,34 @@ TEST(VertexDeclaration, FvfRegisters) {
     EXPECT_FALSE(bindFvf(Fvf::XYZRHW));
 }
 
+TEST(VertexDeclaration, StreamFitDrawsAVertexShaderWiderThanTheStride) {
+    // The salvage aura: 43 XYZ | NORMAL vertices (24 bytes, 1032 in all)
+    // drawn with ModifierShaderA's FVF 0x1003 vertex (32 bytes). The last
+    // vertex's texture coordinate runs 8 bytes past the buffer; the NV2A
+    // draws it.
+    const auto wide = bindFvf(Fvf::XYZ | Fvf::Normal | Fvf::texCount(1));
+    ASSERT_TRUE(wide);
+    EXPECT_EQ(wide->layout.stride, 32);
+    EXPECT_EQ(streamFit(42, 24, 32, 1032), StreamFit::TailPastEnd);
+    EXPECT_EQ(streamFit(41, 24, 32, 1032), StreamFit::Inside); // reads vertex 42's first 8 bytes
+    EXPECT_EQ(streamFit(42, 24, 24, 1032), StreamFit::Inside);
+    // Vertices past the end do not match their data.
+    EXPECT_EQ(streamFit(43, 24, 32, 1032), StreamFit::VerticesPastEnd);
+    EXPECT_EQ(streamFit(43, 24, 24, 1032), StreamFit::VerticesPastEnd);
+    EXPECT_EQ(streamFit(42, 24, 32, 1031), StreamFit::VerticesPastEnd);
+    // A narrower vertex shader needs the last vertex only to its width.
+    EXPECT_EQ(streamFit(3, 32, 12, 3 * 32 + 12), StreamFit::Inside);
+    EXPECT_EQ(streamFit(3, 32, 12, 3 * 32 + 11), StreamFit::VerticesPastEnd);
+}
+
+TEST(StateMapping, ScreenSpaceOffsetBias) {
+    // MA 0x00265560 adds the float at 0x002717b4 (0x3f080000) to the
+    // offset it is given: a quad with corners at -0.5 starts 0.03125 pixel
+    // into the target, so pixel i samples (i + 0.46875) / width.
+    EXPECT_EQ(std::bit_cast<std::uint32_t>(kScreenSpaceOffsetBias), 0x3f080000u);
+    EXPECT_EQ(0.5f - (-0.5f + kScreenSpaceOffsetBias), 0.46875f);
+}
+
 TEST(Swizzle, MortonOrderXFirst) {
     const Swizzler s(4, 4);
     EXPECT_EQ(s.offset(0, 0), 0u);

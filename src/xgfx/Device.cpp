@@ -195,6 +195,9 @@ void Device::resetState() {
     m_indices = nullptr;
     m_baseVertex = 0;
     m_viewport = {0, 0, m_present.BackBufferWidth, m_present.BackBufferHeight, 0.0f, 1.0f};
+    // MA 0x0026a840 (the D3D library's default state) ends with
+    // SetScreenSpaceOffset(0, 0).
+    SetScreenSpaceOffset(0.0f, 0.0f);
 }
 
 // --- Passes ------------------------------------------------------------------------
@@ -422,6 +425,11 @@ void Device::Clear(std::uint32_t count, const D3DRECT* rects, std::uint32_t flag
 void Device::SetViewport(const D3DVIEWPORT8& viewport) {
     m_viewport = viewport;
     applyViewport();
+}
+
+// MA 0x00265560 D3DDevice_SetScreenSpaceOffset
+void Device::SetScreenSpaceOffset(float x, float y) {
+    m_screenSpaceOffset = {kScreenSpaceOffsetBias + x, kScreenSpaceOffsetBias + y};
 }
 
 bool Device::SetRenderTarget(Surface* target, Surface* depth) {
@@ -916,16 +924,21 @@ void Device::packConstants(bool program) {
                         sizeof(float) * 4);
         // The viewport constants c[-38] (scale) and c[-37] (offset) the D3D
         // runtime keeps for programs' screen-space positions (back buffer
-        // pixels; z in depth buffer units).
+        // pixels; z in depth buffer units). The offset holds the screen-space
+        // offset, as MA 0x00266ec0 computes it (X + offset + W / 2). The
+        // shader maps oPos back to clip space with these constants and
+        // ma_finishPosition adds the offset again (FixedState::screenOffset),
+        // so a program with the XDK epilogue lands where the Xbox put it, and
+        // one that writes oPos itself lands at oPos, as on the NV2A.
         const D3DVIEWPORT8& v = m_viewport;
         const float w = static_cast<float>(v.Width), h = static_cast<float>(v.Height);
         float zScale = kZScale * (v.MaxZ - v.MinZ);
         if (zScale == 0.0f)
             zScale = 1.0f;
         putVec4(c, base + kViewportScaleConstant, {w * 0.5f, -h * 0.5f, zScale, 1.0f});
-        putVec4(
-            c, base + kViewportOffsetConstant,
-            {static_cast<float>(v.X) + w * 0.5f, static_cast<float>(v.Y) + h * 0.5f, kZScale * v.MinZ, 0.0f});
+        putVec4(c, base + kViewportOffsetConstant,
+                {static_cast<float>(v.X) + m_screenSpaceOffset.x + w * 0.5f,
+                 static_cast<float>(v.Y) + m_screenSpaceOffset.y + h * 0.5f, kZScale * v.MinZ, 0.0f});
         return;
     }
     const Mat44& world = m_transforms[D3DTS_WORLD];
@@ -1024,6 +1037,7 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
                            static_cast<float>(m_viewport.Height),
                            m_viewport.MinZ,
                            m_viewport.MaxZ};
+    c.fixed.screenOffset = m_screenSpaceOffset;
     c.blendConstant = colorToVec4(m_rs[D3DRS_BLENDCOLOR]);
     for (std::uint32_t s = 0; s < kStageCount; ++s)
         if (kinds[s] != TextureKind::None && m_textures[s])
@@ -1079,18 +1093,33 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
         }
     }
 
+    // Bytes [begin, stop) of `data` (`size` bytes) in per-frame memory, the
+    // bytes past `size` zero (streamFit: the tail of a vertex shader wider
+    // than the stride, where the NV2A reads the memory after the buffer).
+    const auto uploadVertices = [this](const std::byte* data, std::uint64_t size, std::uint64_t begin,
+                                       std::uint64_t stop) {
+        if (stop <= size)
+            return m_rhi.uploadTransient(render::BufferKind::Vertex,
+                                         std::span(data + begin, static_cast<std::size_t>(stop - begin)));
+        m_padded.assign(static_cast<std::size_t>(stop - begin), std::byte{0});
+        std::memcpy(m_padded.data(), data + begin, static_cast<std::size_t>(size - begin));
+        return m_rhi.uploadTransient(render::BufferKind::Vertex, std::span<const std::byte>(m_padded));
+    };
     if (upData) {
-        c.vertices = m_rhi.uploadTransient(render::BufferKind::Vertex,
-                                           std::span(upData, static_cast<std::size_t>(end)));
+        // The caller's vertices end with the last vertex's stride (a vertex
+        // shader wider than the stride reads zeros after them).
+        c.vertices = uploadVertices(upData, std::min(end, (hi + 1) * layout.stride), 0, end);
     } else {
         if (!m_stream) {
             fail("draw without a stream source");
             return;
         }
         VertexBuffer& vb = *m_stream;
-        if (end > vb.m_data.size()) {
-            // The vertex shader and stride are named: a vertex wider than
-            // the stream's stride is a shader that does not match the data.
+        const StreamFit fit = streamFit(hi, layout.stride, vertexBytes, vb.m_data.size());
+        if (fit == StreamFit::VerticesPastEnd) {
+            // The vertex shader and stride are named. Vertices past the end
+            // are a draw that does not match its data; a vertex shader that
+            // is only wider than the stride is drawn (StreamFit::TailPastEnd).
             fail(std::format("draw reads vertices past the end of the vertex buffer ({} > {} bytes: vertices "
                              "{}..{}, stride {}, {}-byte vertex of vertex shader 0x{:x})",
                              end, vb.m_data.size(), lo, hi, layout.stride, vertexBytes, m_vertexShader));
@@ -1098,12 +1127,8 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
         }
         vb.m_frame = &m_frame;
         vb.m_lastDrawFrame = m_frame;
-        if (vb.m_volatile) {
-            const std::uint64_t begin = lo * layout.stride;
-            c.vertices =
-                m_rhi.uploadTransient(render::BufferKind::Vertex,
-                                      std::span(vb.m_data).subspan(static_cast<std::size_t>(begin),
-                                                                   static_cast<std::size_t>(end - begin)));
+        if (vb.m_volatile || fit == StreamFit::TailPastEnd) {
+            c.vertices = uploadVertices(vb.m_data.data(), vb.m_data.size(), lo * layout.stride, end);
             if (indexed)
                 base -= static_cast<std::int64_t>(lo);
             else

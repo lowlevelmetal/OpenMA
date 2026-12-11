@@ -607,7 +607,8 @@ struct FixedState {
     // width 0 = the current viewport in target pixels.
     Viewport rhwViewport{};
     // Added to every vertex's screen position, in rhwViewport pixels (the
-    // Xbox's SetScreenSpaceOffset; 0 by default).
+    // Xbox's SetScreenSpaceOffset; 0 by default, xgfx gives every draw the
+    // D3D library's 0.53125, xgfx::kScreenSpaceOffsetBias).
     Vec2 screenOffset{0, 0};
 };
 
