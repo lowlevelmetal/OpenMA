@@ -197,6 +197,13 @@ private:
               std::span<const std::uint16_t> indices, const std::byte* upData, std::uint32_t upStride);
     render::ShaderHandle shaderFor(std::array<render::TextureKind, 4>& textures, std::uint8_t& stagesUsed);
     void packConstants(bool program);
+    // OPENMA_DEBUG_XGFX_TRACE: whether this frame's draws are traced, one
+    // draw's description, and the frame's file written at Present.
+    bool tracing() const;
+    void traceDraw(std::uint32_t primitive, std::uint32_t count, std::uint32_t firstVertex,
+                   std::span<const std::uint16_t> indices, const std::byte* upData,
+                   const render::VertexLayout& layout, const std::array<render::TextureKind, 4>& kinds);
+    void flushTrace();
     render::TextureHandle depthFor(Surface* depth, render::Extent2D size);
     void applyGamma();
 
@@ -238,6 +245,9 @@ private:
 
     std::unordered_map<std::string, render::ShaderHandle> m_shaders;
     std::vector<float> m_constants; // the USER_BLOCK of the current draw
+
+    std::string m_trace; // the traced frame's draws so far
+    std::uint32_t m_traceDraws = 0;
 
     render::TextureHandle m_gammaCopy, m_gammaLut;
     render::Extent2D m_gammaCopySize;

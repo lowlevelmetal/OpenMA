@@ -75,13 +75,27 @@ struct StageKey {
 struct FixedPixelKey {
     std::array<StageKey, 4> stages{};
     bool specular = false; // D3DRS_SPECULARENABLE: the specular colour is added
+    // The stage the texture stages start at: 0, or 3 with
+    // D3DRS_POINTSPRITEENABLE (kPointSpriteFirstStage).
+    std::uint8_t firstStage = 0;
 
     bool operator==(const FixedPixelKey&) const = default;
-    // The stages that run (up to the first COLOROP DISABLE).
-    std::uint32_t activeStages() const;
+    // One past the last stage that runs: the stages run from firstStage up
+    // to the first COLOROP DISABLE.
+    std::uint32_t stageEnd() const;
     // bit n: stage n reads its texture or texture coordinates.
     std::uint8_t stagesUsingTextures() const;
 };
+
+// The stage the D3D library's texture-stage combiner setup starts at with
+// point sprites on (MA 0x00270ed0, the 0x800 update that
+// D3DRS_POINTSPRITEENABLE marks): stage 3. Stages 0-2 do not run and their
+// textures are not read; stage 3's TEXTURE is its own texture (T3) and its
+// CURRENT the diffuse colour, as for a first stage. The game binds its
+// sprites' texture and operations to stage 3 (MA 0x0003a170
+// PointSpriteMesh's pass parameter) and leaves stages 0-2 as the previous
+// draw set them.
+inline constexpr std::uint8_t kPointSpriteFirstStage = 3;
 
 VertexPart fixedVertexPart(const FixedVertexKey& key);
 PixelPart fixedPixelPart(const FixedPixelKey& key);

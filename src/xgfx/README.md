@@ -41,8 +41,17 @@ Vertex programs keep the Xbox's screen-space output: the program writes
 oPos through the viewport constants (the XDK's epilogue), and the
 translated shader maps it back to clip space with the same constants.
 
+Point sprites follow the Xbox library: with `D3DRS_POINTSPRITEENABLE` the
+texture stages start at stage 3 (the D3D library's texture-stage set-up,
+MA 0x00270ed0), where the game binds its particles' texture and operations;
+stages 0-2 do not run.
+
 Development aids: `OPENMA_DEBUG_XGFX_SHADERS=<folder>` writes every
-generated shader's sources there.
+generated shader's sources there; `OPENMA_DEBUG_XGFX_TRACE=<first>[-<last>]`
+writes every draw of those frames (counted by Present) to
+`xgfx-trace-<frame>.txt` in the working directory, with its primitive and
+counts, stream and first vertex, vertex shader, texture stages or combiner
+program, textures and render states, to see why a draw comes out wrong.
 
 Tests: `tests/xgfx` (decoder on hand-built words, CPU references, every
 generated shader compiled for both backends with glslang; with
