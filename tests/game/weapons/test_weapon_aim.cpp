@@ -16,6 +16,7 @@
 
 #include <gtest/gtest.h>
 
+#include <bit>
 #include <cmath>
 
 namespace ma::game {
@@ -60,6 +61,10 @@ TEST_F(WeaponAim, AnglesHeadingsAndFlatRanges) {
     EXPECT_NEAR(MAWpnGrp::headingOf({1.0f, 0.0f, 0.0f}), 1.5707963, 1e-7);
     EXPECT_TRUE(MAWpnGrp::withinRangeXZ({3.0f, 100.0f, 4.0f}, {}, 5.0f)); // the height is ignored
     EXPECT_FALSE(MAWpnGrp::withinRangeXZ({3.0f, 0.0f, 4.0f}, {}, 4.99f));
+    // The listing's `TEST AH,1` after FCOMPP: an unordered comparison is out of
+    // range.
+    EXPECT_FALSE(MAWpnGrp::withinRangeXZ({3.0f, 0.0f, 4.0f}, {}, std::nanf("")));
+    EXPECT_FALSE(MAWpnGrp::withinRangeXZ({std::nanf(""), 0.0f, 4.0f}, {}, 5.0f));
 }
 
 // MA 0x00114160: the best aligned link wins (the first of equals); the link
@@ -99,6 +104,8 @@ TEST_F(WeaponAim, RangeAndArc) {
     EXPECT_FALSE(MAWpnGrp::inRange(&ahead, &shooter, 49.9f, false));
     EXPECT_TRUE(MAWpnGrp::inRange(&ahead, &shooter, 40.0f, true));
     EXPECT_FALSE(MAWpnGrp::inRange(&noBody, &shooter, 1000.0f, false));
+    // Unordered (`TEST AH,1` after FCOMPP): out of range.
+    EXPECT_FALSE(MAWpnGrp::inRange(&ahead, &shooter, std::nanf(""), false));
     EXPECT_TRUE(MAWpnGrp::inArc(&ahead, &shooter, 40.0f)); // 36.9 degrees off the heading
     EXPECT_FALSE(MAWpnGrp::inArc(&ahead, &shooter, 30.0f));
     EXPECT_FALSE(MAWpnGrp::inArc(&right, &shooter, 80.0f)); // 90 degrees off
@@ -290,6 +297,21 @@ TEST_F(WeaponAim, ProbesScoreASyntheticObstacleSet) {
     request.probeLength = 5.0f;
     EXPECT_TRUE(MAWpnGrp::findClearDirection(2.0f, request, dir, hit));
     EXPECT_EQ(dir, (Vec3{0.0f, 0.0f, 1.0f}));
+
+    // Every candidate blocked at 0: no candidate is the farthest. With a
+    // negative minimum the original copies the stack slot before the first
+    // candidate, where it built the last probe: probeLength times the last
+    // candidate (the second turn, -30 * -0.017453292 radians), per float.
+    wallNode.at = 0.0f;
+    request.probeLength = 20.0f;
+    request.minDistance = -1.0f;
+    EXPECT_TRUE(MAWpnGrp::findClearDirection(2.0f, request, dir, hit));
+    const Vec3 last =
+        rotateY({0.0f, 0.0f, 1.0f}, static_cast<float>(-30.0 * std::bit_cast<float>(0xbc8efa35u)));
+    EXPECT_EQ(dir, (Vec3{static_cast<float>(20.0 * last.x), static_cast<float>(20.0 * last.y),
+                         static_cast<float>(20.0 * last.z)}));
+    request.minDistance = 0.0f;
+    EXPECT_FALSE(MAWpnGrp::findClearDirection(2.0f, request, dir, hit));
 
     MAWpnGrp::setSpatialDatabaseForTests(nullptr);
     wallNode.setOwner(nullptr);

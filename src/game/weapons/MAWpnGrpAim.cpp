@@ -144,11 +144,13 @@ X87 MAWpnGrp::headingOf(const Vec3& v) {
 }
 
 // MA 0x00114120 (unnamed; OpenMA: WithinRangeXZ): everything at 53 bits.
+// The listing's test (FCOMPP, `TEST AH,1`) answers false when r*r is below
+// the sum or the comparison is unordered: a NaN is out of range.
 bool MAWpnGrp::withinRangeXZ(const Vec3& a, const Vec3& b, float r) {
     const X87 dx = static_cast<X87>(a.x) - b.x;
     const X87 dz = static_cast<X87>(a.z) - b.z;
     const X87 s = dx * dx + dz * dz;
-    return !(static_cast<X87>(r) * r < s);
+    return static_cast<X87>(r) * r >= s;
 }
 
 // MA 0x00114160 (unnamed; OpenMA: PickNeighbour). The wanted direction is
@@ -185,8 +187,9 @@ engine::MoePathNode* MAWpnGrp::pickNeighbour(const engine::MoePathNode* node, co
 }
 
 // MA 0x00114310 (unnamed; OpenMA: InRange): dx and dy at 53 bits, dz
-// rounded; (dx*dx + dz*dz) + dy*dy against r*r. OpenMA: a missing body
-// answers false (the original asks for both bodies, then reads them).
+// rounded; (dx*dx + dz*dz) + dy*dy against r*r, false when r*r is below it
+// or the comparison is unordered (`TEST AH,1`: a NaN is out of range). A
+// missing body answers false (the original asks for both bodies first).
 bool MAWpnGrp::inRange(MACorporal* a, MACorporal* b, float r, bool ignoreY) {
     const engine::MoePhysicsBody* ba = bodyOf(a);
     if (ba == nullptr)
@@ -202,7 +205,7 @@ bool MAWpnGrp::inRange(MACorporal* a, MACorporal* b, float r, bool ignoreY) {
     if (ignoreY)
         dy = kZero;
     const X87 s = (dx * dx + static_cast<X87>(dz) * dz) + dy * dy;
-    return !(static_cast<X87>(r) * r < s);
+    return static_cast<X87>(r) * r >= s;
 }
 
 // MA 0x001143b0 (unnamed; OpenMA: InArc). OpenMA: false without both bodies.
@@ -266,7 +269,8 @@ bool MAWpnGrp::probeTerrain(MACorporal* corporal, Vec3 dir, ObstacleHit& out) {
         return false;
     if (!blocked) {
         const std::int32_t steps = ftol32(engine::vec3Length(dir) * kStepScale); // MA 0x00037c20, 0x001d0a50
-        const std::int32_t last = 1 - steps;
+        // 1 - steps in 32-bit two's complement, as the listing's SUB does.
+        const auto last = static_cast<std::int32_t>(1u - static_cast<std::uint32_t>(steps));
         bool hit = false;
         for (std::int32_t i = 0; i <= last && !hit; ++i) {
             if (i == 0) {
@@ -277,7 +281,7 @@ bool MAWpnGrp::probeTerrain(MACorporal* corporal, Vec3 dir, ObstacleHit& out) {
                      static_cast<float>(static_cast<X87>(dir.y) + pos.y),
                      static_cast<float>(static_cast<X87>(dir.z) + pos.z)};
             } else {
-                q = ray.pointAt(static_cast<float>(static_cast<X87>(static_cast<float>(i)) * kStepLength));
+                q = ray.pointAt(static_cast<float>(static_cast<X87>(i) * kStepLength)); // FILD: i exact
             }
             if (body->isZoneAllowed(q)) // MA 0x001880d0
                 continue;
@@ -622,9 +626,11 @@ void MAWpnGrp::setSpatialDatabaseForTests(engine::SDS* sds) {
 // first), with tryExtra the extra direction normalized; with randomize the
 // angle is drawn from [min, max] and ten times two of the first three (and,
 // backward, two of the next three) swap places, all from randomB. Each is
-// probed at probeLength. OpenMA: when no blocked candidate was farther than 0
-// the original picks the candidate before the first (stack garbage) if the
-// minimum is negative; the port then finds nothing.
+// probed at probeLength. When no blocked candidate was farther than 0 the
+// best index stays -1; with a negative minimum the original then copies the
+// stack slot just before the first candidate, which is where it built the
+// last probe (probeLength times the last candidate, each component a float):
+// that vector is the answer.
 bool MAWpnGrp::findClearDirection(float width, const ClearDirectionRequest& request, Vec3& outDir,
                                   ObstacleHit& outHit) {
     MTRandom& random = engine::statics::randomB(); // MA 0x005254c8
@@ -669,11 +675,12 @@ bool MAWpnGrp::findClearDirection(float width, const ClearDirectionRequest& requ
     float bestDistance = 0.0f;
     bool found = false;
     ObstacleHit hit;
+    Vec3 probe; // the original's slot before the first candidate (see above)
     for (int i = 0; i < count; ++i) {
         const Vec3& c = candidates[static_cast<std::size_t>(i)];
         const X87 length = request.probeLength;
-        const Vec3 probe{static_cast<float>(length * c.x), static_cast<float>(length * c.y),
-                         static_cast<float>(length * c.z)};
+        probe = {static_cast<float>(length * c.x), static_cast<float>(length * c.y),
+                 static_cast<float>(length * c.z)};
         if (!probeObstacles(request.corporal, probe, hit, width, true)) { // MA 0x00115300
             outDir = c;
             outHit = hit;
@@ -684,8 +691,8 @@ bool MAWpnGrp::findClearDirection(float width, const ClearDirectionRequest& requ
             best = i;
         }
     }
-    if (bestDistance > request.minDistance && best >= 0) {
-        outDir = candidates[static_cast<std::size_t>(best)];
+    if (bestDistance > request.minDistance) {
+        outDir = best >= 0 ? candidates[static_cast<std::size_t>(best)] : probe;
         found = true;
     }
     outHit = hit;
