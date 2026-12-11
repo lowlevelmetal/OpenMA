@@ -73,7 +73,8 @@ public:
     // slot 6 (+0x18) MA 0x000aea80 MAComponentStatSwipe::Initialize (shared):
     // MAComponentSprite's, then the sprite paused.
     bool initialize() override;
-    // slot 7: MA 0x000a7980 (MAComponentSprite's Release, an /OPT:ICF copy).
+    // slot 7: MA 0x000a7980 (an /OPT:ICF jump to MAComponentMovie::Release),
+    // MAComponentSprite's.
     // slot 8 (+0x20) MA 0x000af4c0 MAComponentSpriteStat::GetTypeName.
     const char* typeDescription() const override { return "Sprite (Stat linked)"; }
     // slot 13 (+0x34) MA 0x000af4a0 MAComponentSpriteStat::Render (drawn
