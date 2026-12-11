@@ -370,7 +370,7 @@ void MAMechAttackState::onUpdate(engine::MoeAIStateMachine* machine, engine::Moe
         probe.flag31 = true;
         probe.minAngle = 0.0f;
         probe.maxAngle = 45.0f;
-        probe.minDistance = 60.0f;
+        probe.minDistance = 62.0f;
         probe.maxDistance = 100.0f;
         if (fresh) {
             probe.flag30 = true;
