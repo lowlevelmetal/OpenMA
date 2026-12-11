@@ -11,6 +11,7 @@
 #include "game/app/AppSingletons.h"
 #include "game/app/Launch.h"
 #include "game/bootstrap/RegisterAll.h"
+#include "game/net/CD1Net.h"
 #include "game/world/Game.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
@@ -126,6 +127,7 @@ void GameMain::teardown() {
     engine::mgD3DRenderer::destroy();
     game_state::reset();
     GameRandom::destroy();
+    CD1Net::destroy();
     engine::MoeMsgQueue::get().clear();
     engine::MoeProfiler::destroy();
     engine::FrameHashTable::destroy();

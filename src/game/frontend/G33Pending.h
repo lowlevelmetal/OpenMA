@@ -32,10 +32,8 @@ using engine::GoGuiComponent;
 void StreamIO_EnableOpenLog(bool on);
 
 // --- G40: the network game (MA 0x001b0600 CD1Net::Get) -----------------------------------------
-std::int32_t CD1Net_Mode();   // +0x358 (1 Xbox Live)
-bool CD1Net_LiveIconA();      // +0x701
-bool CD1Net_LiveIconB();      // +0x702
-std::uint32_t Net_PlayMask(); // 0x0034e19c
+bool CD1Net_LiveIconA(); // +0x701
+bool CD1Net_LiveIconB(); // +0x702
 // MA 0x001aba60 (unnamed): a port's player is barred from the voice and
 // the friends (true while pending: nothing offered).
 bool CD1Net_Fn1aba60(std::int32_t port);

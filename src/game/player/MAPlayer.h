@@ -251,8 +251,10 @@ public:
     void setLives(std::int32_t lives) { m_lives = lives; }
     std::int32_t teamSpawnIndex() const { return m_teamSpawnIndex; }
     // +0xd8: the network skin index MAMech's Activate and Preload read (MA
-    // 0x000f4f10, 0x000f6150: MAMech::GetMultiplayerSkinName of it).
+    // 0x000f4f10, 0x000f6150: MAMech::GetMultiplayerSkinName of it); the
+    // session's player creation gives the player's team (MA 0x001b2cc0).
     std::uint32_t skinIndex() const { return m_fieldD8; }
+    void setSkinIndex(std::uint32_t index) { m_fieldD8 = index; }
     void setTeamSpawnIndex(std::int32_t i) { m_teamSpawnIndex = i; }
     const Vec3& deathPosition() const { return m_deathPosition; }
     void setDeathPosition(const Vec3& p) { m_deathPosition = p; }
@@ -266,9 +268,15 @@ public:
     std::uint32_t loadoutTemplate() const { return m_loadoutTemplate; }
     void setLoadoutTemplate(std::uint32_t uid) { m_loadoutTemplate = uid; }
     bool frozen() const { return m_frozen; }
-    // +0xb4, +0xbc, +0xd8: zero; no reader found in this unit.
-    std::uint16_t fieldB4() const { return m_fieldB4; }
-    std::uint32_t fieldBc() const { return m_fieldBc; }
+    // +0xb4: the network key, the peer's global id * 256 + the port + 1
+    // (MA 0x001b2cc0 CD1Net::CreateRemotePlayer sets it, MA 0x001adbe0 finds
+    // a player by it).
+    std::uint16_t netKey() const { return m_fieldB4; }
+    void setNetKey(std::uint16_t key) { m_fieldB4 = key; }
+    // +0xbc: the lobby's controller info of a network player (0 in the local
+    // game; MA 0x001b2cc0).
+    std::uint32_t peerInfo() const { return m_fieldBc; }
+    void setPeerInfo(std::uint32_t info) { m_fieldBc = info; }
     std::uint32_t fieldD8() const { return m_fieldD8; }
 
 private:
@@ -281,9 +289,9 @@ private:
     std::int32_t m_index = kMaxPlayers;             // +0xa8 the place in the player list
     std::uint32_t m_cameraUid = 0;                  // +0xac the active camera
     std::uint32_t m_previousCameraUid = 0;          // +0xb0
-    std::uint16_t m_fieldB4 = 0;                    // +0xb4 (no reader found)
+    std::uint16_t m_fieldB4 = 0;                    // +0xb4 the network key
     std::int32_t m_netId = 0;                       // +0xb8 the network player's id
-    std::uint32_t m_fieldBc = 0;                    // +0xbc (no reader found)
+    std::uint32_t m_fieldBc = 0;                    // +0xbc the lobby's controller info
     bool m_inputActive = false;                     // +0xc0 an MAInput activated under it
     bool m_hudCreated = false;                      // +0xc1
     bool m_local = true;                            // +0xc2 a human on this console
@@ -293,7 +301,7 @@ private:
     std::int32_t m_port = 0;                        // +0xcc the pad's port
     std::int32_t m_lives = 0;                       // +0xd0
     std::int32_t m_teamSpawnIndex = 0;              // +0xd4
-    std::uint32_t m_fieldD8 = 0;                    // +0xd8 (no reader found)
+    std::uint32_t m_fieldD8 = 0;                    // +0xd8 the skin index
     Vec3 m_deathPosition;                           // +0xdc
     float m_respawnTime = 0.0f;                     // +0xe8
     std::unique_ptr<PlayerStats> m_stats;           // +0xec

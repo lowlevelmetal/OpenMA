@@ -37,6 +37,7 @@
 #include "game/mission/MARoot.h"
 #include "game/mission/MissionState.h"
 #include "game/mission/ResourceCache.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
@@ -51,6 +52,7 @@
 
 #include <format>
 #include <string>
+#include <utility>
 
 namespace ma::game {
 
@@ -92,21 +94,30 @@ void loadOrderLogger(std::uint32_t /*mode*/, const char* /*path*/) {}
 
 // MA 0x00015420 App::GameSession, before its loop.
 bool App::sessionBegin() {
-    pending::CD1Net_Get();
+    CD1Net& net = CD1Net::get();
     const std::uint32_t before = engine::mem::heapTotal(engine::mem::currentHeap()); // MA 0x0001ddf0
     if (m_sessionStartHook)
         ArtTestEntity::buildArtList();        // MA 0x000fda40 // MA 0x000fda40
     m_sessionSound = World::get().soundMgr(); // +0x10 (MA 0x00071680)
+    // OpenMA (development aid, off unless OPENMA_DEBUG_NET_LOCAL is set): a
+    // direct launch of a multiplayer level is set up as the split-screen
+    // menus set up a local game of the variable's pads. The original's direct
+    // launch leaves the session as CD1Net's constructor made it (mode 0, no
+    // lobby), whose player iteration finds nobody: the level gets no player.
+    if (std::exchange(m_directMultiplayer, false) && GameOptions::get().isMultiplayer()) {
+        if (const std::uint32_t pads = CD1Net::debugLocalGameMask(); pads != 0)
+            net.setUpLocalGame(pads, GameOptions::get().string00());
+    }
     if (GameOptions::get().isMultiplayer()) {
         pending::CLobby_SetLoading(true);
-        pending::CD1Net_PreLoad();
+        net.createPlayers(); // MA 0x001b3090
     }
     if (!loadLevel())
         return false;
     engine::FrameHashTable::get();
     if (GameOptions::get().isMultiplayer()) {
-        pending::CD1Net_PlaceStartingMechs();
-        pending::CD1Net_SessionStart();
+        net.placeStartingMechs(); // MA 0x001b2a90
+        net.startSession();       // MA 0x001b27b0
     }
     static_cast<MAFrontEndManager*>((m_menus.get()))->openHud(); // MA 0x00081330
     if (m_menus != nullptr)
@@ -124,13 +135,13 @@ bool App::sessionBegin() {
     pending::StreamIO_EnableOpenLog(true);
     app_state::setSessionStarted(); // 0x00352420 = 1
     if (GameOptions::get().isMultiplayer()) {
-        pending::CD1Net_SetListener(this); // +0x5f8 = App+0x4
-        if (pending::CD1Net_PreloadDone())
-            pending::CD1Net_PreloadSync();
+        net.setListener(this);    // +0x5f8 = App+0x4
+        if (net.hasTimeLimit())   // MA 0x001a9ce0
+            net.startTimeLimit(); // MA 0x001aaca0
         pending::CLobby_SetLoading(false);
-        pending::CD1Net_StartMatch1ac2b0();
-        pending::CD1Net_StartMatch1ac290();
-        pending::CD1Net_StartMatch1af190();
+        net.resetVoice();       // MA 0x001ac2b0
+        net.startVoice();       // MA 0x001ac290
+        net.sendPlayerLoaded(); // MA 0x001af190
     }
     float limit = 0.0f;
     if (launch::commandLine().get(false, false, "timelimit:%f", &limit) == 0)
@@ -156,7 +167,7 @@ void App::sessionEnd() {
     if (GameOptions::get().isMultiplayer())
         pending::CD1Net_KeepAlive(false);
     LaunchData& store = launch::store();
-    if (GameOptions::get().isMultiplayer() && pending::CD1Net_Mode() == 1) {
+    if (GameOptions::get().isMultiplayer() && CD1Net::get().mode() == CD1Net::kXboxLive) {
         const std::vector<std::byte> blob = pending::XOnline_SessionBlob(); // 500 bytes
         store.set("net_xonline", blob);
     } else {
@@ -384,7 +395,7 @@ std::uint32_t App::playerMechTemplate(int player) {
 // MA 0x000148f0 GameSession::Frame
 App::SessionResult App::sessionFrame(engine::GoGuiForm* form, bool draw) {
     bool end = false;
-    pending::CD1Net_Get();
+    CD1Net::get();
     World& world = World::get();
     ChatterBox::get();                          // MA 0x000d2220
     engine::SoundMgr* sound = world.soundMgr(); // +0x10
@@ -595,7 +606,7 @@ App::Pass App::endOfGamePass(bool draw) {
         sound->endFrameStats();
     }
     if (GameOptions::get().isMultiplayer()) {
-        pending::CD1Net_Get();
+        CD1Net::get();
         pending::CD1Net_Update();
         pending::CD1Net_PollStatus();
     }
@@ -652,7 +663,7 @@ void App::drawEndOfGameFade() {
 
 // MA 0x00012fe0 App::EndOfGameLoop, after its loop.
 void App::endOfGameEnd() {
-    pending::CD1Net_Get();
+    CD1Net::get();
     pending::CD1Net_EndOfGame(true); // MA 0x001aa6a0(1)
 }
 

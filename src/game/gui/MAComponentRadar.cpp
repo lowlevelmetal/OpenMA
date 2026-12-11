@@ -13,12 +13,12 @@
 #include "game/ai/MAAIBrain.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
-#include "game/gui/G37Pending.h"
 #include "game/gui/MAComponentMovie.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mission/MPGameType.h"
 #include "game/mission/MissionState.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/GameClassIds.h"
@@ -28,8 +28,6 @@
 #include <format>
 
 namespace ma::game {
-
-namespace pending = pendingG37;
 
 namespace {
 
@@ -279,7 +277,7 @@ bool MAComponentRadar::classifyObject(engine::MoeEntity& entity, MAComponentRada
         // A player's 'Mech in a network game.
         if (static_cast<MAMech&>(entity).mechType() == kMechType16)
             return true;
-        const bool freeForAll = mp_game_type::isFreeForAll(pending::CD1Net_GameType()); // MA 0x000fe0c0
+        const bool freeForAll = mp_game_type::isFreeForAll(CD1Net::get().gameType()); // MA 0x000fe0c0
         style = &radar.m_styles[kEnemyMech];
         category = kEnemyMech;
         // A team mate keeps the enemy category with the friendly style.

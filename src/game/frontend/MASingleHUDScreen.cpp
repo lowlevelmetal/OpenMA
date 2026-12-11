@@ -22,6 +22,7 @@
 #include "game/mission/MPGameType.h"
 #include "game/mission/MissionState.h"
 #include "game/mission/MissionStats.h"
+#include "game/net/CD1Net.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
@@ -115,7 +116,7 @@ struct ScoreRow {
 // MA 0x00082ed0 (named maybe_MASingleHUDScreen::Helper_82ed0): a player's
 // row, after its team's row (added once) in a team game. True.
 bool addScoreRow(MoeEntity* player, std::vector<ScoreRow>& rows) {
-    const int type = pending::CD1Net_GameType(); // CD1Net::Get +0x350
+    const int type = CD1Net::get().gameType(); // CD1Net::Get +0x350
     if (player == nullptr)
         return true;
     const std::int32_t team = player_access::nation(player); // +0x90
@@ -152,7 +153,7 @@ int compareTeams(std::int32_t a, std::int32_t b) {
 }
 
 int compareRows(const ScoreRow& a, const ScoreRow& b) {
-    const int type = pending::CD1Net_GameType();
+    const int type = CD1Net::get().gameType();
     const bool scoreLimited = mp_game_type::isScoreLimited(type);
     const bool grinder = mp_game_type::isGrinder(type);
     const bool teamGame = mp_game_type::isTeamGame(type);
@@ -199,13 +200,22 @@ int compareRows(const ScoreRow& a, const ScoreRow& b) {
     return c < 0 ? -1 : (c > 0 ? 1 : 0);
 }
 
-// MA 0x00082f60 (named maybe_MASingleHUDScreen::Helper_82f60): a network
-// player still joining gets a row of the wait list. True (go on).
-bool addWaitingPlayer(NetPlayerRecord* record, GoGuiComponent* list) {
-    if (!pending::NetPlayerRecord_IsLeaving(record) && pending::NetPlayerRecord_IsWaiting(record)) {
-        // OpenMA: nothing for a component that is no list.
-        if (MAComponentList* l = MAComponentList::from(list))
-            l->addRow(pending::NetPlayerRecord_Name(record), nullptr, 0); // MA 0x000ac500
+// MA 0x00082f60 MASingleHUDScreen::AddWaitingPlayer (CD1Net's player
+// iteration's callback, the list its context): a player of another console
+// (+0x2c and +0x26 clear) whose MAPlayer, found by its network key (MA
+// 0x001adbe0), has +0xc3 set gets a row of the wait list. True (go on).
+bool addWaitingPlayer(NetPlayerRecord& record, void* list) {
+    if (!record.field2c && !record.local) {
+        const auto key =
+            static_cast<std::uint16_t>((static_cast<std::uint32_t>(record.globalId) & 0xff) << 8 |
+                                       (static_cast<std::uint32_t>(record.port + 1) & 0xff));
+        engine::MoeEntity* player = CD1Net::findPlayerByNetKey(key);
+        if (player != nullptr && player_access::canBeIt(player)) {
+            // OpenMA: nothing for a component that is no list.
+            if (MAComponentList* l = MAComponentList::from(static_cast<GoGuiComponent*>(list)))
+                l->addRow(record.name != nullptr ? std::u16string(record.name) : std::u16string(), nullptr,
+                          0); // MA 0x000ac500
+        }
     }
     return true;
 }
@@ -365,12 +375,12 @@ void MASingleHUDScreen::open() {
         PopupStyle style;
         style.panelColour = {0, 0, 0, 200};
         style.height = 400;
-        m_scorePopup = frontend::createPopupForm(std::nullopt, mp_game_type::name(pending::CD1Net_GameType()),
+        m_scorePopup = frontend::createPopupForm(std::nullopt, mp_game_type::name(CD1Net::get().gameType()),
                                                  0, &style, false);
         if (engine::DBNode* node =
                 m_scorePopup->createNode(engine::classId("MAComponentList"))) { // 0x0038455c
             m_scoreboard = GoGuiComponent::fromNode(node);
-            const int type = pending::CD1Net_GameType();
+            const int type = CD1Net::get().gameType();
             node->setId(m_scorePopup->nextFreeId());
             node->attachTo(m_scorePopup->root(), true);                   // MA 0x00022a30
             MAComponentList* board = MAComponentList::from(m_scoreboard); // made as one just above
@@ -407,7 +417,7 @@ void MASingleHUDScreen::open() {
     }
     m_messages.clear();
     World::get().setHudHook(this); // +0x4c = this + 0x50
-    if (GameOptions::get().isMultiplayer() && pending::CD1Net_Mode() != 2)
+    if (GameOptions::get().isMultiplayer() && CD1Net::get().mode() != 2)
         g_pauseRequest = 1; // the start wait
     else
         g_pauseRequest = 0;
@@ -490,7 +500,7 @@ std::uint32_t MASingleHUDScreen::update() {
     using menu_input::released;
     const bool multiplayer = GameOptions::get().isMultiplayer();
     if (multiplayer) {
-        updateScoreboard(m_scoreboard, pending::CD1Net_GameType());
+        updateScoreboard(m_scoreboard, CD1Net::get().gameType());
         if (g_pauseRequest == 1)
             updateWaitList(m_waitList);
     }
@@ -502,9 +512,9 @@ std::uint32_t MASingleHUDScreen::update() {
         const bool objectiveShowing = m_objectiveText != nullptr && m_objectiveText->isVisible();
         setFlag(m_clockText, GoGuiComponent::kVisible, !objectiveShowing);
         if (!multiplayer) {
-            setTimerText(kNoClock);                                                     // 0x0034c3e4
-        } else if (pending::NetGame_HasTimeLimit()) {                                   // MA 0x001a9ce0
-            const float left = static_cast<float>(pending::NetGame_RemainingSeconds()); // FSTP float
+            setTimerText(kNoClock);                                          // 0x0034c3e4
+        } else if (CD1Net::get().hasTimeLimit()) {                           // MA 0x001a9ce0
+            const float left = static_cast<float>(CD1Net::get().timeLeft()); // FSTP float
             setTimerText(left);
             // `test ah, 5 / jp`: below each mark (ordered), once.
             if (left < kFiveMinutes && !m_said5Minutes) {
@@ -714,8 +724,8 @@ void MASingleHUDScreen::updateWaitList(GoGuiComponent* list) {
     // OpenMA: a component that is no list counts as an empty one.
     MAComponentList* waiting = MAComponentList::from(list);
     if (waiting != nullptr)
-        waiting->clearRows();                               // MA 0x000ac5e0
-    pending::CD1Net_ForEachPlayer(&addWaitingPlayer, list); // MA 0x001ab570(callback, list, 2)
+        waiting->clearRows();                                // MA 0x000ac5e0
+    CD1Net::get().forEachPlayer(&addWaitingPlayer, list, 2); // MA 0x001ab570
     if (waiting == nullptr || waiting->rowCount() == 0)
         g_pauseRequest = 2; // everyone is in: the start wait ends
 }

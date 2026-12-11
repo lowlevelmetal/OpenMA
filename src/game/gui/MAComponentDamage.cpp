@@ -4,7 +4,6 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "engine/sprite/Sprite2DMgr.h"
-#include "game/gui/G37Pending.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"

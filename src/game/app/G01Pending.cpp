@@ -23,14 +23,6 @@ void ContentCache_Clear() {
 
 // --- G40, G41, N03 ----------------------------------------------------------------------------------
 
-void CD1Net_Get() {
-    MA_PENDING(0x001b0600, "CD1Net::Get");
-}
-
-void CD1Net_SetListener(AppNetListener* /*listener*/) {
-    MA_PENDING(0x001b0240, "CD1Net (+0x5f8, the listener)");
-}
-
 void CD1Net_Update() {
     MA_PENDING(0x001b0f90, "CD1Net::Update");
 }
@@ -81,44 +73,6 @@ void CD1Net_FormatStatus(std::int32_t /*status*/, std::u16string* /*out*/) {
 
 void CD1Net_EndOfGame(bool /*flag*/) {
     MA_PENDING(0x001aa6a0, "(the network told the game ended)");
-}
-
-void CD1Net_PlaceStartingMechs() {
-    MA_PENDING(0x001b2a90, "CD1Net::PlaceStartingMechs");
-}
-
-void CD1Net_SessionStart() {
-    MA_PENDING(0x001b27b0, "(the network session started)");
-}
-
-bool CD1Net_PreloadDone() {
-    MA_PENDING(0x001a9ce0, "(the network's pre-load)");
-    return false;
-}
-
-void CD1Net_PreloadSync() {
-    MA_PENDING(0x001aaca0, "(the network's pre-load synchronised)");
-}
-
-void CD1Net_StartMatch1ac2b0() {
-    MA_PENDING(0x001ac2b0, "(the network match started)");
-}
-
-void CD1Net_StartMatch1ac290() {
-    MA_PENDING(0x001ac290, "(the network match started)");
-}
-
-void CD1Net_StartMatch1af190() {
-    MA_PENDING(0x001af190, "(the network match started)");
-}
-
-void CD1Net_PreLoad() {
-    MA_PENDING(0x001b3090, "(the network before the load)");
-}
-
-std::int32_t CD1Net_Mode() {
-    MA_PENDING(0x001b0240, "CD1Net (+0x358)");
-    return 0;
 }
 
 void CD1Net_Shutdown() {

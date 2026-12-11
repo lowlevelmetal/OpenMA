@@ -16,11 +16,6 @@ void StreamIO_EnableOpenLog(bool /*on*/) {
 
 // --- G40 -----------------------------------------------------------------------------------------
 
-std::int32_t CD1Net_Mode() {
-    MA_PENDING(0x001b0600, "CD1Net +0x358");
-    return 0;
-}
-
 bool CD1Net_LiveIconA() {
     MA_PENDING(0x001b0600, "CD1Net +0x701");
     return false;
@@ -29,11 +24,6 @@ bool CD1Net_LiveIconA() {
 bool CD1Net_LiveIconB() {
     MA_PENDING(0x001b0600, "CD1Net +0x702");
     return false;
-}
-
-std::uint32_t Net_PlayMask() {
-    MA_PENDING(0x001b0600, "the play mask (0x0034e19c)");
-    return 0;
 }
 
 bool CD1Net_Fn1aba60(std::int32_t /*port*/) {

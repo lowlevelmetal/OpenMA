@@ -18,6 +18,7 @@
 #include "game/gui/MAComponentMovie.h"
 #include "game/gui/MAComponentPowerupIcon.h"
 #include "game/gui/MAComponentSprite.h"
+#include "game/net/CD1Net.h"
 
 #include <gtest/gtest.h>
 
@@ -523,9 +524,19 @@ TEST(GuiComponents, ControllerMonitorWalksTheForm) {
     EXPECT_FALSE(localOnly.isVisible());
     EXPECT_EQ(overlay.overlayColour(), (Rgba8{10, 20, 30, 0xff}));
     EXPECT_EQ(overlay.overlayAlpha(), 1.0f);
-    for (int i = 0; i < 4; ++i)
+    // MA 0x000c3ab0 CheckActivePorts over the play mask (0x0034e19c, port 0
+    // alone as the image has it): no input layer, so port 0's pad is missing
+    // and its port (1) is the one reported; the others are not checked.
+    EXPECT_EQ(CD1Net::playMask(), 1u);
+    EXPECT_FALSE(monitor.portConnected(0));
+    for (int i = 1; i < 4; ++i)
         EXPECT_TRUE(monitor.portConnected(i));
-    EXPECT_TRUE(monitor.update()); // no active ports (pending)
+    EXPECT_FALSE(monitor.update());
+    EXPECT_EQ(monitor.port(), 1u);
+    // No active port: nothing is checked.
+    CD1Net::setPlayMask(0);
+    EXPECT_TRUE(monitor.update());
+    CD1Net::destroy(); // the play mask back to the image's
     ControllerMonitor::setNetworkCheck(false);
 
     nested.detach();
