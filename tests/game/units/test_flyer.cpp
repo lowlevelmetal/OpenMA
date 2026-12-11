@@ -162,7 +162,8 @@ TEST(G10Flyer, HelicopterHoverBob) {
     EXPECT_EQ(body->state().position.y, static_cast<float>(20.0 + math::cos(1.5707964f)));
     EXPECT_EQ(f.bobPhase(), static_cast<float>(0.5 + 1.5707964f));
     f.updateHelicopter();
-    EXPECT_EQ(body->state().position.y, static_cast<float>(20.0 + math::cos(static_cast<float>(0.5 + 1.5707964f))));
+    EXPECT_EQ(body->state().position.y,
+              static_cast<float>(20.0 + math::cos(static_cast<float>(0.5 + 1.5707964f))));
 }
 
 // MA 0x00111c10: moving, a helicopter steering to its angles that crossed
@@ -205,9 +206,8 @@ TEST(G10Flyer, CrashSlowdown) {
     const auto k = static_cast<float>(-(0.25 * 0.03f * length) + length);
     Vec3 dir{3.0f, 0.0f, 4.0f};
     (void)dir.normalize();
-    EXPECT_EQ(body->freeState().velocity,
-              (Vec3{static_cast<float>(static_cast<double>(dir.x) * k), -7.0f,
-                    static_cast<float>(static_cast<double>(dir.z) * k)}));
+    EXPECT_EQ(body->freeState().velocity, (Vec3{static_cast<float>(static_cast<double>(dir.x) * k), -7.0f,
+                                                static_cast<float>(static_cast<double>(dir.z) * k)}));
     EXPECT_EQ(body->targetState().pitch, 75.0f);
 }
 

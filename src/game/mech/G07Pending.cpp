@@ -125,7 +125,6 @@ float MACorporalDestroyed_damageRate(const MoeEntity* /*e*/) {
     return 0.0f;
 }
 
-
 // --- G11 -----------------------------------------------------------------------------------------
 
 void MAAIBrain_setEnabled(MAAIBrain* /*brain*/, bool /*enabled*/) {

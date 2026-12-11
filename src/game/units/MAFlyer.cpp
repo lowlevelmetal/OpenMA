@@ -72,7 +72,8 @@ void slowCrash(MoePhysicsBody& body, float decay) {
         k = 0.0f;
     Vec3 dir{x, 0.0f, z};
     (void)dir.normalize(); // MA 0x00037c50
-    free = Vec3{static_cast<float>(static_cast<X87>(dir.x) * k), y, static_cast<float>(static_cast<X87>(dir.z) * k)};
+    free = Vec3{static_cast<float>(static_cast<X87>(dir.x) * k), y,
+                static_cast<float>(static_cast<X87>(dir.z) * k)};
 }
 
 } // namespace
@@ -335,7 +336,8 @@ void MAFlyer::setThrottle(float fraction) {
 void MAFlyer::setClimb(float value) {
     if (m_body == nullptr || m_body->steerToAngle())
         return;
-    m_body->freeState().velocity = Vec3{0.0f, static_cast<float>(static_cast<X87>(value) * kClimbScale), 0.0f};
+    m_body->freeState().velocity =
+        Vec3{0.0f, static_cast<float>(static_cast<X87>(value) * kClimbScale), 0.0f};
 }
 
 // --- messages and damage ------------------------------------------------------------------------
@@ -364,7 +366,7 @@ void MAFlyer::startCrash(const engine::MoeMsg& msg) {
     m_crashMsg.setSender(this);
     if (m_node != nullptr) { // OpenMA: the original's node always exists here
         engine::Sphere unit;
-        unit.set(Vec3{0.0f, 0.0f, 0.0f}, 1.0f); // MA 0x001fac70
+        unit.set(Vec3{0.0f, 0.0f, 0.0f}, 1.0f);                                         // MA 0x001fac70
         m_node->setBoundingVolume(std::make_unique<engine::SphereVolume>(unit), false); // MA 0x0004cd30
     }
     m_crashing = true;

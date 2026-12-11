@@ -52,9 +52,9 @@ MATurret* asTurret(MoeEntity* entity) {
 
 // MA 0x001381b0 MATurret::MATurret
 MATurret::MATurret() {
-    m_brain = pending::MATurretAIBrain_create(this); // MA 0x00190650, embedded at +0x1e4
-    m_flags |= engine::moe_flag::Group;              // MoeEntity's 0x8
-    m_collisionType = 2;                             // +0xb4
+    m_brain = pending::MATurretAIBrain_create(this);  // MA 0x00190650, embedded at +0x1e4
+    m_flags |= engine::moe_flag::Group;               // MoeEntity's 0x8
+    m_collisionType = 2;                              // +0xb4
     m_turretBody.setMaxRotationSpeed(kRotationSpeed); // MA 0x00216f90
     m_turretBody.setMaxRotationAccel(kRotationAccel); // MA 0x00216fb0
     m_barrelBody.setMaxRotationSpeed(kRotationSpeed);
@@ -131,8 +131,7 @@ bool MATurret::loadProperties(const moe::PropertyBag& bag) {
     m_firingArc = bag.get("FiringArc", Variant::makeFloat(m_firingArc)).asFloat();
     m_acquireTime = bag.get("AquireTime", Variant::makeUInt32(1000)).asUInt32();
     m_disengageTime = bag.get("DisengageTime", Variant::makeUInt32(5000)).asUInt32();
-    m_spotlight =
-        bag.get("SpotLightTurret", Variant::makeInt32(m_spotlight ? 1 : 0)).asInt32() != 0;
+    m_spotlight = bag.get("SpotLightTurret", Variant::makeInt32(m_spotlight ? 1 : 0)).asInt32() != 0;
     return MAMover::loadProperties(bag); // MA 0x00107fe0
 }
 
@@ -177,13 +176,15 @@ bool MATurret::activate() {
     m_barrelBody.setFrozen(true); // +0x876
     if (m_turretArc < kFullTurn) {
         m_turretBody.setAngleLimited(0, true); // +0x600
-        m_turretBody.setAngleLimits(0, static_cast<float>(static_cast<X87>(m_turretArc) * kArcMin),
-                                    static_cast<float>(static_cast<X87>(m_turretArc) * kArcMax)); // MA 0x00217ff0
+        m_turretBody.setAngleLimits(
+            0, static_cast<float>(static_cast<X87>(m_turretArc) * kArcMin),
+            static_cast<float>(static_cast<X87>(m_turretArc) * kArcMax)); // MA 0x00217ff0
     }
     MoeEntity* up = parent();
     if (up != nullptr && up->isKindOf(classId("MACorporal")))
         ignoreCollisionsWith(*up); // MA 0x000e7c90
-    if (!(m_corporalFlags & corporal_flag::ForceLandHeight) && m_body != nullptr) { // OpenMA: the body checked
+    if (!(m_corporalFlags & corporal_flag::ForceLandHeight) &&
+        m_body != nullptr) { // OpenMA: the body checked
         const Vec3 at = m_body->state().position;
         if (pending::MATerrain_getHeight(at) > static_cast<X87>(at.y)) // MA 0x000de590
             m_body->setTerrainFollow(false);

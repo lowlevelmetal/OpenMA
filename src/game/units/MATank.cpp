@@ -39,8 +39,8 @@ const MATank* asTank(const MoeEntity* entity) {
 // MA 0x001399e0 MATank::MATank (assembly read: the turret body is +0x3b0, the
 // barrel's +0x62c)
 MATank::MATank() {
-    m_brain = pending::MATankAIBrain_create(this); // MA 0x00190940, embedded at +0x1e4
-    m_flags |= engine::moe_flag::Group;            // MoeEntity's 0x8
+    m_brain = pending::MATankAIBrain_create(this);    // MA 0x00190940, embedded at +0x1e4
+    m_flags |= engine::moe_flag::Group;               // MoeEntity's 0x8
     m_corporalFlags |= corporal_flag::AlignToTerrain; // 0x800
     m_collisionType = 2;                              // +0xb4
     m_turretBody.setMaxRotationSpeed(120.0f);         // MA 0x00216f90

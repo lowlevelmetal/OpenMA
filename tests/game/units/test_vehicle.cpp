@@ -102,9 +102,9 @@ TEST(G10Vehicle, MechKick) {
     EXPECT_FALSE(body->steerToAngle());
     const X87 share = static_cast<X87>(50.0f) * 0.04f;
     const X87 lift = static_cast<X87>(50.0f) * 0.03f * 6.0;
-    EXPECT_EQ(body->freeState().velocity,
-              (Vec3{static_cast<float>(4.0f * share), static_cast<float>(static_cast<float>(0.0 * share) + lift),
-                    static_cast<float>(2.0f * share)}));
+    EXPECT_EQ(body->freeState().velocity, (Vec3{static_cast<float>(4.0f * share),
+                                                static_cast<float>(static_cast<float>(0.0 * share) + lift),
+                                                static_cast<float>(2.0f * share)}));
     EXPECT_EQ(body->maxRotationSpeed(), 2000.0f);
     EXPECT_EQ(body->maxRotationAccel(), 4000.0f);
     EXPECT_TRUE(body->axisLocked(0));

@@ -14,16 +14,16 @@ kicks over; MAElemental, the debug-driven walker.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/units/MAPerson.h/.cpp` | | P | MAPerson (0x404 bytes, 47 slots) |
-| `src/game/units/MAFlyer.h/.cpp` | | P | MAFlyer (0x448 bytes, 48 slots) |
-| `src/game/units/MAElemental.h/.cpp` | | P | MAElemental (0x208 bytes, 47 slots) |
-| `src/game/units/MATurret.h/.cpp` | | P | MATurret (0x8ac bytes, 47 slots) |
-| `src/game/units/MATank.h/.cpp` | | P | MATank (0x8a8 bytes, 47 slots) |
-| `src/game/units/MAVehicle.h/.cpp` | | P | MAVehicle (0x3fc bytes, 47 slots) |
-| `src/game/units/UnitHelpers.h/.cpp` | | P | the slot bodies the unit vtables share (0x137910, 0x137f50, 0x137980), the turret and tank track-node callbacks |
-| `src/game/units/RegisterG10.cpp`, `G10.regunit` | | P | the factories |
-| `src/game/units/G10Pending.h/.cpp` | | O | the stubs of G10's calls into code not ported yet |
-| `tests/game/units/*` | | O | unit tests and the retail Mission01 run |
+| `src/game/units/MAPerson.h/.cpp` | 146 / 311 | P | MAPerson (0x404 bytes, 47 slots) |
+| `src/game/units/MAFlyer.h/.cpp` | 159 / 414 | P | MAFlyer (0x448 bytes, 48 slots) |
+| `src/game/units/MAElemental.h/.cpp` | 93 / 139 | P | MAElemental (0x208 bytes, 47 slots) |
+| `src/game/units/MATurret.h/.cpp` | 121 / 235 | P | MATurret (0x8ac bytes, 47 slots) |
+| `src/game/units/MATank.h/.cpp` | 126 / 222 | P | MATank (0x8a8 bytes, 47 slots) |
+| `src/game/units/MAVehicle.h/.cpp` | 104 / 256 | P | MAVehicle (0x3fc bytes, 47 slots) |
+| `src/game/units/UnitHelpers.h/.cpp` | 53 / 63 | P | the slot bodies the unit vtables share (0x137910, 0x137f50, 0x137980), the turret and tank track-node callbacks |
+| `src/game/units/RegisterG10.cpp`, `G10.regunit` | 28 / 1 | P | the factories |
+| `src/game/units/G10Pending.h/.cpp` | 100 / 142 | O | the stubs of G10's calls into code not ported yet |
+| `tests/game/units/*` | 1118 | O | unit tests and the retail Mission01 run (every unit record a real object with its record's values; 300 game frames with the AI off) |
 
 Original address ranges: 0x110310-0x110397, 0x110440-0x1108bd,
 0x1109e0-0x1113f7, 0x111510-0x1117d9, 0x111a80-0x11315a, 0x137870-0x137926,
@@ -44,9 +44,17 @@ slots 5 (Attach) and 6 (Update); OpenMA holds a pointer the pending
 constructors leave null, so the units run without thinking until G11 lands.
 The brains' Attach stubs answer true so that the units still activate.
 
-Every function was read in the assembly except the trivial ones marked
-"decomp" (field copies, getters, a string); the stores of the float code
-and the comparison polarities are noted per row.
+Every function was fetched fresh from REA (pseudocode) and read in the
+assembly except the trivial ones marked "decomp" (field copies, getters, a
+string); the stores of the float code and the comparison polarities are
+noted per row. The x87 review function, MA 0x00111c10 (the helicopter's
+flight: FastLength3, Cos), was read instruction by instruction: every
+FSTP float (the yaw fraction, the bank and pitch arguments, the slowdown's
+k, the free velocity's components, the bob's y and phase) is a float store
+in the port and every other value stays X87; the Cos is ulp-level (FCOS)
+until hardware reference data exists. The constants were read from the
+executable (0x0034c5e8, 0x0034c640-0x0034c677, 0x0034cc30, 0x00302254,
+0x00306cd8, the animation names at 0x002fd388 and 0x00301d90).
 
 ## Functions
 
@@ -150,6 +158,30 @@ and the comparison polarities are noted per row.
 | `MAVehicle::saveProperties`, `loadProperties` | `0x0013b800 MAVehicle::SaveProperties`, `0x0013b8e0 MAVehicle::LoadProperties` | verified | decomp: MechKickable as a bool variant (type 0x10, AsBool), the current value as its default; then MAMover's |
 | `registerG10` | `0x00235ab0 StaticInit_Register_MAVehicle` | verified | slot 206 |
 
+## Calls into other units (pending stubs, `src/game/units/G10Pending.cpp`)
+
+| MA | Owner | Called by | Neutral value |
+| --- | --- | --- | --- |
+| the brains' constructors `0x0018c4e0`, `0x0018ca70`, `0x00190650`, `0x00190940`, `0x00190e90` and destructors `0x0018c4d0`, `0x0018ca60`, `0x00190610`, `0x001908d0`, `0x00190e30`; Attach (slot 5) `0x0018c9f0`, `0x0018cd00`, `0x001907e0`, `0x001908e0`, `0x00190e40`; `0x0018bc90 MAAIBrain::Update` (slot 6); `0x00190620` (MATurretAIBrain slot 10); MAAIBrain +0x84/+0x88 (`0x0018a230`), MAPersonAIBrain +0x194, MAFlyerAIBrain +0x1ac | G11 | every unit | null brain, nothing, Attach true, 0, null, false, 0 |
+| `0x000de590 MATerrain::GetHeight` | G17 | MATurret::activate | 0 |
+| MAModSubObjectState +0xe0 (`0x0015d530`) | G25 | the track-node callbacks | 0 |
+| `0x00114070` (the heading difference) | G43 | MAPerson::updateAfterStep | 0 |
+| `0x00037d00 Vec3::RotateY` | core (foundation, not ported yet) | MAVehicle::onDestroyedMessage | the vector unchanged |
+
+Called directly: MAMover, the damage and destroyed messages (G07, with
+MoeMsg::setSender added to E15's header for the folded setter MA
+0x00071670), MACorporal and MAEntity (G04), the World's network hooks,
+GameRandom (G02), GameOptions and the debug drive (G03), MAModSubObject's
+GetNode (G22), MoePhysicsBody (E16), AnimNode's animation interface (E10),
+SceneNode and the bounding volumes (E07, E18), the entity tree (E15).
+
+Stubs of other units that targeted G10 and were replaced by real calls:
+G03's MAFlyer slot 47 (`FlyerController::onTurn`) and MAElemental +0x1e8
+(`debugDriveUpdate`), G07's MATurret +0x890 (`MAMover::activate`) and
+MATank +0x8a5 (MAPhysicsBody's zones and pushes), G04's MATank +0x8a5
+(`MACorporal::applyDamage`), G29's MAFlyer +0x445..+0x447
+(`MAActionDropShip::perform`).
+
 ## Missing
 
 | MA | What porting it needs |
@@ -158,4 +190,5 @@ and the comparison polarities are noted per row.
 
 ## Summary
 
-Rows: 21. verified 20, deviation 1.
+Rows: 97. verified 91, deviation 6 (the six Create functions' allocator).
+Missing: the editor's attribute slots only.

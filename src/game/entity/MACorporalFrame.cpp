@@ -30,8 +30,8 @@
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
-#include "game/world/MAGameState.h"
 #include "game/units/MATank.h"
+#include "game/world/MAGameState.h"
 #include "game/world/World.h"
 
 #include <bit>

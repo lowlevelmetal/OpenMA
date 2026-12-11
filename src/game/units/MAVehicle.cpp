@@ -170,7 +170,7 @@ void MAVehicle::onDestroyedMessage(const engine::MoeMsg& msg) {
     m_kickMsg.setSender(this);  // MA 0x00071670
     if (m_node != nullptr) {    // OpenMA: the original's node always exists here
         engine::Sphere unit;
-        unit.set(Vec3{0.0f, 0.0f, 0.0f}, 1.0f); // MA 0x001fac70
+        unit.set(Vec3{0.0f, 0.0f, 0.0f}, 1.0f);                                         // MA 0x001fac70
         m_node->setBoundingVolume(std::make_unique<engine::SphereVolume>(unit), false); // MA 0x0004cd30
     }
     MACorporal* mech = asCorporal(sender);
@@ -185,9 +185,10 @@ void MAVehicle::onDestroyedMessage(const engine::MoeMsg& msg) {
     m_body->setDriveEnabled(false);    // MA 0x00217000
     m_body->setSteerToAngle(false);    // MA 0x00216fd0
     Vec3 push = kicker->state().velocity;
-    const auto turn = static_cast<float>(GameRandom::get().randFloatRange(kKickTurnMin, kKickTurnMax)); // MA 0x001f7110
-    push = pending::Vec3_rotateY(push, turn); // MA 0x00037d00
-    const float mass = kicker->mass();        // body +0x13c
+    const auto turn =
+        static_cast<float>(GameRandom::get().randFloatRange(kKickTurnMin, kKickTurnMax)); // MA 0x001f7110
+    push = pending::Vec3_rotateY(push, turn);                                             // MA 0x00037d00
+    const float mass = kicker->mass();                                                    // body +0x13c
     const X87 lift = static_cast<X87>(mass) * kLiftShare * kicker->state().getSpeed();
     const X87 share = static_cast<X87>(mass) * kPushShare;
     push = Vec3{static_cast<float>(push.x * share), static_cast<float>(push.y * share),
@@ -198,8 +199,8 @@ void MAVehicle::onDestroyedMessage(const engine::MoeMsg& msg) {
         return;
     }
     m_body->freeState().velocity = Vec3{push.x, static_cast<float>(push.y + lift), push.z};
-    m_body->setMaxRotationAccel(kTumbleAccel); // MA 0x00216fb0
-    m_body->setMaxRotationSpeed(kTumbleSpeed); // MA 0x00216f90
+    m_body->setMaxRotationAccel(kTumbleAccel);   // MA 0x00216fb0
+    m_body->setMaxRotationSpeed(kTumbleSpeed);   // MA 0x00216f90
     m_body->setTurnPercent(100, 100, 100, true); // MA 0x00217710
     m_corporalFlags &= ~corporal_flag::AlignToTerrain;
     m_body->setAxisLocked(1, true);  // +0x26c

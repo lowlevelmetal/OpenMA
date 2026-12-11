@@ -277,7 +277,8 @@ bool MAPhysicsBody::pushOffMover(const engine::SceneQueryResult& hit) {
         return false;
     if (!(hit.distance < kPushReach))
         return false;
-    const bool tankHeld = e->isExactly(classId("MATank")) && static_cast<const MATank*>(e)->isBoat(); // +0x8a5
+    const bool tankHeld =
+        e->isExactly(classId("MATank")) && static_cast<const MATank*>(e)->isBoat(); // +0x8a5
     auto* other = static_cast<MACorporal*>(e);
     if (!tankHeld && !(other->corporalFlags() & corporal_flag::MechCrush)) {
         engine::MoePhysicsBody* theirs = other->physicsBody();

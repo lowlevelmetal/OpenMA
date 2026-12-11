@@ -191,7 +191,7 @@ void MAPerson::updateAfterStep(std::uint32_t /*dtMs*/) {
         return;
     const auto angle = static_cast<float>(
         pending::headingDelta_114070(body->state().heading, body->targetState().heading)); // MA 0x00114070
-    auto speedFrac = static_cast<float>(body->state().getSpeed()); // MA 0x0021b0b0
+    auto speedFrac = static_cast<float>(body->state().getSpeed());                         // MA 0x0021b0b0
     const X87 targetSpeed = body->targetState().getSpeed();
     float targetFrac = 0.0f;
     if (body->maxSpeed() == kZero) {
@@ -215,7 +215,8 @@ void MAPerson::updateAfterStep(std::uint32_t /*dtMs*/) {
         // The original converts the comparison to a float and tests its
         // absolute value against 0.
         const std::int32_t turning = body->state().yawRate > kZero ? 1 : 0;
-        m_animState = math::abs(static_cast<float>(turning)) == kZero ? person_anim::Stand : person_anim::Walk;
+        m_animState =
+            math::abs(static_cast<float>(turning)) == kZero ? person_anim::Stand : person_anim::Walk;
     }
 
     engine::AnimNode* anim = unitAnimNode(m_modelNode);
@@ -279,7 +280,7 @@ void MAPerson::preDamage(const engine::MoeMsg& msg) {
     }
     MACorporal* mech = asCorporal(sender);
     engine::MoePhysicsBody* body = mech != nullptr ? mech->physicsBody() : nullptr; // MA 0x000e5e30
-    if (body == nullptr)                                                           // OpenMA
+    if (body == nullptr)                                                            // OpenMA
         return;
     const Vec3& v = body->state().velocity; // body +0x54
     const auto lengthSq = static_cast<float>((static_cast<X87>(v.x) * v.x + static_cast<X87>(v.y) * v.y) +

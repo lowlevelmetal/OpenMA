@@ -36,7 +36,7 @@ MAElemental* asElemental(MoeEntity* entity) {
 
 const MAElemental* asElemental(const MoeEntity* entity) {
     return entity && entity->isKindOf(classId("MAElemental")) ? static_cast<const MAElemental*>(entity)
-                                                               : nullptr;
+                                                              : nullptr;
 }
 
 // MA 0x001379d0 MAElemental::MAElemental
@@ -116,8 +116,8 @@ void MAElemental::updateAfterStep(std::uint32_t /*dtMs*/) {
     if (body->maxSpeed() != kZero)
         fraction = static_cast<float>(speed / body->maxSpeed());
     engine::AnimNode* anim = unitAnimNode(m_modelNode); // +0xac, its interface +0x160
-    if (!(math::abs(fraction) > m_walkThreshold)) { // at or below it, or NaN
-        if (m_unknownB0 != 0 && anim != nullptr) // OpenMA: the interface checked
+    if (!(math::abs(fraction) > m_walkThreshold)) {     // at or below it, or NaN
+        if (m_unknownB0 != 0 && anim != nullptr)        // OpenMA: the interface checked
             anim->stopAnimation(static_cast<std::int32_t>(m_unknownB0), true);
         m_animState = 0;
     } else {

@@ -133,11 +133,11 @@ protected:
     // +0x238: the MAPersonAIBrain (embedded in the original; unit G11 owns
     // the class, null while it is pending).
     MAAIBrain* m_brain = nullptr;
-    bool m_isSoldier = false;             // +0x3f0 PersonIsSoldier
-    float m_personEngageRadius = 100.0f;  // +0x3f4 EngageRadius (MAMover's +0x1a0 takes it when 0)
-    float m_engageArc = 45.0f;            // +0x3f8 EngageArc
-    float m_pitchLimit = 45.0f;           // +0x3fc PitchLimit
-    std::int32_t m_lastPrimaryAnim = 0;   // +0x400 (not set by the constructor)
+    bool m_isSoldier = false;            // +0x3f0 PersonIsSoldier
+    float m_personEngageRadius = 100.0f; // +0x3f4 EngageRadius (MAMover's +0x1a0 takes it when 0)
+    float m_engageArc = 45.0f;           // +0x3f8 EngageArc
+    float m_pitchLimit = 45.0f;          // +0x3fc PitchLimit
+    std::int32_t m_lastPrimaryAnim = 0;  // +0x400 (not set by the constructor)
 };
 
 // The entity as an MAPerson: null when it is none.
