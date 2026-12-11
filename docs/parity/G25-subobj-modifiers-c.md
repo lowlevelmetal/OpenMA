@@ -49,8 +49,8 @@ overridden where the class has its own body. Shared bodies are inherited and
 cited in the headers: slot 2 0x1647d0 (MAModSubObject::ResolveTemplate),
 slot 3 0x120790 (true), slot 4 0x122450 ("MAModSubObject", the type name of
 six of the seven classes), slot 10 0x1440e0 (OnRemoveShared), slot 22
-0x69c50 (the default help text), +0x24 slot 0 0x15f970 / 0x120940 (the
-message's type read, nothing done). The State's slot 9 is 0x143510
+0x69c50 (the default help text), +0x24 slot 0 0x15f970 (MAModSubObject's 0x131b00,
+then the message's type read and dropped) / 0x120940 (a jump to 0x131b00). The State's slot 9 is 0x143510
 (MAModSubObject::ResetShared, the parent's Reset); TerrainHit's slot 10 is
 MASubObjRespondEffect's 0x142b20 and its slot 22 0x149680 is shared with
 another class.
@@ -207,5 +207,5 @@ E12's since wave 3; a plain node read past its end).
 
 ## Summary
 
-50 rows (covering the 98 functions of the unit): verified 37, fixed 0,
+51 rows (covering the 98 functions of the unit): verified 38, fixed 0,
 deviation 12, inferred 0, open 0, openma 1; missing 3.
