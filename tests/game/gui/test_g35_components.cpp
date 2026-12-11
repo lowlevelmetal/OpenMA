@@ -211,28 +211,29 @@ namespace {
 
 // A font in the INI form without pages (so that it loads without a
 // renderer), 12 high: OpenMA's own test data, as tests/engine/text's.
-constexpr std::string_view kTestFont = "[fileinfo]\r\n"
-                                       "file_version = 1.20\r\n"
-                                       "[mgFont]\r\n"
-                                       "FontName  = Test\r\n"
-                                       "PointSize = 12\r\n"
-                                       "Flags     = 0x00000001\r\n"
-                                       "Width     = 10\r\n"
-                                       "Height    = 12\r\n"
-                                       "Ascent    = 10\r\n"
-                                       "FirstChar = 0x001f\r\n"
-                                       "LastChar  = 0x0020\r\n"
-                                       "BreakChar = 0x0020\r\n"
-                                       "DefaultChar = 0x001f\r\n"
-                                       "GlobalSpacing = 1\r\n"
-                                       "NumCodes  = 2\r\n"
-                                       "Ranges    = 1\r\n"
-                                       "NumPages  = 0\r\n"
-                                       "[GlyphRangeData]\r\n"
-                                       "range     = 31, 33, 2\r\n"
-                                       "[GlyphData]\r\n"
-                                       "glyph     = 0x001f, 0x0002, 0, 8, 0, 8, 0, 0, 8, 12, 0.0, 0.0, 0.1, 0.1, 0\r\n"
-                                       "glyph     = 0x0020, 0x0008, 0, 4, 0, 4, 0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0\r\n";
+constexpr std::string_view kTestFont =
+    "[fileinfo]\r\n"
+    "file_version = 1.20\r\n"
+    "[mgFont]\r\n"
+    "FontName  = Test\r\n"
+    "PointSize = 12\r\n"
+    "Flags     = 0x00000001\r\n"
+    "Width     = 10\r\n"
+    "Height    = 12\r\n"
+    "Ascent    = 10\r\n"
+    "FirstChar = 0x001f\r\n"
+    "LastChar  = 0x0020\r\n"
+    "BreakChar = 0x0020\r\n"
+    "DefaultChar = 0x001f\r\n"
+    "GlobalSpacing = 1\r\n"
+    "NumCodes  = 2\r\n"
+    "Ranges    = 1\r\n"
+    "NumPages  = 0\r\n"
+    "[GlyphRangeData]\r\n"
+    "range     = 31, 33, 2\r\n"
+    "[GlyphData]\r\n"
+    "glyph     = 0x001f, 0x0002, 0, 8, 0, 8, 0, 0, 8, 12, 0.0, 0.0, 0.1, 0.1, 0\r\n"
+    "glyph     = 0x0020, 0x0008, 0, 4, 0, 4, 0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0, 0\r\n";
 
 // A file manager with D:\test.mgf holding \Fonts\English\Test.mgFont.
 std::unique_ptr<vfs::FileManager> fontFiles() {
