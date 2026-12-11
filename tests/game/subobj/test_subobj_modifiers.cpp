@@ -6,6 +6,7 @@
 #include "core/Pending.h"
 #include "engine/core/GameTimer.h"
 #include "engine/core/Memory.h"
+#include "engine/fx/FxSceneNode.h"
 #include "engine/moe/MoeEntityModifier.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "game/subobj/MAModModelReplace.h"
@@ -531,7 +532,7 @@ TEST(SubObjModifiers, EffectAttachesStartsLoopsAndReleases) {
     m.loadProperties(bag);
     SceneNode bound;
     m.bindTo(&bound);
-    auto* fx = new SceneNode();
+    auto* fx = new engine::mgfx::SceneNode(); // an effect is an mgFX scene node
     m.setEffect(fx);
     EXPECT_TRUE(m.activate());
 
@@ -575,7 +576,7 @@ TEST(SubObjModifiers, EffectWithoutANodeIsDestroyed) {
     MoeEntityLibrary lib;
     m.join(lib);
     m.setTarget(makeTarget(lib, true));
-    m.setEffect(new SceneNode());
+    m.setEffect(new engine::mgfx::SceneNode());
     m.attachEffect();
     EXPECT_EQ(m.effect(), nullptr);
     EXPECT_FALSE(m.enabled()) << "the failed bind disabled it";

@@ -250,7 +250,9 @@ TEST(RetailSubObj, Mission01CorporalsRunTheirModifierTrees) {
             const std::string cls = className(e.standInFor() ? e.standInFor() : e.classInfo()->id);
             if (cls.starts_with("MAMod") || cls.starts_with("MASubObj"))
                 ++perClass[cls];
-            if (e.isKindOf(classId("MAModSubObject"))) {
+            // The other units' modifier classes (G23-G26) have their own
+            // tests: their Reset need not bind the node.
+            if (e.isKindOf(classId("MAModSubObject")) && kG22Classes.contains(cls)) {
                 auto& sub = static_cast<MAModSubObject&>(e);
                 sub.setTarget(corporal);
                 modifiers.emplace_back(&sub, corporal);
