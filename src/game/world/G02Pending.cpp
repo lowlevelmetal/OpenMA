@@ -65,20 +65,6 @@ void Weapons_StopPlayer(int /*playerIndex*/) {
     MA_PENDING(0x00109b30, "G08 0x109b30");
 }
 
-std::uint32_t MAWpnGrpRef_GroupTemplate(MoeEntity* /*ref*/) {
-    MA_PENDING(0x00127c60, "MAWpnGrpRef +0x74");
-    return {};
-}
-
-void MAWpnGrp_CopyFromRef(MoeEntity* /*group*/, MoeEntity* /*ref*/) {
-    MA_PENDING(0x001132f0, "MAWpnGrp +0xa8/+0xac/+0xb0");
-}
-
-std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* /*group*/) {
-    MA_PENDING(0x001132f0, "MAWpnGrp +0xa0");
-    return {};
-}
-
 void DecalMgr_DeleteAll() {
     MA_PENDING(0x00182470, "DecalMgr::DeleteAll");
 }

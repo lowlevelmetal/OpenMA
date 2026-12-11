@@ -15,6 +15,8 @@
 #include "game/mech/MAMover.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/subobj/MAModSubObjectEffect.h"
+#include "game/weapons/MAWpnGrp.h"
+#include "game/weapons/MAWpnGrpRef.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/GameClassIds.h"
@@ -110,7 +112,9 @@ void World::loadMTBsInTree(MoeEntity& root) {
 // through the entity's own library (+0x68). The class tests of the template
 // children (MAWpnGrpRef, MAWpnGrp, MABarrel) are made and ignored, as are the
 // template-id reads of the failure paths (assertions in the original's
-// build).
+// build). OpenMA: a child that is no MAWpnGrpRef names no group, and a group
+// that is no MAWpnGrp takes nothing from the reference and has no barrel
+// (the original reads the fields whatever the classes are).
 bool World::attachWeaponLoadoutCB(MoeEntity& entity, MoeEntityLibrary* /*context*/) {
     if (!entity.isKindOf(class_ids::MACorporal()))
         return true;
@@ -129,12 +133,18 @@ bool World::attachWeaponLoadoutCB(MoeEntity& entity, MoeEntityLibrary* /*context
     if (loadout == nullptr)
         return true; // OpenMA: the original would fault (the template exists, so it never happens)
     for (MoeEntity* ref = tpl->child(); ref != nullptr; ref = ref->sibling()) {
-        MoeEntity* group = library->instantiateByUid(pending::MAWpnGrpRef_GroupTemplate(ref), false);
+        const MAWpnGrpRef* r = asWpnGrpRef(ref);
+        MoeEntity* group = library->instantiateByUid(r != nullptr ? r->groupTemplate() : 0, false); // +0x74
         if (group == nullptr)
             continue;
-        pending::MAWpnGrp_CopyFromRef(group, ref);
+        MAWpnGrp* g = asWpnGrp(group);
+        if (g != nullptr) {
+            g->setFireClass(r->fireClass());       // +0xa8 = ref +0x7c
+            g->setUpgradeLevel(r->upgradeLevel()); // +0xb0 = ref +0x80
+            g->setWeaponBay(r->weaponBay());       // +0xac = ref +0x78
+        }
         group->attachTo(loadout, true);
-        MoeEntity* barrel = library->instantiateByUid(pending::MAWpnGrp_BarrelTemplate(group), false);
+        MoeEntity* barrel = library->instantiateByUid(g != nullptr ? g->barrelTemplate() : 0, false); // +0xa0
         if (barrel == nullptr) {
             group->unlink();
             continue;

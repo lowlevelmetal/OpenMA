@@ -95,12 +95,6 @@ void Terrain_SetShadowLight(engine::SceneNode* light); // (+0x98)->+0x168
 // --- G08 weapons ---------------------------------------------------------------------------------
 // MA 0x00109b30 (G08): stops the player's weapons before a vehicle swap.
 void Weapons_StopPlayer(int playerIndex);
-// MAWpnGrpRef (MA 0x00127c60): its group template UID +0x74 and the values
-// +0x78/+0x7c/+0x80 copied to the MAWpnGrp (MA 0x001132f0: +0xac, +0xa8,
-// +0xb0); MAWpnGrp +0xa0, the barrel template.
-std::uint32_t MAWpnGrpRef_GroupTemplate(MoeEntity* ref);
-void MAWpnGrp_CopyFromRef(MoeEntity* group, MoeEntity* ref);
-std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* group);
 
 // --- G09 decals ------------------------------------------------------------------------------------
 // The DecalMgr (0x387c30): MA 0x000cc060 DecalMgr::Get, 0x00182470

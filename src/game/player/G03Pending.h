@@ -31,8 +31,6 @@ namespace ma::game {
 // bytes, vtable 0x00311590; base PlayerTargeting), MAPlayer +0xf4 and the
 // controllers' aim object (+0x10).
 class MAPlayerHUD;
-// Unit G43: the target list MAPlayer embeds at +0xf8 (0x9c bytes).
-class TargetList;
 class MechArmor; // G07
 
 namespace g03_pending {
@@ -97,11 +95,6 @@ void MAPlayerHUD_slot22(MAPlayerHUD* hud, std::uint32_t value);
 bool MAPlayerHUD_canFire(MAPlayerHUD* hud);
 // +0xe4: the byte OnWeaponGroupSelected stores
 void MAPlayerHUD_setWeaponGroupInfo(MAPlayerHUD* hud, std::uint8_t info);
-
-// --- G43: the target list -------------------------------------------------------------------
-// MA 0x00116640 TargetList::TargetList, MA 0x001166d0 TargetList::~TargetList
-TargetList* TargetList_create();
-void TargetList_destroy(TargetList* list);
 
 // --- G10: MAFlyer, MAElemental --------------------------------------------------------------
 // MAFlyer slot 47 (+0xbc) MA 0x00112270: the turn input
