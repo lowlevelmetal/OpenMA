@@ -138,7 +138,7 @@ review read them in assembly and fixed what differed (rows marked fixed).
 | `isNearHoleSmoke` | `0x00117300` | verified | x87 read: (dz²+dx²)+dy² unrounded < 1000 |
 | `spawnHoleSmoke` | `0x00118420` | deviation | x87 read: the hit point + 2 * forward (not normalized: the original normalizes a copy it does not use). A fifth smoke is deleted (the original leaks it) |
 | `spawnGlassShatter`, `spawnFire`, `spawnConcreteHit` | `0x00117110`, `0x00117150`, `0x00117190` | verified | caps 6, 4, 6 per hit; through MAEnvironment (G18, pending) |
-| `rotateY` (file-local) | `0x00037d00 Vec3::RotateY` | inferred | core-owned in the plan but not in core: written here from its listing |
+| `rotateY` (file-local) | `0x00037d00 Vec3::RotateY` | verified | x87 read in review: SinCos (0x001f5dc0) into s, c; x = s z + c x, z = c z - s x, each stored, y kept. Core-owned in the plan but not in core: a local copy until core provides it (hand-off) |
 
 ### The cutter
 
@@ -197,4 +197,4 @@ The stubs this unit's functions replaced: unit G29's `MASpawner_SetEnabled`
 | --- | --- | --- |
 | integration test | damage a Mission01 building until it collapses, dump the hole records | the renderer and the projectile (G09) in a headless world |
 
-Rows: 75. Verified 63, fixed 1, deviation 5, inferred 1, open 5, openma 0. Missing 1.
+Rows: 80. Verified 64, fixed 11, deviation 5, inferred 0, open 0, openma 0. Missing 1.
