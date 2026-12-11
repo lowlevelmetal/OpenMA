@@ -456,14 +456,40 @@ bool drawDevices(Pads& pads, platform::Input& in) {
         ImGui::PopID();
     }
     ImGui::SeparatorText("Mouse");
-    ImGui::TextDisabled("The mouse moves the right stick: torso twist and looking up and down.");
+    ImGui::TextDisabled("While a mission is played the game captures the mouse; Escape pauses and frees it.");
+    int aim = static_cast<int>(s.mouse.aim);
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+    if (ImGui::Combo("Mouse aim", &aim, "Direct\0As the right stick\0")) {
+        s.mouse.aim = static_cast<MouseAimMode>(aim);
+        changed = true;
+    }
+    const bool direct = s.mouse.aim == MouseAimMode::Direct;
+    ImGui::TextDisabled(direct ? "The mouse turns the torso and the view by its motion (OpenMA)."
+                               : "The mouse's speed deflects the right stick, as the original read a stick.");
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
     changed |= ImGui::SliderFloat("Sensitivity", &s.mouse.sensitivity, 0.1f, 10.0f, "%.2f",
                                   ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
     ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
-    changed |= ImGui::SliderFloat("Smoothing", &s.mouse.smoothing, 0.0f, 0.25f, "%.2f s",
-                                  ImGuiSliderFlags_AlwaysClamp);
-    changed |= ImGui::Checkbox("Invert mouse Y", &s.mouse.invertY);
+    changed |= ImGui::SliderFloat("Left and right", &s.mouse.scaleX, 0.1f, 4.0f, "x %.2f",
+                                  ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
+    ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+    changed |= ImGui::SliderFloat("Up and down", &s.mouse.scaleY, 0.1f, 4.0f, "x %.2f",
+                                  ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
+    if (direct) {
+        int look = static_cast<int>(s.mouse.lookY);
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+        if (ImGui::Combo("Mouse forward", &look, "Looks up\0Looks down\0As the game's Invert Y\0")) {
+            s.mouse.lookY = static_cast<MouseLookY>(look);
+            changed = true;
+        }
+        changed |= ImGui::Checkbox("Aim slow-down over targets", &s.mouse.slowDown);
+    } else {
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 12.0f);
+        changed |= ImGui::SliderFloat("Smoothing", &s.mouse.smoothing, 0.0f, 0.25f, "%.2f s",
+                                      ImGuiSliderFlags_AlwaysClamp);
+        changed |= ImGui::Checkbox("Invert mouse Y", &s.mouse.invertY);
+    }
+    changed |= ImGui::Checkbox("Raw mouse input", &s.mouse.rawInput);
     ImGui::SeparatorText("Vibration");
     changed |= ImGui::Checkbox("Vibration on gamepads", &s.vibration);
     ImGui::TextDisabled("The game's own Vibration option (Controller Settings) applies as well.");

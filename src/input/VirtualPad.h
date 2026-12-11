@@ -22,7 +22,10 @@ struct KeyboardMouseSample {
     std::bitset<platform::kKeyCount> keys;
     std::uint32_t mouseButtons = 0; // bit n = platform::MouseButton n
     Vec2 mouseDelta;                // window pixels this frame, +y down
+    Vec2 mouseCounts;               // the device's counts this frame (relative mode), +y toward the user
     float wheel = 0.0f;             // notches this frame, + away from the user
+    Vec2 position;                  // the pointer, window pixels
+    bool inside = false;            // the pointer is over the window
 };
 KeyboardMouseSample sampleKeyboardMouse(const platform::Input& in);
 
@@ -31,7 +34,7 @@ KeyboardMouseSample sampleKeyboardMouse(const platform::Input& in);
 // MA 0x00184970 MechController::ReadSticks, 0x00184420
 // VehicleController::OnLookPitch), so the mouse's speed is the deflection:
 //
-//   target  = clamp(delta / dt x sensitivity / 1000 px/s, -1, 1)  per axis
+//   target  = clamp(delta / dt x sensitivity x scale / 1000 px/s, -1, 1)  per axis
 //   stick  += (target - stick) x (1 - exp(-dt / smoothing))      (smoothing 0: stick = target)
 //   stick   = 0 once |stick| < 0.001 with the mouse at rest
 //   raw     = sign x ceil((0.3 + 0.7 x |stick|) x 32767), at most 32767
@@ -65,7 +68,11 @@ std::int16_t stickRawFor(float deflection);
 // A report from the keyboard and mouse through the bindings: a bound key or
 // button presses its control fully (analog buttons 255, stick directions
 // 32767; opposite directions cancel); the mouse moves the right stick
-// (when `mouseLook`), the larger of it and the keys per axis.
+// (when `mouseLook`), the larger of it and the keys per axis. OpenMA: two
+// keys moving the left stick diagonally deflect it by kKeyDiagonal on each
+// axis (past the dead zone: stickRawFor), a full deflection in all, as a
+// stick's round gate allows; one key alone deflects its axis fully.
+inline constexpr float kKeyDiagonal = 0.70710677f; // 1 / sqrt(2)
 XInputGamepad keyboardMouseReport(const KeyboardMouseSample& sample, const KeyBindings& bindings,
                                   MouseStick& mouse, double dt, const MouseSettings& mouseSettings,
                                   bool mouseLook);

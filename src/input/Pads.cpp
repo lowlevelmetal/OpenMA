@@ -19,6 +19,8 @@ std::filesystem::path envPath(const char* name) {
 
 Pads::Pads() {
     m_layer.pad().setSource(&m_ports);
+    m_layer.setAimSource(&m_aims);
+    m_layer.setPointerSource(&m_pointerState);
     m_layer.recorder().setFiles(envPath("OPENMA_DEBUG_INPUT_PLAYBACK"), envPath("OPENMA_DEBUG_INPUT_RECORD"));
 }
 
@@ -68,8 +70,14 @@ void Pads::sample(const KeyboardMouseSample& keyboardMouse,
         m_windowPolls = m_layer.pad().polls();
         m_windowSeconds = 0.0;
         m_windowMotion = {};
+        m_windowCounts = {};
         m_windowMouse.reset();
         m_held = {};
+        m_aims = {};
+        m_pointerState = {};
+        m_pointerHeld = 0;
+        m_keyStartHeld = false;
+        m_keyStartAsB = false;
         return;
     }
     // A game frame read the last reports (or none has for too long, or none
@@ -81,35 +89,87 @@ void Pads::sample(const KeyboardMouseSample& keyboardMouse,
         m_mouse = m_windowMouse;
         m_windowSeconds = 0.0;
         m_windowMotion = {};
+        m_windowCounts = {};
         m_held = {};
+        m_pointerState.pressed = 0;
+        m_pointerState.released = 0;
+        m_pointerState.wheel = 0.0f;
     }
     m_windowSeconds += seconds;
     PortStates ports{};
+    m_aims = {};
     const int kb = m_settings.keyboardPort;
+    // OpenMA: the mouse is the game's only while it is captured
+    // (PointerLock), less the buttons the lock keeps from it.
+    const std::uint32_t gameButtons =
+        m_pointer.filterButtons(focus.active && focus.mouse ? keyboardMouse.mouseButtons : 0u);
+    const bool mouseGame = focus.active && focus.mouse && m_pointer.captured();
     if (kb >= 0 && kb < kPortCount) {
         KeyboardMouseSample s = keyboardMouse;
         if (!focus.active || !focus.keyboard)
             s.keys.reset();
-        if (!focus.active || !focus.mouse) {
+        if (mouseGame) {
+            s.mouseButtons = gameButtons;
+        } else {
             s.mouseButtons = 0;
             s.mouseDelta = {};
+            s.mouseCounts = {};
             s.wheel = 0.0f;
         }
-        const bool mouseLook = focus.active && focus.mouse && focus.mouseLook;
-        if (mouseLook && std::isfinite(s.mouseDelta.x) && std::isfinite(s.mouseDelta.y)) {
+        const bool mouseLook = mouseGame && focus.mouseLook;
+        const bool stickLook = mouseLook && m_settings.mouse.aim == MouseAimMode::Stick;
+        const bool directLook = mouseLook && m_settings.mouse.aim == MouseAimMode::Direct;
+        if (stickLook && std::isfinite(s.mouseDelta.x) && std::isfinite(s.mouseDelta.y)) {
             m_windowMotion.x += s.mouseDelta.x;
             m_windowMotion.y += s.mouseDelta.y;
+        }
+        if (directLook && std::isfinite(s.mouseCounts.x) && std::isfinite(s.mouseCounts.y)) {
+            m_windowCounts.x += s.mouseCounts.x;
+            m_windowCounts.y += s.mouseCounts.y;
         }
         s.mouseDelta = m_windowMotion;
         m_windowMouse = m_mouse;
         XInputPort& p = ports[static_cast<std::size_t>(kb)];
         p.connected = true;
         p.gamepad = keyboardMouseReport(s, m_settings.keys, m_windowMouse, m_windowSeconds, m_settings.mouse,
-                                        mouseLook);
+                                        stickLook);
+        if (directLook)
+            m_aims[static_cast<std::size_t>(kb)] = aimDeltaFor(m_windowCounts, m_settings.mouse);
+        // OpenMA: in the menus the keyboard's Start is B (Escape backs out of
+        // a menu instead of accepting its highlight), decided as its keys go
+        // down and kept until they are all up.
+        const bool start = (p.gamepad.buttons & xbutton::kStart) != 0;
+        if (start && !m_keyStartHeld)
+            m_keyStartAsB = !m_pointer.gameplay();
+        m_keyStartHeld = start;
+        if (start && m_keyStartAsB) {
+            p.gamepad.buttons = static_cast<std::uint16_t>(p.gamepad.buttons & ~xbutton::kStart);
+            p.gamepad.at(AnalogButton::B) = 255;
+        }
     } else {
         m_mouse.reset();
         m_windowMouse.reset();
         m_windowMotion = {};
+        m_windowCounts = {};
+        m_keyStartHeld = false;
+    }
+    // OpenMA: the pointer for the menus, free while the game does not have
+    // the mouse; its presses and releases add up until a game frame reads
+    // them, as the buttons do.
+    {
+        const bool free = !m_pointer.captured();
+        const std::uint32_t held = free && focus.active && focus.mouse ? keyboardMouse.mouseButtons : 0u;
+        PointerState& ps = m_pointerState;
+        ps.free = free;
+        ps.inside = focus.active && keyboardMouse.inside;
+        ps.position = keyboardMouse.position;
+        ps.area = m_pointerArea;
+        ps.pressed |= held & ~m_pointerHeld;
+        ps.released |= m_pointerHeld & ~held;
+        ps.buttons = held;
+        if (free && focus.active && focus.mouse && std::isfinite(keyboardMouse.wheel))
+            ps.wheel += keyboardMouse.wheel;
+        m_pointerHeld = held;
     }
     m_gamepadPorts = assignPadPorts(gamepads, m_settings);
     for (std::size_t i = 0; i < gamepads.size(); ++i) {

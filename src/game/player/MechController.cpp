@@ -148,12 +148,20 @@ void MechController::onFrameEnd() {
     float lateral = 0.0f;
     float twist = 0.0f;
     readSticks(throttle, lateral, twist);
+    // OpenMA: the direct mouse aim's yaw (MouseAim.h) joins the twist where
+    // it turns the aim, at that place's rate: the torso's standing or in the
+    // air, the body's turn rate on the move. Unused (the turn locked), it is
+    // dropped.
+    takeDirectAim();
+    const std::uint32_t dtMs = engine::gameTimer().frameDtMs();
+    const float stickTwist = twist;
     if (dirty(action::JumpJets) && mech->isThrusting()) { // slot 57
         // In the air the sticks steer the jump.
         mech->setJumpThrottle(throttle); // slot 50
         mech->setAirLateral(lateral);    // slot 52
     }
-    if (mech->isJumping()) {            // slot 58
+    if (mech->isJumping()) { // slot 58
+        twist = m_aim.twist(stickTwist, mech->torsoMaxSpeed(), dtMs);
         mech->setBodyTurn(twist, true); // slot 53
         body->state().yawRate = 0.0f;
         body->targetState().yawRate = 0.0f;
@@ -202,11 +210,13 @@ void MechController::onFrameEnd() {
     if (body->state().getSpeed() == 0.0 && body->targetState().getSpeed() == 0.0) {
         body->state().yawRate = 0.0f;
         body->targetState().yawRate = 0.0f;
+        twist = m_aim.twist(stickTwist, mech->torsoMaxSpeed(), dtMs);
         mech->setBodyTurn(twist, true); // slot 53
         return;
     }
     if (turnBlocked)
         return;
+    twist = m_aim.twist(stickTwist, mech->turnRate(), dtMs);
     if (wanted == current) {
         // The legs face the wanted heading: the twist turns the whole mech.
         body->setMaxRotationSpeed(mech->turnRate()); // +0x228

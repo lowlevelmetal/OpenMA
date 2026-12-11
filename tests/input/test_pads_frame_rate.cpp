@@ -23,8 +23,18 @@ constexpr double kGameFrame = 1001.0 / 30000.0;
 // a game frame reads the pads in the first drawn frame at or after each
 // cadence step (as GameClock runs them). Returns the right stick's channel
 // each game frame read.
+// The game has captured the mouse (a mission is played, for a while: the
+// grace after the window got the focus is over), which the mouse needs to
+// reach the controller.
+void captureMouse(Pads& pads) {
+    pads.pointerLock().update({.enabled = true, .gameplay = true, .focused = true});
+    pads.pointerLock().update({.enabled = true, .gameplay = true, .focused = true, .dt = 1.0});
+}
+
 std::vector<float> stickPerGameFrame(double rate, double speed, float smoothing, int gameFrames) {
     Pads pads;
+    captureMouse(pads);
+    pads.settings().mouse.aim = MouseAimMode::Stick;
     pads.settings().mouse.smoothing = smoothing;
     pads.layer().frameClock(1.0); // the recorder off: live pads
     std::vector<float> read;
@@ -82,6 +92,7 @@ TEST(PadsFrameRate, MouseSmoothingFollowsGameFrameTime) {
 // released between them at 240 Hz) reaches the next game frame, once.
 TEST(PadsFrameRate, ShortPressReachesTheNextGameFrame) {
     Pads pads;
+    captureMouse(pads);
     pads.layer().frameClock(1.0);
     KeyboardMouseSample click;
     click.mouseButtons = 1u << static_cast<int>(platform::MouseButton::Left);
@@ -103,6 +114,7 @@ TEST(PadsFrameRate, ShortPressReachesTheNextGameFrame) {
 // devices as they are.
 TEST(PadsFrameRate, PressWhileOpenMAIsPausedDoesNotReachTheGame) {
     Pads pads;
+    captureMouse(pads);
     pads.layer().frameClock(1.0);
     KeyboardMouseSample click;
     click.mouseButtons = 1u << static_cast<int>(platform::MouseButton::Left);

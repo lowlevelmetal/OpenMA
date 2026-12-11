@@ -44,7 +44,10 @@ KeyboardMouseSample sampleKeyboardMouse(const platform::Input& in) {
         if (in.mouseDown(static_cast<platform::MouseButton>(b)))
             s.mouseButtons |= 1u << b;
     s.mouseDelta = in.mouseDelta();
+    s.mouseCounts = in.mouseCounts();
     s.wheel = in.mouseWheel().y;
+    s.position = in.mousePosition();
+    s.inside = in.mouseInWindow();
     return s;
 }
 
@@ -65,8 +68,8 @@ std::array<std::int16_t, 2> MouseStick::update(Vec2 delta, double dt, const Mous
         // A NaN target (a NaN motion, or 0 x inf when dt is below the
         // float range) reads as at rest, so it cannot stick in the stick.
         auto target = [](float v) { return std::isnan(v) ? 0.0f : std::clamp(v, -1.0f, 1.0f); };
-        const float tx = target(delta.x * scale);
-        const float ty = target(-delta.y * scale * (settings.invertY ? -1.0f : 1.0f));
+        const float tx = target(delta.x * scale * settings.scaleX);
+        const float ty = target(-delta.y * scale * settings.scaleY * (settings.invertY ? -1.0f : 1.0f));
         const float k =
             settings.smoothing > 0.0f
                 ? 1.0f - static_cast<float>(libm::exp(-dt / static_cast<double>(settings.smoothing)))
@@ -114,6 +117,13 @@ XInputGamepad keyboardMouseReport(const KeyboardMouseSample& sample, const KeyBi
             g.buttons |= kDigitalBits[i];
     g.thumbLX = stick(Control::LeftStickLeft, Control::LeftStickRight);
     g.thumbLY = stick(Control::LeftStickDown, Control::LeftStickUp);
+    // OpenMA: a diagonal is a full deflection in all, not sqrt(2) of one (the
+    // walk's throttle and, in the air, the jump jets' steering read the
+    // length of the left stick's vector).
+    if (g.thumbLX != 0 && g.thumbLY != 0) {
+        g.thumbLX = stickRawFor(g.thumbLX < 0 ? -kKeyDiagonal : kKeyDiagonal);
+        g.thumbLY = stickRawFor(g.thumbLY < 0 ? -kKeyDiagonal : kKeyDiagonal);
+    }
     g.thumbRX = stick(Control::RightStickLeft, Control::RightStickRight);
     g.thumbRY = stick(Control::RightStickDown, Control::RightStickUp);
     const auto m = mouse.update(mouseLook ? sample.mouseDelta : Vec2{}, dt, mouseSettings);

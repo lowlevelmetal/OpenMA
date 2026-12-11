@@ -64,6 +64,7 @@ bool CorporalController::isTargetDead() const {
 void CorporalController::deactivate() {
     if (!isTargetDead())
         asCorporal(m_vehicle)->releaseTriggers();
+    m_aim.clear(); // OpenMA: the direct mouse aim waits no longer
     PlayerController::deactivate();
 }
 
@@ -105,7 +106,21 @@ void CorporalController::onLookPitch() {
     m_smoothedPitch = current;
     if (!m_invertY)
         current = static_cast<float>(static_cast<X87>(current) * -1.0);
-    static_cast<MACameraThird*>(m_camera)->addUserPitch(current); // MA 0x000e2f80
+    auto* camera = static_cast<MACameraThird*>(m_camera);
+    // OpenMA: the direct mouse aim's pitch (MouseAim.h), at most a full
+    // deflection with the stick's; none for a dead player, whose view tips.
+    takeDirectAim();
+    if (!isTargetDead())
+        current = m_aim.pitch(current, camera->pitchRate(), engine::gameTimer().frameDt());
+    camera->addUserPitch(current); // MA 0x000e2f80
+    if (camera->userPitch() >= camera->maxPitch())
+        m_aim.reachedPitchLimit(1);
+    else if (camera->userPitch() <= camera->minPitch())
+        m_aim.reachedPitchLimit(-1);
+}
+
+void CorporalController::takeDirectAim() {
+    m_aim.take(m_owner, m_invertY, m_hud != nullptr ? m_hud->inputScale() : 1.0);
 }
 
 // MA 0x00184170 (named VehicleController::OnCycleWeapon)

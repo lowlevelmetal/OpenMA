@@ -62,12 +62,25 @@ TEST(VirtualPad, DefaultKeyboardLayout) {
     const XInputGamepad none = report({});
     EXPECT_EQ(none, XInputGamepad{});
 
-    XInputGamepad g = report(keys({Key::W, Key::D}));
+    XInputGamepad g = report(keys({Key::W}));
     EXPECT_EQ(g.thumbLY, 32767);
-    EXPECT_EQ(g.thumbLX, 32767);
-    g = report(keys({Key::S, Key::A}));
-    EXPECT_EQ(g.thumbLY, -32767);
+    EXPECT_EQ(g.thumbLX, 0);
+    g = report(keys({Key::A}));
     EXPECT_EQ(g.thumbLX, -32767);
+    // A diagonal is a full deflection in all (OpenMA): each axis at 1/sqrt(2)
+    // past the dead zone, so the stick's vector the walk and the jump jets
+    // read has length 1, not sqrt(2).
+    g = report(keys({Key::W, Key::D}));
+    EXPECT_EQ(g.thumbLY, stickRawFor(kKeyDiagonal));
+    EXPECT_EQ(g.thumbLX, stickRawFor(kKeyDiagonal));
+    EXPECT_NEAR(std::hypot(stickValue(g.thumbLX), stickValue(g.thumbLY)), 1.0, 1e-4);
+    g = report(keys({Key::S, Key::A}));
+    EXPECT_EQ(g.thumbLY, stickRawFor(-kKeyDiagonal));
+    EXPECT_EQ(g.thumbLX, stickRawFor(-kKeyDiagonal));
+    // The right stick's keys aim each axis on its own.
+    g = report(keys({Key::I, Key::L}));
+    EXPECT_EQ(g.thumbRY, 32767);
+    EXPECT_EQ(g.thumbRX, 32767);
     // Opposite directions cancel.
     g = report(keys({Key::W, Key::S}));
     EXPECT_EQ(g.thumbLY, 0);
@@ -303,6 +316,8 @@ TEST(VirtualPad, PortAssignment) {
     EXPECT_EQ(pads.port(3).gamepad.thumbLY, 0);
     KeyboardMouseSample click;
     click.mouseButtons = mouseBit(MouseButton::Left);
+    pads.pointerLock().update({.enabled = true, .gameplay = true, .focused = true});
+    pads.pointerLock().update({.enabled = true, .gameplay = true, .focused = true, .dt = 1.0});
     pads.sample(click, {}, 0.016, {.mouse = false});
     EXPECT_EQ(pads.port(3).gamepad.at(AnalogButton::RightTrigger), 0);
     pads.sample(click, {}, 0.016, {.active = false});

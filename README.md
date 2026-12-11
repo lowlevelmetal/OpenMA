@@ -34,7 +34,9 @@ What works today:
   and changes apply at once.
 - **Controls**: four virtual Xbox controllers fed by the keyboard, the mouse
   and any SDL gamepad, with click-to-rebind bindings, a live drawing of the
-  controller and rumble on the pads (see [docs/controls.md](docs/controls.md)).
+  controller and rumble on the pads; the mouse is captured while a mission
+  is played and aims the torso and the view directly (see
+  [docs/controls.md](docs/controls.md)).
 - **Engine foundations ported from the original**: its math library,
   random number streams, game clock, file layer, object model (entity and
   form streams), the input layer, the volume tables and DirectSound

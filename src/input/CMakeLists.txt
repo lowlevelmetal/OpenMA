@@ -8,6 +8,8 @@ add_library(ma_input STATIC
     Rumble.cpp
     Recorder.cpp
     InputLayer.cpp
+    MouseAim.cpp
+    PointerLock.cpp
     Bindings.cpp
     VirtualPad.cpp
     Pads.cpp

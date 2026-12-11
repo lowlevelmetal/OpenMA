@@ -357,6 +357,7 @@ public:
     bool running() const { return m_running; }                   // MA 0x000eecc0
     void setRunning(bool running);                               // MA 0x000eecd0
     float turnRate() const { return m_baseTurnRate; }            // +0x228
+    float torsoMaxSpeed() const { return m_torsoMaxSpeed; }      // +0x4b4 (SetBodyTurn's torso rate)
     bool hasTorso() const { return m_torsoNode != nullptr; }     // +0x4b0
     engine::SceneNode* torsoNode() const { return m_torsoNode; } // +0x4b0
     engine::MoePhysicsBody& torsoBody() { return m_torsoBody; }  // +0x23c

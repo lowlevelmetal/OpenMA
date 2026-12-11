@@ -5,11 +5,23 @@ namespace ma::input {
 void InputLayer::update(bool allowRecord) {
     // MA 0x0001cf20 Input::Update.
     m_channels.advanceStamp(m_recorder.frameTime());
-    if (!(allowRecord && m_recorder.isPlayback()))
+    if (!(allowRecord && m_recorder.isPlayback())) {
         m_pad.update(m_channels);
+        // OpenMA: the mouse's aim and pointer, read with the pads.
+        m_aims = m_aimSource != nullptr ? *m_aimSource : AimStates{};
+        m_pointer = m_pointerSource != nullptr ? *m_pointerSource : PointerState{};
+    } else {
+        m_aims = {};
+        m_pointer = {};
+    }
     if (allowRecord)
-        m_recorder.recordOrPlayback(m_channels);
+        m_recorder.recordOrPlayback(m_channels, m_aims[0]);
     m_channels.finishUpdate();
+}
+
+const AimDelta& InputLayer::aim(int device) const {
+    static const AimDelta kNone{};
+    return device >= 1 && device <= kPortCount ? m_aims[static_cast<std::size_t>(device - 1)] : kNone;
 }
 
 bool InputLayer::isDeviceConnected(unsigned device) const {

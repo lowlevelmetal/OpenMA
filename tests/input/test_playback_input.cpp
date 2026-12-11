@@ -341,7 +341,7 @@ TEST(PlaybackInput, RecordingTakesTheDevicesAndPlaysBackTheSame) {
             recorded.push_back(v);
         }
         EXPECT_EQ(pads.layer().recorder().mode(), RecordMode::Recording);
-        EXPECT_EQ(recorded[3][kChLeftX], 1.0f);
+        EXPECT_NEAR(recorded[3][kChLeftX], kKeyDiagonal, 1e-4f) << "D and W: a diagonal";
     }
     Pads pads;
     pads.layer().recorder().setFiles(path, {});

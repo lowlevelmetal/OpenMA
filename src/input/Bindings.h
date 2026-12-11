@@ -127,12 +127,34 @@ using PadBindings = std::array<Source, kControlCount>;
 KeyBindings defaultKeyBindings();
 PadBindings defaultPadBindings();
 
-// The mouse as the right stick (VirtualPad.h).
+// How the mouse aims (docs/controls.md): directly (OpenMA's direct aim,
+// MouseAim.h: its motion turns the torso and pitches the view by so many
+// degrees) or as the right stick (VirtualPad.h: its speed deflects the
+// stick, which the game reads as a rate through its curve and smoothing).
+enum class MouseAimMode : std::uint8_t { Direct, Stick };
+// Direct aim's up and down: mouse forward looks up, looks down, or pushes
+// the stick up so that the game's own Invert Y (the player profile's)
+// decides, as for the right stick.
+enum class MouseLookY : std::uint8_t { Normal, Inverted, Game };
+
+// The mouse ([Controls] Mouse*).
 struct MouseSettings {
-    float sensitivity = 1.0f; // 0.1 .. 10
-    float smoothing = 0.05f;  // seconds, 0 .. 0.25
-    bool invertY = false;     // moving the mouse forward pushes the stick down
+    MouseAimMode aim = MouseAimMode::Direct;
+    float sensitivity = 1.0f; // 0.1 .. 10, both modes
+    float scaleX = 1.0f;      // 0.1 .. 4, both modes: left and right
+    float scaleY = 1.0f;      // 0.1 .. 4, both modes: up and down
+    // Direct aim.
+    MouseLookY lookY = MouseLookY::Normal;
+    bool slowDown = false; // the game's aim slow-down over targets (0.3) scales the mouse too
+    // The mouse as the right stick.
+    float smoothing = 0.05f; // seconds, 0 .. 0.25
+    bool invertY = false;    // moving the mouse forward pushes the stick down
+    // Relative motion straight from the device (no system acceleration).
+    bool rawInput = true;
 };
+
+const char* mouseAimModeName(MouseAimMode mode);
+const char* mouseLookYName(MouseLookY look);
 
 // Where a gamepad plugs in: the pad (padKey) and its port (0-3, or -1 for
 // none). Pads without an entry take the free ports in the order they were

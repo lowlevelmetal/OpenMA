@@ -44,14 +44,15 @@ static initialiser 0x236670.
 | `src/game/player/MAInputMsg.h/.cpp` | 46 / 22 | P | MAInputMsg |
 | `src/game/player/MAInput.h/.cpp` | 104 / 168 | P | MAInput |
 | `src/game/player/PlayerController.h/.cpp` | 257 / 279 | P | the abstract base, PlayerController, NullController |
-| `src/game/player/CorporalController.h/.cpp` | 165 / 274 | P | CorporalController, FlyerController, MoverController, the stick curve |
-| `src/game/player/MechController.h/.cpp` | 92 / 223 | P | MechControllerBase, MechController |
+| `src/game/player/CorporalController.h/.cpp` | 174 / 293 | P | CorporalController, FlyerController, MoverController, the stick curve |
+| `src/game/player/MechController.h/.cpp` | 92 / 241 | P | MechControllerBase, MechController |
 | `src/game/player/MAPlayer.h/.cpp` | 368 / 687 | P | MAPlayer, the player list |
 | `src/game/player/MAPlayerBetty.cpp` | 173 | P | the voice warnings |
 | `src/game/player/PlayerStats.h/.cpp` | 40 / 66 | P | the statistics |
 | `src/game/player/GameOptions.h/.cpp` | 184 / 174 | P | GameOptions |
 | `src/game/player/MechAssaultSettings.h/.cpp` | 73 / 74 | P | MechAssaultSettings |
 | `src/game/player/DebugDrive.h/.cpp` | 23 / 73 | P | the debug drive |
+| `src/game/player/MouseAim.h/.cpp` | 84 / 114 | O | OpenMA's direct mouse aim (game side) and the pointer-lock query |
 | `src/game/player/PlayerAccess.h` | 90 | P | MAPlayer's members for code that holds a player as a MoeEntity |
 | `src/game/player/RegisterG03.cpp`, `G03.regunit` | 24 / 1 | P | the factories, the static initialiser |
 | `tests/game/player/PlayerTestSupport.h` | 68 | O | the tests' fixture |
@@ -59,6 +60,8 @@ static initialiser 0x236670.
 | `tests/game/player/test_player_controllers.cpp` | 294 | O | the controllers and the input pipeline (no data) |
 | `tests/game/player/test_player.cpp` | 303 | O | MAPlayer, the list, Betty, statistics, GameOptions, settings (no data) |
 | `tests/game/player/test_retail_player.cpp` | 142 | O | Mission01's players and pads, the global settings |
+| `tests/game/player/test_mouse_aim.cpp` | 220 | O | OpenMA's direct mouse aim through the controllers (no data) |
+| `tests/game/player/test_retail_mouse_aim.cpp` | 349 | O | direct mouse aim turning Mission01's 'Mech and view, alike at two display rates (retail, a hidden window) |
 
 Class layout: members in the original's offset order with the offsets in
 comments (PLAN.md 4.5). The controllers' events and dirty bytes are arrays;
@@ -178,7 +181,7 @@ nothing sets them.
 | `NullController::getCamera` | `0x00184060 NullController::GetCamera` | verified | FindFreeCamera on the parent; OpenMA: none without a parent (the original reads through it) |
 | `CorporalController::CorporalController`, `~CorporalController` | `0x001840b0 VehicleController::VehicleController`, `0x00184130 FUN_00184130`, `0x00184400 FUN_00184400` | verified | 0.9f, 0.9f, 0.4f, 0.3f (0x3f666666, 0x3ecccccd, 0x3e99999a) |
 | `CorporalController::setInvertY`, `invertY` | `0x00184110 VehicleController::SetInvertY`, `0x00184120 FUN_00184120` | verified |  |
-| `CorporalController::deactivate` | `0x00184150 VehicleController::Deactivate` | verified |  |
+| `CorporalController::deactivate` | `0x00184150 VehicleController::Deactivate` | verified | OpenMA: the direct mouse aim waiting is dropped as well |
 | `CorporalController::onCycleWeapon` | `0x00184170 VehicleController::OnCycleWeapon` | verified | MACorporal::CycleWeaponGroup (unit G04) |
 | `CorporalController::onSelectEnergy`, `onSelectBallistic`, `onSelectMissile` | `0x001841b0 VehicleController::OnSelectEnergy`, `0x001841f0 VehicleController::OnSelectBallistic`, `0x00184230 VehicleController::OnSelectMissile` | verified |  |
 | `CorporalController::onFireDefensive`, `onFire` | `0x00184270 VehicleController::OnFireDefensive`, `0x001842c0 VehicleController::OnFire` | verified | the HUD's slot 23 (MA 0x0005bf00, an /OPT:ICF byte getter of +4; unit G14's PlayerTargeting::fireEnabled since G14 landed) decides; the event is handed as the trigger input |
@@ -186,7 +189,7 @@ nothing sets them.
 | `CorporalController::isTargetDead` | `0x00184350 VehicleController::IsTargetDead`, `0x00197b30 MechController::IsTargetDead` | deviation | OpenMA: a vehicle that is not an MACorporal (a stand-in) reads as dead; 0x00197b30 is MechControllerBase's copy |
 | `CorporalController::behaviourName` | `0x00184370 FUN_00184370` | verified |  |
 | `CorporalController::setParam0` .. `param3` | `0x00184380 FUN_00184380`, `0x00184390 FUN_00184390`, `0x001843a0 FUN_001843a0`, `0x001843b0 FUN_001843b0`, `0x001843c0 FUN_001843c0`, `0x001843d0 FUN_001843d0`, `0x001843e0 FUN_001843e0`, `0x001843f0 FUN_001843f0` | verified |  |
-| `CorporalController::onLookPitch`, `applyStickCurve` | `0x00184420 VehicleController::OnLookPitch` | verified | x87 (assembly read): the curve in x87 with the float stores; the HUD's scale (an x87 product rounded at the store); the smoothing at 4.0/s with frameDt (double) * rate, the rounded new value in the overshoot test; the TEST AH idioms' NaN polarity; a dead player's view tips by the profile's invert Y |
+| `CorporalController::onLookPitch`, `applyStickCurve` | `0x00184420 VehicleController::OnLookPitch` | deviation | x87 (assembly read): the curve in x87 with the float stores; the HUD's scale (an x87 product rounded at the store); the smoothing at 4.0/s with frameDt (double) * rate, the rounded new value in the overshoot test; the TEST AH idioms' NaN polarity; a dead player's view tips by the profile's invert Y. OpenMA (docs/controls.md): after the invert the direct mouse aim's pitch is added (`DirectAim::pitch`, at most a full deflection with the stick's value; nothing for a dead player), and what reaches the camera's pitch limit is dropped. Without mouse motion the value is the original's bit for bit |
 | `CorporalController::throttleToVehicle` | `0x00184700 VehicleController::OnThrottle` | verified | the vehicle's slot 45 (`MAMover::setThrottle`, unit G07, called directly; OpenMA: nothing without a vehicle) |
 | `CorporalController::twistToVehicle` | `0x00184780 VehicleController::OnTwist` | verified | assembly read: the vehicle's slot 44 with the value and the released seconds (`MAMover::setTurn`, unit G07) |
 | `FlyerController::FlyerController`, `~FlyerController` | `0x00184670 HoverController::HoverController`, `0x00184690 FUN_00184690`, `0x001847d0 FUN_001847d0` | verified | named HoverController in the plan |
@@ -208,7 +211,7 @@ nothing sets them.
 | `MechController::deactivate` | `0x00184920 FUN_00184920` | verified |  |
 | (legs, through `MAMech_hasLegs`) | `0x00184860 MechController::GetLegs` | verified | GetLegs: MAMech +0x23c when +0x4b0 is set (pending fields) |
 | `MechController::readSticks` | `0x00184970 MechController::ReadSticks` | verified | x87 (assembly read): as the pitch, at 3.5/s, but the overshoot test uses the unrounded new value (FST, then the subtraction from ST); throttle and lateral uncurved |
-| `MechController::onFrameEnd` | `0x00184b60 MechController::UpdateMovement` | verified | x87 (assembly read): camera-relative heading through the camera node's transform copy (0x0011d5f0), GetPosDir, SetPosDir2 and GetEuler; 57.295776f; WrapDegrees360/180 with their float arguments; the 3.0/20.0 constants; the clamp of the turn factor. The turn rate on the held heading and the torso aim's rate are the mech's +0x228 times the twist, and the stopped mech's SetBodyTurn takes the twist: input.md 5.3 said the magnitude (corrected there in the hand-off) |
+| `MechController::onFrameEnd` | `0x00184b60 MechController::UpdateMovement` | deviation | x87 (assembly read): camera-relative heading through the camera node's transform copy (0x0011d5f0), GetPosDir, SetPosDir2 and GetEuler; 57.295776f; WrapDegrees360/180 with their float arguments; the 3.0/20.0 constants; the clamp of the turn factor. The turn rate on the held heading and the torso aim's rate are the mech's +0x228 times the twist, and the stopped mech's SetBodyTurn takes the twist: input.md 5.3 said the magnitude (corrected there in the hand-off). OpenMA (docs/controls.md): the direct mouse aim's yaw joins ReadSticks' twist where it turns the aim (`DirectAim::twist`), as the share of a full deflection at that place's rate: the torso's (+0x4b4) standing or in the air, the body's turn rate (+0x228) on the move; unused (turn locked, the early returns) it is dropped. Without mouse motion the twist is ReadSticks' bit for bit |
 | `debugDriveUpdate` | `0x00137a70 DebugDriveController::Update` | verified | x87 (assembly read): the 0.1/-0.1 doubles, 100/-100, 15 * frameDt capped at 30 (the cap skipped when the sum rounds up to the float, as the FST/FCOMP pair does), the clamp by MAElemental +0x1e8 (unit G10's runThreshold), the two _ftol2 calls (ftol32); the body unchecked in the original (OpenMA returns without one) |
 
 ### MAPlayer, the player list and Betty
@@ -318,6 +321,14 @@ nothing sets them.
 | `0x000d3ab0 FUN_000d3ab0` | the queue's map set-up: std::deque | replaced |
 | `0x000d3b92 FUN_000d3b92` | the map set-up's unwinding: std::deque | replaced |
 
+### OpenMA: direct mouse aim (class O)
+
+| OpenMA | What |
+| --- | --- |
+| `game::DirectAim` (`MouseAim.h`) | the game side of direct mouse aim (docs/controls.md): each game frame's angles from the input layer (`input::InputLayer::aim` of the owner's port), taken once per input stamp; handed out as the stick's unit, a share of a full deflection at the place's rate (the yaw over the frame's whole milliseconds, as MA 0x00219d60 MoePhysics::Step integrates; the pitch over frameDt, as MA 0x000e2f80 MACameraThird::AddUserPitch does), within [-1, 1] with the stick's value; the rest waits at most a quarter second of the full rate; what a frame does not use is dropped. The pitch "as the stick" goes through the controller's invert (+0x39c) as OnLookPitch's value does; the slow-down flag scales by the HUD's input scale (MA 0x00185350) |
+| `game::gameTakesPointer` (`MouseAim.h`) | whether the game wants the mouse captured: a session (App::phase), not paused (0x00352411), the HUD screen current and holding no pause (MA 0x00082e20), the start wait over (0x0038385c), input not blocked (0x00387cf0), a local player on the port unfrozen with its camera and controller (MA 0x000d2600's conditions) |
+| `MAMech::torsoMaxSpeed` (unit G05's header) | the accessor of +0x4b4 the twist's rate needs (SetBodyTurn's torso rate, MA 0x000f06d0) |
+
 ## Calls into other units
 
 The units merged before G03 are called directly: G04 (MACorporal's weapon
@@ -423,6 +434,26 @@ delay, a request of another kind dropped), MechAssaultSettings,
 GameOptions (defaults, the player choices, the settings fallback,
 T:\gameopt.ini), ResetLives.
 
+`tests/game/player/test_mouse_aim.cpp` (no data, OpenMA): without mouse
+motion the stick's twist and pitch pass bit for bit; the yaw as the share
+of the full rate over the frame's whole milliseconds, with the stick's
+share, the room against a full stick, the quarter second of backlog; what
+a frame does not use dropped, a request taken once, another port's mouse
+not this player's; the pitch's direction (look up, as the stick through
+the invert flag) and the slow-down; OnLookPitch moving the camera's user
+pitch by the degrees asked, at most its rate, stopping at its limit; the
+pointer query outside a session.
+
+`tests/game/player/test_retail_mouse_aim.cpp` (retail, a hidden window,
+OpenMA): Mission01 with OpenMA's virtual controllers as the World's input
+layer and the mouse captured; once the player's 'Mech takes input (game
+frame 550, A tapped through the intro), 30 game frames of 40 counts turn its
+aim (body heading plus torso twist) by 60 degrees, 2 a frame, in the
+direction of the right stick's right, and 10 frames of 20 counts forward
+lower the camera's user pitch by 10 degrees; the same 720 game frames run
+alike (every entity, scene node and random stream) when each game frame's
+counts are spread over the drawn frames of 144 a second.
+
 `tests/game/player/test_retail_player.cpp` (retail): loads
 GlobalEntities.wdf and Mission01.wdf through MoeSystem::LoadRoot with every
 unit registered; Mission01's players and pads (as many as the stream's
@@ -446,4 +477,4 @@ unknown kind queued where the original pops it (fixed above).
 
 ## Summary
 
-176 rows: verified 156, fixed 2, deviation 17, inferred 0, open 0, openma 1 (many rows cover several functions; the 235 functions of the unit's list are all cited); replaced 1 row group (four STLport deque helpers); not ported 2 (ShieldShader's destructor and setter, unit G23's, in this unit's list by address); missing 1 row (the editor's nine attribute functions).
+176 rows: verified 154, fixed 2, deviation 19, inferred 0, open 0, openma 1 (many rows cover several functions; the 235 functions of the unit's list are all cited); replaced 1 row group (four STLport deque helpers); not ported 2 (ShieldShader's destructor and setter, unit G23's, in this unit's list by address); missing 1 row (the editor's nine attribute functions).

@@ -260,6 +260,17 @@ at any sample stays pressed until a game frame has seen it (a click shorter
 than the time between two game frames was lost before). With one drawn frame
 per game frame this is the frame's own input, as before.
 
+Direct mouse aim (the default since; docs/controls.md) needs no speed at
+all: a game frame's aim is the sum of the mouse's counts over the same
+window, latched by its `Input::Update` and recorded with the channels, so
+the same hand motion asks the same angles of each game frame at any display
+rate (`MouseKeyboard.DirectAimIsPerGameFrameAtAnyDisplayRate`), and
+Mission01's game frames are the same whether a game frame's counts arrive
+in one drawn frame or spread over the drawn frames of 144 a second
+(`RetailMouseAim.Mission01DirectAimTurnsTheAimAlikeAtEveryDisplayRate`).
+`tools/framerate/mkplay.py --mouse` writes the harness's scenario with the
+torso sweep and the pitch as mouse aim.
+
 ### 3.4 Fast objects drawn unblended
 
 OpenMM2's jump limit (10 units in one game frame) drew every projectile
