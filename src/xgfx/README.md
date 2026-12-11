@@ -46,6 +46,15 @@ texture stages start at stage 3 (the D3D library's texture-stage set-up,
 MA 0x00270ed0), where the game binds its particles' texture and operations;
 stages 0-2 do not run.
 
+A texture stage whose operation reads `D3DTA_TEXTURE` (or the texture's
+alpha as its blend factor) with no texture set does not read a texture at
+all: the library gives that argument no register (MA 0x00270e30) and makes
+that part of the stage (colour or alpha) CURRENT * 1, the diffuse colour on
+the first stage, keeping the operation's scale and bias. Such a stage passes
+CURRENT on (doubled for MODULATE2X); the game relies on it where a material
+leaves stages on for the next draw (Mission01's leaf cards after
+`AnimatedMaterial`'s cross-fade).
+
 Development aids: `OPENMA_DEBUG_XGFX_SHADERS=<folder>` writes every
 generated shader's sources there. `OPENMA_DEBUG_XGFX_TRACE=<first>[-<last>]`
 writes every draw of those frames (counted by `Present` from 0, which can lag

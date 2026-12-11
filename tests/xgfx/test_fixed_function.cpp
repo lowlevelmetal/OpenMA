@@ -8,6 +8,8 @@
 
 #include <gtest/gtest.h>
 
+#include <format>
+
 using namespace ma;
 using namespace ma::xgfx;
 namespace Fvf = render::Fvf;
@@ -162,5 +164,62 @@ TEST(FixedFunction, PointSpriteStagesStartAtStageThree) {
     vk.stagesUsed = 0b1000;
     pk.stages[3].colorOp = D3DTOP_MODULATE2X;
     pk.stages[3].texture = TextureKind::Tex2D;
+    EXPECT_TRUE(ma::test::compilesForBothBackends(build(vk, pk)));
+}
+
+// The arguments each operation reads, as the D3D library maps them to
+// combiner inputs (MA 0x00270ed0): only those count for a missing texture.
+TEST(FixedFunction, OperationsReadTheArgumentsTheLibraryMaps) {
+    constexpr std::uint8_t T = D3DTA_TEXTURE, C = D3DTA_CURRENT, D = D3DTA_DIFFUSE;
+    EXPECT_TRUE(operationReadsTexture(D3DTOP_SELECTARG1, D, T, C, false));
+    EXPECT_FALSE(operationReadsTexture(D3DTOP_SELECTARG1, T, C, T, false));
+    EXPECT_TRUE(operationReadsTexture(D3DTOP_SELECTARG2, D, C, T, false));
+    EXPECT_FALSE(operationReadsTexture(D3DTOP_SELECTARG2, T, T, C, false));
+    EXPECT_FALSE(operationReadsTexture(D3DTOP_MODULATE2X, T, C, D, false));
+    EXPECT_TRUE(operationReadsTexture(D3DTOP_MODULATE2X, D, C, T | D3DTA_COMPLEMENT, false));
+    EXPECT_TRUE(operationReadsTexture(D3DTOP_LERP, T | D3DTA_ALPHAREPLICATE, C, D, false));
+    EXPECT_TRUE(operationReadsTexture(D3DTOP_MULTIPLYADD, T, C, D, false));
+    EXPECT_TRUE(operationReadsTexture(D3DTOP_BLENDTEXTUREALPHA, C, D, C, false));
+    EXPECT_TRUE(operationReadsTexture(D3DTOP_BLENDTEXTUREALPHAPM, C, D, C, false));
+    EXPECT_FALSE(operationReadsTexture(D3DTOP_BLENDFACTORALPHA, T, C, D, false));
+    EXPECT_TRUE(operationReadsTexture(D3DTOP_PREMODULATE, D, C, D, true));
+    EXPECT_FALSE(operationReadsTexture(D3DTOP_PREMODULATE, D, C, T, false));
+    EXPECT_FALSE(operationReadsTexture(D3DTOP_DISABLE, T, T, T, true));
+    EXPECT_FALSE(operationReadsTexture(D3DTOP_BUMPENVMAP, T, T, T, false));
+}
+
+// A stage reading a texture that is not set passes CURRENT on with the
+// operation's scale (MA 0x00270e30, 0x00270ed0): Mission01's leaf cards,
+// whose stages 1 and 3 an earlier draw left on without textures.
+TEST(FixedFunction, StagesWithoutTheirTexturePassCurrentOn) {
+    FixedPixelKey pk;
+    auto set = [&](std::uint32_t s, std::uint8_t op, std::uint8_t a1, std::uint8_t a2, TextureKind t) {
+        pk.stages[s].colorOp = pk.stages[s].alphaOp = op;
+        pk.stages[s].colorArg1 = pk.stages[s].alphaArg1 = a1;
+        pk.stages[s].colorArg2 = pk.stages[s].alphaArg2 = a2;
+        pk.stages[s].texture = t;
+    };
+    set(0, D3DTOP_MODULATE2X, D3DTA_TEXTURE, D3DTA_DIFFUSE, TextureKind::Tex2D);
+    set(1, D3DTOP_BLENDFACTORALPHA, D3DTA_TEXTURE, D3DTA_CURRENT, TextureKind::None);
+    set(2, D3DTOP_MODULATE2X, D3DTA_CURRENT, D3DTA_DIFFUSE, TextureKind::None);
+    set(3, D3DTOP_MODULATE2X, D3DTA_TEXTURE, D3DTA_DIFFUSE, TextureKind::None);
+    EXPECT_EQ(pk.stagesUsingTextures(), 0b1011u);
+    const std::string s = fixedPixelPart(pk).statements;
+    EXPECT_EQ(s.find("maTex1"), std::string::npos) << s;
+    EXPECT_EQ(s.find("maTex3"), std::string::npos) << s;
+    EXPECT_EQ(s.find("vec4(1.0)"), std::string::npos) << s; // nothing reads white
+    const auto stage = [&](int n) {
+        const std::size_t b = s.find(std::format("// stage {}", n));
+        return b == std::string::npos ? std::string() : s.substr(b, s.find("    }\n", b) - b);
+    };
+    EXPECT_NE(stage(1).find("vec3 rgb = pCur.rgb;"), std::string::npos) << stage(1);
+    EXPECT_NE(stage(1).find("float alpha = pCur.a;"), std::string::npos) << stage(1);
+    EXPECT_NE(stage(3).find("vec3 rgb = 2.0 * pCur.rgb;"), std::string::npos) << stage(3);
+    EXPECT_NE(stage(3).find("float alpha = 2.0 * pCur.a;"), std::string::npos) << stage(3);
+    // A stage whose texture is set reads it.
+    EXPECT_NE(stage(0).find("2.0 * x1.rgb * x2.rgb"), std::string::npos) << stage(0);
+    FixedVertexKey vk;
+    vk.fvf = Fvf::XYZ | Fvf::Diffuse | Fvf::texCount(1);
+    vk.stagesUsed = pk.stagesUsingTextures();
     EXPECT_TRUE(ma::test::compilesForBothBackends(build(vk, pk)));
 }
