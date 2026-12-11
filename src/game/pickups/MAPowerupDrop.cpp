@@ -4,10 +4,10 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/entity/MACorporal.h"
-#include "game/fx/G21Pending.h"
 #include "game/pickups/MAPowerUp.h"
 #include "game/player/GameOptions.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -15,7 +15,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-namespace pending = g21_pending;
 namespace cf = corporal_flag;
 
 // MA 0x00188db0 (the constructor inline in Create)
@@ -93,7 +92,7 @@ void MAPowerupDrop::spawnPowerups(std::int32_t count, std::int32_t* spawned, con
         ++*spawned;
         return;
     }
-    MoeEntity* terrain = pending::MATerrain_instance(); // 0x387d34
+    MoeEntity* terrain = MATerrain::instance(); // 0x387d34
     if (!(*spawned < count) || *spawned < 0 || count < 1 || !m_library || !terrain)
         return;
     float stepX = 0.0f;

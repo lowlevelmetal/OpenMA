@@ -3,8 +3,8 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/scene/SceneNode.h"
-#include "game/fx/G21Pending.h"
 #include "game/mech/MAMessages.h"
+#include "game/subobj/MAModSubObjectShield.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -12,8 +12,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-namespace pending = g21_pending;
-
 namespace {
 
 // The ripple a hit starts (0x41f00000, 0x40a00000).
@@ -104,9 +102,9 @@ bool MAEffectShield::notifyShieldModifier(MoeEntity& modifier, const Vec3* direc
     if (!modifier.isExactly(classId("MAModSubObjectShield")))
         return true;
     if (direction) {
-        pending::MAModSubObjectShield_onHit(&modifier, *direction); // MA 0x00145de0
-        pending::MAModSubObjectShield_setRipple(&modifier, kRippleFrequency,
-                                                kRippleAmplitude); // +0xfc, +0x100
+        static_cast<MAModSubObjectShield*>(&modifier)->onHit(*direction); // MA 0x00145de0
+        static_cast<MAModSubObjectShield*>(&modifier)->setRipple(kRippleFrequency,
+                                                                 kRippleAmplitude); // +0xfc, +0x100
     }
     return false;
 }

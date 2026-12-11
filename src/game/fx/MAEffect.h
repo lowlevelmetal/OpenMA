@@ -21,7 +21,7 @@
 
 #include "core/Transform.h"
 #include "game/entity/MACorporal.h"
-#include "game/fx/G21Types.h"
+#include "game/weapons/BlastDamage.h"
 
 #include <cstdint>
 #include <memory>
@@ -110,8 +110,8 @@ public:
     // The splash damage and the direct damage MACorporal::PreDamage and the
     // 'Mech armour read of an MAEffect sender, and the player index it was
     // spawned for (SpawnEffect writes it).
-    std::uint32_t blastDamage() const { return m_blast.damage; }
-    float blastRadius() const { return m_blast.radius; }
+    std::uint32_t blastDamage() const { return m_blast.amount(); }
+    float blastRadius() const { return m_blast.radius(); }
     float blastDelay() const { return m_blastDelay; }
     bool blastDone() const { return m_blastDone; }
     std::uint32_t directDamage() const { return m_directDamage; }
@@ -131,7 +131,7 @@ public:
 
 protected:
     std::uint32_t m_unknown188 = 0;   // +0x188 (copied by CopyFromTemplate; see barrelKind())
-    g21_pending::BlastDamage m_blast; // +0x18c radius, +0x190 damage (unit G09's BlastDamage)
+    BlastDamage m_blast;              // +0x18c radius, +0x190 damage (unit G09's BlastDamage)
     float m_blastDelay = 0.0f;        // +0x1a4 EffectBlastDelay (seconds)
     bool m_blastDone = false;         // +0x1a8 EffectBlastDamageDone
     std::uint32_t m_attachedUid = 0;  // +0x1ac the entity it follows

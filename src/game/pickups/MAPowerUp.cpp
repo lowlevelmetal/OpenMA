@@ -11,11 +11,12 @@
 #include "engine/render/mgTexture.h"
 #include "engine/scene/SceneNode.h"
 #include "game/audio/ChatterBox.h"
-#include "game/fx/G21Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -28,7 +29,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-namespace pending = g21_pending;
 namespace cf = corporal_flag;
 
 namespace {
@@ -315,13 +315,13 @@ bool MAPowerUp::isUseful(MoeEntity* collector) {
     if (!collector)
         return false; // OpenMA: the original asks a null collector its class
     if (collector->isExactly(classId("MAMech"))) {
-        MechArmor* armor = pending::MAMech_armor(collector); // +0x1e4
-        if (armor && !(armor->hitPoints(0) > 0))             // MA 0x00104eb0
+        MechArmor* armor = static_cast<MAMech*>(collector)->armor(); // +0x1e4
+        if (armor && !(armor->hitPoints(0) > 0))                     // MA 0x00104eb0
             return false;
     }
     if (m_armor != 0) {
         if (collector->isKindOf(classId("MAMech"))) {
-            if (MechArmor* armor = pending::MAMech_armor(collector)) {
+            if (MechArmor* armor = static_cast<MAMech*>(collector)->armor()) {
                 for (std::int32_t i = 0; i < kLocations; ++i) {
                     if (armor->percent(i) != 100) // MA 0x00104e90
                         return true;
@@ -336,15 +336,15 @@ bool MAPowerUp::isUseful(MoeEntity* collector) {
     MoeEntity* loadout = corporal ? corporal->weaponLoadout() : nullptr;
     if (!loadout)
         return false;
-    if (m_refillAmmo && !pending::MAWeaponLoadout_c6320(loadout))
+    if (m_refillAmmo && !asWeaponLoadout(loadout)->areAllGroupsFull())
         return true;
     for (std::int32_t g = 0; g < kWeaponClasses; ++g) {
         if (m_weaponUpgrades[static_cast<std::size_t>(g)] == 0 ||
-            pending::MAWeaponLoadout_countActiveBarrels(loadout, g, 0, 0) == 0)
+            asWeaponLoadout(loadout)->countActiveBarrels(g, false, false) == 0)
             continue;
-        if (!pending::MAWeaponLoadout_c5030(loadout, g))
+        if (!asWeaponLoadout(loadout)->isMaxLevel(g))
             return true;
-        if (!pending::MAWeaponLoadout_c62e0(loadout, g))
+        if (!asWeaponLoadout(loadout)->isGroupFull(g))
             return true;
     }
     return false;
@@ -383,7 +383,7 @@ void MAPowerUp::applyArmor(MoeEntity* collector) {
         scale =
             static_cast<float>(MADifficulty::getScale(kArmorScaleRow, kCurrentDifficulty)); // MA 0x00181b00
     if (collector->isKindOf(classId("MAMech"))) {
-        MechArmor* armor = pending::MAMech_armor(collector); // +0x1e4
+        MechArmor* armor = static_cast<MAMech*>(collector)->armor(); // +0x1e4
         if (!armor)
             return;
         for (std::int32_t i = 0; i < kLocations; ++i) {
@@ -395,7 +395,7 @@ void MAPowerUp::applyArmor(MoeEntity* collector) {
             armor->setHitPoints(i, value); // MA 0x00104e30
         }
         if (armor->hitPoints(kRightLeg) != 0 && armor->hitPoints(kLeftLeg) != 0)
-            pending::MAMech_clearLegFlags(collector); // +0x8a5, +0x8a4
+            static_cast<MAMech*>(collector)->clearLegGimps(); // +0x8a5, +0x8a4
         return;
     }
     // OpenMA: the hit points are read as an MAEntity's (+0x84, +0x88).

@@ -8,7 +8,7 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneQuery.h"
-#include "game/fx/G21Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -18,7 +18,6 @@ namespace ma::game {
 using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
-namespace pending = g21_pending;
 namespace cf = corporal_flag;
 
 namespace {
@@ -79,7 +78,7 @@ const moe::ClassInfo* MAEffect::classInfo() const {
 bool MAEffect::activate() {
     if (!MACorporal::activate()) // MA 0x000eeb20
         return false;
-    if (m_blast.damage == 0 || m_blast.radius <= 0.0f)
+    if (m_blast.amount() == 0 || m_blast.radius() <= 0.0f)
         m_blastDone = true;
     return true;
 }
@@ -92,7 +91,7 @@ void MAEffect::onRemove() {
     if (m_killTimerOn) {
         MoeEntity* p = parent();
         if (p && p->isExactly(classId("MAMech")))
-            pending::MAMech_clearField9a8(p);
+            static_cast<MAMech*>(p)->setAntiMissileEffectUid(0);
     }
     MACorporal::onRemove(); // MA 0x000e5990
 }
@@ -105,8 +104,8 @@ void MAEffect::copyFrom(const MoeEntity& src, bool keepIdentity) {
     if (src.isKindOf(classId("MAEffect"))) {
         const auto& s = static_cast<const MAEffect&>(src);
         m_unknown188 = s.m_unknown188;
-        m_blast.damage = s.m_blast.damage;
-        m_blast.radius = s.m_blast.radius;
+        m_blast.setAmount(s.m_blast.amount());
+        m_blast.setRadius(s.m_blast.radius());
         m_blastDelay = s.m_blastDelay;
         m_blastDone = s.m_blastDone;
     }
@@ -143,7 +142,7 @@ void MAEffect::attachTo(MoeEntity* owner, bool skeleton) {
     }
     engine::SceneNode* bone = nullptr;
     if (skeleton && owner->isExactly(classId("MAMech")))
-        bone = pending::MAMech_skeletonNode(owner); // +0x4b0
+        bone = static_cast<const MAMech*>(owner)->torsoNode(); // +0x4b0
     m_attachToSkeleton = bone != nullptr;
     if (!m_attachToSkeleton) {
         m_attachTransform = corporal->sceneNode()->worldTransform(); // MA 0x0004c220, 0x00022870
@@ -238,7 +237,7 @@ void MAEffect::update(std::uint32_t dtMs) {
             m_blastDelay = static_cast<float>(static_cast<X87>(m_blastDelay) - timer.frameDt());
         } else {
             m_blastDone = true;
-            pending::BlastDamage_fire(m_blast, position(), this); // MA 0x000e7700
+            m_blast.fire(position(), this); // MA 0x000e7700, 0x0018ef00
         }
     }
     if (m_killPending && timer.gameTime() > static_cast<X87>(m_killTime)) {
@@ -262,8 +261,9 @@ void MAEffect::update(std::uint32_t dtMs) {
                       static_cast<float>(static_cast<X87>(m_attachOffset.y) + o.y),
                       static_cast<float>(static_cast<X87>(m_attachOffset.z) + o.z)};
         } else {
-            engine::SceneNode* bone =
-                owner->isExactly(classId("MAMech")) ? pending::MAMech_skeletonNode(owner) : nullptr;
+            engine::SceneNode* bone = owner->isExactly(classId("MAMech"))
+                                          ? static_cast<const MAMech*>(owner)->torsoNode()
+                                          : nullptr;
             if (!bone) {
                 m_attachedUid = 0;
                 MACorporal::update(dtMs); // MA 0x000e9530
@@ -278,8 +278,8 @@ void MAEffect::update(std::uint32_t dtMs) {
 
 // MA 0x00131490 MAEffect::SaveProperties
 bool MAEffect::saveProperties(moe::PropertyBag& bag) {
-    bag.set("EffectBlastDamage", Variant::makeUInt32(m_blast.damage));
-    bag.set("EffectBlastRadius", Variant::makeFloat(m_blast.radius));
+    bag.set("EffectBlastDamage", Variant::makeUInt32(m_blast.amount()));
+    bag.set("EffectBlastRadius", Variant::makeFloat(m_blast.radius()));
     bag.set("EffectBlastDelay", Variant::makeFloat(m_blastDelay));
     bag.set("EffectBlastDamageDone", Variant::makeInt32(m_blastDone ? 1 : 0));
     return MACorporal::saveProperties(bag); // MA 0x000eb690
@@ -288,8 +288,8 @@ bool MAEffect::saveProperties(moe::PropertyBag& bag) {
 // MA 0x00131740 MAEffect::LoadProperties: AsFloat's x87 results stored as
 // floats; the done flag is the int32 being non-zero.
 bool MAEffect::loadProperties(const moe::PropertyBag& bag) {
-    m_blast.damage = bag.get("EffectBlastDamage", Variant::makeUInt32(m_blast.damage)).asUInt32();
-    m_blast.radius = bag.get("EffectBlastRadius", Variant::makeFloat(m_blast.radius)).asFloat();
+    m_blast.setAmount(bag.get("EffectBlastDamage", Variant::makeUInt32(m_blast.amount())).asUInt32());
+    m_blast.setRadius(bag.get("EffectBlastRadius", Variant::makeFloat(m_blast.radius())).asFloat());
     m_blastDelay = bag.get("EffectBlastDelay", Variant::makeFloat(m_blastDelay)).asFloat();
     m_blastDone = bag.get("EffectBlastDamageDone", Variant::makeInt32(m_blastDone ? 1 : 0)).asInt32() != 0;
     return MACorporal::loadProperties(bag); // MA 0x000ecee0
