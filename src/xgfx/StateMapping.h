@@ -40,8 +40,21 @@ render::PipelineState pipelineState(std::span<const std::uint32_t> rs, bool hasD
 // WIREFRAMEOFFSETENABLE, POINTOFFSETENABLE with POLYGONOFFSETZSLOPESCALE and
 // ZOFFSET, which D3DRS_ZBIAS sets), in the RHI's sign (towards the viewer).
 DepthBiasValues depthBias(std::span<const std::uint32_t> rs);
+// The largest point the NV2A draws, in back-buffer pixels. The D3D
+// library's point update (MA 0x0026d7f0) writes the point size register
+// (method 0x43c) as unsigned 6.3 fixed point, ftol(size * 8 + 0.5) limited
+// to 0x1ff = 63.875; without POINTSCALEENABLE it first lowers the size to
+// POINTSIZE_MAX (64.0 by default, 0x00272510) and to 64.0f (0x0027267c).
+// That every point size is held to it, a vertex program's oPts and the
+// attenuated fixed-function size included, is inferred from the hardware
+// (the rasteriser's register width; the NV20 family's maximum point size
+// of 64): the game's particles (oPts = size * 480 / w, MA 0x00345cb0) never
+// grow past it however close they come.
+inline constexpr float kMaxPointSize = 63.875f;
+
 // The alpha test, fog and point state (FixedState::rhwViewport is left to
-// the caller).
+// the caller). The point's maximum size is POINTSIZE_MAX held to
+// kMaxPointSize.
 render::FixedState fixedState(std::span<const std::uint32_t> rs);
 // A stage's sampler from its texture stage states (D3DTSS_MAX values).
 render::SamplerDesc samplerState(std::span<const std::uint32_t> tss);

@@ -1,5 +1,6 @@
 #include "xgfx/ShaderGen.h"
 
+#include "xgfx/StateMapping.h"
 #include "xgfx/VertexDeclaration.h"
 #include "xgfx/VertexProgram.h"
 
@@ -50,9 +51,24 @@ VertexPart vertexProgramPart(const nv2a::GlslProgram& program, const InputBindin
     s += "    xClip = vec4((xOPos.xyz - xOffset.xyz) / xScale.xyz * xOPos.w, xOPos.w);\n";
     s += "    xD0 = clamp(xOD0, 0.0, 1.0);\n    xD1 = clamp(xOD1, 0.0, 1.0);\n";
     s += "    xT0 = xOT0;\n    xT1 = xOT1;\n    xT2 = xOT2;\n    xT3 = xOT3;\n    xFog = xOFog.x;\n";
-    s += (program.outputsWritten & (1u << nv2a::Out::Pts))
-             ? "    gl_PointSize = ma_pointSizePixels(xOPts.x);\n"
-             : "    gl_PointSize = ma_pointSizePixels(maFixed.pointParams.x);\n";
+    // The point size in back-buffer pixels, held to the NV2A's largest point
+    // (kMaxPointSize) before the scale to the target, so that the limit is
+    // the same share of the screen at any resolution. oPts is used as the
+    // program gives it: POINTSCALEENABLE's attenuation is the fixed
+    // function's (inferred, NV2A; the particle program, MA 0x00345cb0, does
+    // its own projection). Without oPts, the size is the point size
+    // register's as the D3D library writes it (MA 0x0026d7f0): POINTSIZE,
+    // clamped to POINTSIZE_MIN..POINTSIZE_MAX when POINTSCALEENABLE is off
+    // (fixedState holds pointParams.z to kMaxPointSize).
+    if (program.outputsWritten & (1u << nv2a::Out::Pts))
+        s += std::format("    gl_PointSize = ma_pointSizePixels(clamp(xOPts.x, 0.0, {:.3f}));\n",
+                         kMaxPointSize);
+    else
+        s += std::format(
+            "    gl_PointSize = ma_pointSizePixels((maFixed.info.y & MA_FIXED_POINT_SCALE) != 0\n"
+            "        ? min(maFixed.pointParams.x, {:.3f})\n"
+            "        : clamp(maFixed.pointParams.x, maFixed.pointParams.y, maFixed.pointParams.z));\n",
+            kMaxPointSize);
     return v;
 }
 

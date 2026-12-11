@@ -1671,6 +1671,7 @@ const Case kCases[] = {
     {"xgfx-fog", caseXgfxFog, 0.002},
     {"xgfx-stencil", caseXgfxStencil, 0.002},
     {"xgfx-points", caseXgfxPoints, 0.005},
+    {"xgfx-point-limit", caseXgfxPointLimit, 0.005},
     {"xgfx-vprogram", caseXgfxVertexProgram, 0.005},
     {"xgfx-combiners", caseXgfxCombiners, 0.002},
     {"xgfx-targets", caseXgfxTargets, 0.002},

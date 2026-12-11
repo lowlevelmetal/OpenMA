@@ -178,6 +178,7 @@ void caseXgfxUnsetStages(Ctx& c);
 void caseXgfxFog(Ctx& c);
 void caseXgfxStencil(Ctx& c);
 void caseXgfxPoints(Ctx& c);
+void caseXgfxPointLimit(Ctx& c);
 void caseXgfxVertexProgram(Ctx& c);
 void caseXgfxCombiners(Ctx& c);
 void caseXgfxTargets(Ctx& c);

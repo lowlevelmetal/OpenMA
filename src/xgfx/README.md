@@ -44,7 +44,12 @@ translated shader maps it back to clip space with the same constants.
 Point sprites follow the Xbox library: with `D3DRS_POINTSPRITEENABLE` the
 texture stages start at stage 3 (the D3D library's texture-stage set-up,
 MA 0x00270ed0), where the game binds its particles' texture and operations;
-stages 0-2 do not run.
+stages 0-2 do not run. No point is larger than 63.875 back-buffer pixels,
+the NV2A's point size register's limit (MA 0x0026d7f0; `kMaxPointSize`):
+a program's oPts, POINTSIZE_MAX and so every fixed-function size are held
+to it before the scale to the target, so the game's particles, whose size
+is projected by their program (oPts = size * 480 / w), stop growing near the
+camera as they did on the Xbox.
 
 A texture stage whose operation reads `D3DTA_TEXTURE` (or the texture's
 alpha as its blend factor) with no texture set does not read a texture at

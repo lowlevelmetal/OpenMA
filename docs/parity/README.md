@@ -21,7 +21,7 @@ Missing table, original functions or areas nothing ports yet.
 | Granny .gr2 files and animation sampling | [model](model.md) | model | 69 | 56 | 1 | 8 | 0 | 3 | 1 | 12 |
 | Variant values, property bags, class registries, entity and DBNode streams | [moe](moe.md) | moe | 37 | 28 | 0 | 1 | 4 | 0 | 4 | 7 |
 | The RHI's Direct3D 8 features | [render](render.md) | render | 14 | 0 | 0 | 0 | 12 | 0 | 2 | 2 |
-| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 31 | 10 | 0 | 1 | 18 | 0 | 2 | 10 |
+| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 32 | 10 | 0 | 1 | 19 | 0 | 2 | 10 |
 | Pad driver, channel table, rumble, input recorder | [input](input.md) | input | 46 | 40 | 0 | 2 | 1 | 0 | 3 | 11 |
 | Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 4 |
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
@@ -81,7 +81,7 @@ Missing table, original functions or areas nothing ports yet.
 | AI states part 2: the flyers', turrets', tanks' and vehicles' states, the shared patrol, defend and follow bodies | [G42](G42-ai-states-2.md) | game | 69 | 59 | 2 | 6 | 0 | 0 | 2 | 0 |
 | Weapon groups and target lists: MAWpnGrp with its aim and targeting helpers (leads, line of fire, arcs, the AI's obstacle probes), MAWpnGrpRef, TargetList | [G43](G43-weapon-groups.md) | game | 63 | 53 | 4 | 6 | 0 | 0 | 0 | 1 |
 | d1Net, in part: CD1Net's object, the local game's set-up, the session's players and their start placement, the time limit's start | [G40](G40-d1net.md) | game | 18 | 15 | 0 | 1 | 0 | 0 | 2 | 2 |
-| All | | | 5486 | 4506 | 90 | 611 | 83 | 15 | 181 | 169 |
+| All | | | 5487 | 4506 | 90 | 611 | 84 | 15 | 181 | 169 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
