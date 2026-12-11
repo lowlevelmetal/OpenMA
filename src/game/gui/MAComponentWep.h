@@ -12,6 +12,9 @@
 //
 // Frame rate (PLAN 4.11): the text is set in Update (game frames); the
 // text's own Render draws it.
+//
+// The secondary interfaces' thunks (+0xc the editor's attributes, MA 0x000b4030;
+// +0x10 destructor only, MA 0x000b4040) are not ported (PLAN 4.6).
 
 #include "game/gui/MAComponentDebugText.h"
 

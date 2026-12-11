@@ -6,6 +6,9 @@
 // local player's 'Mech and instantiates the "ArrowModel" scene node from the
 // game's resource cache; nothing updates, places or draws it (Render is
 // MAComponent's), so the arrow never shows. No retail form holds one.
+//
+// The secondary interfaces' thunks (+0xc the editor's attributes, MA 0x000c2670;
+// +0x10 destructor only, MA 0x000c2680) are not ported (PLAN 4.6).
 
 #include "game/gui/MAComponent.h"
 

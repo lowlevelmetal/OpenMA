@@ -12,6 +12,9 @@
 // Frame rate (PLAN 4.11): the original's Render refreshes the 'Mech and its
 // chassis id (which Initialize reads); OpenMA refreshes them in update
 // (game frames), for a component the form draws, and Render only draws.
+//
+// The secondary interfaces' thunks (+0xc the editor's attributes, MA 0x000c2c90;
+// +0x10 destructor only, MA 0x000c2ca0) are not ported (PLAN 4.6).
 
 #include "game/gui/MAComponent.h"
 

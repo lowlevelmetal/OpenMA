@@ -12,6 +12,9 @@
 //
 // Slot 7 is MA 0x0006af60, the copy of GoGuiComponent::Release filed as
 // GoGuiRootComponent's: inherited.
+//
+// The secondary interfaces' thunks (+0xc the editor's attributes, MA 0x000c3300;
+// +0x10 destructor only, MA 0x000c3310) are not ported (PLAN 4.6).
 
 #include "game/gui/MAComponent.h"
 
@@ -68,6 +71,9 @@ public:
     // GoGuiRootComponent, is of the filter's class (any without one) and
     // whose tab id (+0x68) is `id`; null without a form or a match.
     static engine::GoGuiComponent* findLinked(engine::GoGuiForm* form, std::uint32_t id);
+    // MA 0x000c3570 (named MAComponentLink::Helper_c3570): the editor's
+    // callback listing the linkable components for an attribute (the
+    // DeclareAttributes of the linking classes call it): not ported.
 
     std::uint32_t linkedId() const { return m_linkedId; }
     engine::GoGuiComponent* linked() const { return m_linked; }

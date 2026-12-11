@@ -13,6 +13,9 @@
 // and whether to draw, which the directicator's Update reads. OpenMA calls
 // it at the end of update (game frames) for a component the form draws
 // (MAComponent::isDrawnByForm) and keeps the angle; Render only draws.
+//
+// The secondary interfaces' thunks (+0xc the editor's attributes, MA 0x000be4f0;
+// +0x10 destructor only, MA 0x000be500) are not ported (PLAN 4.6).
 
 #include "core/X87.h"
 #include "game/gui/MAComponent.h"

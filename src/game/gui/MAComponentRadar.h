@@ -23,6 +23,9 @@
 // reads the vehicle's heading of the last game frame. The original's Render
 // also stores the vehicle it reads (+0x180); every game-frame reader
 // refreshes it first, so OpenMA's Render keeps it local.
+//
+// The secondary interfaces' thunks (+0xc the editor's attributes, MA 0x000bfb10;
+// +0x10 destructor only, MA 0x000bfb20) are not ported (PLAN 4.6).
 
 #include "core/Vector.h"
 #include "core/X87.h"
@@ -192,9 +195,17 @@ private:
     engine::MoeEntity* m_vehicle = nullptr;      // +0x180
     bool m_viewAligned = true;                   // +0x184 "RadarViewAligned"
     bool m_showAnimation = false;                // +0x185 "ShowAnimation"
-    std::vector<Blip> m_blips;                   // +0x188
-    bool m_objectiveBlips = true;                // +0x194 CollectObjectiveBlips's answer
-    std::uint32_t m_lastRefreshMs = 0;           // +0x198 game ms
+    // +0x188: STLport's vector of blips and the styles' strings, replaced by
+    // std::vector and std::string: MA 0x000c1c10 (push_back), MA 0x000c0970
+    // (its reallocation) and MA 0x000c0aa4 (its unwind), MA 0x000c0ad0 (the
+    // copy), MA 0x000bfc70 (an element's construction), MA 0x000c2300
+    // (erase), MA 0x000bf7d0 and MA 0x000bf8e0 (destruction), MA 0x000bf5f0
+    // and MA 0x000bf630 (deallocation), MA 0x000bf680 and MA 0x000bf690 (a
+    // style's string constructed and destroyed); MA 0x000bfc10 is the
+    // style's assignment.
+    std::vector<Blip> m_blips;
+    bool m_objectiveBlips = true;      // +0x194 CollectObjectiveBlips's answer
+    std::uint32_t m_lastRefreshMs = 0; // +0x198 game ms
 };
 
 } // namespace ma::game

@@ -14,6 +14,9 @@
 // Frame rate (PLAN 4.11): as the compass (MAComponentCompass.h): slot 22,
 // which finds the target and its distance that Update reads, runs at the
 // end of update.
+//
+// The secondary interfaces' thunks (+0xc the editor's attributes, MA 0x000bcf70;
+// +0x10 destructor only, MA 0x000bcf80) are not ported (PLAN 4.6).
 
 #include "core/Vector.h"
 #include "game/gui/MAComponentCompass.h"
