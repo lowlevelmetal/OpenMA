@@ -4,8 +4,10 @@
 // census's: units.json's data instances), initialises, updates and draws
 // with the walks of its form, saves the attributes it loaded (a component
 // made from what it saved saves the same), and releases. Forms load as
-// MAGoGuiDispatch::LoadForm loads them; classes of later units stand in as
-// plain GoGuiComponents.
+// MAGoGuiDispatch::LoadForm loads them; the component classes of units
+// G35-G37 are made as their nearest G34 ancestor (the registry's pending
+// stand-ins, G34Pending.h) and counted as the class the data names, other
+// classes of later units stand in as plain GoGuiComponents.
 #include "GuiTestSupport.h"
 #include "TestData.h"
 #include "core/StringUtil.h"
@@ -41,10 +43,14 @@ namespace {
 
 struct RetailForm : engine::GoGuiForm {
     std::unique_ptr<engine::RuntimeObj> instantiate(std::uint32_t classId) override {
-        if (std::unique_ptr<engine::RuntimeObj> made = GoGuiForm::instantiate(classId))
-            return made;
-        return std::make_unique<GoGuiComponent>();
+        std::unique_ptr<engine::RuntimeObj> made = GoGuiForm::instantiate(classId);
+        if (!made)
+            made = std::make_unique<GoGuiComponent>();
+        dataClass[made.get()] = classId;
+        return made;
     }
+    // The class each object was made for (the stream's class id).
+    std::map<const engine::RuntimeObj*, std::uint32_t> dataClass;
 };
 
 struct StreamFile {
@@ -121,6 +127,8 @@ TEST(RetailGui, EveryG34ComponentLoadsAndRuns) {
             const std::uint32_t id = n->classId();
             if (std::ranges::find(g34Classes, id) == g34Classes.end())
                 continue;
+            if (form.dataClass[n] != id)
+                continue; // a stand-in for a class of units G35-G37
             ++counts[id];
             if (str::lower(f.name).find("\\menus\\") != std::string::npos)
                 ++menuCounts[id];
