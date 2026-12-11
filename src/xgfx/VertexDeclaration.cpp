@@ -2,6 +2,7 @@
 
 #include "xgfx/XboxD3D.h"
 
+#include <algorithm>
 #include <format>
 
 namespace ma::xgfx {
@@ -201,6 +202,15 @@ const char* inputExpression(render::VertexSemantic slot) {
         return "maInTexCoord3";
     }
     return "vec4(0.0, 0.0, 0.0, 1.0)";
+}
+
+StreamFit streamFit(std::uint64_t hi, std::uint32_t stride, std::uint64_t vertexBytes, std::uint64_t size) {
+    // The vertices' own bytes: each vertex to the stride, or to the shader's
+    // width when that is narrower (a buffer may end with the last vertex's
+    // last element).
+    if (hi * stride + std::min<std::uint64_t>(stride, vertexBytes) > size)
+        return StreamFit::VerticesPastEnd;
+    return hi * stride + vertexBytes > size ? StreamFit::TailPastEnd : StreamFit::Inside;
 }
 
 } // namespace ma::xgfx

@@ -1093,18 +1093,33 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
         }
     }
 
+    // Bytes [begin, stop) of `data` (`size` bytes) in per-frame memory, the
+    // bytes past `size` zero (streamFit: the tail of a vertex shader wider
+    // than the stride, where the NV2A reads the memory after the buffer).
+    const auto uploadVertices = [this](const std::byte* data, std::uint64_t size, std::uint64_t begin,
+                                       std::uint64_t stop) {
+        if (stop <= size)
+            return m_rhi.uploadTransient(render::BufferKind::Vertex,
+                                         std::span(data + begin, static_cast<std::size_t>(stop - begin)));
+        m_padded.assign(static_cast<std::size_t>(stop - begin), std::byte{0});
+        std::memcpy(m_padded.data(), data + begin, static_cast<std::size_t>(size - begin));
+        return m_rhi.uploadTransient(render::BufferKind::Vertex, std::span<const std::byte>(m_padded));
+    };
     if (upData) {
-        c.vertices = m_rhi.uploadTransient(render::BufferKind::Vertex,
-                                           std::span(upData, static_cast<std::size_t>(end)));
+        // The caller's vertices end with the last vertex's stride (a vertex
+        // shader wider than the stride reads zeros after them).
+        c.vertices = uploadVertices(upData, std::min(end, (hi + 1) * layout.stride), 0, end);
     } else {
         if (!m_stream) {
             fail("draw without a stream source");
             return;
         }
         VertexBuffer& vb = *m_stream;
-        if (end > vb.m_data.size()) {
-            // The vertex shader and stride are named: a vertex wider than
-            // the stream's stride is a shader that does not match the data.
+        const StreamFit fit = streamFit(hi, layout.stride, vertexBytes, vb.m_data.size());
+        if (fit == StreamFit::VerticesPastEnd) {
+            // The vertex shader and stride are named. Vertices past the end
+            // are a draw that does not match its data; a vertex shader that
+            // is only wider than the stride is drawn (StreamFit::TailPastEnd).
             fail(std::format("draw reads vertices past the end of the vertex buffer ({} > {} bytes: vertices "
                              "{}..{}, stride {}, {}-byte vertex of vertex shader 0x{:x})",
                              end, vb.m_data.size(), lo, hi, layout.stride, vertexBytes, m_vertexShader));
@@ -1112,12 +1127,8 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
         }
         vb.m_frame = &m_frame;
         vb.m_lastDrawFrame = m_frame;
-        if (vb.m_volatile) {
-            const std::uint64_t begin = lo * layout.stride;
-            c.vertices =
-                m_rhi.uploadTransient(render::BufferKind::Vertex,
-                                      std::span(vb.m_data).subspan(static_cast<std::size_t>(begin),
-                                                                   static_cast<std::size_t>(end - begin)));
+        if (vb.m_volatile || fit == StreamFit::TailPastEnd) {
+            c.vertices = uploadVertices(vb.m_data.data(), vb.m_data.size(), lo * layout.stride, end);
             if (indexed)
                 base -= static_cast<std::int64_t>(lo);
             else

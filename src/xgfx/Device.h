@@ -254,6 +254,7 @@ private:
 
     std::unordered_map<std::string, render::ShaderHandle> m_shaders;
     std::vector<float> m_constants; // the USER_BLOCK of the current draw
+    std::vector<std::byte> m_padded; // a draw's vertices with their tail past the stream (streamFit)
 
     render::TextureHandle m_gammaCopy, m_gammaLut;
     render::Extent2D m_gammaCopySize;

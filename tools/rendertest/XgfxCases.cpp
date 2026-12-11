@@ -1768,6 +1768,45 @@ void caseXgfxBuffers(Ctx& c) {
     c.probeXgfx(496, top, rgbOf(rgbfOf(colors[3])), "line loop, first edge", 2);
     c.probeXgfx(496, 224, {0, 0, 0}, "line loop, inside", 2);
 
+    // A vertex shader wider than the stream's stride (StreamFit): XYZ |
+    // NORMAL vertices, 24 bytes, drawn with the XYZ | NORMAL | TEX1 vertex
+    // (32 bytes), as the game draws the salvage auras (ModifierShaderA, FVF
+    // 0x1003, over XYZ | NORMAL meshes). Each vertex's texture coordinate
+    // reads the next vertex's first bytes and the last vertex's runs 8 bytes
+    // past the buffer; the NV2A draws it, and so must xgfx.
+    struct PN {
+        float x, y, z, nx, ny, nz;
+    };
+    xgfx::VertexBuffer* narrow = c.keep(x.CreateVertexBuffer(4 * sizeof(PN)), "narrow vertex buffer");
+    if (!narrow)
+        return;
+    const auto pnQuad = [](const Vec3& centre, float s) {
+        return std::array<PN, 4>{{{centre.x - s, centre.y + s, centre.z, 0, 0, -1},
+                                  {centre.x + s, centre.y + s, centre.z, 0, 0, -1},
+                                  {centre.x - s, centre.y - s, centre.z, 0, 0, -1},
+                                  {centre.x + s, centre.y - s, centre.z, 0, 0, -1}}};
+    };
+    const Vec3 wideAt{-5.0f, -3.8f, 10.0f}, pastAt{-1.5f, -3.8f, 10.0f};
+    const auto wide = pnQuad(wideAt, 0.8f);
+    std::memcpy(narrow->Lock(0, sizeof(wide)), wide.data(), sizeof(wide));
+    narrow->Unlock();
+    const D3DCOLOR factor = D3DCOLOR_ARGB(255, 90, 200, 220);
+    x.SetRenderState(D3DRS_TEXTUREFACTOR, factor);
+    stageSelect(x, 0, D3DTA_TFACTOR, D3DTA_TFACTOR);
+    x.SetVertexShader(Fvf::XYZ | Fvf::Normal | Fvf::texCount(1));
+    x.SetStreamSource(0, narrow, sizeof(PN));
+    x.DrawVertices(D3DPT_TRIANGLESTRIP, 0, 4);
+    const Vec2 wideCentre = project(wideAt);
+    c.probeXgfx(wideCentre.x, wideCentre.y, rgbOf(rgbfOf(factor)), "vertex shader wider than the stride", 2);
+    // Vertices past the end (2..5 of 4) do not match their data: refused.
+    const auto past = pnQuad(pastAt, 0.8f);
+    std::memcpy(narrow->Lock(0, sizeof(past)), past.data(), sizeof(past));
+    narrow->Unlock();
+    x.DrawVertices(D3DPT_TRIANGLESTRIP, 2, 4);
+    if (x.lastError().find("past the end") == std::string::npos)
+        c.errors().push_back("xgfx: a draw of vertices past the end of the buffer was not refused");
+    const Vec2 pastCentre = project(pastAt);
+    c.probeXgfx(pastCentre.x, pastCentre.y, {0, 0, 0}, "vertices past the end: not drawn", 2);
     x.SetStreamSource(0, nullptr, 0);
     x.SetIndices(nullptr, 0);
     x.Present();
