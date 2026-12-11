@@ -3,19 +3,18 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "engine/sprite/Sprite2DMgr.h"
-#include "game/app/G01Pending.h"
+#include "game/camera/LoadLog.h"
 #include "game/world/World.h"
 
 #include <cstring>
+#include <memory>
 #include <string>
 
 namespace ma::game {
 
-namespace pending = g01_pending;
-
 namespace {
 
-LoadLog* g_loadLog = nullptr; // 0x00352484
+std::unique_ptr<LoadLog> g_loadLog; // 0x00352484
 ControllerPicture g_picture;  // 0x00352434
 
 } // namespace
@@ -23,12 +22,12 @@ ControllerPicture g_picture;  // 0x00352434
 // MA 0x00011890 (named MissionTextFile::Get)
 LoadLog* missionTextFile() {
     if (g_loadLog == nullptr)
-        g_loadLog = pending::LoadLog_Create();
-    return g_loadLog;
+        g_loadLog = std::make_unique<LoadLog>(); // MA 0x000ddc10 (0x160 bytes)
+    return g_loadLog.get();
 }
 
 void resetMissionTextFile() {
-    g_loadLog = nullptr;
+    g_loadLog.reset();
 }
 
 // MA 0x00011290 (unnamed; OpenMA: ControllerPicture::Load)

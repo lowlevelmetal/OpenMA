@@ -54,6 +54,10 @@ public:
     bool mipmapping() const { return m_mipmapping; }
     bool flag() const { return m_flag; }
     float mipmapBias() const { return m_mipmapBias; }
+    // MA 0x000e50f0 (an /OPT:ICF body storing +0xa0, which the plan files
+    // under unit G15 by its address; GameOptions::SetTitleText is the same
+    // body): the mip LOD bias the mip-level debug view sets.
+    void setMipmapBias(float bias) { m_mipmapBias = bias; }
     std::uint32_t addressU() const { return m_addressU; }
     std::uint32_t addressV() const { return m_addressV; }
 

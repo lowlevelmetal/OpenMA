@@ -8,7 +8,10 @@
 #include "core/Pending.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityReference.h"
+#include "engine/moe/MoeMsg.h"
 #include "engine/scene/SceneNode.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACameraPan.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
 #include "game/mech/MAMover.h"
@@ -587,10 +590,9 @@ TEST(Actions, CameraCollectsItsReferences) {
     game::test::g29::registerUnits();
     MoeEntityLibrary lib;
     auto* action = makeAs<MAActionCamera>(lib, "MAActionCamera");
-    FakeEntity camera("MACameraPan");
-    join(lib, camera);
+    auto* camera = makeAs<MACameraPan>(lib, "MACameraPan"); // unit G15
     auto* r1 = makeAs<MoeEntityReference>(lib, "MoeEntityReference");
-    r1->setReferenceUid(camera.uid());
+    r1->setReferenceUid(camera->uid());
     MoeEntity* other = make(lib, "MoeEntity");
     auto* r2 = makeAs<MoeEntityReference>(lib, "MoeEntityReference");
     r2->setReferenceUid(0x4444);
@@ -599,12 +601,20 @@ TEST(Actions, CameraCollectsItsReferences) {
     r2->attachTo(action, true);
     EXPECT_TRUE(action->activate());
     ASSERT_EQ(action->cameras().size(), 2u);
-    EXPECT_EQ(action->cameras()[0], camera.uid());
+    EXPECT_EQ(action->cameras()[0], camera->uid());
     EXPECT_EQ(action->cameras()[1], 0x4444u);
     EXPECT_TRUE(action->activate());
     EXPECT_EQ(action->cameras().size(), 4u) << "not emptied first";
+    // A delay of 0 starts the sequence at once in slot 0 (MACamera slot 27,
+    // MA 0x0013fff0, then slot 26).
     action->perform(nullptr);
-    EXPECT_TRUE(pending::wasReported(0x0013fff0));
+    EXPECT_TRUE(camera->sequenceRunning());
+    EXPECT_EQ(camera->sequence(), &action->cameras());
+    EXPECT_EQ(camera->sequenceIndex(), 0);
+    EXPECT_EQ(camera->slot(), 0);
+    EXPECT_EQ(CameraManager::get().slot(0).activeUid, camera->uid());
+    engine::MoeMsgQueue::get().clear(); // the camera's message to its (missing) parent
+    CameraManager::destroy();
 }
 
 // MA 0x0016c650 ApplyLightAction through MA 0x0016c7e0 Execute: 0/1 the

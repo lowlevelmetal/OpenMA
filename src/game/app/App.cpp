@@ -32,6 +32,10 @@
 #include "game/app/G01Pending.h"
 #include "game/app/Launch.h"
 #include "game/audio/ChatterBox.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACameraFirst.h"
+#include "game/camera/MACameraSpiral.h"
+#include "game/camera/MACameraThird.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/MAFrontEndManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
@@ -757,41 +761,45 @@ void App::drawDebugText(int x, int y, std::uint32_t /*color*/, const char* forma
 
 // MA 0x00011bb0 App::DrawDebugCameraInfo
 void App::drawDebugCameraInfo() {
-    engine::MoeEntity* camera = pending::CameraManager_FindDefaultCamera();
-    if (camera == nullptr || !pending::MACamera_DebugEnabled(camera))
+    MACamera* camera = CameraManager::get().findDefaultCamera(); // MA 0x00011820, 0x000dcfe0
+    if (camera == nullptr || !camera->holdHeading())             // +0xb8
         return;
-    auto f = [camera](std::uint32_t offset) {
-        return static_cast<double>(pending::MACamera_Float(camera, offset));
-    };
+    const auto f = [](float v) { return static_cast<double>(v); };
     int y = 0x35;
     if (camera->isKindOf(engine::classId("MACameraThird"))) {
-        drawDebugText(0x30, 0x46, 0xffffffff, "Height: %.1f", f(0x148));
-        drawDebugText(0x30, 0x57, 0xffffffff, "Pitch: %.1f", f(0x154));
-        drawDebugText(0x30, 0x68, 0xffffffff, "FOV: %.1f", f(0xb4));
+        const auto* third = static_cast<const MACameraThird*>(camera);
+        drawDebugText(0x30, 0x46, 0xffffffff, "Height: %.1f", f(third->height()));     // +0x148
+        drawDebugText(0x30, 0x57, 0xffffffff, "Pitch: %.1f", f(third->cameraAngle())); // +0x154
+        drawDebugText(0x30, 0x68, 0xffffffff, "FOV: %.1f", f(camera->fov()));          // +0xb4
         y = 0x79;
-        drawDebugText(0x30, y, 0xffffffff, "Focus: %.1f %.1f %.1f", f(0x130), f(0x134), f(0x138));
+        const Vec3& focus = third->focus(); // +0x130
+        drawDebugText(0x30, y, 0xffffffff, "Focus: %.1f %.1f %.1f", f(focus.x), f(focus.y), f(focus.z));
     }
     if (camera->isKindOf(engine::classId("MACameraFirst"))) {
+        const auto* first = static_cast<const MACameraFirst*>(camera);
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "Pitch: %.1f", f(0x140));
+        drawDebugText(0x30, y, 0xffffffff, "Pitch: %.1f", f(first->cameraAngle())); // +0x140
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "FOV: %.1f", f(0xb4));
+        drawDebugText(0x30, y, 0xffffffff, "FOV: %.1f", f(camera->fov()));
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "Focus: %.1f %.1f %.1f", f(0x12c), f(0x130), f(0x134));
+        const Vec3& offset = first->offset(); // +0x12c
+        drawDebugText(0x30, y, 0xffffffff, "Focus: %.1f %.1f %.1f", f(offset.x), f(offset.y), f(offset.z));
     }
     if (camera->isKindOf(engine::classId("MACameraSpiral"))) {
+        const auto* spiral = static_cast<const MACameraSpiral*>(camera);
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "Focus: %.1f %.1f %.1f", f(0x12c), f(0x130), f(0x134));
+        const Vec3& focus = spiral->focus(); // +0x12c
+        drawDebugText(0x30, y, 0xffffffff, "Focus: %.1f %.1f %.1f", f(focus.x), f(focus.y), f(focus.z));
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "Radius: %.1f", f(0x148));
+        drawDebugText(0x30, y, 0xffffffff, "Radius: %.1f", f(spiral->radius())); // +0x148
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "Height: %.1f", f(0x138));
+        drawDebugText(0x30, y, 0xffffffff, "Height: %.1f", f(spiral->height())); // +0x138
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "Radius Speed: %.1f", f(0x154));
+        drawDebugText(0x30, y, 0xffffffff, "Radius Speed: %.1f", f(spiral->radiusSpeed())); // +0x154
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "Height Speed: %.1f", f(0x158));
+        drawDebugText(0x30, y, 0xffffffff, "Height Speed: %.1f", f(spiral->heightSpeed())); // +0x158
         y += 0x11;
-        drawDebugText(0x30, y, 0xffffffff, "Angular Speed: %.1f", f(0x150));
+        drawDebugText(0x30, y, 0xffffffff, "Angular Speed: %.1f", f(spiral->angularSpeed())); // +0x150
     }
 }
 

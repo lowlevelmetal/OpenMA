@@ -1,6 +1,7 @@
 #include "game/mission/actions/MAActionCamera.h"
 
 #include "engine/moe/MoeEntityReference.h"
+#include "game/camera/MACamera.h"
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
@@ -58,7 +59,7 @@ void MAActionCamera::perform(MoeEntity* /*source*/) {
     MoeEntity* camera = findInLibrary(m_cameras.front());
     if (camera == nullptr || !camera->isKindOf(action_ids::MACamera()))
         return;
-    pendingG29::MACamera_StartSequenceDelayed(camera, m_delay, 0, &m_cameras, 0); // slot 27, MA 0x0013fff0
+    static_cast<MACamera*>(camera)->startSequenceDelayed(m_delay, 0, &m_cameras, 0); // slot 27, MA 0x0013fff0
 }
 
 // MA 0x0016aaf0 MAActionCamera::SaveProperties

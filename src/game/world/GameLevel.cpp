@@ -11,6 +11,8 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
 #include "game/audio/ChatterBox.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACameraThird.h"
 #include "game/entity/Nation.h"
 #include "game/mission/MALevelStart.h"
 #include "game/mission/MARoot.h"
@@ -186,7 +188,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
         engine::traversePostOrder(*g_carry, &Game::preserveEntityCB);
     }
     ChatterBox::get()->stopAll(); // MA 0x000d2220, 0x000d15d0
-    pending::CameraManager_Reset();
+    CameraManager::get().reset(); // MA 0x00011820, 0x000dd270
     setUnloadContinue(true);
     if (MoeEntity* root = library()->root())
         engine::traversePostOrder(*root, &Game::unloadEntityCB, &Game::unloadContinueFilter);
@@ -211,7 +213,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
         MoeEntity* playerEntity = lib->findFirstOfClass(*lib->root(), class_ids::MAPlayer());
         MoeEntity* placeholder = playerEntity != nullptr ? player_access::vehicle(playerEntity) : nullptr;
         if (placeholder == nullptr) { // OpenMA: the original faults (every level has a player's vehicle)
-            pending::CameraManager_InitPlayerCameras();
+            CameraManager::get().initPlayerCameras(); // MA 0x000dd6c0
             return true;
         }
         const std::uint32_t newUid = placeholder->uid();
@@ -239,7 +241,7 @@ bool Game::restartLevel(std::int32_t player, std::uint32_t loadout) {
             }
         }
     }
-    pending::CameraManager_InitPlayerCameras();
+    CameraManager::get().initPlayerCameras(); // MA 0x00011820, 0x000dd6c0
     return true;
 }
 
@@ -290,9 +292,9 @@ MoeEntity* Game::spawnPlayerVehicle(std::int32_t player, bool respawn, std::uint
         entity_access::clonePowerupDrops(vehicle);
     MoeEntity* camera = lib->findByUid(player_access::cameraUid(playerEntity), true);
     if (camera != nullptr && camera->isKindOf(class_ids::MACamera())) {
-        pending::MACamera_Retarget(camera);
+        static_cast<MACamera*>(camera)->configureForSlot(); // slot 31 (+0x7c)
         if (camera->isExactly(class_ids::MACameraThird()))
-            pending::MACameraThird_ResetUserPitch(camera);
+            static_cast<MACameraThird*>(camera)->resetUserPitch(); // MA 0x000e2560
     }
     return vehicle;
 }

@@ -173,7 +173,7 @@ it.
 | `MAActionCamera::typeName`, `classInfo` | `0x0016a780 MAActionCamera::GetTypeName`, `0x0016a740` | verified | "Action - Activate Camera" |
 | `MAActionCamera::activate` | `0x0016aa70 MAActionCamera::Activate` | verified | MoeEntity's first; each child exactly MoeEntityReference appends its +0x74; the list is not emptied (a second activation appends again) |
 | `MAActionCamera::copyFrom` | `0x0016a750` | verified | MAAction's only |
-| `MAActionCamera::perform` | `0x0016a870 MAActionCamera::Execute` | verified | assembly read: the first UID's entity, when an MACamera, gets slot 27 (StartSequenceDelayed, 0x13fff0, G15, pending)(delay, 0, &list, 0) |
+| `MAActionCamera::perform` | `0x0016a870 MAActionCamera::Execute` | verified | assembly read: the first UID's entity, when an MACamera, gets slot 27 (StartSequenceDelayed, 0x13fff0, G15)(delay, 0, &list, 0) |
 | `MAActionCamera::saveProperties`, `loadProperties` | `0x0016aaf0`, `0x0016abd0` | verified | Delay (float) |
 | `MAActionAI::MAActionAI`, `create`, `~` | `0x0016ae30`, `0x0016b0f0 Create`, `0x0016ae60`, `0x0016acd0` | verified | UIDs 0, disable, flag 0x8 |
 | `MAActionAI::validate` | `0x0016b3e0` | verified | "AI Entity is not found in current database", "AI enable/disable set does not exist" |
@@ -256,7 +256,7 @@ moe's Variant and PropertyBag.
 | --- | --- | --- |
 | MAAIBrain +0x84 (`0x0018a230`) | the AI action's brain switch | unit G11 |
 | `0x000ef050`, MAMech +0x590 / +0x598 and slot 47 | heat and jump jets | unit G05 |
-| MAFlyer +0x445..+0x447, `0x0013fff0`, `0x00119280` | drop ships, camera sequences, spawners | units G10, G15, G20 |
+| MAFlyer +0x445..+0x447, `0x00119280` | drop ships, spawners | units G10, G20 |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 
 ## Tests

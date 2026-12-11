@@ -4,6 +4,8 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACamera.h"
 #include "game/mech/MAMover.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -135,21 +137,21 @@ bool MAGameState::isNearActiveCamera(MoeEntity* entity, float radius) {
                 radius = pending::MAAIBrain_Radius(mover->brain());
         }
     }
-    if (!pending::CameraManager_Exists())
-        return false;
-    for (void* camera : pending::CameraManager_Cameras()) {
-        if (camera == nullptr || !pending::Camera_Active(camera))
+    // MA 0x00011820 CameraManager::Get (made on first use; the original's
+    // test of its answer never fails).
+    for (const MACamera* camera : CameraManager::get().cameras()) {
+        if (camera == nullptr || !camera->viewEnabled()) // +0xba
             continue;
         // The body's position (+0x48). OpenMA: without a body (not
         // activated yet) the corporal's own position.
         const engine::MoePhysicsBody* physics = entity_access::body(entity);
         const Vec3 body = physics != nullptr ? physics->state().position : entity_access::position(entity);
-        const Vec3 cam = pending::Camera_Position(camera);
+        const Vec3 cam = camera->position(); // +0xa0
         const X87 dx = static_cast<X87>(cam.x) - body.x;
         const X87 dy = static_cast<X87>(cam.y) - body.y;
         const X87 dz = static_cast<X87>(cam.z) - body.z;
         const X87 d2 = (dz * dz + dy * dy) + dx * dx;
-        const float range = pending::Camera_Range(camera);
+        const float range = camera->farPlane(); // +0xb0
         // max(range, radius): the radius only when strictly greater.
         const X87 m = radius > range ? static_cast<X87>(radius) : static_cast<X87>(range);
         if (d2 < m * m)

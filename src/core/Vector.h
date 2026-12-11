@@ -112,4 +112,10 @@ struct Vec4 {
     constexpr bool operator==(const Vec4&) const = default;
 };
 
+// MA 0x00037d00 Vec3::RotateY(in, angle, out): `v` turned about the y axis
+// by `angle` radians, with the sine and cosine of Math::SinCos (each rounded
+// to float): x' = c * x + s * z, z' = c * z - s * x, each rounded once; y
+// kept. (Foundation-owned; added with unit G15, its first user.)
+Vec3 rotateY(const Vec3& v, float angle);
+
 } // namespace ma

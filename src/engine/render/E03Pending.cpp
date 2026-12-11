@@ -5,14 +5,6 @@
 
 namespace ma::engine::e03pending {
 
-// --- G15 ---------------------------------------------------------------------------------
-
-void materialSetFloatA0(mgMaterialBase* material, float value) {
-    (void)material;
-    (void)value;
-    MA_PENDING(0x000e50f0, "material +0xa0 (mip LOD bias)");
-}
-
 // --- F:fmt -----------------------------------------------------------------------------------
 
 bool saveBitmapBmp(const char* path, std::int32_t width, std::int32_t height, const void* bits,

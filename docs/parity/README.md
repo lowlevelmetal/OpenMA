@@ -29,7 +29,7 @@ Missing table, original functions or areas nothing ports yet.
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
 | Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 69 | 54 | 0 | 9 | 2 | 0 | 4 | 2 |
 | mgSound: the sound manager, voices and their pools, sound resources, wave banks, the WAV reader, the wave-bank and WMA streams | [E02](E02-sound.md) | engine | 138 | 113 | 1 | 17 | 1 | 0 | 6 | 1 |
-| The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 84 | 2 | 2 | 2 | 0 | 4 | 2 |
+| The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 84 | 2 | 2 | 2 | 0 | 4 | 1 |
 | Textures, vertex and index data, meshes: the texture and mesh managers, the textures and their loaders, the vertex buffer pool, the five mesh classes, the fixed-function shader, the 2D layer's meshes, the resource caches' roots | [E04](E04-textures-meshes.md) | engine | 93 | 79 | 1 | 6 | 2 | 0 | 5 | 2 |
 | Materials and lights: the material manager and factory, the eight material classes, the material render state's rules, the renderer's ambient, directional, point and spot lights | [E05](E05-materials.md) | engine | 59 | 53 | 1 | 3 | 0 | 0 | 2 | 3 |
 | The 2D layer, text and movies: the text and font managers, string tables, fonts and the text writer, the Sprite2DMgr's shapes and quads, the debug geometry and the render helper, the movie manager, Bink and sprite movies | [E06](E06-text-2d-movies.md) | engine | 115 | 103 | 4 | 8 | 0 | 0 | 0 | 5 |
@@ -49,6 +49,7 @@ Missing table, original functions or areas nothing ports yet.
 | The player and its controls: MAPlayer, the player list, the voice warnings, MAInput and its control map, the input messages, the player controllers, the statistics, GameOptions, MechAssaultSettings | [G03](G03-player.md) | game | 176 | 155 | 2 | 18 | 0 | 0 | 1 | 1 |
 | The gameplay entity base: MAEntity, MADummyObj, MACorporal (model, collisions, damage, destruction, terrain alignment, weapon groups), the nations | [G04](G04-entity.md) | game | 92 | 82 | 4 | 6 | 0 | 0 | 0 | 1 |
 | The damage chassis: MAMover and its defensive systems, the 'Mech location armour, MAPhysicsBody with the ground probe, slope slide and zones, the damage and destroyed messages | [G07](G07-damage-chassis.md) | game | 85 | 77 | 1 | 4 | 0 | 0 | 3 | 3 |
+| The cameras: the camera manager and its slots, MACamera and its fades, sequences and render camera, the third-person, first-person, spiral, pan and free cameras, the camera message, the load log | [G15](G15-cameras.md) | game | 187 | 155 | 0 | 29 | 0 | 0 | 3 | 0 |
 | Sub-object modifiers: MAModSubObject with its damage gate and node binding, the effect modifier, the four respond modifiers, the model replacement | [G22](G22-subobj-modifiers.md) | game | 87 | 67 | 0 | 17 | 0 | 1 | 2 | 4 |
 | Mission root and state: MARoot, the mission variables and objectives, the statistics, the game types, the ResourceCache, the resource zones, the start and level-change points, MAGroup, MAObjectiveType, MATemplate, MarkerInfo, ArtTestEntity | [G27](G27-mission.md) | game | 117 | 89 | 0 | 24 | 0 | 1 | 3 | 1 |
 | The mission triggers: MATrigger and its timer, stat-compare, nation-radius, game-time, height, destroyed, radius and point triggers, the trigger message | [G28](G28-triggers.md) | game | 113 | 85 | 0 | 24 | 0 | 0 | 4 | 1 |
@@ -56,7 +57,7 @@ Missing table, original functions or areas nothing ports yet.
 | ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 5 |
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 74 | 2 | 12 | 0 | 1 | 3 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 1 |
-| All | | | 3383 | 2733 | 56 | 361 | 79 | 8 | 146 | 151 |
+| All | | | 3570 | 2888 | 56 | 390 | 79 | 8 | 149 | 150 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
@@ -72,7 +73,7 @@ resource caches' roots, the materials and lights, the 2D layer, text and
 movies, the scene node types and the animation manager, mgFX, the terrain,
 the App, the player and its controls, the damage chassis, the mission root
 and state, the triggers and actions, the ChatterBox, the front end's core and
-the GoGui component bases. The other records cover the engine services,
+the GoGui component bases. Wave 4 ported the cameras (G15). The other records cover the engine services,
 file formats and library replacements the units build on.
 
 ## What a record cites

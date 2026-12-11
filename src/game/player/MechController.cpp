@@ -8,6 +8,8 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
@@ -128,7 +130,9 @@ void MechController::readSticks(float& throttle, float& lateral, float& twist) {
 void MechController::onFrameEnd() {
     if (m_altMode || isTargetDead() || m_camera == nullptr)
         return;
-    engine::SceneNode* cameraNode = pending::MACamera_node(m_camera);
+    // The camera's render node (+0x9c). OpenMA: none for a camera that is no MACamera.
+    const MACamera* cameraEntity = asMACamera(m_camera);
+    engine::SceneNode* cameraNode = cameraEntity != nullptr ? cameraEntity->renderNode() : nullptr;
     if (cameraNode == nullptr)
         return;
     engine::MoePhysicsBody* body = asCorporal(m_vehicle)->physicsBody();

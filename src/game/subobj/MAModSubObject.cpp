@@ -11,6 +11,8 @@
 #include "engine/scene/Object3D.h"
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACamera.h"
 #include "game/entity/MACorporal.h"
 #include "game/gui/ComponentColor.h"
 #include "game/mech/MechArmor.h"
@@ -291,18 +293,17 @@ bool MAModSubObject::isNearAnyCamera(MoeEntity& entity, float radius) const {
     if ((targetFlags(entity) & 0x100) != 0 || !model)
         return true;
     const Vec3 position = model->worldPosition();
-    CameraManager* cameras = pending::CameraManager_Get();
-    if (!cameras)
-        return false;
-    for (MoeEntity* camera : pending::CameraManager_cameras(cameras)) {
-        if (!pending::MACamera_viewEnabled(*camera))
+    // MA 0x00011820 CameraManager::Get (made on first use; the original's
+    // test of its answer never fails).
+    for (const MACamera* camera : CameraManager::get().cameras()) {
+        if (!camera->viewEnabled()) // +0xba
             continue;
-        const Vec3 at = pending::MACamera_position(*camera);
+        const Vec3 at = camera->position(); // +0xa0
         const X87 dx = X87(at.x) - X87(position.x);
         const X87 dy = X87(at.y) - X87(position.y);
         const X87 dz = X87(at.z) - X87(position.z);
         const X87 d2 = (dz * dz + dx * dx) + dy * dy;
-        float reach = pending::MACamera_farPlane(*camera);
+        float reach = camera->farPlane(); // +0xb0
         if (radius > reach)
             reach = radius;
         const X87 r = reach;

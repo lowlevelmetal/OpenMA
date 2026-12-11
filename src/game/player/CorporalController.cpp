@@ -4,6 +4,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
+#include "game/camera/MACameraThird.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMover.h"
 #include "game/player/ControlMap.h"
@@ -102,7 +103,7 @@ void CorporalController::onLookPitch() {
     m_smoothedPitch = current;
     if (!m_invertY)
         current = static_cast<float>(static_cast<X87>(current) * -1.0);
-    pending::MACameraThird_addUserPitch(m_camera, current);
+    static_cast<MACameraThird*>(m_camera)->addUserPitch(current); // MA 0x000e2f80
 }
 
 // MA 0x00184170 (named VehicleController::OnCycleWeapon)

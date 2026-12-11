@@ -27,37 +27,6 @@ MechArmor* MAMech_armor(const engine::MoeEntity& mech) {
     return nullptr;
 }
 
-// --- G15 ---------------------------------------------------------------------------
-
-CameraManager* CameraManager_Get() {
-    MA_PENDING(0x00011820, "CameraManager::Get");
-    return nullptr;
-}
-
-std::span<engine::MoeEntity* const> CameraManager_cameras(CameraManager* manager) {
-    (void)manager;
-    MA_PENDING(0x000dd470, "CameraManager +0x00 (the camera list)");
-    return {};
-}
-
-bool MACamera_viewEnabled(const engine::MoeEntity& camera) {
-    (void)camera;
-    MA_PENDING(0x001409f0, "MACamera +0xba (view enabled)");
-    return false;
-}
-
-Vec3 MACamera_position(const engine::MoeEntity& camera) {
-    (void)camera;
-    MA_PENDING(0x001409f0, "MACamera +0xa0 (the position)");
-    return {};
-}
-
-float MACamera_farPlane(const engine::MoeEntity& camera) {
-    (void)camera;
-    MA_PENDING(0x001409f0, "MACamera +0xb0 (the far plane)");
-    return 0.0f;
-}
-
 // --- G18 ---------------------------------------------------------------------------
 
 bool MAEnvironment_precipEnabled() {

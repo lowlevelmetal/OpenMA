@@ -18,6 +18,9 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/LoadingScreen.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraNode.h"
 #include "game/mission/ResourceCache.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/player/GameOptions.h"
@@ -309,10 +312,12 @@ bool Game::execute(std::uint32_t dtMs, std::uint32_t timeMs, EntityFilter /*unus
     g_staggerB = g_divisorB != 0 && g_frameCounter % g_divisorB != 0;
     g_staggerA = g_divisorA != 0 && g_frameCounter % g_divisorA != 0;
     g_cameraValid = false;
-    if (void* camera = pending::CameraManager_FindDefaultCamera();
-        camera != nullptr && !pending::CameraNode_Detached(camera)) {
+    if (const MACamera* camera = CameraManager::get().findDefaultCamera(); // MA 0x00011820, 0x000dcfe0
+        camera != nullptr && !camera->holdHeading()) {                     // +0xb8
         g_cameraValid = true;
-        g_cameraPosition = pending::CameraNode_Position(camera);
+        // The render camera's position (+0x9c, SceneNode::GetPosition). OpenMA:
+        // the origin without one.
+        g_cameraPosition = camera->renderNode() != nullptr ? camera->renderNode()->position() : Vec3{};
     }
     engine::MoeProfiler::get().markPass(0);
     if ((g_passMask & kPassUpdate) != 0)
@@ -366,7 +371,7 @@ bool Game::postUpdate(std::uint32_t dtMs, std::uint32_t /*timeMs*/, bool paused,
 // module's teardown flag (0x5253e0, E12's) set when the World has particles.
 bool Game::reset() {
     g_unloading = true;
-    pending::CameraManager_Reset();
+    CameraManager::get().reset(); // MA 0x00011820, 0x000dd270
     g_unloadContinue = true;
     if (MoeEntity* root = library()->root())
         engine::traversePostOrder(*root, &Game::unloadEntityCB, &Game::unloadContinueFilter);

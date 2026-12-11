@@ -59,12 +59,6 @@ void MAMech_Slot47(engine::MoeEntity* mech, bool on);
 // ship's take-off, landing and crash orders.
 void MAFlyer_SetDropShipOrders(engine::MoeEntity* flyer, bool takeOff, bool land, bool crash);
 
-// --- G15: MACamera -------------------------------------------------------------------------
-// MACamera slot 27 (+0x6c) MA 0x0013fff0 (no Ghidra function; camera.md 2):
-// StartSequenceDelayed(delay, slot, list, index).
-void MACamera_StartSequenceDelayed(engine::MoeEntity* camera, float delay, std::int32_t slot,
-                                   const std::vector<std::uint32_t>* list, std::int32_t index);
-
 // --- G20: MASpawner ------------------------------------------------------------------------
 // MA 0x00119280 (unnamed; OpenMA: MASpawner::SetEnabled).
 void MASpawner_SetEnabled(engine::MoeEntity* spawner, bool enabled);

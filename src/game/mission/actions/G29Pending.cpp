@@ -46,13 +46,6 @@ void MAFlyer_SetDropShipOrders(MoeEntity* /*flyer*/, bool /*takeOff*/, bool /*la
     MA_PENDING(0x001115f0, "MAFlyer +0x445..+0x447 (the drop ship's orders)");
 }
 
-// --- G15 -----------------------------------------------------------------------------------
-
-void MACamera_StartSequenceDelayed(MoeEntity* /*camera*/, float /*delay*/, std::int32_t /*slot*/,
-                                   const std::vector<std::uint32_t>* /*list*/, std::int32_t /*index*/) {
-    MA_PENDING(0x0013fff0, "MACamera::StartSequenceDelayed (slot 27)");
-}
-
 // --- G20 -----------------------------------------------------------------------------------
 
 void MASpawner_SetEnabled(MoeEntity* /*spawner*/, bool /*enabled*/) {

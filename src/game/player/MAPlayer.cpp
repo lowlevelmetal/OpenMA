@@ -5,6 +5,9 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeMsg.h"
 #include "engine/physics/MoePhysicsBody.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraActiveMsg.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMover.h"
 #include "game/player/CorporalController.h"
@@ -203,9 +206,12 @@ void MAPlayer::onInputMsg(const engine::MoeMsg& msg) {
     const InputEvent& event = static_cast<const MAInputMsg&>(msg).event();
     const InputEvent copy = event;
     if (copy.id == input_action::CycleCamera && copy.value != 0.0f && copy.previousValue == 0.0f) {
-        const std::int32_t slot = pending::CameraManager_getPlayerSlot(m_index);
-        MoeEntity* next = pending::CameraManager_getNextPlayerCamera(m_index);
-        pending::CameraManager_activateCamera(next, slot);
+        CameraManager& cameras = CameraManager::get();                // MA 0x00011820
+        const std::int32_t slot = CameraManager::playerSlot(m_index); // MA 0x000dce10
+        // OpenMA: nothing for a player without cameras (the original reads
+        // the empty list).
+        if (MACamera* next = cameras.nextPlayerCamera(m_index)) // MA 0x000dd5a0
+            cameras.activateCamera(next, slot);                 // MA 0x000dd200
     }
     MoeEntity* camera = library() != nullptr ? library()->findByUid(m_cameraUid, true) : nullptr;
     if (!m_controller)
@@ -220,7 +226,8 @@ void MAPlayer::onInputMsg(const engine::MoeMsg& msg) {
 void MAPlayer::onCameraActiveMsg(engine::MoeMsg& msg) {
     MoeEntity* sender = msg.sender() != nullptr ? static_cast<MoeEntity*>(msg.sender()) : nullptr;
     m_previousCameraUid = m_cameraUid;
-    if (pending::MACameraActiveMsg_isActive(msg)) {
+    const MACameraActiveMsg* cameraMsg = MACameraActiveMsg::from(msg); // its +0x18
+    if (cameraMsg != nullptr && cameraMsg->active) {
         // The original asks IsKindOf(MACamera) of the sender and ignores the
         // answer. OpenMA: a message without a sender (none is sent) is taken
         // as UID 0.
@@ -298,9 +305,10 @@ std::unique_ptr<PlayerController> MAPlayer::createVehicleController(MoeEntity* v
         return nullptr;
     }
     controller->setOwner(this);
-    if (MoeEntity* camera = controller->getCamera(library(), this)) {
-        const std::int32_t slot = pending::CameraManager_getPlayerSlot(m_index);
-        pending::CameraManager_activateCamera(camera, slot);
+    if (MACamera* camera = asMACamera(controller->getCamera(library(), this))) {
+        CameraManager& cameras = CameraManager::get();                // MA 0x00011820
+        const std::int32_t slot = CameraManager::playerSlot(m_index); // MA 0x000dce10
+        cameras.activateCamera(camera, slot);                         // MA 0x000dd200
     }
     return controller;
 }
