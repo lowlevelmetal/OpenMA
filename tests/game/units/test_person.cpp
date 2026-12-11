@@ -6,6 +6,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoePhysicsBody.h"
+#include "engine/scene/SceneNode.h"
 #include "game/bootstrap/RegisterAll.h"
 #include "game/mech/MAMessages.h"
 #include "game/units/MAPerson.h"
@@ -29,6 +30,8 @@ struct TestPerson : MAPerson {
     }
     void setThreshold(std::uint32_t t) { m_damageThreshold = t; }
     void setSoldier(bool on) { m_isSoldier = on; }
+    // A model node for the animation update (MACorporal +0xac; not owned).
+    void setModel(engine::SceneNode* node) { m_modelNode = node; }
 };
 
 // A corporal that answers as an MAMech (unit G05's class, not ported here),
@@ -185,4 +188,49 @@ TEST(G10Person, PostDamageImpacts) {
     msg.impact.normal = Vec3{0.0f, 1.0f, 0.0f};
     p.postDamage(msg);
     EXPECT_EQ(body->contactCount(), 1) << "a contact-only impact joins the contacts";
+}
+
+// MA 0x00110a80: the state from the speed's and the target speed's fractions
+// of the maximum. With the brain (unit G11) and the heading difference (MA
+// 0x00114070, unit G43) pending there is no shot, no target and no angle, so:
+// above the walk threshold Run when the target fraction is above the run
+// threshold, else Walk; at or below it Walk while turning right (a yaw rate
+// above 0), else Stand. No maximum makes both fractions 0. A model that is no
+// animation node only takes the state.
+TEST(G10Person, UpdateAfterStepPicksTheState) {
+    engine::SceneNode model;
+    TestPerson p;
+    p.giveBody();
+    p.setModel(&model);
+    engine::MoePhysicsBody* body = p.physicsBody();
+    ASSERT_NE(body, nullptr);
+    body->setMaxSpeed(10.0f);
+    body->state().speed = 2.0f;       // 0.2: above 0.05
+    body->targetState().speed = 5.0f; // 0.5: above 0.3
+    p.updateAfterStep(33);
+    EXPECT_EQ(p.animState(), person_anim::Run);
+    body->targetState().speed = 2.0f; // 0.2
+    p.updateAfterStep(33);
+    EXPECT_EQ(p.animState(), person_anim::Walk);
+    body->state().speed = -2.0f; // the absolute value counts
+    body->targetState().speed = -5.0f;
+    p.updateAfterStep(33);
+    EXPECT_EQ(p.animState(), person_anim::Run);
+
+    body->state().speed = 0.3f; // 0.03: not above 0.05
+    body->state().yawRate = 10.0f;
+    p.updateAfterStep(33);
+    EXPECT_EQ(p.animState(), person_anim::Walk) << "turning right";
+    body->state().yawRate = -10.0f;
+    p.updateAfterStep(33);
+    EXPECT_EQ(p.animState(), person_anim::Stand) << "turning left";
+    body->state().yawRate = 0.0f;
+    p.updateAfterStep(33);
+    EXPECT_EQ(p.animState(), person_anim::Stand);
+
+    body->setMaxSpeed(0.0f);
+    body->state().speed = 5.0f;
+    body->targetState().speed = 5.0f;
+    p.updateAfterStep(33);
+    EXPECT_EQ(p.animState(), person_anim::Stand) << "no maximum: both fractions 0";
 }

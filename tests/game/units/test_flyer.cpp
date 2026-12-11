@@ -255,3 +255,38 @@ TEST(G10Flyer, CrashIntoBuilding) {
     EXPECT_EQ(sent->impact.amount, 12.0f);
     queue.clear();
 }
+
+// MA 0x00111f40: a plane's yaw fraction is of the turn limit at its velocity
+// (TurnRateLimit with radius 5: the maximum rotation speed when it stands
+// still); in the air the roll steers to -(70 * fraction) above 5 degrees per
+// second of yaw, to 0 otherwise; on the ground the roll is left alone; a
+// crashing plane pitches to 75 degrees.
+TEST(G10Flyer, PlaneBank) {
+    TestFlyer f;
+    f.setPlane(true);
+    engine::MoePhysicsBody* body = f.physicsBody();
+    ASSERT_NE(body, nullptr);
+    body->setMaxRotationSpeed(60.0f);
+    body->state().position = Vec3{0.0f, 50.0f, 0.0f};
+    body->state().groundHeight = 0.0f;
+    ASSERT_TRUE(body->isAirborne(body->state()));
+    body->state().yawRate = 30.0f;
+    f.updatePlane();
+    EXPECT_EQ(body->targetState().roll, -35.0f);
+    EXPECT_EQ(body->targetState().pitch, 0.0f) << "no pitch target unless crashing";
+
+    body->state().position = Vec3{0.0f, 0.0f, 0.0f};
+    ASSERT_FALSE(body->isAirborne(body->state()));
+    body->state().yawRate = -30.0f;
+    f.updatePlane();
+    EXPECT_EQ(body->targetState().roll, -35.0f) << "on the ground the roll is left alone";
+
+    body->state().position = Vec3{0.0f, 50.0f, 0.0f};
+    body->state().yawRate = -5.0f;
+    f.updatePlane();
+    EXPECT_EQ(body->targetState().roll, 0.0f) << "5 is not above 5";
+
+    f.setCrashing(true);
+    f.updatePlane();
+    EXPECT_EQ(body->targetState().pitch, 75.0f);
+}
