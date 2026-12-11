@@ -26,6 +26,7 @@
 #include "game/app/LoadingScreen.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/FrontEnd.h"
+#include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MAFrontEndManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MASingleHUDScreen.h"
@@ -137,9 +138,9 @@ bool App::sessionBegin() {
 
 // MA 0x00015420 App::GameSession, after its loop.
 void App::sessionEnd() {
-    frontend::setModalFrameHook(nullptr);    // MA 0x00084e40
-    if (pending::MACampaignManager_Active()) // 0x00383a74
-        pending::MACampaignManager_OnMissionEnd(true);
+    frontend::setModalFrameHook(nullptr);      // MA 0x00084e40
+    if (campaign::active())                    // 0x00383a74
+        MACampaignManager::onMissionEnd(true); // MA 0x00089d60
     if (input::InputLayer* in = World::inputLayer())
         in->rumble().stopAll(); // MA 0x0001c6c0
     pending::StreamIO_EnableOpenLog(false);

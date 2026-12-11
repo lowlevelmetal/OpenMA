@@ -66,11 +66,6 @@ void ContentCache_Clear();
 
 // --- E10 scene node types ---------------------------------------------------------------
 
-// --- G33: the profile blocks 0x386260 / 0x3849f0 (+0x95: the extra mechs
-// unlocked) and the current difficulty 0x386394 (MA 0x00089ac0
-// MACampaignManager::CreateDefaultProfile sets their defaults) ---------------------
-bool Profile_ExtraMechsUnlocked(int profile);
-std::int32_t Profile_CurrentDifficulty();
 // --- G14: the player's HUD (MA 0x00185190 MAPlayerHUD::MAPlayerHUD), slot 7
 // (+0x1c, MA 0x00186c80): its draw, which RenderPlayerHUDs calls.
 void MAPlayerHUD_Draw(MAPlayerHUD* hud);

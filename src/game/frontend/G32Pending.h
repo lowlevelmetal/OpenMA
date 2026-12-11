@@ -62,12 +62,6 @@ bool SaveDrive_HasSaveGame();
 // "T:\\"; false when the drive does not answer (XAPI, replaced).
 bool Drive_FreeBytes(std::string_view drive, std::uint64_t* freeBytes);
 
-// --- G33: the campaign -------------------------------------------------------------------------
-void MACampaignManager_PersistProfileNames(); // MA 0x000892b0
-void Campaign_SetMissionSelect(bool on);      // 0x00383c88
-bool Campaign_Flag383a74();                   // 0x00383a74
-void Campaign_SetFlag383a75(bool on);         // 0x00383a75
-
 // --- G35: MAComponentList (MA 0x000ac070) --------------------------------------------------------
 void List_SetColumnWidth(GoGuiComponent* list, int column, int width);           // MA 0x000aab40
 void List_SetHeader(GoGuiComponent* list, int column, std::u16string_view text); // MA 0x000aba90

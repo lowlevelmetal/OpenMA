@@ -30,25 +30,6 @@ bool Drive_FreeBytes(std::string_view /*drive*/, std::uint64_t* /*freeBytes*/) {
     return false;
 }
 
-// --- G33 ---------------------------------------------------------------------------------------------
-
-void MACampaignManager_PersistProfileNames() {
-    MA_PENDING(0x000892b0, "MACampaignManager::PersistProfileNames");
-}
-
-void Campaign_SetMissionSelect(bool /*on*/) {
-    MA_PENDING(0x0008a4e0, "MACampaignManager mission select (0x00383c88)");
-}
-
-bool Campaign_Flag383a74() {
-    MA_PENDING(0x0008a4e0, "MACampaignManager flag 0x00383a74");
-    return false;
-}
-
-void Campaign_SetFlag383a75(bool /*on*/) {
-    MA_PENDING(0x0008a4e0, "MACampaignManager flag 0x00383a75");
-}
-
 // --- G35 ---------------------------------------------------------------------------------------------
 
 void List_SetColumnWidth(GoGuiComponent* /*list*/, int /*column*/, int /*width*/) {

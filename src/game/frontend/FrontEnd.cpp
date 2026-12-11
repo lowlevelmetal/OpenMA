@@ -20,6 +20,7 @@
 #include "game/app/Launch.h"
 #include "game/audio/ChatterBox.h"
 #include "game/frontend/G32Pending.h"
+#include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/frontend/MenuInput.h"
@@ -581,7 +582,7 @@ void saveMenuStateForRelaunch() {
         if (id == classIdOf("MACampaignManager")) // 0x003839e8
             store.set("menu_queued", queuedMenus({"MAPlayerProfileCampaignSelect", "MAMenuMain"}));
     }
-    pending::MACampaignManager_PersistProfileNames(); // MA 0x000892b0
+    MACampaignManager::persistProfileNames(); // MA 0x000892b0
     if (!GameOptions::get().isMultiplayer())
         return;
     std::vector<std::byte> queued;

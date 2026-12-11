@@ -84,13 +84,6 @@ bool LoadLog_ShowEntityInitErrors(LoadLog* log);
 // MA 0x000cf630 (unnamed): App::Shutdown's.
 void PowerUps_Shutdown();
 
-// --- G33: the campaign ------------------------------------------------------------------------------
-// MA 0x00089ac0 MACampaignManager::CreateDefaultProfile, MA 0x00089d60 MACampaignManager::OnMissionEnd,
-// the campaign's flag 0x383a74.
-void MACampaignManager_CreateDefaultProfile();
-void MACampaignManager_OnMissionEnd(bool completed);
-bool MACampaignManager_Active();
-
 // --- G40, G41, N03: the network ------------------------------------------------------------------
 // CD1Net (MA 0x001b0600 CD1Net::Get, the singleton 0x389830).
 void CD1Net_Get();

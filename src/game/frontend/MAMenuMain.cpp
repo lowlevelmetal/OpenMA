@@ -9,6 +9,7 @@
 #include "game/app/App.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/G32Pending.h"
+#include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/player/GameOptions.h"
 
@@ -62,9 +63,9 @@ void MAMenuMain::open() {
     m_backSound = false;
     if (engine::SoundStream* music = app_state::frontEndMusic()) // 0x0035242c
         music->play(true);                                       // slot 6 (+0x18) with 1
-    pending::Campaign_SetFlag383a75(true);
-    GameOptions::get().setMultiplayer(false); // +0x84
-    GameOptions::get().setByte85(true);       // +0x85
+    campaign::setMissionSelect(true);                            // 0x00383a75
+    GameOptions::get().setMultiplayer(false);                    // +0x84
+    GameOptions::get().setByte85(true);                          // +0x85
     if (m_form != nullptr) {
         MAGoGuiDispatch::open();
         focusFirstComponent();

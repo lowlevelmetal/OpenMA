@@ -2,6 +2,7 @@
 
 #include "core/Scalar.h"
 #include "engine/core/GameTimer.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/player/G03Pending.h"
 #include "game/world/World.h"
 #include "input/Channels.h"
@@ -152,8 +153,8 @@ void ControlMap::init(int device, bool secondProfile) {
 // MA 0x00193db0 ControlMap::Setup
 void ControlMap::setup(bool secondProfile) {
     const int profile = secondProfile ? 1 : 0;
-    m_stickScheme = pending::Profile_stickScheme(profile);
-    m_buttonScheme = pending::Profile_buttonScheme(profile);
+    m_stickScheme = static_cast<std::int32_t>(profiles::slot(profile).thumbstickLayout());
+    m_buttonScheme = static_cast<std::int32_t>(profiles::slot(profile).buttonLayout());
     clearBindings();
     bindWhiteBlack();
     bindThumbsticks();

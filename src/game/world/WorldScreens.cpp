@@ -7,6 +7,7 @@
 #include "engine/text/TextManager.h"
 #include "engine/text/TextWriter.h"
 #include "engine/text/mgFont.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/mission/MARoot.h"
 #include "game/player/GameOptions.h"
 #include "game/world/G02Pending.h"
@@ -71,7 +72,7 @@ bool pressed(const input::InputLayer& input, int channel) {
 // The allowed mechs of the mission header, filtered as the profile wants.
 std::vector<std::uint32_t> allowedMechs(int profile, bool& unfiltered) {
     const MissionHeader header = MARoot::headerOf(gameHeaderRoot());
-    unfiltered = profile >= 0 && pending::Profile_ExtraMechsUnlocked(profile);
+    unfiltered = profile >= 0 && profiles::slot(profile).campaignFinished();
     if (unfiltered)
         return header.allowedMechs;
     std::vector<std::uint32_t> out;

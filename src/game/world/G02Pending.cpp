@@ -15,16 +15,6 @@ void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear");
 }
 
-bool Profile_ExtraMechsUnlocked(int /*profile*/) {
-    MA_PENDING(0x00089ac0, "MACampaignManager::CreateDefaultProfile (the profile's +0x95)");
-    return false;
-}
-
-std::int32_t Profile_CurrentDifficulty() {
-    MA_PENDING(0x00089ac0, "MACampaignManager::CreateDefaultProfile (the difficulty 0x386394)");
-    return {};
-}
-
 void MAPlayerHUD_Draw(MAPlayerHUD* /*hud*/) {
     MA_PENDING(0x00186c80, "MAPlayerHUD slot 7 (the draw)");
 }

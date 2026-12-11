@@ -5,6 +5,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
 #include "game/entity/MACorporal.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/mech/MAMover.h"
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
@@ -73,7 +74,7 @@ void CorporalController::onLookPitch() {
     if (isTargetDead() && m_owner != nullptr) {
         // A dead player's view tips to the profile's "up".
         const bool invert =
-            m_owner->localIndex() == 0 ? pending::Profile_invertY(0) : pending::Profile_invertY(1);
+            m_owner->localIndex() == 0 ? profiles::slot(0).invertY() : profiles::slot(1).invertY();
         target = invert ? 1.0f : -1.0f;
     }
     if (!g_skipPitchCurve)

@@ -7,6 +7,7 @@
 #include "engine/scene/AnimNode.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
+#include "game/frontend/PlayerProfile.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAMessages.h"
 #include "game/player/GameOptions.h"
@@ -238,12 +239,12 @@ std::int32_t MechArmor::locationFromHitNode(SceneNode* node) const {
 
 // MA 0x00104d20 MechArmor::IsVibrationEnabled
 bool MechArmor::isVibrationEnabled() const {
-    const bool first = pending::Profile_vibrationP1(); // 0x0038637d, read first
+    const bool first = profiles::slot(0).vibration(); // 0x0038637d, read first
     MoeEntity* player = m_owner->parent();
     if (player != nullptr && player->isKindOf(classId("MAPlayer")) &&
         pending::MAMech_playerRumbleOn(m_owner)) {
         if (player_access::localIndex(player) > 0) // MA 0x000d2700
-            return pending::Profile_vibrationP2(); // 0x00384b0d
+            return profiles::slot(1).vibration();  // 0x00384b0d
     }
     return first;
 }

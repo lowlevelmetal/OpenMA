@@ -28,12 +28,6 @@ class MAAIBrain;
 
 namespace ma::game::g07_pending {
 
-// --- G03: the profile -----------------------------------------------------------------------
-// 0x0038637d and 0x00384b0d: the Vibration byte of the first and second
-// player's profile (local/re/maps/input.md 6); false while pending.
-bool Profile_vibrationP1();
-bool Profile_vibrationP2();
-
 // --- G05: MAMech ----------------------------------------------------------------------------
 // MA 0x000ef5c0 (unnamed; OpenMA: MAMech::PlayerRumbleOn): under an MAPlayer
 // its +0xc2, true otherwise; true while pending.

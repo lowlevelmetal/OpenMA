@@ -12,6 +12,7 @@
 #include "game/app/G01Pending.h"
 #include "game/app/Launch.h"
 #include "game/frontend/FrontEnd.h"
+#include "game/frontend/MACampaignManager.h"
 #include "game/mission/MissionState.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
@@ -49,8 +50,8 @@ void App::gameFrame(double frameClock, bool draw) {
         case Phase::Finished:
             return;
         case Phase::Start:
-            MissionState::get().reset(); // MA 0x000fc440                     // MA 0x000fc440
-            pending::MACampaignManager_CreateDefaultProfile(); // MA 0x00089ac0
+            MissionState::get().reset();               // MA 0x000fc440
+            MACampaignManager::createDefaultProfile(); // MA 0x00089ac0
             m_phase = frontEndBegin() ? Phase::FrontEnd : Phase::FrontEndDone;
             continue;
         case Phase::FrontEnd: {
