@@ -117,10 +117,16 @@ public:
     std::int32_t usedBits() const { return m_usedBits; }
 
 private:
-    std::string m_name;                       // +0x00
-    std::unique_ptr<fmt::PicImage> m_bitmap;  // +0x0c (an owned mgBitmap, 0x54 bytes)
-    std::vector<TerrainBitfield> m_bitfields; // +0x10
-    std::int32_t m_usedBits = 0;              // +0x1c "%snUsedBits"
+    std::string m_name;                      // +0x00
+    std::unique_ptr<fmt::PicImage> m_bitmap; // +0x0c (an owned mgBitmap, 0x54 bytes)
+    // +0x10: STLport's vector of the records (and each record's vector of
+    // colours) is std::vector here: its instantiations MA 0x001912c0 (a
+    // range destroyed), 0x001912f0 (allocate and copy), 0x0019137c (unwind),
+    // 0x00191410 (assignment), 0x001915f0 (copy), 0x00191cd0, 0x00191d50,
+    // 0x00191dd0, 0x00191f04 (grow, copy, fill, unwind), 0x00191f30 (a range
+    // copy-assigned) and 0x00192520 (a range erased).
+    std::vector<TerrainBitfield> m_bitfields;
+    std::int32_t m_usedBits = 0; // +0x1c "%snUsedBits"
     // +0x20: not set by the constructor, copied by MA 0x00191fd0; no reader
     // found.
     std::uint8_t m_byte20 = 0;
