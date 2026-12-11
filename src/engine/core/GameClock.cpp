@@ -47,6 +47,11 @@ double GameClock::beginGameFrame() {
     return m_now;
 }
 
+void GameClock::resumeAt(double reading) {
+    if (reading > m_now)
+        m_now = reading;
+}
+
 void GameClock::reset() {
     m_accumulated = 0.0;
     m_pending = 0;

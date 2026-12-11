@@ -30,8 +30,10 @@
 #include "vfs/FileManager.h"
 #include "vfs/GameSource.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <memory>
+#include <utility>
 
 namespace ma::app {
 namespace {
@@ -81,12 +83,19 @@ public:
         m_clock.setMode(ctx.display.frameCap == 30 ? engine::GameClock::Mode::Original
                                                    : engine::GameClock::Mode::Blended);
         m_clock.setPaused(ctx.gamePaused);
+        // Blocking work in the last game frames (a modal dialog's own frames,
+        // the loading screen's) ran the real time it took on frames of its
+        // own: it is not run again as game frames.
+        if (std::exchange(m_blocked, false))
+            dt = std::min(dt, engine::GameClock::kFrameSeconds);
         m_clock.advance(dt);
         const bool original = m_clock.mode() == engine::GameClock::Mode::Original;
         while (m_clock.pendingFrames() > 0) {
             const bool last = m_clock.pendingFrames() == 1;
             m_frameStart = platform::nowSeconds();
+            m_lastReading = 0.0;
             m_main->gameFrame(m_clock.beginGameFrame(), original && last);
+            m_clock.resumeAt(m_lastReading);
         }
     }
 
@@ -106,17 +115,29 @@ public:
     // --- game::AppHost -------------------------------------------------------------------
     render::Device* rhi() override { return &m_ctx.device(); }
 
-    double frameClockNow() override { return m_clock.now() + (platform::nowSeconds() - m_frameStart); }
+    double frameClockNow() override {
+        const double reading = m_clock.now() + (platform::nowSeconds() - m_frameStart);
+        m_lastReading = std::max(m_lastReading, reading);
+        return reading;
+    }
 
     // The RHI frame is ended (the game's Present closed its pass) and the
     // next begun, the window's events handled in between (a request to quit
-    // is kept for the application's loop).
+    // is kept for the application's loop). Such pictures come at most at the
+    // original's rate (a modal dialog's frames each run input, menus and
+    // sound, as the console's did once per picture; the loading screen's
+    // come every tenth of a second).
     void pictureOutsideDrawFrame() override {
         if (!m_frame)
             return;
+        m_blocked = true;
         render::Device& dev = m_ctx.device();
         dev.beginOverlay({0, 0, 0, 1});
         dev.endOverlay();
+        if (const double since = platform::nowSeconds() - m_lastOutsidePicture;
+            since >= 0.0 && since < engine::GameClock::kFrameSeconds)
+            platform::sleepPrecise(engine::GameClock::kFrameSeconds - since);
+        m_lastOutsidePicture = platform::nowSeconds();
         dev.endFrame();
         // The next frame must begin (the application's loop goes on drawing in
         // it): while the window is minimised the events are waited for, as the
@@ -147,7 +168,10 @@ private:
     engine::GameClock m_clock;
     std::unique_ptr<game::GameMain> m_main;
     double m_frameStart = 0.0;
-    bool m_frame = false; // an RHI frame is open
+    double m_lastReading = 0.0;        // the latest frameClockNow() of the game frame
+    double m_lastOutsidePicture = 0.0; // when the last picture outside the drawn frames was presented
+    bool m_blocked = false;            // pictures were presented outside the drawn frames
+    bool m_frame = false;              // an RHI frame is open
 };
 
 } // namespace

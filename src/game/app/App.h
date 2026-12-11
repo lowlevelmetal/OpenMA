@@ -166,6 +166,14 @@ public:
     // OpenMA: the application around the App (set before the App is made).
     static void setHost(AppHost* host);
     static AppHost* host();
+    // OpenMA: MA 0x0001c5f0 FrameClock::Now for blocking work inside a game
+    // frame (the front end's archive mounting, a modal dialog's own frames,
+    // the debug text pages): the host's frameClockNow (the game frame's
+    // reading and the real time since), through the input recorder (a
+    // recording plays its clock back). Without a host (tests) the real clock.
+    // The game frames' clock and this one are one time base, so the timer
+    // never sees a step between two clocks.
+    static double liveFrameClock();
 
     // --- vtable 0x002e846c --------------------------------------------------------
     // slot 1 (+0x04) MA 0x00012ba0 App::Init: the verify hook, the relaunch

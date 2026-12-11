@@ -295,6 +295,12 @@ double App::frameClock() const {
     return m_frameClock;
 }
 
+double App::liveFrameClock() {
+    const double now = g_host != nullptr ? g_host->frameClockNow() : realClockSeconds();
+    input::InputLayer* in = inputLayer();
+    return in != nullptr ? in->frameClock(now) : now;
+}
+
 // --- Init and Shutdown -----------------------------------------------------------------------
 
 // MA 0x00012ba0 App::Init

@@ -7,6 +7,7 @@
 #include "engine/text/TextManager.h"
 #include "engine/text/TextWriter.h"
 #include "engine/text/mgFont.h"
+#include "game/app/App.h"
 #include "game/app/AppSingletons.h"
 #include "game/camera/LoadLog.h"
 #include "game/frontend/PlayerProfile.h"
@@ -148,7 +149,7 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
     bool lastPageShown = false;
     char line[512];
     for (;;) {
-        engine::gameTimer().tick(false);
+        engine::gameTimer().tick(false, App::liveFrameClock()); // OpenMA: the game frames' clock
         input->update(false);
         if (pressed(*input, 4))
             startPressed = true;
