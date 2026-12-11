@@ -48,9 +48,9 @@ const char* MAModSubObjectShield::typeName() const {
     return "MAModSubObjectShield";
 }
 
-// MA 0x00145bf0 MAModSubObjectShield::Start. OpenMA: a shader held already
-// is released first (the original drops the reference). The original's
-// answer after the parent's is not set explicitly; true (inferred).
+// MA 0x00145bf0 MAModSubObjectShield::Start: true after the parent's (the 1
+// it also stores as the rebind flag). OpenMA: a shader held already is
+// released first (the original drops the reference).
 bool MAModSubObjectShield::activate() {
     if (!MAModSubObject::activate()) // MA 0x00122440
         return false;

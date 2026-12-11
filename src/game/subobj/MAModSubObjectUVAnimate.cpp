@@ -32,9 +32,9 @@ const char* MAModSubObjectUVAnimate::typeName() const {
     return "MAModSubObjectUVAnimate";
 }
 
-// MA 0x001469b0 (unnamed). OpenMA: a shader held already is released first
-// (the original drops the reference); the answer after the parent's is true
-// (inferred, as MAModSubObjectShield::Start).
+// MA 0x001469b0 (unnamed): true after the parent's, as
+// MAModSubObjectShield::Start. OpenMA: a shader held already is released
+// first (the original drops the reference).
 bool MAModSubObjectUVAnimate::activate() {
     if (!MAModSubObject::activate()) // MA 0x00122440
         return false;

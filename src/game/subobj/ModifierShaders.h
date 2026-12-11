@@ -19,8 +19,9 @@
 // The programs are Xbox vertex programs the executable holds; OpenMA reads
 // them from the user's executable (engine/render/EmbeddedPrograms.h).
 // Slot 6 of each is the /OPT:ICF `return true` (MA 0x00011690). Drawing
-// only: nothing here feeds the game, but the scroll offsets advance with the
-// game timer's frame time when a mesh is drawn (Apply), as in the original.
+// only: nothing here feeds the game. The original advances the scroll
+// offsets by the game timer's frame time on every Apply; OpenMA advances them
+// once per game frame and draws them blended (frame rate, port plan 4.11).
 
 #include "core/Math.h"
 #include "engine/render/VertexShaderRef.h"

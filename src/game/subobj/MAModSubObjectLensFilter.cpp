@@ -35,8 +35,9 @@ std::string cString(const std::string& s) {
 }
 
 // The node in the camera's frustum (the camera node's mgD3DCamera +0x168,
-// slot 11; the node's slot 19 TestFrustum not 0 = outside). OpenMA: a node
-// without a camera counts as outside.
+// slot 11; the node's slot 19 TestFrustum: 0 outside, 1 intersects, 2
+// inside, so not 0 = in view). OpenMA: a node without a camera counts as
+// outside.
 bool inView(SceneNode& node, const engine::CameraNode* cameraNode) {
     if (cameraNode == nullptr || cameraNode->camera() == nullptr)
         return false;

@@ -140,7 +140,7 @@ original's.
 | `MAModSubObjectDecalStamp::save/loadProperties` | `0x00148380`, `0x00148b00` | verified | assembly read (x87 ftol): the colours packed inline as ColorF::ToPackedARGB and read back by ColorF::FromPackedRGBA |
 | `MAModSubObjectShield` ctor, `create`, dtor | `0x00145b60`, `0x00145e50`, `0x00145bd0` scalar deleting, `0x00145a30` dtor, `0x00145b50` listener | verified | the shader released by the destructor |
 | `MAModSubObjectShield::typeName`, `targetLabel`, `helpText`, `classInfo` | `0x00145b30`, `0x00145b40`, `0x00145ab0`, `0x00145a20` | verified | the help text keeps the original's "geometery" |
-| `MAModSubObjectShield::activate` | `0x00145bf0 MAModSubObjectShield::Start` | deviation | a new ShieldShader held, a rebind pending; OpenMA releases a shader held already; the answer after the parent's is true (inferred: the original leaves AL as it is) |
+| `MAModSubObjectShield::activate` | `0x00145bf0 MAModSubObjectShield::Start` | deviation | a new ShieldShader held, a rebind pending; OpenMA releases a shader held already; the answer after the parent's is true (the 1 the original also stores as the rebind flag; assembly read) |
 | `MAModSubObjectShield::copyFrom` | `0x00145ac0` | deviation | the shader shared only when both have one (the original reads src's unchecked and drops its own) |
 | `MAModSubObjectShield::isActiveNow` | `0x00146100 MAModSubObjectShield::Update` | verified | assembly read: the ripple fades by dt*10 (not below 0), the V speed is compared with the U base (the original's), the target's +0x238 strength (MAEffectShield, G21: pending, 0) |
 | `MAModSubObjectShield::onHit`, `setRipple` | `0x00145de0` | verified | assembly read: the hit direction to the shader, speeds 2, the shield's strength less its hit cost (not below 0; G21 pending) |
@@ -157,7 +157,7 @@ original's.
 | `MAModSubObjectLensFilter::createOverlays`, `collectCameraNodes` | `0x0014d590 CreateOverlays` (with `0x0014d0f0` its vector growth, `0x0014d25f` its unwind handler), `0x0014d4e0` | verified | a CameraController per enabled camera, the texture from the renderer |
 | `MAModSubObjectLensFilter::save/loadProperties` | `0x0014dbc0`, `0x0014dfc0` | verified | x87 ftol: the colour packed inline |
 | `ShieldShader` ctor, dtor, `clone`, `copyFrom` | `0x00193ea0` (named maybe_ShieldShader::Create), `0x00193f50`, `0x00193e20` (moved from G03), `0x00193f70`, `0x00193e30` | verified | the program 0x34dad0 from the user's XBE |
-| `ShieldShader::apply` | `0x00194050` | deviation | assembly read: c4 eye, c5 (1.1, 0.15), c16 colour/512 and strength, c18 offsets, c19 the hit, c20 (amplitude, frequency). OpenMA (frame rate): the offsets advance once per game frame (the original: on every Apply) and are drawn blended |
+| `ShieldShader::apply` | `0x00194050` | deviation | assembly read: c4 eye, c5 (1.1, 0.15), c16 colour/512 and strength, c18 offsets, c19 the hit, c20 (amplitude, frequency). OpenMA (frame rate): the offsets advance once per game frame (the original: on every Apply) and are drawn blended. Even at 30 Hz a shader bound to N drawn meshes of a node (MAModSubObject::BindVertexShaderToMeshes binds one shader to each) scrolled N steps per frame in the original and scrolls one in OpenMA; reproducing it needs a drawn-frame index from the frame driver (advance on every Apply of the first drawn frame of a game frame). The scroll also stops while no scene update runs (paused) |
 | `ShieldShader::setColor`, `setRipple`, `setHitDirection` | `0x00194030`, `0x00193e80` (moved from G03), `0x00212e40` (the /OPT:ICF setter, E12's) | verified | |
 | `UVAnimateShader` ctor, dtor, `clone`, `copyFrom`, `setColor` | `0x001942a0`, `0x00194360`, `0x00194290`, `0x00194380`, `0x00194450`, `0x001944b0` | verified | type 1 the unfogged program 0x34dd90, else 0x34dce8 |
 | `UVAnimateShader::apply` | `0x001944d0` | deviation | assembly read: c4, c5 (s, s, s, 0), c16 (colour/512, 1), c17 (0.5), c18 offsets; the offsets as ShieldShader's |
@@ -186,6 +186,6 @@ StampConforming and the ConformingTerrainDecal slots (G09); Vec3::RotateY
 
 ## Summary
 
-78 rows: verified 67, fixed 0, deviation 11, inferred 0 (one inferred
-detail noted on the Shield's Start row), open 0, openma 0; missing 2 rows.
+78 rows: verified 67, fixed 0, deviation 11, inferred 0, open 0, openma 0;
+missing 2 rows.
 All 204 functions of the unit's list are cited at their port.
