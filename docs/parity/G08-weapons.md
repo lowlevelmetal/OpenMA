@@ -244,6 +244,30 @@ data says (a plain gun when the time since its last shot is above its fire
 rate and it has ammunition; a charge weapon at 50 percent or more; a fused
 one at its minimum fuse).
 
+## Review
+
+An independent review re-read these functions with REA, the assembly for
+each: MA 0x0010b510 Fire whole (with its jump table 0x10bc58 and the four
+"too fast" event names), 0x0010ab00 SpawnProjectile whole (every float store
+of the drop, the scatter, the arc walk, the damage scaling and the free
+velocity), 0x0010a760, 0x00109da0, 0x001093a0, 0x00109450, 0x0010a330,
+0x00109d40, 0x00109330, 0x0010bc70, 0x0010a910, 0x0010aa50, 0x0010a890,
+0x0010a490, 0x001092b0 (and the floats and byte at 0x0034c560 and
+0x0034c5a0-0x0034c5bb), 0x0010a0c0, 0x00037d00, 0x000c6c90, 0x000c5810,
+0x000c6810, 0x000c67b0, 0x000c6320; the pseudocode of 0x0010bde0 (every
+constructor value), 0x0010c8d0 (the copied fields in order), 0x0010a1e0,
+0x0010c170, 0x00109fd0, 0x00109ee0, 0x00109e40, 0x0010a710, 0x00109ab0,
+0x0010a3e0, 0x0010a5e0, 0x000c5a50, 0x000c58f0, 0x000c6000, 0x000c6b80,
+0x000c6440, 0x000c66a0, 0x000c64e0, and of 0x0010e500/0x0010cb50 (keys, order, Variant types of the
+defaults, the AsInt32/AsBool/AsUInt32/AsFloat reads, the multi-target
+block, the class-name switch); both vtables slot by slot (with 0x00122280,
+0x00133f70, 0x00124670); and the xrefs of 0x0034c5b8 and 0x00388b71 (read
+only). Every constant, store point, `_ftol2`, NaN polarity, loop bound and
+slot agreed with the port; no behaviour changed. Two hygiene fixes: the
+pending stubs' log lines named three callees by Ghidra's auto-names (now
+ours), and SetFlag19 was written as the compiler's bit-insert sequence (now
+a plain set or clear of bit 19).
+
 ## Summary
 
 93 rows (covering the unit's 104 functions, MAEntity's two and
