@@ -11,6 +11,7 @@
 #include "engine/core/Memory.h"
 #include "engine/core/RuntimeObj.h"
 #include "engine/fx/Manager.h"
+#include "engine/fx/NodeParticleEmitter.h"
 #include "engine/fx/ParticleModule.h"
 #include "engine/fx/StdCtrlModule.h"
 #include "engine/moe/AppBase.h"
@@ -357,7 +358,13 @@ World::~World() {
         m_textWriter = nullptr;
     }
     if ((m_owned & kOwnsScene) != 0 && m_scene != nullptr) {
+        // OpenMA: the whole tree goes, a level's particle nodes with it, so
+        // the emitters must not destroy their nodes again (as Game::UnloadLevel,
+        // MA 0x000ccec0, around its EndLevelScene; the original never gets
+        // here with a level loaded).
+        engine::mgfx::NodeParticleEmitter::setTeardown(true);
         m_scene->shutdown();
+        engine::mgfx::NodeParticleEmitter::setTeardown(false);
         delete m_scene;
         m_owned &= ~kOwnsScene;
         m_scene = nullptr;
