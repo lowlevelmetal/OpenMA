@@ -129,6 +129,45 @@ TEST_F(Roads, RoadPiecesJoin) {
     linkRoads(nullptr); // OpenMA: nothing for an empty level
 }
 
+// MA 0x0011d4a0: each difference is rounded to a float (FSTP to the stack
+// argument of Math::Abs) before the comparison with 0.1f. 0.1f - 1e-9 is
+// below 0.1f, but rounds to 0.1f, which is not less: no join.
+TEST_F(Roads, RoadJoinComparesFloatRoundedDifferences) {
+    auto* group = make<MARoadGroup>("MARoadGroup");
+    auto* a = make<MARoad>("MARoad", group);
+    auto* b = make<MARoad>("MARoad", group);
+    const auto attach = [](MARoad* road, Vec3 at) {
+        RoadRay ray;
+        ray.local.set(at, {0.0f, 0.0f, 1.0f});
+        ray.world = ray.local;
+        ray.owner = road;
+        road->definition().attachments.push_back(ray);
+    };
+    const float tiny = 1e-9f;
+    ASSERT_LT(static_cast<double>(0.1f) - tiny, static_cast<double>(0.1f));
+    ASSERT_EQ(static_cast<float>(static_cast<double>(0.1f) - tiny), 0.1f);
+    for (int axis = 0; axis < 3; ++axis) {
+        a->definition().attachments.clear();
+        b->definition().attachments.clear();
+        Vec3 pa{5.0f, 5.0f, 5.0f};
+        Vec3 pb = pa;
+        (axis == 0 ? pa.x : axis == 1 ? pa.y : pa.z) = 0.1f;
+        (axis == 0 ? pb.x : axis == 1 ? pb.y : pb.z) = tiny;
+        attach(a, pa);
+        attach(b, pb);
+        linkRoads(group);
+        EXPECT_EQ(a->definition().attachments[0].link, nullptr) << "axis " << axis;
+        EXPECT_EQ(b->definition().attachments[0].link, nullptr) << "axis " << axis;
+    }
+    // Just inside: 0.0999999f apart joins.
+    a->definition().attachments[0].local.origin.z = 0.0999999f;
+    a->definition().attachments[0].world.origin.z = 0.0999999f;
+    b->definition().attachments[0].world.origin.z = 0.0f;
+    linkRoads(group);
+    EXPECT_EQ(a->definition().attachments[0].link, b);
+    EXPECT_EQ(b->definition().attachments[0].link, a);
+}
+
 // MA 0x0011ee30, 0x0011ea60, 0x0011f400, 0x0011f240, 0x0011eb30
 TEST_F(Roads, RoadPieceFieldsAndProperties) {
     MARoad road;

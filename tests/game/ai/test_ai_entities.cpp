@@ -287,6 +287,36 @@ TEST_F(AiEntities, AiGroupSwitchesOrders) {
     EXPECT_TRUE(group->changed());
 }
 
+// MA 0x00126a40: the priorities are compared signed (JG), so a Priority of
+// 0xffffffff is -1 and does not take over from an event of priority 0.
+TEST_F(AiEntities, AiGroupComparesPrioritiesSigned) {
+    auto* group = make<MAAIGroup>("MAAIGroup");
+    auto* initial = make<MAEvent>("MAEvent", group);
+    auto* negative = make<MAEvent>("MAEvent", group);
+    auto* positive = make<MAEvent>("MAEvent", group);
+    make<MAPatrol>("MAPatrol", initial);
+    const auto load = [](MAEvent* e, std::uint32_t trigger, std::uint32_t priority) {
+        moe::PropertyBag bag;
+        bag.set("TriggerID", Variant::makeUInt32(trigger));
+        bag.set("Priority", Variant::makeUInt32(priority));
+        e->loadProperties(bag);
+    };
+    load(initial, 0, 0);
+    load(negative, 0x10, 0xffffffffu);
+    load(positive, 0x11, 1);
+    ASSERT_TRUE(group->activate());
+    ASSERT_EQ(group->activeEvent(), initial);
+
+    negative->setTriggered(true);
+    group->update(33);
+    EXPECT_FALSE(negative->triggered());
+    EXPECT_EQ(group->activeEvent(), initial);
+
+    positive->setTriggered(true);
+    group->update(33);
+    EXPECT_EQ(group->activeEvent(), positive);
+}
+
 // MA 0x00176880, 0x00176a40 (both positions), 0x00176b30/0x00176d50 (Jump 0
 // by default, not the current value), 0x00176820
 TEST_F(AiEntities, WaypointFieldsAndProperties) {
