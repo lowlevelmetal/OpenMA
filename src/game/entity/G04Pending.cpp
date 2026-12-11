@@ -15,49 +15,4 @@ std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {
     return 0;
 }
 
-// --- G20/G21 -------------------------------------------------------------------------------------
-
-float MACorporalDestroyed_damageRate(const MoeEntity* /*e*/) {
-    MA_PENDING(0x0017aca0, "MACorporalDestroyed +0x190");
-    return 0.0f;
-}
-
-std::uint32_t MAEffect_splashDamage(const MoeEntity* /*e*/) {
-    MA_PENDING(0x001309f0, "MAEffect +0x190 (splash damage)");
-    return 0;
-}
-
-std::uint32_t MAEffect_damage(const MoeEntity* /*e*/) {
-    MA_PENDING(0x001309f0, "MAEffect +0x220 (damage)");
-    return 0;
-}
-
-std::int32_t MAEffect_playerIndex(const MoeEntity* /*e*/) {
-    MA_PENDING(0x001309f0, "MAEffect +0x22c (player index)");
-    return -1;
-}
-
-void MAEffect_setPlayerIndex(MoeEntity* /*e*/, std::int32_t /*index*/) {
-    MA_PENDING(0x001309f0, "MAEffect +0x22c (set player index)");
-}
-
-void MAEffect_attachTo(MoeEntity* /*effect*/, MoeEntity* /*to*/, std::uint32_t /*arg*/) {
-    MA_PENDING(0x00130d30, "MAEffect::AttachTo");
-}
-
-void MACorporalDestroyed_registerWreck(MoeEntity* /*wreck*/) {
-    MA_PENDING(0x0017b300, "MACorporalDestroyed::RegisterWreck");
-}
-
-void MAPowerupDrop_spawnPowerups(MoeEntity* /*drop*/, std::int32_t /*count*/, std::int32_t* /*spawned*/,
-                                 const Vec3& /*position*/, std::int32_t /*a*/, std::int32_t /*b*/,
-                                 std::int32_t /*c*/) {
-    MA_PENDING(0x00188ae0, "MAPowerupDrop::SpawnPowerups");
-}
-
-std::int32_t MAPowerupDrop_count(const MoeEntity* /*drop*/) {
-    MA_PENDING(0x00188db0, "MAPowerupDrop +0x9c (count)");
-    return 0;
-}
-
 } // namespace ma::game::g04_pending

@@ -27,12 +27,6 @@ void LoadLog_Record(LoadLog* /*log*/, MoeEntity* /*entity*/) {
     MA_PENDING(0x000de1e0, "the load log (record an entity)");
 }
 
-// --- G21, G27 -------------------------------------------------------------------------------------
-
-void PowerUps_Shutdown() {
-    MA_PENDING(0x000cf630, "(App::Shutdown's power-ups)");
-}
-
 // --- G33 ------------------------------------------------------------------------------------------
 
 void MACampaignManager_CreateDefaultProfile() {

@@ -7,6 +7,8 @@
 #include "engine/scene/AnimNode.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
+#include "game/fx/MACorporalDestroyed.h"
+#include "game/fx/MAEffect.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
@@ -464,12 +466,12 @@ void MechArmor::damageFromMessage(const engine::MoeMsg& msg) {
                          engine::gameTimer().frameDt());
         attacker = static_cast<MACorporal*>(sender)->lastAttacker(); // +0x110
     } else if (sender->isExactly(classId("MACorporalDestroyed"))) {
-        amount = ftolU32(static_cast<X87>(pending::MACorporalDestroyed_damageRate(sender)) *
+        amount = ftolU32(static_cast<X87>(static_cast<MACorporalDestroyed*>(sender)->damageAmount()) *
                          engine::gameTimer().frameDt());
         attacker = static_cast<MACorporal*>(sender)->lastAttacker(); // +0x110
-    } else if (sender->isKindOf(classId("MAEffect"))) {
-        amount = splash ? pending::MAEffect_splashDamage(sender) : pending::MAEffect_damage(sender);
-        attacker = pending::MAEffect_playerIndex(sender);
+    } else if (const MAEffect* effect = asEffect(sender)) {
+        amount = splash ? effect->blastDamage() : effect->directDamage(); // +0x190, +0x220
+        attacker = effect->playerIndex();                                 // +0x22c
     } else if (sender->isExactly(classId("MAMech"))) {
         MoeEntity* owner = sender->parent();
         if (owner != nullptr && owner->isExactly(classId("MAPlayer")))

@@ -19,13 +19,6 @@ std::uint32_t ActivePortMask() {
     return 0;
 }
 
-// --- G21 ----------------------------------------------------------------------------------------
-
-engine::mgTexture* PowerupIcons_Texture(std::int32_t /*index*/) {
-    MA_PENDING(0x000cf000, "powerup HUD icon texture");
-    return nullptr;
-}
-
 // --- G35 / G36 / G37 ------------------------------------------------------------------------------
 
 std::unique_ptr<engine::RuntimeObj> MAComponentCheck_Create() {

@@ -33,20 +33,6 @@ namespace ma::game::g07_pending {
 bool Profile_vibrationP1();
 bool Profile_vibrationP2();
 
-// --- G20/G21: fields of the damage sources and other classes -----------------------------
-// MAEffect (constructor MA 0x001309f0): +0x190 splash damage, +0x220 direct
-// damage, +0x22c the player index of its source.
-std::uint32_t MAEffect_splashDamage(const engine::MoeEntity* e);
-std::uint32_t MAEffect_damage(const engine::MoeEntity* e);
-std::int32_t MAEffect_playerIndex(const engine::MoeEntity* e);
-// MAEffectShield +0x230 (class of unit G21): the shield's radius.
-void MAEffectShield_setRadius(engine::MoeEntity* shield, float radius);
-// MARubble +0x230 (class of unit G21): the damage its contact does.
-std::uint32_t MARubble_damage(const engine::MoeEntity* rubble);
-// MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
-float MACorporalDestroyed_damageRate(const engine::MoeEntity* e);
-
-
 // --- G25: MAModSubObjectState -----------------------------------------------------------------
 // MAModSubObjectState +0xe0 (class of unit G25): its flags (0x800..0x8000
 // name the armour location it shows).

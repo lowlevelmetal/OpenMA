@@ -10,6 +10,8 @@
 #include "engine/scene/SceneNode.h"
 #include "game/ai/MAAIBrain.h"
 #include "game/audio/ChatterBox.h"
+#include "game/fx/MAEffectShield.h"
+#include "game/fx/MARubble.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/player/GameOptions.h"
@@ -310,9 +312,10 @@ void MAMover::setThrottle(float fraction) {
 // source); then MACorporal's.
 void MAMover::preDamage(const engine::MoeMsg& msg) {
     MoeEntity* sender = entityOf(msg.sender());
-    if (sender != nullptr && sender->isKindOf(classId("MARubble")) &&
-        m_damageThreshold < pending::MARubble_damage(sender) && m_hitPoints != 0) {
-        takeDamage(static_cast<std::int32_t>(pending::MARubble_damage(sender)), nullptr);
+    if (sender != nullptr && sender->isKindOf(classId("MARubble"))) {
+        const auto* rubble = static_cast<const MARubble*>(sender);
+        if (m_damageThreshold < rubble->damage() && m_hitPoints != 0) // +0x230
+            takeDamage(static_cast<std::int32_t>(rubble->damage()), nullptr);
     }
     MACorporal::preDamage(msg); // MA 0x000e6ee0
 }
@@ -425,7 +428,8 @@ void MAMover::spawnShield(bool on) {
             Vec3{at.x, static_cast<float>(static_cast<X87>(m_shieldRadius) * kShieldHeight + at.y), at.z};
         theirs->state().setAngles(Vec3{0.0f, 0.0f, 0.0f});
     }
-    pending::MAEffectShield_setRadius(shield, m_shieldRadius); // +0x230
+    if (shield->isKindOf(classId("MAEffectShield"))) // OpenMA: the original writes +0x230 of any class
+        static_cast<MAEffectShield*>(shield)->setRadius(m_shieldRadius); // +0x230
     if (s != nullptr)
         s->setCorporalFlags(s->corporalFlags() & ~corporal_flag::StaticModel);
     m_moverFlags |= mf::DefenseOn;

@@ -25,10 +25,13 @@
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMech.h"
 #include "game/hud/PlayerTargeting.h"
+#include "game/fx/MACorporalDestroyed.h"
+#include "game/fx/MAEffect.h"
 #include "game/mech/MAMessages.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/mission/MAResourceUpdate.h"
+#include "game/pickups/MAPowerupDrop.h"
 #include "game/player/GameOptions.h"
 #include "game/player/InputEvent.h"
 #include "game/player/MAPlayer.h"
@@ -489,15 +492,15 @@ void MACorporal::preDamage(const engine::MoeMsg& msg) {
         }
     } else if (sender->isExactly(classId("MACorporalDestroyed"))) {
         if (m_hitPoints != 0) {
-            const X87 rate = static_cast<X87>(pending::MACorporalDestroyed_damageRate(sender)) *
+            const X87 rate = static_cast<X87>(static_cast<MACorporalDestroyed*>(sender)->damageAmount()) *
                              engine::gameTimer().frameDt();
             amount = ftolU32(rate);
             attacker = static_cast<MACorporal*>(sender)->m_lastAttacker;
             skipThreshold = true;
         }
-    } else if (sender->isKindOf(classId("MAEffect"))) {
-        amount = fields.splash ? pending::MAEffect_splashDamage(sender) : pending::MAEffect_damage(sender);
-        attacker = pending::MAEffect_playerIndex(sender);
+    } else if (const MAEffect* effect = asEffect(sender)) {
+        amount = fields.splash ? effect->blastDamage() : effect->directDamage(); // +0x190, +0x220
+        attacker = effect->playerIndex();                                        // +0x22c
     } else if (sender->isExactly(classId("MAMech"))) {
         amount = ftolU32(fields.impact.amount);
         MoeEntity* owner = sender->parent();
@@ -565,8 +568,8 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
     if (m_body) {
         at = m_body->state().position;
         for (MoeEntity* c = child(); c; c = c->sibling()) {
-            if (c->isKindOf(classId("MAPowerupDrop")))
-                powerups += pending::MAPowerupDrop_count(c);
+            if (const MAPowerupDrop* drop = asPowerupDrop(c))
+                powerups += static_cast<std::int32_t>(drop->numPowerups()); // +0x9c
         }
         setKinematicFlags(m_body);
         m_body->freeState().velocity = Vec3{};
@@ -575,8 +578,8 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
     for (MoeEntity* c = child(); c; c = c->sibling()) {
         if (c->isKindOf(classId("MACamera")))
             postDestroyed(c, this, nullptr);
-        if (c->isKindOf(classId("MAPowerupDrop")))
-            pending::MAPowerupDrop_spawnPowerups(c, powerups, &spawned, at, 0, 0, 0);
+        if (MAPowerupDrop* drop = asPowerupDrop(c))
+            drop->spawnPowerups(powerups, &spawned, at, false, 0, false); // MA 0x00188ae0
     }
     const MADestroyedMsg& fields = destroyedFields(msg);
     if ((m_corporalFlags & cf::Flag4) && fields.flag18) {
@@ -610,8 +613,9 @@ void MACorporal::onDestroyedMessage(const engine::MoeMsg& msg) {
 
 // MA 0x000e77f0 MACorporal::SpawnEffect: the template instantiated (and
 // activated) through the world, attached to the terrain entity, placed and
-// turned, flag 0x1000 cleared; optionally attached to this corporal; an effect
-// inherits this one's player index (an effect's, or a mech's attacker).
+// turned, flag 0x1000 cleared; optionally attached to this corporal
+// (MAEffect::AttachTo); the spawned entity's +0x22c takes this corporal's
+// player index: an effect's own (+0x22c), a mech's last attacker (+0x110).
 void MACorporal::spawnEffect(std::uint32_t templateUid, const Vec3& at, float heading, float pitch,
                              float roll, bool attach, std::uint32_t attachArg) {
     if (templateUid == 0)
@@ -625,14 +629,19 @@ void MACorporal::spawnEffect(std::uint32_t templateUid, const Vec3& at, float he
         fx->m_body->state().setAngles(Vec3{heading, pitch, roll});
     }
     fx->m_corporalFlags &= ~cf::StaticModel;
-    if (attach)
-        pending::MAEffect_attachTo(fx, this, attachArg);
-    if (fx->isKindOf(classId("MAEffect"))) {
-        pending::MAEffect_setPlayerIndex(fx, pending::MAEffect_playerIndex(this));
+    // The original attaches and writes +0x22c whatever the spawned class is.
+    // OpenMA: only an MAEffect is attached and takes the index (every effect
+    // template the data names is one; unit G21's retail test).
+    MAEffect* effect = asEffect(fx);
+    if (attach && effect)
+        effect->attachTo(this, (attachArg & 0xffu) != 0); // MA 0x00130d30 (the low byte)
+    if (const MAEffect* self = asEffect(this)) {
+        if (effect)
+            effect->setPlayerIndex(self->playerIndex());
         return;
     }
-    if (fx->isKindOf(classId("MAMech")))
-        pending::MAEffect_setPlayerIndex(fx, m_lastAttacker);
+    if (isKindOf(classId("MAMech")) && effect)
+        effect->setPlayerIndex(m_lastAttacker);
 }
 
 // MA 0x000e7290
@@ -761,8 +770,11 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
     if (!wreck)
         return false; // OpenMA: a stand-in for a class not ported yet
     handOverTo(wreck, copyPoses);
-    if (isOwned())
-        pending::MACorporalDestroyed_registerWreck(wreck);
+    // OpenMA: only an MACorporalDestroyed is registered (the original writes
+    // its fields whatever the template's class; MACorporal::Preload reports a
+    // destroyed template of another class).
+    if (isOwned() && wreck->isKindOf(classId("MACorporalDestroyed")))
+        static_cast<MACorporalDestroyed*>(wreck)->registerWreck(); // MA 0x0017b300
     wreck->m_corporalFlags =
         (wreck->m_corporalFlags & ~cf::ForceLandHeight) | (m_forceLandHeight ? cf::ForceLandHeight : 0u);
     if (wreck->m_body) // OpenMA: no body before activation
@@ -781,14 +793,14 @@ bool MACorporal::swapToDestroyed(bool copyPoses) {
 void MACorporal::spawnPowerups() {
     std::int32_t powerups = 0;
     for (MoeEntity* c = child(); c; c = c->sibling()) {
-        if (c->isKindOf(classId("MAPowerupDrop")))
-            powerups += pending::MAPowerupDrop_count(c);
+        if (const MAPowerupDrop* drop = asPowerupDrop(c))
+            powerups += static_cast<std::int32_t>(drop->numPowerups()); // +0x9c
     }
     const Vec3 at = m_body ? m_body->state().position : Vec3{};
     std::int32_t spawned = 0;
     for (MoeEntity* c = child(); c; c = c->sibling()) {
-        if (c->isKindOf(classId("MAPowerupDrop")))
-            pending::MAPowerupDrop_spawnPowerups(c, powerups, &spawned, at, 0, 0, 0);
+        if (MAPowerupDrop* drop = asPowerupDrop(c))
+            drop->spawnPowerups(powerups, &spawned, at, false, 0, false); // MA 0x00188ae0
     }
 }
 

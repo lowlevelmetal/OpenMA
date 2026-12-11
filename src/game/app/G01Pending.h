@@ -53,10 +53,6 @@ void ContentCache_Clear();
 // activate (its class name, the error, its template UID and UID).
 void LoadLog_Record(LoadLog* log, MoeEntity* entity);
 
-// --- G21, G27: mission state -------------------------------------------------------------------
-// MA 0x000cf630 (unnamed): App::Shutdown's.
-void PowerUps_Shutdown();
-
 // --- G33: the campaign ------------------------------------------------------------------------------
 // MA 0x00089ac0 MACampaignManager::CreateDefaultProfile, MA 0x00089d60 MACampaignManager::OnMissionEnd,
 // the campaign's flag 0x383a74.

@@ -39,12 +39,4 @@ std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* /*group*/) {
     return {};
 }
 
-void MAPowerUp_EnforceActiveLimit() {
-    MA_PENDING(0x000cf780, "MAPowerUp::EnforceActiveLimit");
-}
-
-void MACorporalDestroyed_EnforceWreckLimit() {
-    MA_PENDING(0x0017b1c0, "MACorporalDestroyed::EnforceWreckLimit");
-}
-
 } // namespace ma::game::g02_pending

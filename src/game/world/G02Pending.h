@@ -80,10 +80,6 @@ std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* group);
 // --- G13 roads ---------------------------------------------------------------------------------
 // MA 0x001206c0 (filed under G13 by the plan; GameRandom's destructor, ported here).
 
-// --- G21 effects --------------------------------------------------------------------------------------
-void MAPowerUp_EnforceActiveLimit();          // MA 0x000cf780
-void MACorporalDestroyed_EnforceWreckLimit(); // MA 0x0017b1c0
-
 // --- G35 menus ------------------------------------------------------------------------------------------
 // (The MP mission table's string helpers MA 0x000aad90 / 0x000aae40 and
 // 0x00092010 / 0x000923d0 are STLport's wstring assignments: std::u16string.)

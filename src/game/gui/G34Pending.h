@@ -13,11 +13,11 @@
 // What the neutral values leave working: the components load, initialise,
 // update, walk their forms and draw through the 2D layer, the text writer and
 // the movies (unit E06), with the players, GameOptions (G03), MAMech (G05),
-// MechArmor (G07), ChatterBox (G30) and the weapon loadout (G08) called
-// directly. Without the powerups (G21) the
-// powerup icon has no texture; without the active port mask (G41) the
-// controller monitor's network check finds no active port. Without units G35
-// to G37 their component classes are made as their nearest ported ancestor.
+// MechArmor (G07), ChatterBox (G30), the weapon loadout (G08) and the
+// powerups' HUD icons (G21) called directly. Without the active port mask
+// (G41) the controller monitor's network check finds no active port. Without
+// units G35 to G37 their component classes are made as their nearest ported
+// ancestor.
 
 #include <cstdint>
 #include <memory>
@@ -41,11 +41,6 @@ using engine::MoeEntity;
 // The bit mask of the active controller ports (0x0034e19c, set by MA
 // 0x001a9ff0). Neutral: none.
 std::uint32_t ActivePortMask();
-
-// --- G21: the powerups' HUD icons ---------------------------------------------------------------
-// MA 0x000cf000 (unnamed): the texture of HUD icon `index` (the table
-// 0x387c40), with a reference added (its slot 9). Neutral: none.
-engine::mgTexture* PowerupIcons_Texture(std::int32_t index);
 
 // --- G35 / G36 / G37: the other component classes -------------------------------------------------
 // The create functions (the RuntimeClass descriptors' factories) of the

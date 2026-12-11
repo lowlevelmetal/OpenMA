@@ -39,25 +39,4 @@ namespace ma::game::g04_pending {
 // marks the target node).
 std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* modifier);
 
-// --- G20/G21: fields of the damage sources -------------------------------------------------
-// MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
-float MACorporalDestroyed_damageRate(const engine::MoeEntity* e);
-// MAEffect (constructor MA 0x001309f0): +0x190 splash damage, +0x220 direct
-// damage, +0x22c the player index of its source. SpawnEffect reads and
-// writes +0x22c of other classes too (the spawning corporal's, a spawned
-// mech's), whatever lies there.
-std::uint32_t MAEffect_splashDamage(const engine::MoeEntity* e);
-std::uint32_t MAEffect_damage(const engine::MoeEntity* e);
-std::int32_t MAEffect_playerIndex(const engine::MoeEntity* e);
-void MAEffect_setPlayerIndex(engine::MoeEntity* e, std::int32_t index);
-// MA 0x00130d30 MAEffect::AttachTo(entity, arg)
-void MAEffect_attachTo(engine::MoeEntity* effect, engine::MoeEntity* to, std::uint32_t arg);
-// MA 0x0017b300 MACorporalDestroyed::RegisterWreck
-void MACorporalDestroyed_registerWreck(engine::MoeEntity* wreck);
-// MA 0x00188ae0 MAPowerupDrop::SpawnPowerups(count, spawned, position, a, b, c);
-// MAPowerupDrop +0x9c (constructor in MA 0x00188db0): its powerup count.
-void MAPowerupDrop_spawnPowerups(engine::MoeEntity* drop, std::int32_t count, std::int32_t* spawned,
-                                 const Vec3& position, std::int32_t a, std::int32_t b, std::int32_t c);
-std::int32_t MAPowerupDrop_count(const engine::MoeEntity* drop);
-
 } // namespace ma::game::g04_pending

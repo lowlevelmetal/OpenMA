@@ -7,6 +7,7 @@
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/gui/G34Pending.h"
 #include "game/gui/MAComponentImage.h"
+#include "game/pickups/MAPowerUp.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "moe/PropertyBag.h"
@@ -128,7 +129,7 @@ void MAComponentPowerupIcon::setIcon(std::int32_t icon) {
         m_texture = nullptr;
     }
     m_icon = icon;
-    m_texture = pending::PowerupIcons_Texture(icon);
+    m_texture = MAPowerUp::hudIconTexture(icon); // MA 0x000cf000
 }
 
 // The game-frame part of MA 0x000a4330 MAComponentPowerupIcon::Render

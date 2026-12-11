@@ -172,6 +172,8 @@ public:
     float defenseDuration() const { return m_defenseDuration; }
     float defenseRechargeTime() const { return m_defenseRechargeTime; }
     std::int32_t defenseType() const { return m_defenseType; }
+    // +0x1bc as a cloaking power-up sets it (MA 0x000ceee0, unit G21: 2).
+    void setDefenseType(std::int32_t type) { m_defenseType = type; }
     float defenseEndTime() const { return m_defenseEndTime; }
     void setDefenseEndTime(float t) { m_defenseEndTime = t; }
     float cloakAlpha() const { return m_cloakAlpha; }
