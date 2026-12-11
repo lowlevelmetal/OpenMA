@@ -4,14 +4,12 @@
 #include "engine/render/MaterialRenderState.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
-#include "game/gui/G34Pending.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "moe/PropertyBag.h"
 
 #include <bit>
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 namespace {
 
@@ -44,6 +42,12 @@ std::unique_ptr<engine::RuntimeObj> MAComponentColorOverlay::create() {
 std::uint32_t MAComponentColorOverlay::staticClassId() {
     static const std::uint32_t id = engine::classId("MAComponentColorOverlay");
     return id;
+}
+
+MAComponentColorOverlay* MAComponentColorOverlay::from(engine::GoGuiComponent* component) {
+    return component != nullptr && component->isKindOf(staticClassId())
+               ? static_cast<MAComponentColorOverlay*>(component)
+               : nullptr;
 }
 
 // MA 0x000a5350 MAComponentColorOverlay::GetRuntimeClass
@@ -95,12 +99,12 @@ bool MAComponentColorOverlay::initialize() {
         if (renderer != nullptr) {
             renderer->createMaterial(0, &m_material); // slot 13
             engine::MaterialRenderState state;
-            pending::MaterialRenderState_Construct(state);
-            pending::MaterialRenderState_Reset(state);
+            state.construct();   // MA 0x0003d530
+            state.setDefaults(); // MA 0x0003d550
             state.mask |= 0x1 | 0x20;
             state.bits = (state.bits & ~0x2u & ~0x200u) | 0x1;
-            // OpenMA: null while unit E05 (the materials) is pending; the
-            // original's renderer always makes one.
+            // OpenMA: a renderer that made no material (a test's) leaves it
+            // null; the original's always makes one.
             if (m_material != nullptr)
                 m_material->setRenderState(state); // slot 4
         }
@@ -132,15 +136,15 @@ bool MAComponentColorOverlay::render() {
     if (!MAComponent::render())
         return false;
     engine::GoGuiRect r = viewport();
-    engine::Sprite2DMgr* sprites = pending::SpriteBatch_Get();
+    engine::Sprite2DMgr* sprites = engine::Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
     switch (m_blending) {
     case 1:
     case 2:
-        pending::Sprite2D_DrawRect(sprites, r, m_overlayColour, nullptr);
+        sprites->drawRect(rectInts(r).data(), m_overlayColour, nullptr); // MA 0x00047a20
         break;
     case 3:
     case 4:
-        pending::Sprite2D_DrawRect(sprites, r, m_overlayColour, m_material);
+        sprites->drawRect(rectInts(r).data(), m_overlayColour, m_material);
         break;
     default:
         break;
@@ -155,9 +159,9 @@ bool MAComponentColorOverlay::render() {
     const Rgba8 colour = {m_frameColour[0], m_frameColour[1], m_frameColour[2],
                           static_cast<std::uint8_t>(ftol32(static_cast<X87>(m_frameAlpha) * 128.0f))};
     if (m_frameThickness == 1)
-        pending::Sprite2D_DrawFrame(sprites, r, colour);
+        sprites->drawFrame(rectInts(r).data(), colour); // MA 0x00048780
     else
-        pending::Sprite2D_DrawThickFrame(sprites, r, colour, m_frameThickness);
+        sprites->drawThickFrame(rectInts(r).data(), colour, m_frameThickness); // MA 0x000480a0
     return true;
 }
 

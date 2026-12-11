@@ -1,12 +1,12 @@
 #include "game/gui/MAComponentMovie.h"
 
 #include "engine/bootstrap/Registry.h"
-#include "game/gui/G34Pending.h"
+#include "engine/movie/Movie.h"
+#include "engine/movie/MovieManager.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 // MA 0x00088150 MAComponentMovie::ctor
 MAComponentMovie::MAComponentMovie() {
@@ -64,19 +64,19 @@ bool MAComponentMovie::initialize() {
     if (!GoGuiComponent::initialize())
         return false;
     if (!m_moviePath.empty()) {
-        pending::MovieManager_Get();
-        if (!pending::MovieDesc_Load(m_moviePath, &m_movie))
+        engine::MovieManager* movies = engine::MovieManager::get(nullptr); // MA 0x00206640
+        if (!movies->loadDescriptor(m_moviePath, &m_movie))                // MA 0x002066b0
             return false;
     }
     return true;
 }
 
 // MA 0x00087ce0 MAComponentMovie::Release (the movie part)
-void MAComponentMovie::releaseMovie(engine::MovieBase*& movie) {
+void MAComponentMovie::releaseMovie(engine::Movie*& movie) {
     if (movie == nullptr)
         return;
-    pending::Movie_Unload(movie); // slot 2
-    pending::Movie_Delete(movie); // slot 0
+    movie->unload(); // slot 2
+    delete movie;    // slot 0
     movie = nullptr;
 }
 
@@ -94,14 +94,15 @@ bool MAComponentMovie::render() {
         return false;
     const engine::GoGuiRect r = viewport();
     if (formShowsOutlines())
-        pending::Sprite2D_DrawFrame(pending::SpriteBatch_Get(), r, kOutlineColour);
-    if (m_movie == nullptr || !pending::Movie_IsPlaying(m_movie) || pending::Movie_IsPaused(m_movie))
+        engine::Sprite2DMgr::get()->drawFrame(rectInts(r).data(),
+                                              kOutlineColour);              // MA 0x000111d0, 0x00048780
+    if (m_movie == nullptr || !m_movie->isPlaying() || m_movie->isPaused()) // slots 11, 9
         return true;
     const Rgba8 colour = {m_colour[0], m_colour[1], m_colour[2], static_cast<std::uint8_t>(m_alpha)};
-    pending::Movie_SetRect(m_movie, r.x, r.y, r.width, r.height); // slot 12
-    pending::Movie_SetColor(m_movie, colour);                     // slot 14
-    pending::Movie_SetBlending(m_movie, m_blending);              // slot 21
-    pending::Movie_Draw(m_movie);                                 // slot 22
+    m_movie->setRect(r.x, r.y, r.width, r.height); // slot 12
+    m_movie->setColor(colour);                     // slot 14
+    m_movie->setBlend(m_blending);                 // slot 21
+    m_movie->draw();                               // slot 22
     return true;
 }
 
@@ -110,7 +111,7 @@ bool MAComponentMovie::update() {
     if (!GoGuiComponent::update())
         return false;
     if (m_movie != nullptr)
-        pending::Movie_Update(m_movie); // slot 20
+        m_movie->update(); // slot 20
     return true;
 }
 

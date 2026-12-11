@@ -48,6 +48,12 @@ engine::GoGuiRect variantRect(const moe::Variant& v);
 // A Variant rectangle of x, y, width, height (the Set side of "Source Rect").
 moe::Variant rectVariant(const engine::GoGuiRect& r);
 
+// A rectangle as the four integers x, y, width, height the 2D layer (unit
+// E06's Sprite2DMgr) takes.
+inline std::array<std::int32_t, 4> rectInts(const engine::GoGuiRect& r) {
+    return {r.x, r.y, r.width, r.height};
+}
+
 // The four floats of a text colour.
 struct ColorF {
     float v[4] = {0.0f, 0.0f, 0.0f, 0.0f};

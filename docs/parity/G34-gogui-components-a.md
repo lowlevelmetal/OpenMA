@@ -12,19 +12,19 @@ controller is unplugged.
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/game/gui/MAComponent.h/.cpp` | 96 / 74 | P | 0x000c3880-0x000c3985, 0x001433e0, vtable 0x2f9898 |
-| `src/game/gui/MAComponentDebugText.h/.cpp` | 180 / 326 | P | 0x0008c7e0-0x0008d69b (but 0x0008c8c0, 0x0008c810), 0x0008e0a0-0x0008ed51, vtable 0x2f1cf8 |
-| `src/game/gui/MAComponentImage.h/.cpp` | 106 / 143 | P | 0x0008ed60-0x0008f4d7, 0x0008f990-0x0008ffc3, vtable 0x2f1ff0 |
+| `src/game/gui/MAComponentDebugText.h/.cpp` | 204 / 338 | P | 0x0008c7e0-0x0008d69b (but 0x0008c8c0, 0x0008c810), 0x0008e0a0-0x0008ed51, vtable 0x2f1cf8 |
+| `src/game/gui/MAComponentImage.h/.cpp` | 111 / 149 | P | 0x0008ed60-0x0008f4d7, 0x0008f990-0x0008ffc3, vtable 0x2f1ff0 |
 | `src/game/gui/MAComponentConditionalImage.h/.cpp` | 62 / 55 | P | 0x000a66e0-0x000a6c90, vtable 0x2f4ee8 |
-| `src/game/gui/MAComponentPowerupIcon.h/.cpp` | 118 / 144 | P | 0x000a4080-0x000a472a, 0x000a4ca0-0x000a534c, vtable 0x2f4a10 |
-| `src/game/gui/MAComponentMaskedImage.h/.cpp` | 118 / 215 | P | 0x000c3d80-0x000c3de6, 0x000c3f70-0x000c46aa, 0x000c4a40-0x000c4f90, vtable 0x2f99c8 |
-| `src/game/gui/MAComponentColorOverlay.h/.cpp` | 110 / 170 | P | 0x000a5350-0x000a53c6, 0x000a5590-0x000a58f6, 0x000a5ae0-0x000a66d7, 0x000c3a60, 0x00084eb0, vtable 0x2f4ad8 |
-| `src/game/gui/MAComponentHealth.h/.cpp` | 131 / 193 | P | 0x0008b660-0x0008b6b6, 0x0008b830-0x0008bcc4, 0x0008be40-0x0008c7d0, vtable 0x2f1528 |
-| `src/game/gui/MAComponentSprite.h/.cpp` | 116 / 147 | P | 0x000b0d70-0x000b0d96, 0x000b0f40-0x000b13fe, 0x000b1700-0x000b1df8, vtable 0x2f69a0 |
-| `src/game/gui/MAComponentMovie.h/.cpp` | 102 / 122 | P | 0x00087cd0-0x00087d66, 0x00087f00-0x0008832e, 0x00088460 (cited), 0x000886e0-0x00088c88, vtable 0x2f11b0 |
-| `src/game/gui/ComponentColor.h/.cpp` | 65 / 58 | P | 0x00087fd0, 0x00088460 (moe's), 0x0008c8c0, 0x0008f3e0, 0x000d4ef0 |
-| `src/game/gui/ControllerMonitor.h/.cpp` | 135 / 280 | P | 0x000c39f0-0x000c3d79 (but 0x000c3a60) |
+| `src/game/gui/MAComponentPowerupIcon.h/.cpp` | 118 / 149 | P | 0x000a4080-0x000a472a, 0x000a4ca0-0x000a534c, vtable 0x2f4a10 |
+| `src/game/gui/MAComponentMaskedImage.h/.cpp` | 118 / 213 | P | 0x000c3d80-0x000c3de6, 0x000c3f70-0x000c46aa, 0x000c4a40-0x000c4f90, vtable 0x2f99c8 |
+| `src/game/gui/MAComponentColorOverlay.h/.cpp` | 129 / 174 | P | 0x000a5350-0x000a53c6, 0x000a5590-0x000a58f6, 0x000a5ae0-0x000a66d7, 0x000c3a60, 0x00084eb0, vtable 0x2f4ad8 |
+| `src/game/gui/MAComponentHealth.h/.cpp` | 136 / 205 | P | 0x0008b660-0x0008b6b6, 0x0008b830-0x0008bcc4, 0x0008be40-0x0008c7d0, vtable 0x2f1528 |
+| `src/game/gui/MAComponentSprite.h/.cpp` | 116 / 148 | P | 0x000b0d70-0x000b0d96, 0x000b0f40-0x000b13fe, 0x000b1700-0x000b1df8, vtable 0x2f69a0 |
+| `src/game/gui/MAComponentMovie.h/.cpp` | 102 / 123 | P | 0x00087cd0-0x00087d66, 0x00087f00-0x0008832e, 0x00088460 (cited), 0x000886e0-0x00088c88, vtable 0x2f11b0 |
+| `src/game/gui/ComponentColor.h/.cpp` | 71 / 58 | P | 0x00087fd0, 0x00088460 (moe's), 0x0008c8c0, 0x0008f3e0, 0x000d4ef0 |
+| `src/game/gui/ControllerMonitor.h/.cpp` | 138 / 286 | P | 0x000c39f0-0x000c3d79 (but 0x000c3a60) |
 | `src/game/gui/RegisterG34.cpp`, `G34.regunit` | 42 / 1 | P | 0x00234780-0x00234813, 0x00234d20-0x00234d73, 0x00234f20-0x00234f33, 0x002351a0-0x002351d3 |
-| `src/game/gui/G34Pending.h/.cpp` | 199 / 337 | O | the pending stubs (PLAN 4.7) |
+| `src/game/gui/G34Pending.h/.cpp` | 63 / 60 | O | the pending stubs (PLAN 4.7) |
 | `tests/game/gui/test_gui_components.cpp`, `GuiTestSupport.h` | 536 / 63 | O | unit tests |
 | `tests/game/gui/test_retail_gui.cpp` | 201 | O | every retail `.ggf` component of these classes, gated on `OPENMA_GAME_DATA` |
 
@@ -128,7 +128,8 @@ FSIN/FCOS/FPATAN.
 | `decideTypingDone` | the end of `0x0008cf50` | deviation | frame-rate split: done = shown == wcslen(source), for a component the form draws, with a writer, still typing. It runs from Update, so a text that is drawn but not updated (visible, but it or an ancestor without the enabled flag 0x4) never decides it; the original's Render would, and since such a text shows no characters (Update types them), only an empty text would become done there |
 | `setText`, `getText` | `0x0008d2b0 SetText` (slot 22), `0x0008d4f0 GetText` (slot 23) | verified | the id and a typing restart (the source flags untouched); the empty string 0x0052ab14 |
 | `setTextW`, `setTextA` | `0x0008ced0`, `0x0008d640` | verified | wide: from-id off, wide on; narrow: from-id off, the wide flag left (so a wide text set before still counts) |
-| `restartTyping`, `stopTypingSound`, `playTypingSound` | `0x0008ce60`, `0x0008c890`, `0x0008ce90` | verified | unless skipped: done off, 0 shown, next = float(game time); StopEvent; PlayEvent(name, 0, 0) unless the name is empty or the form's +0x3c is set |
+| `restartTyping`, `stopTypingSound`, `playTypingSound` | `0x0008ce60`, `0x0008c890`, `0x0008ce90` | fixed | unless skipped: done off, 0 shown, next = float(game time); StopEvent; PlayEvent(name, 0, 0) unless the name is empty or the form's +0x3c is set. +0xc4 holds the ChatterBox handle PlayEvent answers (MA 0x000d2060 returns PlayEventObject's handle; StopEvent takes it): the first port kept it as an EventInstance pointer, through stubs |
+| `from`, `setFontPath`, `setStateColour`, `setJustification`, `setAllAlphas`, `setTypingDone` | the front end's casts and direct writes (+0x94, +0xde + 4s and +0xf8 + 4s, +0xd4/+0xd8, +0xf8..+0x10c, +0xc0; unit G32) | openma | the class test the front end's casts need (null for another class) and the field writes as members; `restartTyping` is public for the briefing (MA 0x0008ce60) |
 | `isTypingDone`, `isTypingSkippedAndDone`, `textLength` | `0x0008c840`, `0x0008c860`, `0x0008d250` | verified | the narrow length is the string's byte count |
 
 ### MAComponentImage and MAComponentConditionalImage
@@ -144,6 +145,7 @@ FSIN/FCOS/FPATAN.
 | `render`, `sourceRect` | `0x0008f070 MAComponentImage::Render` (assembly) | verified | hidden by the parent state: true; texture getSize(w, h) (slot 3); whole texture when the source has no width or height, else each side min(source, texture) or 0 when not positive; colour with the alpha's low byte; DrawTexture(texture, src, viewport, colour, blending) |
 | `update` | `0x0008b690` (shared) | verified | GoGuiComponent's, as a bool |
 | `setTexture`, `parentStateShows` | `0x0008f380`, `0x0008eff0` | verified | |
+| `MAComponentImage::from`, `setTextureName` | the front end's cast and its write of "TextureName" (+0x94; MA 0x00085280, unit G32) | openma | |
 | `MAComponentConditionalImage::*` | `0x000a67d0 ctor`, `0x000a6840 Create` (0xd0), `0x000a66f0 dtor`, `0x000a6810`, `0x000a66e0` (0x34b938, id 0x00384210), `0x000a6710`, `0x000a6720`, `0x000a6b50`, `0x000a6960`, `0x000a6830 Render` | verified | player 0, +0xc8 0, zoomed only; PlayerID, ZoomOnlyDisplay then Image's; Render is the image's (no condition is tested) |
 
 ### MAComponentPowerupIcon
@@ -166,7 +168,7 @@ FSIN/FCOS/FPATAN.
 | `runtimeClass`, `typeDescription`, `helpText` | `0x000c3d80` (0x34bcb8, id 0x00384960), `0x000c3dd0`, `0x000c3de0` | verified | |
 | `loadProperties`, `saveProperties` | `0x000c4a40`, `0x000c4d40` | verified | |
 | `initialize` | `0x000c3f70` (assembly) | verified | findTexture false: false; a texture: a type-1 material with it (flag 1), the old released; the mask likewise (flag 0) with mask \|= 0x10, bits \|= 0x100; the textures released |
-| (same) | | deviation | no renderer, or no material while unit E05 is pending, skips the calls through them |
+| (same) | | deviation | no renderer, or a renderer that made no material (a test's), skips the calls through them |
 | `release` | `0x000c3d90` | verified | mask material, then material (slot 14) |
 | `render` | `0x000c42a0` (assembly) | verified | reference clamped: < 0 gives 0, > 0x3f7ff972 gives it (NaN kept); slots 28(1, ref), 24(3,1), 24(1,0), 24(2,0), 25(3,1), 27(2,2,0), 26(3,0), 26(1,2); the mask (UV 0-1, 80 80 80 ff); 25(3,1), 24(1,1), 26(3,2), 27(0,0,0), 26(1,4), 28(0,0); apply; the image; 25(3,0), 24(2,1) |
 | `applyRenderState` | `0x000c4170` (assembly) | verified | x87: the opacity is n * (1/255f) unrounded, compared with the doubles 0.0 (`test ah,5 / jnp`) and 1.0 (`test ah,0x41 / jz`), stored as a float; 0xff gives 1.0000000591 > 1, so no opacity (MaterialRenderState::setAlpha would round first and accept it) |
@@ -180,10 +182,11 @@ FSIN/FCOS/FPATAN.
 | `runtimeClass`, `typeDescription`, `helpText` | `0x000a5350` (0x34b920, id 0x00384208), `0x000a53b0`, `0x000a53c0` | verified | |
 | `loadProperties`, `saveProperties` | `0x000a61e0`, `0x000a5ae0` | verified | "EnableFrame" defaults to a Variant bool, which the conversion table does not turn into an int32 (moe's Variant::ConvertFrom): a form without the key loses the frame; saved as int32 |
 | `initialize` | `0x000a5810` (assembly) | verified | a solid material (type 0) with state mask \|= 0x21, bits = bits & ~0x202 \| 1; SetBlend on the material's state; x87: alpha byte ftol(alpha * 128.0f) for blending 2, else 0x80 |
-| (same) | | deviation | the material's state is set only when the renderer made one (null while E05 is pending) |
+| (same) | | deviation | the material's state is set only when the renderer made one (a test's renderer makes none) |
 | `release` | `0x000a5380` | verified | material slot 14 |
 | `render` | `0x000a5670` (assembly) | verified | blendings 1, 2: DrawRect plain; 3, 4: through the material; others none; frame inset on each side (32-bit wrap), alpha ftol(frame alpha * 128.0f), one-pixel frame for thickness 1, else the thick one |
-| `overlayColour`, `setOverlayColour` | `0x000c3a60` (named MAComponent::Helper_c3a60), `0x00084eb0` (named MAFrontEnd::Helper_84eb0, unit G32's list) | verified | the colour; set: colour and alpha = float(byte 3 * 1/255f). 0x00084eb0 is ported here: see "Reassigned" |
+| `overlayColour`, `setOverlayColour` | `0x000c3a60` (named MAComponent::Helper_c3a60), `0x00084eb0` (named MAFrontEnd::Helper_84eb0, unit G32's list) | verified | the colour; set: colour and alpha = float(byte 3 * 1/255f). 0x00084eb0 is ported here: see "Reassigned"; G32's `frontend::setOverlayColour` calls it |
+| `MAComponentColorOverlay::from`, `setOverlay`, `setFrameEnabled`, `setFrameStyle`, `setBlending` | the front end's cast and its writes of the popups' overlays (+0x99..+0xb8; MA 0x000854c0, unit G32) | openma | |
 
 ### MAComponentHealth
 
@@ -197,6 +200,7 @@ FSIN/FCOS/FPATAN.
 | `fill` | `0x0008ba20` (assembly) | verified | vehicle refreshed in a game; IsKindOf(MAMech) armour location 0 (IMUL / IDIV); else +0x88 / +0x84 (MAEntity's hit points); jump jets ftol(charge / capacity * len) unless capacity ordered-equals 0; heat ftol(len / a * (a > b ? b : a)) unless a equals 0; custom: unsigned DIV; 3-6: fillAmmo |
 | (same) | | deviation | a vehicle that is not an MAEntity reads as 0 (none is); IDIV of INT_MIN by -1 gives INT_MIN (a divide error in the original) |
 | `fillAmmo` | `0x0008b900` (assembly) | verified | IsKindOf(MACorporal), loadout (+0xbc), type = indicator - 3 |
+| `MAComponentHealth::from`, `setCustomMax`, `setCustomValue` | the casts and the title's writes of +0xb0 and +0xb4 (MA 0x00087b30, 0x00087c10, unit G32) | openma | |
 
 ### MAComponentSprite and MAComponentMovie
 
@@ -236,6 +240,7 @@ FSIN/FCOS/FPATAN.
 | (same) | | deviation | the connected flags start false (the original leaves them unset; attach sets them first) |
 | `networkCheck`, `setNetworkCheck` | the byte 0x0038495d (written by 0x000862b0, G32, and 0x000961b0, G38) | openma | accessors for the units that write it |
 | `hasForm` | `0x000c39f0` | verified | |
+| `clearForm` | `0x000119d0` (an /OPT:ICF `*this = 0`, filed with unit G01 as the STL's) | verified | the form forgotten; MAGoGuiDispatch (unit G32) calls it |
 | `attach` | `0x000c3d20` | verified | network: all connected, then checkActivePorts; findLostPort; root's first child visited, walk(its sibling), walk(its child) |
 | (same) | | deviation | a form without a root walks nothing (the original reads through it) |
 | `update` | `0x000c3cb0` | verified | |
@@ -305,12 +310,14 @@ FSIN/FCOS/FPATAN.
 
 ## Pending calls (unit G34Pending)
 
-E06 (the 2D layer, the text writer, fonts and text, movies), G01
-(SpriteBatch::Get), G03 (players, local players' inputs, GameOptions), G05
-(MAMech fields), G07 (MechArmor), G08 (the weapon loadout's ammunition),
-G21 (the powerup icons), G30 (ChatterBox), G41 (the active port mask), E05
-(the render state's constructor and reset). The movie slots cite BinkMovie's
-implementations (vtable 0x31adc8).
+G05 (MAMech fields: the armour pointer +0x1e4, the jump jets and the heat),
+G08 (the weapon loadout's ammunition), G21 (the powerup icons), G41 (the
+active port mask). Since the stub sweep after wave 3 the 2D layer, the text
+writer, fonts, text and movies (E06, with `Sprite2DMgr::get` for G01's
+SpriteBatch::Get), the players, the local players' inputs and GameOptions
+(G03), MechArmor (G07), ChatterBox (G30) and the render state (E05) are
+called directly; the movies through `engine::Movie`'s slots (BinkMovie's
+vtable 0x31adc8, SpriteMovie's 0x31aec8).
 
 ## Missing
 
@@ -320,4 +327,4 @@ implementations (vtable 0x31adc8).
 
 ## Summary
 
-Rows: 103. Verified 86, deviation 15, openma 2, inferred 0, open 0, fixed 0. Missing: 0.
+Rows: 108. Verified 86, fixed 1, deviation 15, inferred 0, open 0, openma 6. Missing: 0.

@@ -1,9 +1,13 @@
 #include "game/gui/MAComponentHealth.h"
 
 #include "engine/bootstrap/Registry.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
 #include "game/gui/G34Pending.h"
+#include "game/mech/MechArmor.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
 
@@ -44,6 +48,12 @@ std::unique_ptr<engine::RuntimeObj> MAComponentHealth::create() {
 std::uint32_t MAComponentHealth::staticClassId() {
     static const std::uint32_t id = engine::classId("MAComponentHealth");
     return id;
+}
+
+MAComponentHealth* MAComponentHealth::from(engine::GoGuiComponent* component) {
+    return component != nullptr && component->isKindOf(staticClassId())
+               ? static_cast<MAComponentHealth*>(component)
+               : nullptr;
 }
 
 // MA 0x0008b660 MAComponentHealth::GetRuntimeClass
@@ -99,7 +109,7 @@ bool MAComponentHealth::saveProperties(moe::DBPropertyBag& bag) {
 bool MAComponentHealth::render() {
     if (!MAComponent::render())
         return false;
-    engine::Sprite2DMgr* sprites = pending::SpriteBatch_Get();
+    engine::Sprite2DMgr* sprites = engine::Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
     engine::GoGuiRect r = viewport();
     std::int32_t length = m_vertical ? r.height : r.width;
     fill(&length);
@@ -112,29 +122,31 @@ bool MAComponentHealth::render() {
         r.height = length;
     }
     m_fillColour[3] = m_fillAlpha;
-    pending::Sprite2D_DrawRect(sprites, r, m_fillColour, nullptr);
+    sprites->drawRect(rectInts(r).data(), m_fillColour, nullptr); // MA 0x00047a20
     if (m_drawBorder) {
         m_borderColour[3] = m_fillAlpha;
-        pending::Sprite2D_DrawThickFrame(sprites, viewport(), m_borderColour, 2);
+        sprites->drawThickFrame(rectInts(viewport()).data(), m_borderColour, 2); // MA 0x000480a0
     }
     return true;
 }
 
 // MA 0x0008ba20
 void MAComponentHealth::fill(std::int32_t* length) {
-    if (pending::GameOptions_InGame()) {
-        if (engine::MoeEntity* player = pending::PlayerList_GetLocal(m_playerId))
-            m_vehicle = pending::MAPlayer_GetVehicle(player);
+    if (GameOptions::get().game() != nullptr) { // MA 0x000e5620, +0x124
+        if (MAPlayer* player = PlayerList::local(static_cast<std::int32_t>(m_playerId))) // MA 0x000d2e70
+            m_vehicle = player->vehicle();                                               // MA 0x000d2880
     }
     if (m_vehicle == nullptr && m_indicator != kCustom)
         return;
     switch (m_indicator) {
     case kOverallHealth:
         if (m_vehicle->isKindOf(class_ids::MAMech())) {
-            MechArmor* armor = pending::MAMech_Armor(*m_vehicle);
-            const std::int32_t maximum = pending::MechArmor_GetMaxHP(armor, 0);
+            // OpenMA: a mech without armour (while MAMech, unit G05, is
+            // pending) reads a maximum of 0.
+            const MechArmor* armor = pending::MAMech_Armor(*m_vehicle);
+            const std::int32_t maximum = armor != nullptr ? armor->maxHitPoints(0) : 0; // MA 0x00104e70
             if (maximum != 0)
-                *length = div32(mul32(pending::MechArmor_GetCurHP(armor, 0), *length), maximum);
+                *length = div32(mul32(armor->hitPoints(0), *length), maximum); // MA 0x00104eb0
         } else {
             // +0x84 and +0x88 of the vehicle (MAEntity's hit points). OpenMA:
             // a vehicle that is not an MAEntity (none is) reads as 0.

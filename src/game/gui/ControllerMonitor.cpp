@@ -2,9 +2,12 @@
 
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
+#include "engine/text/TextManager.h"
 #include "game/gui/G34Pending.h"
 #include "game/gui/MAComponentColorOverlay.h"
 #include "game/gui/MAComponentDebugText.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
 
@@ -161,9 +164,9 @@ bool ControllerMonitor::update() {
 void ControllerMonitor::findLostPort() {
     m_port = 0;
     if (!g_networkCheck) {
-        for (std::int32_t i = 0; i < pending::PlayerList_CountLocal(); ++i) {
-            if (!pending::LocalPlayer_IsConnected(i)) {
-                m_port = pending::LocalPlayer_Device(i);
+        for (std::int32_t i = 0; i < PlayerList::countLocal(); ++i) {
+            if (!PlayerList::localInputConnected(i)) {                                // MA 0x000d3460
+                m_port = static_cast<std::uint32_t>(PlayerList::localInputDevice(i)); // MA 0x000d34e0
                 return;
             }
         }
@@ -197,15 +200,15 @@ bool ControllerMonitor::checkActivePorts() {
 // MA 0x000c3b70 Controllers::CheckLocalPlayers
 bool ControllerMonitor::checkLocalPlayers() {
     bool all = true;
-    for (std::int32_t i = 0; i < pending::PlayerList_CountLocal(); ++i) {
-        const std::uint32_t device = pending::LocalPlayer_Device(i);
+    for (std::int32_t i = 0; i < PlayerList::countLocal(); ++i) {
+        const auto device = static_cast<std::uint32_t>(PlayerList::localInputDevice(i)); // MA 0x000d34e0
         if (!deviceConnected(device)) {
-            pending::LocalPlayer_SetConnected(i, false);
+            PlayerList::setLocalInputConnected(i, false); // MA 0x000d34a0
             all = false;
             continue;
         }
         bool startReleased = false;
-        if (!pending::GameOptions_IsMultiplayer()) {
+        if (!GameOptions::get().isMultiplayer()) { // MA 0x000e5620, +0x84
             // MA 0x0001c440 Input::GetButtonState(START, device): released
             // after the previous frame's stamp. OpenMA: a device the table
             // does not have counts as not released.
@@ -214,12 +217,12 @@ bool ControllerMonitor::checkLocalPlayers() {
                 input != nullptr ? input->channels().get(kStartChannel, static_cast<int>(device)) : nullptr;
             startReleased = start != nullptr && start->releaseStamp > input->channels().previousStamp();
             if (!startReleased) {
-                if (!pending::LocalPlayer_IsConnected(i))
+                if (!PlayerList::localInputConnected(i))
                     all = false;
                 continue;
             }
         }
-        pending::LocalPlayer_SetConnected(i, true);
+        PlayerList::setLocalInputConnected(i, true);
     }
     return all;
 }
@@ -227,8 +230,11 @@ bool ControllerMonitor::checkLocalPlayers() {
 // MA 0x000c3b00 (named MAComponent::Helper_c3b00)
 void ControllerMonitor::updateText() {
     const std::uint32_t id =
-        (pending::GameOptions_IsMultiplayer() || g_networkCheck) ? kTextNetwork : kTextLocal;
-    const std::u16string format = pending::TextManager_GetString(World::get().textManager(), id);
+        (GameOptions::get().isMultiplayer() || g_networkCheck) ? kTextNetwork : kTextLocal;
+    // MA 0x0021c700 TextManager::GetString on the World's (+0x50). OpenMA:
+    // empty without a text manager.
+    const engine::TextManager* texts = World::get().textManager();
+    const std::u16string format = texts != nullptr ? std::u16string(texts->getString(id)) : std::u16string();
     const std::u16string text = formatWithInt(format, static_cast<std::int32_t>(m_port));
     if (m_message != nullptr) // OpenMA: the original writes through it
         m_message->setTextW(text);

@@ -2,7 +2,11 @@
 
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
-#include "game/gui/G34Pending.h"
+#include "engine/sprite/Sprite2DMgr.h"
+#include "engine/text/TextManager.h"
+#include "engine/text/TextWriter.h"
+#include "engine/text/mgFont.h"
+#include "game/audio/ChatterBox.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
 
@@ -11,8 +15,6 @@
 #include <format>
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 namespace {
 
@@ -25,9 +27,19 @@ std::size_t wideLength(std::u16string_view text) {
 // The empty string slot 23 answers (0x0052ab14).
 constexpr char16_t kEmptyText[1] = {0};
 
-// The writer's setting 0x0007b420 gets from Initialize (the floats at
-// 0x0034ffd0).
-constexpr float kWriterSetting[4] = {1.0f, 0.0f, 0.0f, 0.0f};
+// The writer's shadow colour Initialize gives it (the floats at 0x0034ffd0).
+constexpr std::array<float, 4> kShadowColour = {1.0f, 0.0f, 0.0f, 0.0f};
+
+// MA 0x0021c700 TextManager::GetString on the World's text manager (+0x50)
+// (u"NULL" for an unknown id). OpenMA: empty without a text manager.
+std::u16string_view managerText(std::uint32_t id) {
+    const engine::TextManager* text = World::get().textManager();
+    return text != nullptr ? std::u16string_view(text->getString(id)) : std::u16string_view();
+}
+
+engine::TextRect textRect(const engine::GoGuiRect& r) {
+    return {r.x, r.y, r.width, r.height};
+}
 
 } // namespace
 
@@ -41,9 +53,7 @@ MAComponentDebugText::MAComponentDebugText() {
 // MA 0x0008d520 MAComponentDebugText::dtor, MA 0x0008d620 MAComponentDebugText::ScalarDeletingDtor
 MAComponentDebugText::~MAComponentDebugText() {
     // OpenMA: the original frees only the wide text here and leaves a writer
-    // that Release did not free; the port frees it.
-    if (m_writer != nullptr)
-        pending::TextWriter_Destroy(m_writer);
+    // that Release did not free; the port frees it (m_writer).
 }
 
 // MA 0x0008d5c0 MAComponentDebugText::Create
@@ -54,6 +64,12 @@ std::unique_ptr<engine::RuntimeObj> MAComponentDebugText::create() {
 std::uint32_t MAComponentDebugText::staticClassId() {
     static const std::uint32_t id = engine::classId("MAComponentDebugText");
     return id;
+}
+
+MAComponentDebugText* MAComponentDebugText::from(engine::GoGuiComponent* component) {
+    return component != nullptr && component->isKindOf(staticClassId())
+               ? static_cast<MAComponentDebugText*>(component)
+               : nullptr;
 }
 
 // MA 0x0008c7e0 MAComponentDebugText::GetRuntimeClass
@@ -113,37 +129,31 @@ bool MAComponentDebugText::initialize() {
     if (m_fontPath.empty())
         return true;
     engine::FontManager* fonts = World::get().fontManager(); // MA 0x0007b3e0 on the World: +0x30
-    // The original makes a new writer without freeing one a previous
-    // Initialize made (Release frees it); OpenMA frees it first.
-    if (m_writer != nullptr)
-        pending::TextWriter_Destroy(m_writer);
-    m_writer = pending::TextWriter_Create();
+    // MA 0x0007b4d0: a new writer. The original makes it without freeing one
+    // a previous Initialize made (Release frees it); OpenMA replaces it.
+    m_writer = std::make_unique<engine::TextWriter>();
     engine::mgFont* font = nullptr;
-    if (!pending::FontManager_LoadFont(fonts, m_fontPath, &font, 0) || font == nullptr) {
-        if (m_writer != nullptr) {
-            pending::TextWriter_Destroy(m_writer);
-            m_writer = nullptr;
-        }
+    // MA 0x0021cb90 FontManager::LoadFont(path, &font, 0). OpenMA: no font
+    // without a font manager (the original's World always has one).
+    if (fonts == nullptr || !fonts->loadFont(m_fontPath, &font, false) || font == nullptr) {
+        m_writer.reset(); // MA 0x0007b380
         return false;
     }
-    pending::TextWriter_SetFont(m_writer, font);
-    pending::Font_Release(font);
-    pending::TextWriter_SetHorizontalJustification(m_writer, m_hJustify);
-    pending::TextWriter_SetVerticalJustification(m_writer, m_vJustify);
-    pending::TextWriter_SetShadow(m_writer, m_shadow ? 1 : 0);
-    pending::TextWriter_Set7b420(m_writer, kWriterSetting);
-    pending::TextWriter_Set7b450(m_writer, 1, 2);
-    pending::TextWriter_SetBlending(m_writer, m_additive ? 3 : 2);
+    m_writer->setFont(font);                 // MA 0x0007b540
+    font->release();                         // the font's slot 3 (+0x0c)
+    m_writer->setHAlign(m_hJustify);         // MA 0x0007b4b0
+    m_writer->setVAlign(m_vJustify);         // MA 0x00207df0 (an /OPT:ICF setter of +0x3c)
+    m_writer->setShadow(m_shadow);           // MA 0x0007b490
+    m_writer->setShadowColor(kShadowColour); // MA 0x0007b420
+    m_writer->setShadowOffset(1, 2);         // MA 0x0007b450
+    m_writer->setBlend(m_additive ? 3 : 2);  // MA 0x0007b3d0
     return true;
 }
 
 // MA 0x0008cb10 MAComponentDebugText::Release
 void MAComponentDebugText::release() {
     stopTypingSound();
-    if (m_writer != nullptr) {
-        pending::TextWriter_Destroy(m_writer);
-        m_writer = nullptr;
-    }
+    m_writer.reset(); // MA 0x0007b380
     GoGuiComponent::release();
 }
 
@@ -152,8 +162,8 @@ bool MAComponentDebugText::render() {
     if (!MAComponent::render())
         return false;
     if (formShowsOutlines()) {
-        engine::Sprite2DMgr* sprites = pending::SpriteBatch_Get();
-        pending::Sprite2D_DrawFrame(sprites, viewport(), Rgba8{0xff, 0xff, 0xff, 0xff});
+        engine::Sprite2DMgr* sprites = engine::Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
+        sprites->drawFrame(rectInts(viewport()).data(), {0xff, 0xff, 0xff, 0xff}); // MA 0x00048780
     }
     if (m_writer == nullptr)
         return false;
@@ -162,23 +172,25 @@ bool MAComponentDebugText::render() {
     const std::size_t index = (m_state >= 0 && static_cast<std::size_t>(m_state) < kStateColours)
                                   ? static_cast<std::size_t>(m_state)
                                   : 0;
-    pending::TextWriter_SetColor(m_writer, ColorF::fromPacked(packColour(m_colours[index])));
-    pending::TextWriter_SetAlpha(m_writer, m_alphas[index]);
-    const engine::GoGuiRect clip{0, 0, m_viewportWidth, m_viewportHeight};
+    const ColorF colour = ColorF::fromPacked(packColour(m_colours[index]));
+    m_writer->setColor({colour.v[0], colour.v[1], colour.v[2], colour.v[3]}); // MA 0x0007b3f0
+    m_writer->setAlpha(m_alphas[index]);                                      // MA 0x0007b3b0
+    const engine::TextRect box = textRect(viewport());
+    const engine::TextRect clip{0, 0, m_viewportWidth, m_viewportHeight};
+    // MA 0x0007ae90 (named mgFont::DrawString) draws each text.
     if (m_typingDone || std::bit_cast<std::uint32_t>(m_secondsPerChar) == kInstantBits) {
         if (m_textFromId) {
-            pending::Font_DrawString(viewport(), clip, m_writer,
-                                     pending::TextManager_GetString(World::get().textManager(), m_textId));
+            engine::drawText(box, clip, *m_writer, managerText(m_textId));
             return true;
         }
         if (m_textIsWide) {
-            pending::Font_DrawString(viewport(), clip, m_writer, m_wideText);
+            engine::drawText(box, clip, *m_writer, m_wideText);
             return true;
         }
         // The original counts the narrow text's leading digits here and
         // does nothing with the count.
         if (!m_text.empty())
-            pending::Font_DrawString(viewport(), clip, m_writer, pending::Text_Widen(m_text));
+            engine::drawText(box, clip, *m_writer, engine::widenAscii(m_text.c_str())); // MA 0x0007ae00
         return true;
     }
     bool exists = false;
@@ -188,7 +200,7 @@ bool MAComponentDebugText::render() {
     const std::size_t shown = m_charsShown > 0 ? static_cast<std::size_t>(m_charsShown) : 0;
     const std::u16string_view typed =
         std::u16string_view(source).substr(0, std::min(shown, wideLength(source)));
-    pending::Font_DrawString(viewport(), clip, m_writer, typed);
+    engine::drawText(box, clip, *m_writer, typed);
     // The original sets the typing done here; see decideTypingDone.
     return true;
 }
@@ -266,7 +278,7 @@ bool MAComponentDebugText::isTypingSkippedAndDone() const {
 // MA 0x0008d250
 std::size_t MAComponentDebugText::textLength() const {
     if (m_textFromId)
-        return wideLength(pending::TextManager_GetString(World::get().textManager(), m_textId));
+        return wideLength(managerText(m_textId));
     if (!m_textIsWide)
         return m_text.size();
     return wideLength(m_wideText);
@@ -283,9 +295,9 @@ void MAComponentDebugText::restartTyping() {
 
 // MA 0x0008c890
 void MAComponentDebugText::stopTypingSound() {
-    if (m_typingSound != nullptr) {
-        pending::ChatterBox_StopEvent(pending::ChatterBox_Get(), m_typingSound);
-        m_typingSound = nullptr;
+    if (m_typingSound != 0) {
+        ChatterBox::get()->stopEvent(m_typingSound); // MA 0x000d2220, MA 0x000d1290
+        m_typingSound = 0;
     }
 }
 
@@ -293,20 +305,20 @@ void MAComponentDebugText::stopTypingSound() {
 void MAComponentDebugText::playTypingSound() {
     if (m_typingSoundEvent.empty() || formFlag3c())
         return;
-    m_typingSound = pending::ChatterBox_PlayEvent(pending::ChatterBox_Get(), m_typingSoundEvent, 0, 0);
+    m_typingSound = ChatterBox::get()->playEvent(m_typingSoundEvent, nullptr, false); // MA 0x000d2060
 }
 
 std::u16string MAComponentDebugText::typingSource(bool* exists) const {
     *exists = true;
     if (m_textFromId)
-        return pending::TextManager_GetString(World::get().textManager(), m_textId);
+        return std::u16string(managerText(m_textId));
     if (m_textIsWide)
         return m_wideText;
     if (m_text.empty()) {
         *exists = false;
         return {};
     }
-    return pending::Text_Widen(m_text);
+    return engine::widenAscii(m_text.c_str()); // MA 0x0007ae00
 }
 
 void MAComponentDebugText::decideTypingDone() {

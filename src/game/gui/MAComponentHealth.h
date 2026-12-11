@@ -55,6 +55,8 @@ public:
     static std::unique_ptr<engine::RuntimeObj> create();
     // The class id (the RuntimeClass id global 0x00383a78).
     static std::uint32_t staticClassId();
+    // OpenMA: the component as this class (IsKindOf), null otherwise.
+    static MAComponentHealth* from(engine::GoGuiComponent* component);
 
     // slot 0 MA 0x0008b660 MAComponentHealth::GetRuntimeClass (descriptor 0x34aedc)
     const moe::ClassInfo& runtimeClass() const override;
@@ -101,6 +103,9 @@ public:
         m_customValue = value;
         m_customMax = maximum;
     }
+    // Each written alone (the title's loading bar, unit G32).
+    void setCustomMax(std::uint32_t maximum) { m_customMax = maximum; }
+    void setCustomValue(std::int32_t value) { m_customValue = value; }
 
     std::uint32_t playerId() const { return m_playerId; }
     engine::MoeEntity* vehicle() const { return m_vehicle; }

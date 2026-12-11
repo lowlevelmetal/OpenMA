@@ -20,7 +20,7 @@
 #include <string>
 
 namespace ma::engine {
-class MovieBase;
+class Movie;
 }
 
 namespace ma::game {
@@ -85,7 +85,7 @@ public:
     // +0xbc).
     bool showsNow() const;
 
-    engine::MovieBase* sprite() const { return m_sprite; }
+    engine::Movie* sprite() const { return m_sprite; }
     const std::string& spriteFile() const { return m_spriteFile; }
     const Rgba8& colour() const { return m_colour; }
     std::int32_t alpha() const { return m_alpha; }
@@ -100,7 +100,7 @@ public:
     bool playWhilePaused() const { return m_playWhilePaused; }
 
 protected:
-    engine::MovieBase* m_sprite = nullptr;     // +0x94
+    engine::Movie* m_sprite = nullptr;         // +0x94
     std::string m_spriteFile;                  // +0x98 "SpriteFile"
     Rgba8 m_colour = {0x80, 0x80, 0x80, 0xff}; // +0xa4 "SpriteColor"
     std::int32_t m_alpha = 0x80;               // +0xa8 "SpriteAlpha" (0-128)

@@ -21,7 +21,7 @@
 #include <string>
 
 namespace ma::engine {
-class MovieBase;
+class Movie;
 }
 
 namespace ma::game {
@@ -74,12 +74,12 @@ public:
 
     // MA 0x00087ce0's body (also MAComponentSprite's Release): the movie
     // unloaded (its slot 2) and deleted (slot 0), then none.
-    static void releaseMovie(engine::MovieBase*& movie);
+    static void releaseMovie(engine::Movie*& movie);
     // MA 0x00087f50: "Visible Only When Parent Component State" allows
     // drawing (MAComponent::parentStateAllows with +0xbc).
     bool parentStateShows() const;
 
-    engine::MovieBase* movie() const { return m_movie; }
+    engine::Movie* movie() const { return m_movie; }
     const std::string& moviePath() const { return m_moviePath; }
     // The path App::PlayMovieInComponent gives before Release and Initialize.
     void setMoviePath(const std::string& path) { m_moviePath = path; }
@@ -90,7 +90,7 @@ public:
     std::int32_t parentStateRequired() const { return m_parentStateRequired; }
 
 protected:
-    engine::MovieBase* m_movie = nullptr;      // +0x94
+    engine::Movie* m_movie = nullptr;          // +0x94
     std::string m_moviePath;                   // +0x98 "Movie"
     std::string m_target;                      // +0xa4 "Target"
     Rgba8 m_colour = {0x80, 0x80, 0x80, 0xff}; // +0xb0 "MovieColor"

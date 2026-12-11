@@ -29,8 +29,6 @@ class TextWriter;
 
 namespace ma::game {
 
-class EventInstance;
-
 class MAComponentDebugText : public MAComponent {
 public:
     // The number of colour and alpha entries, indexed by state.
@@ -52,6 +50,10 @@ public:
     static std::unique_ptr<engine::RuntimeObj> create();
     // The class id (the RuntimeClass id global 0x00383a80).
     static std::uint32_t staticClassId();
+    // OpenMA: the component as this class (IsKindOf), null otherwise; the
+    // front end (unit G32) makes its texts by class id and writes their
+    // fields.
+    static MAComponentDebugText* from(engine::GoGuiComponent* component);
 
     // slot 0 MA 0x0008c7e0 MAComponentDebugText::GetRuntimeClass (descriptor 0x34aef4)
     const moe::ClassInfo& runtimeClass() const override;
@@ -106,6 +108,11 @@ public:
     // restarted.
     void setTextA(std::string_view text);
 
+    // MA 0x0008ce60: unless the typing is skipped, done cleared, no
+    // character shown and the next-character time the game time (rounded to
+    // float). SetText, SetTextW and SetTextA inline the same code; the
+    // mission briefing (unit G32) calls it.
+    void restartTyping();
     // MA 0x0008c840: done typing (or typing at once).
     bool isTypingDone() const;
     // MA 0x0008c860: typing skipped and done.
@@ -124,7 +131,8 @@ public:
     // +0xc1: the mission briefing (unit G33) skips the typing with it.
     void setTypingSkipped(bool on) { m_skipTyping = on; }
     const std::string& typingSoundEvent() const { return m_typingSoundEvent; }
-    EventInstance* typingSound() const { return m_typingSound; }
+    // The typing sound's ChatterBox handle (0: none).
+    std::uint32_t typingSound() const { return m_typingSound; }
     std::int32_t horizontalJustification() const { return m_hJustify; }
     std::int32_t verticalJustification() const { return m_vJustify; }
     bool textFromId() const { return m_textFromId; }
@@ -135,13 +143,29 @@ public:
     float stateAlpha(std::size_t state) const { return m_alphas[state]; }
     bool additive() const { return m_additive; }
     bool shadow() const { return m_shadow; }
-    engine::TextWriter* writer() const { return m_writer; }
+    engine::TextWriter* writer() const { return m_writer.get(); }
+
+    // The front end's direct writes of the fields (unit G32: MA 0x000851a0
+    // MAFrontEnd::CreateTextForm, MA 0x00084e60, the briefing and the HUD
+    // screen): "FontPath" (+0x94); a state's colour (+0xde + 4 * state) and
+    // alpha (+0xf8 + 4 * state), nothing for a state outside 0-5; the
+    // justification (+0xd4, +0xd8); every state's alpha; the typing done
+    // byte (+0xc0).
+    void setFontPath(std::string_view path) { m_fontPath = path; }
+    void setStateColour(std::size_t state, const Rgba8& colour, float alpha) {
+        if (state >= kStateColours)
+            return;
+        m_colours[state] = colour;
+        m_alphas[state] = alpha;
+    }
+    void setJustification(std::int32_t horizontal, std::int32_t vertical) {
+        m_hJustify = horizontal;
+        m_vJustify = vertical;
+    }
+    void setAllAlphas(float alpha) { m_alphas.fill(alpha); }
+    void setTypingDone(bool on) { m_typingDone = on; }
 
 private:
-    // MA 0x0008ce60: unless the typing is skipped, done cleared, no
-    // character shown and the next-character time the game time (rounded to
-    // float). SetText, SetTextW and SetTextA inline the same code.
-    void restartTyping();
     // MA 0x0008c890: the typing sound stopped.
     void stopTypingSound();
     // MA 0x0008ce90: the typing sound event played, when it is set and the
@@ -164,7 +188,7 @@ private:
     std::int32_t m_charsShown = 0;              // +0xbc "NumCharsDisplayed"
     bool m_typingDone = false;                  // +0xc0
     bool m_skipTyping = false;                  // +0xc1
-    EventInstance* m_typingSound = nullptr;     // +0xc4
+    std::uint32_t m_typingSound = 0;            // +0xc4 the ChatterBox handle
     std::string m_typingSoundEvent;             // +0xc8 "TypingSoundEvent"
     std::int32_t m_hJustify = 0;                // +0xd4 "HorizontalJustification" (0 left, 1 centre, 2 right)
     std::int32_t m_vJustify = 0;                // +0xd8 "VerticalJustification" (0 top, 1 centre, 2 bottom)
@@ -174,7 +198,7 @@ private:
     std::array<float, kStateColours> m_alphas;  // +0xf8 "FontAlpha0-5"
     bool m_additive = false;                    // +0x110 "AdditiveBlend"
     bool m_shadow = true;                       // +0x111 "FontShadow"
-    engine::TextWriter* m_writer = nullptr;     // +0x114
+    std::unique_ptr<engine::TextWriter> m_writer; // +0x114 (0x40 bytes)
 };
 
 } // namespace ma::game

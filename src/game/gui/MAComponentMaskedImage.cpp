@@ -5,14 +5,12 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgTexture.h"
-#include "game/gui/G34Pending.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "moe/PropertyBag.h"
 
 #include <bit>
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 namespace {
 // 1/255 as the executable stores it (the float 0x3b808081 at 0x002e97f4).
@@ -87,7 +85,7 @@ bool MAComponentMaskedImage::initialize() {
             m_material = nullptr;
         }
         renderer->createMaterial(1, &m_material); // slot 13
-        // OpenMA: null while unit E05 (the materials) is pending.
+        // OpenMA: a renderer that made no material (a test's) leaves it null.
         if (m_material != nullptr)
             m_material->setTexture(engine::MaterialTextureBinding{texture, true}); // slot 15
         texture->release();                                                        // slot 10
@@ -136,7 +134,7 @@ bool MAComponentMaskedImage::render() {
         return true;
     engine::mgD3DRenderer* renderer = nullptr;
     engine::mgD3DRenderer::getChecked(&renderer);
-    engine::Sprite2DMgr* sprites = pending::SpriteBatch_Get();
+    engine::Sprite2DMgr* sprites = engine::Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
     // The reference: 0 below 0, the maximum above it (ordered: NaN is kept).
     float reference = 0.0f;
     if (m_reference < 0.0f)
@@ -156,8 +154,8 @@ bool MAComponentMaskedImage::render() {
     renderer->setStencilOps(2, 2, 0); // slot 27
     renderer->setCompareFunc(3, 0);   // slot 26
     renderer->setCompareFunc(1, 2);
-    pending::Sprite2D_DrawMaterial(sprites, m_maskMaterial, 0.0f, 0.0f, 1.0f, 1.0f, viewport(),
-                                   Rgba8{0x80, 0x80, 0x80, 0xff});
+    sprites->drawImage(m_maskMaterial, 0.0f, 0.0f, 1.0f, 1.0f, rectInts(viewport()).data(),
+                       0xff808080u); // MA 0x00048c40
     // The image where the stencil was written.
     renderer->enableTest(3, true);
     renderer->setRenderMode(1, true);
@@ -167,7 +165,7 @@ bool MAComponentMaskedImage::render() {
     renderer->setAlphaTest(false, 0.0f);
     const Rgba8 colour = {m_colour[0], m_colour[1], m_colour[2], static_cast<std::uint8_t>(m_alpha)};
     applyRenderState();
-    pending::Sprite2D_DrawMaterial(sprites, m_material, 0.0f, 0.0f, 1.0f, 1.0f, viewport(), colour);
+    sprites->drawImage(m_material, 0.0f, 0.0f, 1.0f, 1.0f, rectInts(viewport()).data(), packColour(colour));
     renderer->enableTest(3, false);
     renderer->setRenderMode(2, true);
     return true;

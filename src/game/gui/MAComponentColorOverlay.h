@@ -35,6 +35,8 @@ public:
     static std::unique_ptr<engine::RuntimeObj> create();
     // The class id (the RuntimeClass id global 0x00384208).
     static std::uint32_t staticClassId();
+    // OpenMA: the component as this class (IsKindOf), null otherwise.
+    static MAComponentColorOverlay* from(engine::GoGuiComponent* component);
 
     // slot 0 MA 0x000a5350 MAComponentColorOverlay::GetRuntimeClass (descriptor 0x34b920)
     const moe::ClassInfo& runtimeClass() const override;
@@ -81,6 +83,23 @@ public:
     // ControllerMonitor's): the overlay colour, and its alpha byte times
     // 1/255 as the overlay alpha.
     void setOverlayColour(const Rgba8& colour);
+
+    // The front end's direct writes of the fields (unit G32: the popups of
+    // MA 0x000854c0 MAFrontEnd::CreatePopupForm): the overlay colour and
+    // alpha (+0x99, +0xa0), the frame on or off (+0xa4), its inset,
+    // thickness, colour and alpha (+0xa8..+0xb4), the blending (+0xb8).
+    void setOverlay(const Rgba8& colour, float alpha) {
+        m_overlayColour = colour;
+        m_overlayAlpha = alpha;
+    }
+    void setFrameEnabled(bool on) { m_frameEnabled = on; }
+    void setFrameStyle(std::int32_t inset, std::int32_t thickness, const Rgba8& colour, float alpha) {
+        m_frameInset = inset;
+        m_frameThickness = thickness;
+        m_frameColour = colour;
+        m_frameAlpha = alpha;
+    }
+    void setBlending(std::int32_t blending) { m_blending = blending; }
 
     std::uint32_t playerId() const { return m_playerId; }
     bool displayOnlyWhenZoomed() const { return m_onlyWhenZoomed; }

@@ -2,13 +2,13 @@
 
 #include "core/Timer.h"
 #include "engine/bootstrap/Registry.h"
-#include "game/gui/G34Pending.h"
+#include "engine/movie/Movie.h"
+#include "engine/movie/MovieManager.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/gui/MAComponentMovie.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 // MA 0x000b1230 MAComponentSprite::ctor
 MAComponentSprite::MAComponentSprite() {
@@ -69,11 +69,11 @@ bool MAComponentSprite::initialize() {
     if (!GoGuiComponent::initialize())
         return false;
     if (!m_spriteFile.empty()) {
-        pending::MovieManager_Get();
-        if (!pending::MovieDesc_Load(m_spriteFile, &m_sprite))
+        engine::MovieManager* movies = engine::MovieManager::get(nullptr); // MA 0x00206640
+        if (!movies->loadDescriptor(m_spriteFile, &m_sprite))              // MA 0x002066b0
             return false;
         if (!m_autoPlay)
-            pending::Movie_Pause(m_sprite); // slot 4
+            m_sprite->pause(); // slot 4
     }
     return true;
 }
@@ -92,14 +92,15 @@ bool MAComponentSprite::render() {
         return false;
     const engine::GoGuiRect r = viewport();
     if (formShowsOutlines())
-        pending::Sprite2D_DrawFrame(pending::SpriteBatch_Get(), r, kOutlineColour);
+        engine::Sprite2DMgr::get()->drawFrame(rectInts(r).data(),
+                                              kOutlineColour); // MA 0x000111d0, 0x00048780
     if (m_sprite == nullptr)
         return true;
     const Rgba8 colour = {m_colour[0], m_colour[1], m_colour[2], static_cast<std::uint8_t>(m_alpha)};
-    pending::Movie_SetRect(m_sprite, r.x, r.y, r.width, r.height); // slot 12
-    pending::Movie_SetColor(m_sprite, colour);                     // slot 14
-    pending::Movie_SetBlending(m_sprite, m_blending);              // slot 21
-    pending::Movie_Draw(m_sprite);                                 // slot 22
+    m_sprite->setRect(r.x, r.y, r.width, r.height); // slot 12
+    m_sprite->setColor(colour);                     // slot 14
+    m_sprite->setBlend(m_blending);                 // slot 21
+    m_sprite->draw();                               // slot 22
     return true;
 }
 
@@ -110,28 +111,28 @@ bool MAComponentSprite::update() {
     if (m_sprite == nullptr)
         return true;
     if (m_fixedFrame >= 0) {
-        pending::Movie_GotoFrame(m_sprite, m_fixedFrame); // slot 7
+        m_sprite->gotoFrame(m_fixedFrame); // slot 7
         return true;
     }
-    const std::int32_t before = pending::Movie_CurrentFrame(m_sprite); // slot 8
+    const std::int32_t before = m_sprite->currentFrame(); // slot 8
     if (!m_playWhilePaused) {
-        pending::Movie_Update(m_sprite); // slot 20
+        m_sprite->update(); // slot 20
     } else {
-        const std::int32_t frames = pending::Movie_FrameCount(m_sprite); // slot 17
+        const std::int32_t frames = m_sprite->frameCount(); // slot 17
         if (frames > 1) {
-            const float duration = static_cast<float>(pending::Movie_Duration(m_sprite)); // slot 18, stored
-            const X87 elapsed = realClockSeconds() - static_cast<X87>(m_lastStepTime);    // MA 0x0001f070
+            const float duration = static_cast<float>(m_sprite->duration());           // slot 18, stored
+            const X87 elapsed = realClockSeconds() - static_cast<X87>(m_lastStepTime); // MA 0x0001f070
             // Ordered less (`test ah, 5 / jp`): NaN does not step.
             if (static_cast<X87>(duration) / static_cast<X87>(frames) < elapsed) {
-                const std::int32_t current = pending::Movie_CurrentFrame(m_sprite);
-                pending::Movie_GotoFrame(m_sprite, (current + 1) % frames);
+                const std::int32_t current = m_sprite->currentFrame();
+                m_sprite->gotoFrame((current + 1) % frames);
                 m_lastStepTime = static_cast<float>(realClockSeconds());
             }
         }
     }
-    const std::int32_t after = pending::Movie_CurrentFrame(m_sprite);
+    const std::int32_t after = m_sprite->currentFrame();
     if (after < before)
-        m_framesAdvanced = pending::Movie_FrameCount(m_sprite) + (after - before);
+        m_framesAdvanced = m_sprite->frameCount() + (after - before);
     else
         m_framesAdvanced = after - before;
     return true;

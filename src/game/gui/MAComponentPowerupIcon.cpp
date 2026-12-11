@@ -4,8 +4,11 @@
 #include "engine/gogui/GoGuiForm.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "game/gui/G34Pending.h"
 #include "game/gui/MAComponentImage.h"
+#include "game/player/GameOptions.h"
+#include "game/player/MAPlayer.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -90,20 +93,22 @@ bool MAComponentPowerupIcon::render() {
     if (!MAComponent::render())
         return false;
     if (formShowsOutlines())
-        pending::Sprite2D_DrawFrame(pending::SpriteBatch_Get(), viewport(), kOutlineColour);
+        engine::Sprite2DMgr::get()->drawFrame(rectInts(viewport()).data(), kOutlineColour); // MA 0x00048780
     // The player's icon and the time left: refreshIcon, in the game frame.
     const float alpha = m_drawAlpha;
     // Skipped only when the alpha equals 0 (ordered: NaN draws).
     if (m_texture == nullptr || alpha == 0.0f)
         return true;
-    engine::Sprite2DMgr* sprites = pending::SpriteBatch_Get();
+    engine::Sprite2DMgr* sprites = engine::Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
     std::int32_t width = 0;
     std::int32_t height = 0;
     m_texture->getSize(&width, &height); // slot 3
     const engine::GoGuiRect source = MAComponentImage::sourceRect(m_source, width, height);
     const auto alphaByte = static_cast<std::uint8_t>(ftol32(static_cast<X87>(alpha) * 128.0f));
     const Rgba8 colour = {m_colour[0], m_colour[1], m_colour[2], alphaByte};
-    pending::Sprite2D_DrawTexture(sprites, m_texture, source, viewport(), colour, m_blending);
+    // MA 0x00048d00, the colour's bytes as one dword.
+    sprites->drawTexture(m_texture, rectInts(source).data(), rectInts(viewport()).data(), packColour(colour),
+                         m_blending);
     return true;
 }
 
@@ -129,15 +134,15 @@ void MAComponentPowerupIcon::setIcon(std::int32_t icon) {
 // The game-frame part of MA 0x000a4330 MAComponentPowerupIcon::Render
 void MAComponentPowerupIcon::refreshIcon() {
     m_drawAlpha = m_alpha;
-    if (!pending::GameOptions_InGame())
+    if (GameOptions::get().game() == nullptr) // MA 0x000e5620, +0x124
         return;
-    engine::MoeEntity* player = pending::PlayerList_GetLocal(m_playerId);
+    MAPlayer* player = PlayerList::local(static_cast<std::int32_t>(m_playerId)); // MA 0x000d2e70
     if (player == nullptr)
         return;
-    const std::int32_t icon = pending::MAPlayer_PowerupIcon(player, m_slot);
+    const std::int32_t icon = player->powerupTimerId(m_slot); // MA 0x000d2560
     if (icon != m_icon)
         setIcon(icon);
-    const X87 left = pending::MAPlayer_PowerupTimeLeft(player, m_slot, m_fadeTime);
+    const X87 left = player->powerupTimeLeft(m_slot, m_fadeTime); // MA 0x000d2fe0
     m_drawAlpha = static_cast<float>(left / static_cast<X87>(m_fadeTime) * static_cast<X87>(m_alpha));
 }
 

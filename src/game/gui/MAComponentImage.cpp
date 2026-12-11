@@ -3,14 +3,12 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
-#include "game/gui/G34Pending.h"
+#include "engine/sprite/Sprite2DMgr.h"
 #include "moe/PropertyBag.h"
 
 #include <algorithm>
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 // MA 0x0008f1a0 MAComponentImage::ctor
 MAComponentImage::MAComponentImage() {
@@ -28,6 +26,12 @@ std::unique_ptr<engine::RuntimeObj> MAComponentImage::create() {
 std::uint32_t MAComponentImage::staticClassId() {
     static const std::uint32_t id = engine::classId("MAComponentImage");
     return id;
+}
+
+MAComponentImage* MAComponentImage::from(engine::GoGuiComponent* component) {
+    return component != nullptr && component->isKindOf(staticClassId())
+               ? static_cast<MAComponentImage*>(component)
+               : nullptr;
 }
 
 // MA 0x0008ed60 MAComponentImage::GetRuntimeClass
@@ -94,13 +98,15 @@ bool MAComponentImage::render() {
         return false;
     if (m_texture == nullptr)
         return true;
-    engine::Sprite2DMgr* sprites = pending::SpriteBatch_Get();
+    engine::Sprite2DMgr* sprites = engine::Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
     std::int32_t width = 0;
     std::int32_t height = 0;
     m_texture->getSize(&width, &height); // slot 3
     const engine::GoGuiRect source = sourceRect(m_source, width, height);
     const Rgba8 colour = {m_colour[0], m_colour[1], m_colour[2], static_cast<std::uint8_t>(m_alpha)};
-    pending::Sprite2D_DrawTexture(sprites, m_texture, source, viewport(), colour, m_blending);
+    // MA 0x00048d00, the colour's bytes as one dword.
+    sprites->drawTexture(m_texture, rectInts(source).data(), rectInts(viewport()).data(), packColour(colour),
+                         m_blending);
     return true;
 }
 

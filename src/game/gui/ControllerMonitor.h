@@ -78,6 +78,9 @@ public:
 
     // MA 0x000c39f0 (named MAComponent::Helper_c39f0): a form is attached.
     bool hasForm() const { return m_form != nullptr; }
+    // MA 0x000119d0 (an /OPT:ICF "+0x00 = 0" filed with unit G01): the form
+    // forgotten (MAGoGuiDispatch, unit G32, calls it).
+    void clearForm() { m_form = nullptr; }
     // MA 0x000c3d20 (named MAComponent::Helper_c3d20; OpenMA: Attach): the
     // form kept; for a network check every port counts as connected and the
     // active ports are checked; the lost port found; then, when the form

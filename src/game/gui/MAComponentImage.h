@@ -35,6 +35,8 @@ public:
     static std::unique_ptr<engine::RuntimeObj> create();
     // The class id (the RuntimeClass id global 0x00383a88).
     static std::uint32_t staticClassId();
+    // OpenMA: the component as this class (IsKindOf), null otherwise.
+    static MAComponentImage* from(engine::GoGuiComponent* component);
 
     // slot 0 MA 0x0008ed60 MAComponentImage::GetRuntimeClass (descriptor 0x34af0c)
     const moe::ClassInfo& runtimeClass() const override;
@@ -86,6 +88,9 @@ public:
                                         std::int32_t textureHeight);
 
     const std::string& textureName() const { return m_textureName; }
+    // "TextureName" (+0x94) written directly (MA 0x00085280
+    // MAFrontEnd::CreateButtonLegend, unit G32).
+    void setTextureName(std::string_view name) { m_textureName = name; }
     std::int32_t alpha() const { return m_alpha; }
     engine::mgTexture* texture() const { return m_texture; }
     engine::GoGuiRect source() const { return m_source; }
