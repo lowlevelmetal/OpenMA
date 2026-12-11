@@ -55,8 +55,9 @@ Missing table, original functions or areas nothing ports yet.
 | The actions of the level scripts: MAAction and its 19 action classes | [G29](G29-actions.md) | game | 127 | 98 | 1 | 25 | 0 | 0 | 3 | 4 |
 | ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 5 |
 | The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 74 | 2 | 12 | 0 | 1 | 3 | 0 |
+| The campaign and the single-player menus: the campaign runner over campaign.ini, the player profiles and MASave.sav, the profile, set-up, difficulty and keyboard screens, the credits, campaign movies, pause, objectives, attract, options, volume and controller menus, the 'Mech and mission choice and the confirmation dialogs | [G33](G33-campaign-menus.md) | game | 92 | 81 | 0 | 10 | 0 | 0 | 1 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 1 |
-| All | | | 3383 | 2733 | 56 | 361 | 79 | 8 | 146 | 151 |
+| All | | | 3475 | 2814 | 56 | 371 | 79 | 8 | 147 | 151 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit
