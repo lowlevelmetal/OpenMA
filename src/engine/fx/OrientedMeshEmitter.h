@@ -8,7 +8,7 @@
 // the type-0 emitter's; the sprite buffers are never made.
 //
 // Frame rate (PLAN 4.11): drawing takes each particle's blended state
-// (Particle::drawState).
+// (Emitter::drawnParticle).
 
 #include "engine/fx/Emitter.h"
 

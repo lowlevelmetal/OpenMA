@@ -612,8 +612,11 @@ void Emitter::emit(std::uint32_t t) {
                 p->angularVelocity.x = static_cast<float>(static_cast<X87>(jitterAx) + p->angularVelocity.x);
                 p->angularVelocity.y = static_cast<float>(static_cast<X87>(jitterAy) + p->angularVelocity.y);
                 p->angularVelocity.z = static_cast<float>(static_cast<X87>(jitterAz) + p->angularVelocity.z);
-                // OpenMA (frame rate): a new particle is drawn where it is born.
+                // OpenMA (frame rate): a new particle has no previous state;
+                // over its first game frame an attached one is drawn with
+                // the emitter's node (drawnParticle).
                 p->resetPrevious(frame);
+                p->bornFrame = frame;
             }
             m_emitPoint.x = static_cast<float>(static_cast<X87>(step.x) + m_emitPoint.x);
             m_emitPoint.y = static_cast<float>(static_cast<X87>(step.y) + m_emitPoint.y);
@@ -721,6 +724,37 @@ void Emitter::addStat(Sequencer::Stat stat, std::int32_t delta) {
 void Emitter::setStat(Sequencer::Stat stat, std::int32_t value) {
     if (m_sequencer != nullptr) // OpenMA: no sequencer (tests)
         m_sequencer->stats()[static_cast<int>(stat)] = value;
+}
+
+// OpenMA (frame rate): see the header.
+Emitter::DrawnFrame Emitter::drawnFrame(float alpha) const {
+    DrawnFrame f;
+    f.alpha = alpha;
+    f.frame = SceneNode::gameFrame();
+    f.blended = alpha < 1.0f;
+    const SceneNode* node = m_sequencer != nullptr ? m_sequencer->ownerNode() : nullptr;
+    // Only attached particles are drawn with the node (drawnParticle).
+    if (!f.blended || node == nullptr || !m_attached)
+        return f;
+    const Vec3 now = node->world().row(3);
+    const Vec3 drawn = node->drawWorld(alpha).row(3);
+    f.newbornShift = drawn - now;
+    // A node drawn blended carries the attached particles' own blend.
+    if (node->movedLastGameFrame() && !node->drawsBlended()) {
+        const Vec3 before = node->previousWorld().row(3);
+        const Vec3 blended = before + (now - before) * alpha;
+        f.attachedShift = drawn - blended;
+    }
+    return f;
+}
+
+// OpenMA (frame rate): see the header.
+Particle Emitter::drawnParticle(const Particle& p, const DrawnFrame& f) const {
+    Particle d = p.drawState(f.alpha, f.frame);
+    if (!f.blended || !m_attached)
+        return d;
+    d.position = d.position + (p.bornFrame + 1 == f.frame ? f.newbornShift : f.attachedShift);
+    return d;
 }
 
 Vec3 Emitter::sequencerPosition() const {

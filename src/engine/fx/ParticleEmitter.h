@@ -9,7 +9,7 @@
 // sprites.
 //
 // Frame rate (PLAN 4.11): drawing writes each particle's state blended
-// between the last two game frames (Particle::drawState); the game frame's
+// between the last two game frames (Emitter::drawnParticle); the game frame's
 // state is unchanged.
 
 #include "engine/fx/Emitter.h"

@@ -5,6 +5,9 @@
 #include "core/Random.h"
 #include "engine/bootstrap/StaticObjects.h"
 #include "engine/core/GameTimer.h"
+#include "engine/fx/Emitter.h"
+#include "engine/fx/FxSceneNode.h"
+#include "engine/fx/Particle.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/Blend.h"
@@ -30,6 +33,8 @@
 #include <cstdlib>
 #include <format>
 #include <memory>
+#include <unordered_map>
+#include <vector>
 
 namespace ma::game::frame_log {
 namespace {
@@ -108,16 +113,84 @@ void countMoves(const engine::SceneNode& n, Moves& m) {
             m.longestJump = std::max(m.longestJump, d.length());
             const Mat44& a = n.previousWorld();
             const Mat44& b = n.world();
-            m.details +=
-                std::format(" J type={} name={} parent={} move={:.3f} from={} to={} rows={:.3f}/{:.3f}\n",
-                            static_cast<int>(n.type()), n.name().empty() ? "-" : n.name(),
-                            n.parent() != nullptr && !n.parent()->name().empty() ? n.parent()->name() : "-",
-                            d.length(), vec(a.row(3)), vec(b.row(3)), a.row(0).length(), b.row(0).length());
+            m.details += std::format(
+                " J type={} name={} parent={} move={:.3f} from={} to={} rows={:.3f}/{:.3f} drawn={}\n",
+                static_cast<int>(n.type()), n.name().empty() ? "-" : n.name(),
+                n.parent() != nullptr && !n.parent()->name().empty() ? n.parent()->name() : "-", d.length(),
+                vec(a.row(3)), vec(b.row(3)), a.row(0).length(), b.row(0).length(),
+                n.drawsOnParent() ? "on-parent" : "as-is");
         }
     }
     for (const engine::SceneNode* c : n.children())
         if (c != nullptr)
             countMoves(*c, m);
+}
+
+// OPENMA_DEBUG_FRAME_LOG_PARTS (docs/framerate.md 3.11), read once: "1"
+// for the drawn parts of the player's vehicle, any other text for those of
+// every scene node of that name (another vehicle's body: Vmil_Karnov_Body);
+// empty when unset.
+const std::string& partsSetting() {
+    static const std::string value = [] {
+        const char* v = std::getenv("OPENMA_DEBUG_FRAME_LOG_PARTS");
+        return std::string(v != nullptr ? v : "");
+    }();
+    return value;
+}
+
+// The N and P lines of a drawn frame: every model part, light and effect
+// node under `n` and every particle of the effects, where they are drawn in
+// the vehicle's drawn frame (`toVehicle`, the inverse of its drawn matrix).
+// A particle is numbered when first seen and again when it is born again
+// (the pool gave its record out again).
+void logParts(const engine::SceneNode& n, const Mat44& toVehicle, float alpha, std::string& out) {
+    using Type = engine::SceneNodeType;
+    // What the cull pass reaches (SceneRenderer::cullAndSubmit): the
+    // traversed nodes, their active children; the visible ones are drawn.
+    if ((n.flags() & engine::node_flags::kTraverse) == 0)
+        return;
+    const Type type = n.type();
+    if ((n.flags() & engine::node_flags::kVisible) == 0) {
+        // Not drawn; its children may be.
+    } else if (type == Type::Object3D || type == Type::Facing || type == Type::Light ||
+               type == Type::FxNode) {
+        // As RenderItem::drawnWorld at the drawn frame's alpha (reset to 1 after the drawing).
+        const Mat44 drawn = alpha < 1.0f ? n.drawWorld(alpha) : n.world();
+        const Vec3 p = toVehicle.transformPoint(drawn.row(3));
+        out += std::format(" N {}:{} {}\n", n.serial(), n.name().empty() ? "-" : n.name(), vec(p));
+    }
+    if (type == Type::FxNode && (n.flags() & engine::node_flags::kVisible) != 0) {
+        struct Seen {
+            std::uint64_t id = 0;
+            std::uint32_t born = 0;
+        };
+        static std::unordered_map<const engine::mgfx::Particle*, Seen> seen;
+        static std::uint64_t nextId = 0;
+        const auto& fx = static_cast<const engine::mgfx::SceneNode&>(n);
+        if (const engine::mgfx::Sequencer* s = fx.sequencer()) {
+            for (std::size_t e = 0; e < s->emitters().size(); ++e) {
+                const engine::mgfx::Emitter& emitter = *s->emitters()[e];
+                // As the emitters draw them (Emitter::drawnParticle).
+                const engine::mgfx::Emitter::DrawnFrame drawnAt = emitter.drawnFrame(alpha);
+                for (const engine::mgfx::Particle* p : emitter.particles()) {
+                    if (p == nullptr)
+                        continue;
+                    Seen& entry = seen[p];
+                    if (entry.id == 0 || p->bornFrame != entry.born)
+                        entry.id = ++nextId;
+                    entry.born = p->bornFrame;
+                    const engine::mgfx::Particle d = emitter.drawnParticle(*p, drawnAt);
+                    out += std::format(" P {}:{}/{} {} {:.4f} {}\n", n.serial(), n.name(), e, entry.id,
+                                       p->age, vec(toVehicle.transformPoint(d.position)));
+                }
+            }
+        }
+    }
+    engine::ChildIterator it = 0;
+    n.childBegin(it, engine::kActiveChildren);
+    for (const engine::SceneNode* c = n.childNext(it, engine::kActiveChildren); c != nullptr;
+         c = n.childNext(it, engine::kActiveChildren))
+        logParts(*c, toVehicle, alpha, out);
 }
 
 void hashRandom(const MTRandom& r, Fnv& h) {
@@ -167,6 +240,36 @@ LogFile& logFile() {
 void write(const std::string& line) {
     if (std::FILE* f = logFile().file)
         std::fwrite(line.data(), 1, line.size(), f);
+}
+
+// Every node named `name` under `n` (and `n`), in tree order. (FindAll
+// lower-cases the name and compares with case, as the original does.)
+void collectNamed(engine::SceneNode& n, std::string_view name, std::vector<engine::SceneNode*>& out) {
+    if (n.name() == name)
+        out.push_back(&n);
+    for (engine::SceneNode* c : n.children())
+        if (c != nullptr)
+            collectNamed(*c, name, out);
+}
+
+// The parts OPENMA_DEBUG_FRAME_LOG_PARTS asks for, each subtree in the
+// frame of its own top node as drawn at `alpha`.
+void logPartsOf(float alpha, std::string& out) {
+    const std::string& setting = partsSetting();
+    if (setting.empty())
+        return;
+    std::vector<engine::SceneNode*> tops;
+    if (setting == "1") {
+        if (MACorporal* vehicle = playerVehicle(); vehicle != nullptr && vehicle->sceneNode() != nullptr)
+            tops.push_back(vehicle->sceneNode());
+    } else if (engine::SceneMgr* mgr = World::get().sceneMgr(); mgr != nullptr && mgr->root() != nullptr) {
+        collectNamed(*mgr->root(), setting, tops);
+    }
+    for (const engine::SceneNode* top : tops) {
+        Mat44 toTop = alpha < 1.0f ? top->drawWorld(alpha) : top->world();
+        toTop.invert();
+        logParts(*top, toTop, alpha, out);
+    }
 }
 
 } // namespace
@@ -246,6 +349,7 @@ void drawnFrame(std::uint64_t index, double wall, double sim, std::uint64_t game
         }
     }
     line += '\n';
+    logPartsOf(a, line);
     write(line);
 }
 

@@ -148,11 +148,14 @@ So OpenMA separates the two halves of the original frame:
   game frame / the game frame's length). This follows OpenMM2's StepHistory
   (`game/Interpolation.h` in OpenMM2):
   - scene nodes' world matrices: positions lerped, orientations slerped,
-    scales lerped, and a move larger than a jump limit drawn without blending
+    scales lerped; a move larger than a jump limit, or a node with nothing
+    to blend from, drawn on its parent's drawn matrix (as it is under the
+    root)
   - the cameras
   - animated models, through their bone nodes' world matrices (the pose is
     sampled at the game frame's clock)
-  - particle positions and sizes
+  - particle positions and sizes; an attached particle (a newborn one
+    included) with the effect's drawn node
   - time-driven sprite and UV animation
 
   Menus and the HUD show the state of the last game frame. The input is
@@ -232,10 +235,16 @@ frame after each whole game frame (`App::gameFrame`,
 (the effects' update, the Execute pass) blends too, and a game frame without
 a scene update (the game paused) ends as well, so that the last moves are not
 blended again. A move far beyond the node's previous one (a teleport, a
-respawn) is drawn as it is. A switch updates only its selected child, so a
-child it selects again (a LOD, a damage state) starts where Select's update
-puts it (`SceneNode::settlePreviousWorld`) rather than blending from where it
-was left.
+respawn), or a turn too far to blend (a fan's 133 degrees a game frame), is
+not blended: the node is drawn on its parent, its place on the parent as the
+game frame left it on the parent's drawn matrix, so that a spinning fan or a
+muzzle flash put on a hardpoint stays with the walking 'Mech; under the root
+or a parent drawn as it is (a teleport moves the subtree) that is the node as
+it is ([framerate.md](framerate.md) 3.11). A switch updates only its selected
+child, so a child it selects again (a LOD, a damage state) starts where
+Select's update puts it (`SceneNode::settlePreviousWorld`), drawn on its
+parent like a node computed for the first time, rather than blending from
+where it was left.
 
 The original's cull pass is not only drawing: a LOD switch picks its child
 there and an animation node wakes up there (its next scene update samples

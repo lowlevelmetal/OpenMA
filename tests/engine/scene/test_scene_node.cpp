@@ -566,6 +566,111 @@ TEST(SceneNodeFrameRate, SameMatrixKeepsTheBlendAndFastMovesBlend) {
     node->destroyTree();
 }
 
+namespace {
+
+// Where `part` is drawn on `carrier` as drawn: the part's drawn matrix in the
+// carrier's drawn frame.
+Mat44 drawnOn(const SceneNode& part, const SceneNode& carrier, float alpha) {
+    Mat44 toCarrier = carrier.drawWorld(alpha);
+    toCarrier.invert();
+    return part.drawWorld(alpha) * toCarrier;
+}
+
+void expectMatrixNear(const Mat44& a, const Mat44& b, float tolerance) {
+    for (int r = 0; r < 4; ++r)
+        for (int c = 0; c < 4; ++c)
+            EXPECT_NEAR(a.m[r][c], b.m[r][c], tolerance) << "row " << r << " column " << c;
+}
+
+} // namespace
+
+// OpenMA (frame rate, docs/framerate.md 3.11): a part that turns too far in
+// a game frame to be blended (the Cougar's fans turn 69.8 radians a second,
+// 133 degrees a game frame) is drawn on its parent's drawn matrix: it stays
+// where it sits on the moving model, turned as the game frame left it,
+// instead of being drawn where the game frame put it, up to a game frame's
+// move ahead of the blended model. At alpha 1 it is the game frame's matrix.
+TEST(SceneNodeFrameRate, APartTurningTooFarIsDrawnOnItsParent) {
+    SceneNode* carrier = makeNode("carrier");
+    SceneNode* fan = makeNode("fan");
+    fan->setPosition({0.0f, 2.0f, -1.0f});
+    carrier->addChild(fan);
+    carrier->updateTransforms(true);
+    SceneNode::finishGameFrame();
+    float spin = 0.0f;
+    for (int frame = 1; frame <= 3; ++frame) {
+        // A game frame: the carrier walks 1 unit and turns 3 degrees.
+        carrier->setPosition({0.0f, 0.0f, static_cast<float>(frame)});
+        Transform heading;
+        heading.setEuler(0.05f * static_cast<float>(frame), 0.0f, 0.0f);
+        carrier->setRotation(heading);
+        spin += 2.3271f; // 69.81317 radians a second over 1001/30000 s
+        Transform turn;
+        turn.setEuler(0.0f, spin, 0.0f);
+        fan->setRotation(turn);
+        carrier->updateTransforms(false);
+        SceneNode::finishGameFrame();
+    }
+    EXPECT_TRUE(carrier->drawsBlended());
+    EXPECT_FALSE(fan->drawsBlended()) << "a turn of 133 degrees is not blended";
+    EXPECT_TRUE(fan->drawsOnParent());
+    Mat44 toCarrier = carrier->world();
+    toCarrier.invert();
+    const Mat44 onCarrier = fan->world() * toCarrier; // where the game frame left it on the carrier
+    for (const float alpha : {0.0f, 0.25f, 0.5f, 0.75f}) {
+        SCOPED_TRACE(alpha);
+        expectMatrixNear(drawnOn(*fan, *carrier, alpha), onCarrier, 2e-5f);
+        EXPECT_NEAR(fan->drawWorld(alpha).m[3][2], carrier->drawWorld(alpha).transformPoint({0, 2, -1}).z,
+                    2e-5f);
+    }
+    expectMatrixEq(fan->drawWorld(1.0f), fan->world());
+    carrier->destroyTree();
+}
+
+// OpenMA (frame rate): a node with no matrix to blend from, computed for the
+// first time under a moving parent (a muzzle flash put on a 'Mech's
+// hardpoint as it fires), is drawn on its parent too, and so are its
+// children. Under a parent that is drawn as it is (a teleport moves the
+// whole subtree), or under the root, the node is drawn as it is.
+TEST(SceneNodeFrameRate, ANewNodeOnAMovingParentIsDrawnOnIt) {
+    SceneNode* carrier = makeNode("carrier");
+    carrier->updateTransforms(true);
+    SceneNode::finishGameFrame();
+    carrier->setPosition({0.0f, 0.0f, 1.0f});
+    carrier->updateTransforms(false);
+    SceneNode::finishGameFrame();
+    // The next game frame: the carrier moves on and the flash is put on it.
+    SceneNode* flash = makeNode("flash");
+    flash->setPosition({1.0f, 0.0f, 3.0f});
+    SceneNode* glow = makeNode("glow");
+    glow->setPosition({0.0f, 0.5f, 0.0f});
+    flash->addChild(glow);
+    carrier->addChild(flash);
+    carrier->setPosition({0.0f, 0.0f, 2.0f});
+    carrier->updateTransforms(false);
+    SceneNode::finishGameFrame();
+    EXPECT_FALSE(flash->drawsBlended());
+    EXPECT_TRUE(flash->drawsOnParent());
+    EXPECT_TRUE(glow->drawsOnParent());
+    for (const float alpha : {0.0f, 0.5f}) {
+        SCOPED_TRACE(alpha);
+        const float z = carrier->drawWorld(alpha).m[3][2];
+        EXPECT_FLOAT_EQ(z, 1.0f + alpha);
+        EXPECT_NEAR(flash->drawWorld(alpha).m[3][2], z + 3.0f, 1e-6f);
+        EXPECT_NEAR(glow->drawWorld(alpha).m[3][2], z + 3.0f, 1e-6f);
+        EXPECT_NEAR(glow->drawWorld(alpha).m[3][1], 0.5f, 1e-6f);
+    }
+    // The carrier teleports: everything is drawn where it lands.
+    carrier->setPosition({0.0f, 0.0f, 900.0f});
+    carrier->updateTransforms(false);
+    SceneNode::finishGameFrame();
+    EXPECT_FALSE(carrier->drawsBlended());
+    EXPECT_TRUE(flash->drawsOnParent());
+    expectMatrixEq(flash->drawWorld(0.5f), flash->world());
+    expectMatrixEq(glow->drawWorld(0.5f), glow->world());
+    carrier->destroyTree();
+}
+
 // MA 0x0004ba60 SceneMgr::SceneMgr, 0x0004be50 Init, 0x0004bd00 Shutdown,
 // 0x0004b7f0/0x0004b810 the global parameters, 0x0004b9c0 UnregisterCamera
 TEST(SceneManager, InitFailsCleanlyWithoutARenderer) {

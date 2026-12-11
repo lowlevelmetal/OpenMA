@@ -183,8 +183,7 @@ void ParticleEmitter::renderSprites() {
         m_batch->setVertexData(buffer);
     auto* vertices = static_cast<SpriteVertex*>(buffer->lock(kSpriteLockFlags));
     const std::uint32_t capacity = m_capacity;
-    const float alpha = RenderItem::drawAlpha();
-    const std::uint32_t frame = SceneNode::gameFrame();
+    const DrawnFrame drawnAt = drawnFrame(RenderItem::drawAlpha()); // OpenMA (frame rate)
     std::uint32_t written = 0;
     for (auto it = m_particles.begin(); written < capacity && it != m_particles.end(); ++it) {
         SpriteVertex vertex;
@@ -192,7 +191,7 @@ void ParticleEmitter::renderSprites() {
         // particles of one emitter with different lifetimes); it is written
         // as an empty vertex here.
         if (const Particle* p = *it) {
-            const Particle d = p->drawState(alpha, frame); // OpenMA (frame rate)
+            const Particle d = drawnParticle(*p, drawnAt); // OpenMA (frame rate)
             vertex.x = d.position.x;
             vertex.y = d.position.y;
             vertex.z = d.position.z;
@@ -273,12 +272,11 @@ void ParticleEmitter::renderMeshes() {
     auto* vertices = static_cast<SpriteVertex*>(buffer->lock(kSpriteLockFlags));
     bool drawn = false;
     const std::int32_t vertexCount = mesh->vertexCount();
-    const float alpha = RenderItem::drawAlpha();
-    const std::uint32_t frame = SceneNode::gameFrame();
+    const DrawnFrame drawnAt = drawnFrame(RenderItem::drawAlpha()); // OpenMA (frame rate)
     for (const Particle* p : m_particles) {
         if (p == nullptr) // OpenMA: the original reads through a hole
             continue;
-        const Particle d = p->drawState(alpha, frame); // OpenMA (frame rate)
+        const Particle d = drawnParticle(*p, drawnAt); // OpenMA (frame rate)
         const auto dz = static_cast<float>(static_cast<X87>(d.position.z) - eye.z);
         const auto dy = static_cast<float>(static_cast<X87>(d.position.y) - eye.y);
         const auto dx = static_cast<float>(static_cast<X87>(d.position.x) - eye.x);

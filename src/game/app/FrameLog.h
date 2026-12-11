@@ -12,10 +12,13 @@
 //     scene=<hash>/<nodes> rnd=<hash> moved=<nodes> jumps=<nodes>
 //     longest=<units> cam=<x y z> mech=<x y z>
 //    J type=<t> name=<n> parent=<n> move=<units> from=<x y z> to=<x y z>
-//      rows=<scale before>/<after>              (a node drawn unblended)
+//      rows=<scale before>/<after> drawn=on-parent|as-is
+//                                               (a node drawn unblended)
 //   D <drawn frame> wall=<s> sim=<s> gf=<game frames run> a=<alpha>
 //     views=<n> va=<alpha> cam=<x y z> fwd=<x y z> mech=<x y z>
 //     mfwd=<x y z> mview=<x y z> torso=<x y z> tfwd=<x y z>
+//    N <serial>:<name> <x y z>                  (OPENMA_DEBUG_FRAME_LOG_PARTS)
+//    P <serial>:<effect>/<emitter> <id> <age> <x y z>
 //
 // The G line's camera and 'Mech are the game frame's (the current world
 // matrices); moved counts the nodes whose world matrix changed in it and
@@ -24,7 +27,13 @@
 // forward axis), the 'Mech's nodes blended by the drawn frame's alpha, and
 // the 'Mech's position in that view (x right, y up, z ahead). `sim` is the
 // real time the game clock was told (the synthetic one with
-// OPENMA_DEBUG_DISPLAY_RATE). tools/framerate/framelog.py reads it.
+// OPENMA_DEBUG_DISPLAY_RATE). A J line's `drawn` says whether the node is
+// drawn on its parent's drawn matrix or as it is (SceneNode::drawWorld).
+// With OPENMA_DEBUG_FRAME_LOG_PARTS set, each D line is followed by the
+// player vehicle's drawn parts (N: every model part, light and effect node
+// the cull pass draws) and the particles of its effects (P, numbered as
+// they are born), where they are drawn in the vehicle's drawn frame
+// (docs/framerate.md 3.11). tools/framerate/framelog.py reads it.
 
 #include <cstdint>
 #include <string>

@@ -358,14 +358,24 @@ public:
 
     // OpenMA (frame rate): the world matrix to draw at `alpha` between the
     // end of the previous game frame (0) and of the last one (1). A node whose
-    // matrix did not change in the last game frame, or whose change is a jump
-    // (isJump, its distance limit raised by twice the node's move in the game
-    // frame before, so that what keeps moving fast stays blended), is drawn as
-    // it is.
+    // matrix did not change in the last game frame is drawn as it is. One
+    // whose change is a jump (isJump, its distance limit raised by twice the
+    // node's move in the game frame before, so that what keeps moving fast
+    // stays blended), or that has no matrix to blend from (computed for the
+    // first time, or a switch's child selected again), is drawn on its
+    // parent: its place relative to the parent as the game frame left it, on
+    // the parent's drawn matrix. A part that turns too far in a game frame to
+    // be blended (a fan, a propeller), a muzzle flash or an effect attached
+    // to a moving hardpoint so stays with what carries it instead of being
+    // drawn a game frame ahead of it; under the root (or under a parent that
+    // is itself drawn as it is: a teleport moves the whole subtree) that is
+    // the node as it is.
     Mat44 drawWorld(float alpha) const;
     // Whether drawWorld blends (the node moved in the last game frame, not by
     // a jump).
     bool drawsBlended() const;
+    // Whether drawWorld draws the node on its parent (see drawWorld).
+    bool drawsOnParent() const;
     // OpenMA: a game frame is done (the frame driver calls it after each
     // whole game frame, App::gameFrame); the world-matrix changes from now on
     // are the next game frame's. A node's first change in a game frame keeps
@@ -382,10 +392,11 @@ public:
     // previousWorld(), which drawWorld blends from unless the move is a jump).
     bool movedLastGameFrame() const { return m_previousFrame + 1 == gameFrame() && m_previousValid; }
     // OpenMA (frame rate): the current world matrix is where the node starts,
-    // not a move to blend: it becomes the previous one of the game frame the
-    // changes now belong to. For a node that was not kept up to date while it
-    // was not drawn (the subtree of a switch's newly selected child), whose
-    // previous matrix is that of its last update.
+    // not a move to blend: the node is drawn on its parent for the game frame
+    // the changes now belong to (drawWorld), as a node computed for the first
+    // time. For a node that was not kept up to date while it was not drawn
+    // (the subtree of a switch's newly selected child), whose previous matrix
+    // is that of its last update.
     void settlePreviousWorld();
 
     // OpenMA: the order the scene nodes were made in (1 for the first one of
