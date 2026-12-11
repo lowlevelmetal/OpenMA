@@ -245,6 +245,21 @@ int Window::displayIndex() const {
     return it == ids.end() ? 0 : static_cast<int>(it - ids.begin());
 }
 
+double Window::refreshRate() const {
+    // The exact rate where SDL knows it (59.94 is 60000/1001), else its rounded one.
+    auto rate = [](const SDL_DisplayMode* m) -> double {
+        if (m == nullptr)
+            return 0.0;
+        if (m->refresh_rate_numerator > 0 && m->refresh_rate_denominator > 0)
+            return static_cast<double>(m->refresh_rate_numerator) / m->refresh_rate_denominator;
+        return m->refresh_rate > 0.0f ? static_cast<double>(m->refresh_rate) : 0.0;
+    };
+    if (const double hz = rate(SDL_GetWindowFullscreenMode(m_window)); hz > 0.0)
+        return hz;
+    const SDL_DisplayID id = SDL_GetDisplayForWindow(m_window);
+    return id != 0 ? rate(SDL_GetCurrentDisplayMode(id)) : 0.0;
+}
+
 bool Window::minimized() const { return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_MINIMIZED) != 0; }
 
 bool Window::focused() const { return (SDL_GetWindowFlags(m_window) & SDL_WINDOW_INPUT_FOCUS) != 0; }

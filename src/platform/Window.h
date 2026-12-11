@@ -89,6 +89,10 @@ public:
     float displayScale() const;  // content scale (points->UI scale factor, e.g. 2.0 on HiDPI)
     float pixelDensity() const;  // pixels per point
     int displayIndex() const;    // index into enumerateDisplays()
+    // OpenMA: the refresh rate (Hz) of the display mode the window is shown
+    // in (the exclusive fullscreen mode, else the display's current one); 0
+    // when unknown.
+    double refreshRate() const;
     bool minimized() const;
     bool focused() const;
 

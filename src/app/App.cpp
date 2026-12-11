@@ -367,6 +367,7 @@ int run(const CommandLine& cl) {
     std::string audioDevice = ctx.audio.device;
 
     platform::FrameClock clock;
+    platform::VsyncPacer vsyncPacer; // OpenMA (frame rate): see the frame's dt below
     platform::FrameLimiter limiter;
     limiter.setTargetFps(ctx.display.frameCap);
     int frame = 0;
@@ -396,6 +397,15 @@ int run(const CommandLine& cl) {
         // network game.
 
         double dt = clock.tick();
+        // OpenMA (frame rate, docs/framerate.md): while the presentation waits
+        // for vertical blanks, the time goes out in whole refresh periods, as
+        // the pictures are shown (platform::VsyncPacer); with vsync off it is
+        // the clock's.
+        {
+            const bool vblank = ctx.display.vsync != render::VsyncMode::Off;
+            const double hz = vblank ? ctx.window().refreshRate() : 0.0;
+            dt = vsyncPacer.frame(dt, hz > 0.0 ? 1.0 / hz : 0.0, vblank);
+        }
         // Development aid: OPENMA_DEBUG_FIXED_DT=<seconds> steps every frame
         // by that much whatever the frame took, so runs with different
         // settings reach the same moment on the same frame (comparison shots).
