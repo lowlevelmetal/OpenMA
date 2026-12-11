@@ -62,18 +62,18 @@ double frameDt() {
 // z), becomes k = float(l - dt * decay * l), at least 0, along its direction;
 // its y is kept.
 void slowCrash(MoePhysicsBody& body, float decay) {
-    Vec3& free = body.freeState().velocity; // body +0x1ac
-    const float x = free.x;
-    const float y = free.y;
-    const float z = free.z;
+    Vec3& drift = body.freeState().velocity; // body +0x1ac
+    const float x = drift.x;
+    const float y = drift.y;
+    const float z = drift.z;
     const X87 length = math::fastLength3(x, 0.0f, z); // MA 0x001f5900
     auto k = static_cast<float>(-(frameDt() * decay * length) + length);
     if (k < kZero)
         k = 0.0f;
     Vec3 dir{x, 0.0f, z};
     (void)dir.normalize(); // MA 0x00037c50
-    free = Vec3{static_cast<float>(static_cast<X87>(dir.x) * k), y,
-                static_cast<float>(static_cast<X87>(dir.z) * k)};
+    drift = Vec3{static_cast<float>(static_cast<X87>(dir.x) * k), y,
+                 static_cast<float>(static_cast<X87>(dir.z) * k)};
 }
 
 } // namespace
@@ -253,9 +253,9 @@ void MAFlyer::updateHelicopter() {
         slowCrash(*body, kHeliCrashDecay);
         return;
     }
-    const Vec3& free = body->freeState().velocity;
-    const X87 freeSq = (static_cast<X87>(free.x) * free.x + static_cast<X87>(free.y) * free.y) +
-                       static_cast<X87>(free.z) * free.z;
+    const Vec3& drift = body->freeState().velocity;
+    const X87 freeSq = (static_cast<X87>(drift.x) * drift.x + static_cast<X87>(drift.y) * drift.y) +
+                       static_cast<X87>(drift.z) * drift.z;
     if (freeSq == 0.0) {
         if (!m_bobbing) {
             m_bobPhase = kBobStart;
