@@ -37,8 +37,8 @@ the seven class registrations 0x2355f0-0x2358e8.
 | `src/game/structures/DecalNode.h/.cpp` | 60 / 52 | P | TerrainDecalNode, TargetRayFilter |
 | `src/game/structures/RegisterG20.cpp`, `G20.regunit` | 28 / 1 | P | the factories |
 | `src/game/structures/G20Pending.h/.cpp` | 109 / 123 | O | the unit's `MA_PENDING` stubs |
-| `tests/game/structures/test_structures.cpp` | 399 | O | unit tests (no data) |
-| `tests/game/structures/test_retail_structures.cpp` | 125 | O | Mission01's buildings, collapses and spawners against their records |
+| `tests/game/structures/test_structures.cpp` | 436 | O | unit tests (no data) |
+| `tests/game/structures/test_retail_structures.cpp` | 148 | O | the buildings, collapses and spawners of GlobalEntities.wdf, Mission01.wdf and Mission06a.wdf against their records |
 
 Class layout: members in offset order with the offsets in comments (PLAN.md
 4.5); the hole records are a `std::vector<BuildingHole>` (MA 0x001182d0
