@@ -19,27 +19,7 @@ bool Profile_vibrationP2() {
     return false;
 }
 
-// --- G09/G10/G20/G21 -----------------------------------------------------------------------------
-
-std::uint32_t MAProjectile_splashDamage(const MoeEntity* /*p*/) {
-    MA_PENDING(0x00128ee0, "MAProjectile +0x1f0 (splash damage)");
-    return 0;
-}
-
-std::uint32_t MAProjectile_damage(const MoeEntity* /*p*/) {
-    MA_PENDING(0x00128ee0, "MAProjectile +0x218 (damage)");
-    return 0;
-}
-
-std::uint32_t MAProjectile_field228(const MoeEntity* /*p*/) {
-    MA_PENDING(0x00128ee0, "MAProjectile +0x228");
-    return 0;
-}
-
-std::int32_t MAProjectile_playerIndex(const MoeEntity* /*p*/) {
-    MA_PENDING(0x00128ee0, "MAProjectile +0x258 (player index)");
-    return -1;
-}
+// --- G10/G20/G21 ---------------------------------------------------------------------------------
 
 std::uint32_t MAEffect_splashDamage(const MoeEntity* /*e*/) {
     MA_PENDING(0x001309f0, "MAEffect +0x190 (splash damage)");

@@ -63,12 +63,7 @@ bool MATank_field8a5(const engine::MoeEntity* tank);
 // marks the target node).
 std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* modifier);
 
-// --- G09/G20/G21: fields of the damage sources ---------------------------------------------
-// MAProjectile (constructor MA 0x00128ee0): +0x1f0 splash damage, +0x218
-// direct damage, +0x258 the player index of its shooter.
-std::uint32_t MAProjectile_splashDamage(const engine::MoeEntity* p);
-std::uint32_t MAProjectile_damage(const engine::MoeEntity* p);
-std::int32_t MAProjectile_playerIndex(const engine::MoeEntity* p);
+// --- G20/G21: fields of the damage sources -------------------------------------------------
 // MABuildingDestroyed (constructor MA 0x00126fd0) +0x194 and
 // MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
 float MABuildingDestroyed_damageRate(const engine::MoeEntity* e);

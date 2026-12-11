@@ -9,6 +9,8 @@
 #include "engine/scene/SceneNode.h"
 #include "game/audio/G30Pending.h"
 #include "game/entity/MACorporal.h"
+#include "game/fx/Decal.h"
+#include "game/fx/DecalMgr.h"
 
 namespace ma::game {
 
@@ -48,9 +50,9 @@ Vec3 BlobShadowHandler::shadowOrigin(const Vec3& position, float top, const Vec3
 void* BlobShadowHandler::stampDecal(const Vec3& origin, float size) {
     Ray ray;
     ray.set(origin, Vec3{0.0f, -1.0f, 0.0f}); // MA 0x001f7d20
-    return pending::DecalMgr_StampConforming(pending::DecalMgr_Get(), ray, pending::TerrainEntity(),
-                                             m_material,
-                                             size); // MA 0x000cc060, 0x00182c10 (last argument 0)
+    // MA 0x000cc060 DecalMgr::Get, MA 0x00182c10 DecalMgr::StampConforming
+    // (the angle 0).
+    return DecalMgr::get()->stampConforming(ray, pending::TerrainEntity(), m_material, size, 0.0f);
 }
 
 // MA 0x00116af0 (OpenMA: HandleShadow)
@@ -62,7 +64,7 @@ bool BlobShadowHandler::handleShadow(engine::SceneNode* node, const Vec3& lightD
     if (technique != engine::SceneRenderer::kProjectedShadow) {
         // Another technique: the corporal's decal hidden.
         if (corporal != nullptr && corporal->shadowDecal() != nullptr)
-            pending::ShadowDecal_SetVisible(corporal->shadowDecal(), false); // MA 0x0018d870
+            static_cast<Decal*>(corporal->shadowDecal())->setVisible(false); // MA 0x0018d870
         return false;
     }
     // The original asks whether the owner is an MACorporal and ignores the
@@ -93,10 +95,11 @@ bool BlobShadowHandler::handleShadow(engine::SceneNode* node, const Vec3& lightD
             return true;
         corporal->setShadowDecal(decal);
     }
-    pending::ShadowDecal_SetVisible(decal, true); // MA 0x0018d870
-    pending::ShadowDecal_Place(decal, origin);    // the decal's slot 2 (+0x08, MA 0x00196610)
-    pending::ShadowDecal_Draw(decal);             // MA 0x0018d890
-    pending::ShadowDecal_SetVisible(decal, false);
+    auto* shadow = static_cast<Decal*>(decal);
+    shadow->setVisible(true);    // MA 0x0018d870
+    shadow->setPosition(origin); // slot 2 (+0x08; ConformingTerrainDecal's MA 0x00196610)
+    shadow->draw();              // MA 0x0018d890
+    shadow->setVisible(false);
     return true;
 }
 

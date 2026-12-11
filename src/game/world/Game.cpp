@@ -18,6 +18,7 @@
 #include "engine/sound/SoundMgr.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/app/LoadingScreen.h"
+#include "game/fx/DecalMgr.h"
 #include "game/mission/ResourceCache.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/player/GameOptions.h"
@@ -372,8 +373,8 @@ bool Game::reset() {
         engine::traversePostOrder(*root, &Game::unloadEntityCB, &Game::unloadContinueFilter);
     const bool result = MoeSystem::reset();
     g_pathDb = nullptr;
-    pending::DecalMgr_DeleteAll();
-    pending::DecalMgr_Destroy();
+    DecalMgr::get()->deleteAll(); // MA 0x000cc060, 0x00182470
+    delete DecalMgr::instance();  // MA 0x00182520 when there is one (0x00387c30)
     delete MAGameState::instance();
     World& world = World::get();
     world.resourceCache()->clear(); // MA 0x000fcb10

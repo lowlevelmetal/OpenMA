@@ -38,6 +38,12 @@ struct Vec2 {
     constexpr Vec2& operator+=(Vec2 o) { return *this = *this + o; }
     constexpr Vec2& operator-=(Vec2 o) { return *this = *this - o; }
     constexpr bool operator==(const Vec2&) const = default;
+
+    // MA 0x00196aa0 Vector2::Normalize (emitted among the decals' code, unit
+    // G09): len = SqrtClamped(float(x*x + y*y)); a length at or below 1e-6f
+    // (or NaN) scales both components by 0, otherwise each becomes
+    // float((1 / len) * c) with the reciprocal unrounded. Returns len (ST0).
+    X87 normalize();
 };
 
 struct Vec3 {

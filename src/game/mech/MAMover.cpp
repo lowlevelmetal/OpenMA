@@ -12,6 +12,7 @@
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/player/GameOptions.h"
+#include "game/weapons/MAProjectile.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -323,7 +324,7 @@ void MAMover::postDamage(const engine::MoeMsg& msg) {
     if (sender != nullptr && sender->isKindOf(classId("MAProjectile"))) {
         m_cloakAlpha = kCloakHitAlpha;
         if (ai != nullptr)
-            pending::MAAIBrain_notifyAttacker(ai, pending::MAProjectile_field228(sender));
+            pending::MAAIBrain_notifyAttacker(ai, static_cast<MAProjectile*>(sender)->shooterUid()); // +0x228
     }
     pushOffBlocker(sender);
     MACorporal::postDamage(msg);

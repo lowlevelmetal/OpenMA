@@ -16,6 +16,7 @@
 #include "engine/sprite/RenderHelper.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/entity/G04Pending.h"
+#include "game/fx/Decal.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
 #include "game/mission/ResourceCache.h"
@@ -802,10 +803,9 @@ void MACorporal::onRemove() {
         m_modelNode = nullptr;
     }
     // The blob shadow's decal at +0x184 (stamped by unit G30's
-    // BlobShadowHandler::handleShadow) is deleted (its slot 0) and cleared.
-    // Its class is unit G09's; until G09 lands no decal is made
-    // (DecalMgr::StampConforming is pending in G30), so there is none to
-    // delete.
+    // BlobShadowHandler::handleShadow, a ConformingTerrainDecal of unit G09)
+    // is deleted (its slot 0) and cleared.
+    delete static_cast<Decal*>(m_shadowDecal);
     m_shadowDecal = nullptr;
 }
 

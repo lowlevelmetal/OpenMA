@@ -21,6 +21,16 @@ X87 inverseOrZero(X87 len) {
 
 } // namespace
 
+// MA 0x00196aa0 Vector2::Normalize
+X87 Vec2::normalize() {
+    const auto s = static_cast<float>(static_cast<X87>(x) * x + static_cast<X87>(y) * y);
+    const X87 len = math::sqrtClamped(s);
+    const X87 k = inverseOrZero(len);
+    x = static_cast<float>(k * x);
+    y = static_cast<float>(k * y);
+    return len;
+}
+
 float Vec3::length() const {
     return static_cast<float>(
         std::sqrt((static_cast<X87>(x) * x + static_cast<X87>(y) * y) + static_cast<X87>(z) * z));

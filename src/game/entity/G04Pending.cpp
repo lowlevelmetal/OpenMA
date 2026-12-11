@@ -42,22 +42,7 @@ std::uint32_t MAModSubObjectState_flags(const MoeEntity* /*modifier*/) {
     return 0;
 }
 
-// --- G09/G20/G21 ---------------------------------------------------------------------------------
-
-std::uint32_t MAProjectile_splashDamage(const MoeEntity* /*p*/) {
-    MA_PENDING(0x00128ee0, "MAProjectile +0x1f0 (splash damage)");
-    return 0;
-}
-
-std::uint32_t MAProjectile_damage(const MoeEntity* /*p*/) {
-    MA_PENDING(0x00128ee0, "MAProjectile +0x218 (damage)");
-    return 0;
-}
-
-std::int32_t MAProjectile_playerIndex(const MoeEntity* /*p*/) {
-    MA_PENDING(0x00128ee0, "MAProjectile +0x258 (player index)");
-    return -1;
-}
+// --- G20/G21 -------------------------------------------------------------------------------------
 
 float MABuildingDestroyed_damageRate(const MoeEntity* /*e*/) {
     MA_PENDING(0x00126fd0, "MABuildingDestroyed +0x194");

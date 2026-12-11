@@ -15,6 +15,7 @@
 #include "game/player/PlayerAccess.h"
 #include "game/subobj/MAModSubObject.h"
 #include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAProjectile.h"
 #include "game/world/GameRandom.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
@@ -450,8 +451,9 @@ void MechArmor::damageFromMessage(const engine::MoeMsg& msg) {
     if (sender == nullptr) {
         // OpenMA: the original asks a null sender for its class (a crash).
     } else if (sender->isExactly(classId("MAProjectile"))) {
-        amount = splash ? pending::MAProjectile_splashDamage(sender) : pending::MAProjectile_damage(sender);
-        attacker = pending::MAProjectile_playerIndex(sender);
+        const auto* projectile = static_cast<const MAProjectile*>(sender);
+        amount = splash ? projectile->splashDamage() : projectile->damage(); // +0x1f0, +0x218
+        attacker = projectile->playerIndex();                                 // +0x258
         if (attacker >= 0) {
             if (MoeEntity* p = PlayerList::getPlayer(attacker, nullptr))
                 player_access::addStat(p, 0x11, 1); // inlined: slot 0, slot 1 with one more, slot 0
