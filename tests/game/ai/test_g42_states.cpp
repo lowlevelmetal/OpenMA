@@ -17,7 +17,6 @@
 #include "game/ai/states/MATankStates.h"
 #include "game/ai/states/MATurretStates.h"
 #include "game/ai/states/MAVehicleStates.h"
-#include "game/ai/states/UnpackVertex.h"
 #include "game/bootstrap/RegisterAll.h"
 #include "game/mech/MAMover.h"
 
@@ -315,22 +314,3 @@ TEST_F(G42States, VehicleDrivingWaits) {
     brain.fields.fleeUntilMs = gameTimer().gameTimeMs() - 1;
     EXPECT_TRUE(driving.canRun(&brain.root));
 }
-
-// MA 0x001a2d90 (UnpackVertex): the position always; the normal, the first
-// and the second texture pair as the flags give them, in that order.
-TEST_F(G42States, UnpackVertex) {
-    const float packed[] = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};
-    UnpackedVertex v;
-    unpackVertex(packed, 0x2u | 0x2000u, v);
-    EXPECT_EQ(v.position, (Vec3{1, 2, 3}));
-    EXPECT_EQ(v.normal, (Vec3{4, 5, 6}));
-    EXPECT_EQ(v.uv0, (Vec2{7, 8}));
-    EXPECT_EQ(v.uv1, (Vec2{9, 10}));
-    UnpackedVertex w;
-    unpackVertex(packed, 0x1000u, w);
-    EXPECT_EQ(w.position, (Vec3{1, 2, 3}));
-    EXPECT_EQ(w.normal, Vec3{});
-    EXPECT_EQ(w.uv0, (Vec2{4, 5}));
-    EXPECT_EQ(w.uv1, Vec2{});
-}
-

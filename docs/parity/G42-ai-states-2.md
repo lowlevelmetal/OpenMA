@@ -19,7 +19,6 @@ slots; the brains of unit G11 build them.
 | `src/game/ai/states/MATurretStates.h/.cpp` | 93 / 522 | P | `MATurretPatrolState` (0x312b90), `MATurretAttackState` (0x312bc8), `MATurretSpotlightState` (0x312bf0), `MATurretSpotlightPatrolState` (0x312c18) |
 | `src/game/ai/states/MATankStates.h/.cpp` | 81 / 644 | P | `MATankPatrolState` (0x312c7c), `MATankDefendState` (0x312cb0), `MATankFollowState` (0x312ce4), `MATankAttackState` (0x312d18) |
 | `src/game/ai/states/MAVehicleStates.h/.cpp` | 49 / 135 | P | `MAVehicleDrivingState` (0x312d70), `MAVehicleFollowState` (0x312da8) |
-| `src/game/ai/states/UnpackVertex.h/.cpp` | 28 / 21 | P | 0x1a2d90, a vertex helper of the building damage code (unit G20) that lies in this unit's range |
 | `src/game/ai/states/G42Pending.h/.cpp` | 262 / 372 | O | the pending stubs into G05, G08, G10, G11, G13, G43; the brain's fields (below) |
 | `src/game/ai/states/RegisterG42.cpp`, `G42.regunit` | 11 / 1 | O | the registration (nothing to register) |
 | `src/game/entity/MACorporal.h` (`respondActivating`, `respondRequested`) | | O | accessors of +0x178 and +0x17c for the turret's attack |
@@ -191,7 +190,6 @@ RandMod(5)) and the flyer's circling side (Next) draw from MT stream B
 | `MAVehicleFollowState::onEnter` | `0x001a8120` | verified | the common OnEnter with the library of the vehicle (+0x194) |
 | `MAVehicleFollowState::onUpdate` | `0x001a8400` | deviation | `followUpdate` with the vehicle (+0x194) for the unit |
 | `MAVehicleFollowState::onExit`, `canRun` | `0x001a15f0`, `0x001a63a0` | verified | the common bodies |
-| `unpackVertex` | `0x001a2d90` (unnamed; OpenMA: UnpackVertex) | verified | the words copied: position, normal (0x2), first pair (0x3000), second pair (0x2000); its callers are G20's 0x1a4450 and 0x1a4ae0 |
 | `ma::rotateY` (core) | `0x00037d00 Vec3::RotateY` | verified | core-owned: SinCos (thunk 0x1f5dc0), `(s*z + c*x, y, c*z - s*x)`, every read before the first write; the unit's copy in engine/render/VectorOps gave way to core's `ma::rotateY` at the wave-4 merge (units G15 and G43 had added it to core) |
 | `registerG42` | (none) | openma | the states are made by the brains (G11); nothing to register |
 | `MACorporal::respondActivating`, `respondRequested` | (fields +0x178, +0x17c) | openma | accessors |
@@ -256,8 +254,11 @@ UnpackVertex 0x1a2d90, and 0x37d00 Vec3::RotateY; three vtables (0x312ae8,
 
 ## Summary
 
-verified 60, fixed 2, deviation 6, inferred 0, open 0, openma 2 (70 rows;
-several rows cover more than one function); missing 0. The danger points
+verified 59, fixed 2, deviation 6, inferred 0, open 0, openma 2 (69 rows;
+several rows cover more than one function); missing 0. UnpackVertex
+(0x001a2d90), which lies in this unit's range but only the building cutter
+calls, is unit G20's `unpackVertex` (game/structures/BuildingMeshCut.h); this
+unit's copy was dropped at the wave-4 merge. The danger points
 0x00387e90..0x00387ea8 and the states' `findByUid` are unit G12's
 (`ai_state::dangerPoints`, `findByUid` in game/ai/states/AIStateSupport.h);
 this unit's copies were dropped at the wave-4 merge.

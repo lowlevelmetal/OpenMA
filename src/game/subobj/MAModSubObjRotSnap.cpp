@@ -6,6 +6,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/scene/SceneNode.h"
+#include "game/subobj/MAModSubObjRotRecoil.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -37,7 +38,7 @@ const char* MAModSubObjRotSnap::typeName() const {
 // frameDt to float, the y step rounds only the product with frameDt, the z
 // step rounds the difference first and nothing after.
 void MAModSubObjRotSnap::update(std::uint32_t dtMs) {
-    MAModSubObject::update(dtMs); // MA 0x00122570
+    MAModSubObject::update(dtMs);  // MA 0x00122570
     if (shouldRun() || !m_snapped) // slot 24 (+0x60)
         return;
     const X87 speed = m_snapSpeed;
@@ -62,17 +63,10 @@ void MAModSubObjRotSnap::update(std::uint32_t dtMs) {
     applyRotation();
 }
 
-// MA 0x00151ac0 MAModSubObjRotRecoil::Reset (the shared body)
+// MA 0x00151ac0 MAModSubObjRotRecoil::Reset (the shared body, unit G24's
+// MAModSubObjRotRecoil::resetAngles, given this class's fields +0xec/+0xf8)
 bool MAModSubObjRotSnap::activate() {
-    if (!MAModSubObject::activate()) // MA 0x00122440
-        return false;
-    if (SceneNode* bound = node()) { // slot 29
-        // MA 0x0004c210 SceneNode::GetTransform (the node's own), MA
-        // 0x001f5750 Transform::GetEuler
-        bound->rotation().getEuler(&m_restAngles.x, &m_restAngles.y, &m_restAngles.z);
-        m_current = m_restAngles;
-    }
-    return true;
+    return MAModSubObjRotRecoil::resetAngles(*this, m_restAngles, m_current);
 }
 
 // MA 0x0014c480 (unnamed). OpenMA: the fields are taken from a
