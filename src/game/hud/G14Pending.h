@@ -34,7 +34,7 @@ class TargetList;
 struct TargetRecord {
     Vec3 point;            // +0x00 the aim point
     std::uint32_t uid = 0; // +0x0c the entity's UID; 0 for a point target
-    Vec3 offset;           // +0x10 the entity's offset from the camera when acquired
+    Vec3 offset;           // +0x10 its position raised by its model top less its node's (MA 0x001858f0)
     bool locked = false;   // +0x1c
     float lockTime = 0.0f; // +0x20 seconds of lock accumulated
 };
