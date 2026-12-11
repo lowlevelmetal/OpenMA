@@ -348,6 +348,8 @@ public:
     void setFlag12(bool on);
     const CorporalPhysicsInfo* physicsInfo() const { return m_physicsInfo.get(); }
     engine::SceneNode* sceneNode() const { return m_node; }
+    // +0xac, LoadModel's node (the person attack states test it, unit G12).
+    engine::SceneNode* modelNode() const { return m_modelNode; }
     std::int32_t collisionType() const { return m_collisionType; }
     std::uint32_t weaponLoadoutUid() const { return m_weaponLoadoutUid; }
     engine::MoeEntity* weaponLoadout() const { return m_weaponLoadout; }
