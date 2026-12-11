@@ -44,7 +44,7 @@ Placeholder classes named (vtables map 9): 0x2ea198 `MeshManager`, 0x2ea868
 | `src/engine/render/VertexData.h/.cpp` | 177 / 329 | P | the vertex group and vertex data, their loaders |
 | `src/engine/render/VertexBufferPool.h/.cpp` | 242 / 428 | M | the vertex buffer pool (P); xgfx's copies of its blocks, the contiguous memory and the OS heap's charges (O) |
 | `src/engine/render/IndexData.h/.cpp` | 147 / 196 | P | the index list and index data, their loaders |
-| `src/engine/render/mgMesh.h/.cpp` | 336 / 618 | P | the five mesh classes, MeshHeap |
+| `src/engine/render/mgMesh.h/.cpp` | 343 / 623 | P | the five mesh classes, MeshHeap |
 | `src/engine/render/MeshManager.h/.cpp` | 125 / 198 | P | the mesh manager |
 | `src/engine/render/FixedFunctionShader.h/.cpp` | 34 / 30 | P | the fixed-function shader reference |
 | `src/engine/render/SpriteMeshes.h/.cpp` | 101 / 260 | P | the 2D layer's meshes, the mesh pool, the rotated rectangle |
@@ -150,7 +150,7 @@ TextTable) and E10 (AnimationMgr) derive from them too.
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `mgMeshBase` | `0x00041190`, `0x000411a0` | verified | 31 slots, slot meanings from mgMesh's implementations |
-| `mgMesh` constructor, destructor, `meshHeap`, `operator new` | `0x000416f0`, `0x00041610`, `0x000416d0` (deleting), `0x000416b0` (thunk), `0x0003a050` (the list push), `0x00039e10`, `0x000396f0 MeshHeap::Alloc` | verified | the manager at +0x1c (and the resource's cache), an empty name; in the manager's list at +0x14 (node +0x4c); the destructor leaves the list, then releases the vertex group, index list, material and shader |
+| `mgMesh` constructor, destructor, `meshHeap`, `operator new` | `0x000416f0`, `0x00041610`, `0x000416d0` (deleting), `0x000416b0` (thunk), `0x0003a050` (the list push), `0x00039e10`, `0x000396f0 MeshHeap::Alloc` | verified | the manager at +0x1c (and the resource's cache), an empty name; in the manager's list at +0x14 (node +0x4c); the destructor leaves the list, then releases the vertex group, index list, material and shader. OpenMA: the mesh's creation order (`serial`), which the render queue's "by mesh" sort compares where the original compares mesh addresses (E08) |
 | `init`, `clone`, `copyFrom` | `0x000411c0`, `0x00041260` (slot 1), `0x000417a0` (slot 2) | verified | assembly read (copyFrom): manager, name, the two parts; a unique material (its interface's slot 7, unit E05's) cloned and its own reference dropped after setting it; a shader whose slot 6 says so cloned (VertexShaderRef's is false: shared); unique when the source is (slot 30) (test `MaterialUniquenessAndCopies`) |
 | `setVertexData`, `setIndexData`, `setMaterial` | `0x000412b0`, `0x000412f0`, `0x00041330` (slots 4-6) | verified | the old part released before the new one is referenced (setting the same part again releases it first, as the original); the range becomes the whole part |
 | `setVertexShader` | `0x000415a0` (slot 7) | verified | assembly read: the old reference released, the new one referenced; the shader's FVF compared with the group's by an assertion the retail build reduced to the two calls. OpenMA: the original calls a reference without a shader as if it were one (`0x000359c0` leaves the out value alone); the port skips the comparison then |

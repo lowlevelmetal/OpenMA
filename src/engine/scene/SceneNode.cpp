@@ -23,6 +23,8 @@ namespace {
 // The "SceneMgr\SceneNode" heap (MA 0x003683ac). The original also keeps
 // the heap of the last allocation (MA 0x003683a8) for operator_new_heap.
 mem::Heap* g_sceneNodeHeap = nullptr;
+// OpenMA: the scene nodes made so far (SceneNode::serial).
+std::uint64_t g_nodesMade = 0;
 
 // The scene statistics (MA 0x0036839c..0x003683a4).
 SceneNode::Stats g_stats;
@@ -125,7 +127,7 @@ bool SceneNodeBase::removeChildRaw(SceneNode* child) {
 
 // MA 0x0004e440 SceneNode::SceneNode (the world sphere's volume is made by
 // MA 0x001fa8d0 SphereVolume::SphereVolumeDefault)
-SceneNode::SceneNode() {
+SceneNode::SceneNode() : m_serial(++g_nodesMade) {
     m_rotation.setIdentityEuler();
     m_renderState.construct();      // MA 0x0003d530
     m_accumRenderState.construct(); // MA 0x0003d530

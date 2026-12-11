@@ -209,9 +209,15 @@ public:
     IndexList* indices() const { return m_indices; }
     mgMaterialBase* currentMaterial() const { return m_material; }
     VertexShaderRef* shader() const { return m_shader; }
+    // OpenMA: the order the meshes were made in (1 for the first one of the
+    // process): the render queue's "by mesh" sort orders the meshes by it
+    // where the original compares their addresses (RenderQueue.h).
+    std::uint64_t serial() const { return m_serial; }
 
 protected:
     friend class MeshManager;
+
+    static std::uint64_t nextSerial();
 
     std::int32_t m_type = 0;              // +0x18
     MeshManager* m_manager;               // +0x1c
@@ -225,6 +231,7 @@ protected:
     std::int32_t m_drawnIndices = 0;      // +0x44
     VertexShaderRef* m_shader = nullptr;  // +0x48
     std::list<mgMesh*>::iterator m_node;  // +0x4c (the manager's list node)
+    std::uint64_t m_serial;               // OpenMA (serial())
 };
 
 // Type 0, vtable 0x2eb248: an indexed triangle list.
