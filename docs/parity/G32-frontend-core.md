@@ -226,7 +226,7 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `onGameStart` | `0x000872c0` | verified | |
 | `setTexts`, `classify`, `classifyTree` | `0x00087370`, `0x000873e0`, `0x00087530` | verified | ids base, base + 2i for tabs 2-5 (hidden), base + 1; the sibling's subtree first, then down the children |
 | `objectiveDone` | `0x00087450` (assembly) | verified | `hold - frameDt` stored as a float, done at or below 0 ordered |
-| `close`, `playVoice`, `showObjective`, `showCurrent`, `open`, `finishCurrent`, `onAccept` | `0x00087560`, `0x000875a0`, `0x000875f0`, `0x000876a0`, `0x00087710`, `0x000877b0`, `0x00087830` | verified | `%.2d` paths; GameOptions +0x94, +0x98, +0xa0 (G03); the texts' SetText, RestartTyping and their bytes +0xc0 (done) and +0xc1 (skipped, which G32 had called "started" and "enabled"), the image's SetTexture (G34) called directly; a missing text does nothing (the original calls through it) |
+| `close`, `playVoice`, `showObjective`, `showCurrent`, `open`, `finishCurrent`, `onAccept` | `0x00087560`, `0x000875a0`, `0x000875f0`, `0x000876a0`, `0x00087710`, `0x000877b0`, `0x00087830` | verified | `%.2d` paths; GameOptions +0x94, +0x98, +0xa0 (G03); the texts' SetText, RestartTyping and their bytes +0xc0 (done) and +0xc1 (skipped, which G32 had called "started" and "enabled"), the image's SetTexture (G34) and the voice's SetIndex, Play and Stop (G36's MAComponentMsnSound slots 22, 24, 25) called directly; a missing text does nothing (the original calls through it) |
 | `update` | `0x00087860 MAMenuMissionBriefing::Update` (assembly) | verified | the B latch; the typing or the pick; B/Back released with 0x00383a74: notify 2, RequestPop, 0x00383c88 and "mission_sel" (one byte 1), 2 |
 | `text` | | deviation | tabs past 6 give null (the original reads on into +0x70) |
 
@@ -295,14 +295,14 @@ is another unit's object; other units' screens and components call them.
 ## Missing
 
 Nothing of the unit is missing. Its calls into units not ported yet go
-through `src/game/frontend/G32Pending.cpp` (G33, G35, G36, G40, G41, the
+through `src/game/frontend/G32Pending.cpp` (G33, G35, G40, G41, the
 launch data's type and title menu, and the XAPI replacements: the
 dashboard, the save drive's queries). Since the stub sweep after wave 3 the
 text, fonts, writers, 2D layer and movies (E06), the front-end music and the
 launch store and relaunch (G01), GameOptions and the players (G03), the game
 types and objectives (G27), the winning nation (G29's MAActionNationWin
-0x00388b18) and the components and controller monitor (G34) are called
-directly.
+0x00388b18), the components and controller monitor (G34) and the briefing
+voice (G36's MAComponentMsnSound slots 22, 24 and 25) are called directly.
 
 ## Summary
 
