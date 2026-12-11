@@ -36,8 +36,9 @@ public:
     bool moveTo(const Vec3& point, bool run, bool face, float speed, bool jump) override;
 
     // --- fields (offsets of the original) -----------------------------------------------
-    std::int32_t m_int194 = 2;          // +0x194 (the tank states'; no reader in this unit)
-    std::uint32_t m_unknown198[5] = {}; // +0x198..+0x1a8
+    std::int32_t m_attackMode = 2;      // +0x194 MATankAttackState's manoeuvre (0-4; unit G42's states)
+    std::uint32_t m_unknown198[4] = {}; // +0x198..+0x1a4
+    float m_evadeTime = 0.0f;           // +0x1a8 when the last evasion began (G42)
     bool m_byte1ac = false;             // +0x1ac
 };
 

@@ -533,11 +533,11 @@ TEST(G11MechBrain, JumpJets) {
 TEST(G11TurretBrain, AimState) {
     MATurretAIBrain brain;
     EXPECT_EQ(brain.aimState(), 0);
-    brain.m_aim196 = true;
+    brain.m_engaged = true;
     EXPECT_EQ(brain.aimState(), 1);
-    brain.m_aim194 = true;
+    brain.m_aiming = true;
     EXPECT_EQ(brain.aimState(), 2);
-    brain.m_aim195 = true;
+    brain.m_locked = true;
     EXPECT_EQ(brain.aimState(), 3);
     TestUnit unit;
     ASSERT_TRUE(brain.attach(&unit));
@@ -609,6 +609,6 @@ TEST(G11TankBrain, AttachAndMove) {
     MATankAIBrain brain;
     ASSERT_TRUE(brain.attach(&tank));
     EXPECT_EQ(brain.m_radius, 150.0f);
-    EXPECT_EQ(brain.m_int194, 2);
+    EXPECT_EQ(brain.m_attackMode, 2);
     EXPECT_EQ(brain.selectWeaponGroup(), nullptr) << "no loadout";
 }

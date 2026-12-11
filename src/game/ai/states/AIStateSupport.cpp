@@ -12,14 +12,14 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
-#include "game/ai/states/G12Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAPathDB.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
+#include "game/weapons/MAWpnGrp.h"
 
 namespace ma::game::ai_state {
-
-namespace pending = g12_pending;
 
 X87 gameTime() {
     return engine::gameTimer().gameTime();
@@ -72,10 +72,10 @@ engine::MoeEntity* findByUid(engine::MoeEntity* owner, std::uint32_t uid) {
 // MAPersonFollowState::OnUpdate: their common part.
 void updateFollow(engine::MoeAIBrainRoot* brain) {
     engine::MoeEntity* const owner = brain->m_owner;
-    engine::MoeEntity* const follow = findByUid(owner, pending::MAAIBrain_followUid(brain));
+    engine::MoeEntity* const follow = findByUid(owner, static_cast<MAAIBrain*>(brain)->m_followUid);
     if (follow == nullptr)
-        pending::MAAIBrain_setFollowing(brain, false);
-    engine::MoePhysicsBody* const body = pending::MAAIBrain_body(brain);
+        static_cast<MAAIBrain*>(brain)->m_following = false;
+    engine::MoePhysicsBody* const body = static_cast<MAAIBrain*>(brain)->m_body;
     engine::MoePhysicsBody* const followBody = bodyOf(follow);
     if (body == nullptr || followBody == nullptr)
         return; // OpenMA: the original reads the missing entity's body
@@ -87,56 +87,59 @@ void updateFollow(engine::MoeAIBrainRoot* brain) {
     const Vec3 ownEye{own.x, static_cast<float>(static_cast<X87>(own.y) + 8.0f), own.z};
     const Vec3 followEye{fp.x, static_cast<float>(static_cast<X87>(fp.y) + 8.0f), fp.z};
     bool canSee = false;
-    if (pending::MAWpnGrp_hasLineOfFire(ownEye, followEye, owner, follow, 2)) {
-        pending::MAAIBrain_setLastSeen(brain, fp);
+    if (MAWpnGrp::hasLineOfFire(ownEye, followEye, asCorporal(owner), follow, 2)) {
+        static_cast<MAAIBrain*>(brain)->m_lastSeen = fp;
         canSee = true;
     }
-    pending::SweepHit info;
-    bool clear = !pending::MAWpnGrp_evaluateTarget(owner, fp - own, info);
+    ObstacleHit info;
+    bool clear = !MAWpnGrp::probeTerrain(asCorporal(owner), fp - own, info);
     if (MAPhysicsBody* zone = physicsOf(owner); zone != nullptr && !zone->isZoneAllowed(own))
         clear = false;
-    const float radius = pending::MAAIBrain_followRadius(brain);
+    const float radius = static_cast<MAAIBrain*>(brain)->m_followRadius;
     const X87 ax = static_cast<X87>(own.x) - fp.x;
     const X87 ay = static_cast<X87>(own.y) - fp.y;
     const X87 az = static_cast<X87>(own.z) - fp.z;
-    const auto excess = static_cast<float>(((az * az + ay * ay) + ax * ax) - static_cast<X87>(radius) * radius);
+    const auto excess =
+        static_cast<float>(((az * az + ay * ay) + ax * ax) - static_cast<X87>(radius) * radius);
     if (canSee && clear) {
-        pending::MAAIBrain_setMoveMode(brain, 4, 3);
+        static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
         if (!(excess <= 0.0f))
-            pending::MAAIBrain_setMoveGoal(brain, back.pointAt(static_cast<float>(static_cast<X87>(radius) * 0.6f)));
+            static_cast<MAAIBrain*>(brain)->m_moveTarget =
+                back.pointAt(static_cast<float>(static_cast<X87>(radius) * 0.6f));
         else
-            pending::MAAIBrain_setMoveGoal(brain, own);
-    } else if (pending::MAAIBrain_moveMode(brain) == 1) {
-        if (pending::MAAIBrain_pathDone(brain))
-            pending::MAAIBrain_setMoveMode(brain, 4, 3);
-    } else if (engine::MoeEntity* db = pending::MAAIBrain_pathDB(brain)) {
-        if (engine::MoePathGraph* graph = pending::MAPathDB_getGraph(db, 0)) {
+            static_cast<MAAIBrain*>(brain)->m_moveTarget = own;
+    } else if (static_cast<MAAIBrain*>(brain)->m_moveMode == 1) {
+        if (static_cast<MAAIBrain*>(brain)->m_pathDone)
+            static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+    } else if (engine::MoeEntity* db =
+                   static_cast<engine::MoeEntity*>(static_cast<MAAIBrain*>(brain)->m_pathDb)) {
+        if (engine::MoePathGraph* graph = static_cast<MAPathDB*>(db)->graph(0)) {
             engine::MoePathNode* from = graph->findNearestNode(own, 0, 30.0f);
             engine::MoePathNode* to = graph->findNearestNode(fp, 0, 30.0f);
-            pending::MAAIBrain_setPathGraph(brain, graph);
-            if (engine::MoePath* path = pending::MAAIBrain_path(brain))
+            static_cast<MAAIBrain*>(brain)->m_path.m_graph = graph;
+            if (engine::MoePath* path = &static_cast<MAAIBrain*>(brain)->m_path)
                 path->compute(from, to, 2.0f);
-            if (!pending::MAAIBrain_setMoveMode(brain, 1, 3)) {
-                pending::MAAIBrain_setMoveMode(brain, 4, 3);
-                const Vec3 seen = pending::MAAIBrain_lastSeen(brain);
+            if (!static_cast<MAAIBrain*>(brain)->setMoveMode(1, 3)) {
+                static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+                const Vec3 seen = static_cast<MAAIBrain*>(brain)->m_lastSeen;
                 if (seen.lengthSquared() != 0.0 && engine::vec3Length(own - seen) > 5.0f)
-                    pending::MAAIBrain_setMoveGoal(brain, seen);
+                    static_cast<MAAIBrain*>(brain)->m_moveTarget = seen;
                 else
-                    pending::MAAIBrain_setMoveGoal(brain,
-                                                   back.pointAt(static_cast<float>(static_cast<X87>(radius) * 0.6f)));
+                    static_cast<MAAIBrain*>(brain)->m_moveTarget =
+                        back.pointAt(static_cast<float>(static_cast<X87>(radius) * 0.6f));
             }
         }
     }
     // Keep pace with the followed entity: its speed, nothing below 5, full
     // speed when it is far, unseen or blocked.
     const Vec3& v = followBody->state().velocity;
-    auto speed = static_cast<float>(math::sqrtClamped(
-        static_cast<float>((static_cast<X87>(v.x) * v.x + static_cast<X87>(v.y) * v.y) + static_cast<X87>(v.z) * v.z)));
+    auto speed = static_cast<float>(math::sqrtClamped(static_cast<float>(
+        (static_cast<X87>(v.x) * v.x + static_cast<X87>(v.y) * v.y) + static_cast<X87>(v.z) * v.z)));
     if (excess > 10000.0f || !clear || !canSee)
         speed = 100.0f;
     else if (speed < 5.0f)
         speed = 0.0f;
-    pending::MAAIBrain_applyLocomotion(brain, false, false, speed);
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, speed);
 }
 
 DangerPoints& dangerPoints() {

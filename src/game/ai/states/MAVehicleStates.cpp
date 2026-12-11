@@ -1,12 +1,16 @@
 #include "game/ai/states/MAVehicleStates.h"
 
+#include "core/Math.h"
+#include "engine/ai/MoePath.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
-#include "game/ai/states/G42Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAVehicleAIBrain.h"
 #include "game/ai/states/MAStateCommon.h"
 #include "game/mech/MAMover.h"
+#include "game/weapons/MAWpnGrp.h"
 
 namespace ma::game {
 
@@ -14,7 +18,6 @@ using engine::MoeAIBrainRoot;
 using engine::MoeAIState;
 using engine::MoeAIStateMachine;
 using engine::MoeEntity;
-using namespace g42_pending;
 
 namespace {
 
@@ -52,45 +55,46 @@ void MAVehicleDrivingState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* 
 // as are the danger points within 20; otherwise the locomotion drives it.
 void MAVehicleDrivingState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
-    if (b.body == nullptr || !b.body->steerToAngle()) // +0x25c
+    MAVehicleAIBrain& b = *static_cast<MAVehicleAIBrain*>(brain);
+    if (b.m_body == nullptr || !b.m_body->steerToAngle()) // +0x25c
         return;
-    MACorporal* other = b.target;
-    MACorporal* vehicle = asCorporal(b.vehicle);
+    MACorporal* other = asCorporal(b.m_target);
+    MACorporal* vehicle = asCorporal(b.m_vehicle);
     if (other != nullptr && other->isKindOf(engine::classId("MAVehicle"))) {
-        if (isWithinRange(other, vehicle, kQueueDistance, false)) {
-            if (isWithinArc(other, vehicle, kQueueArc)) {
-                b.body->setThrottlePercent(0, true);
+        if (MAWpnGrp::inRange(other, vehicle, kQueueDistance, false)) {
+            if (MAWpnGrp::inArc(other, vehicle, kQueueArc)) {
+                b.m_body->setThrottlePercent(0, true);
                 return;
             }
             if (engine::MoePhysicsBody* body = other->physicsBody();
                 body != nullptr) // OpenMA: the original reads it without asking
-                b.fleeFrom = body->state().position;
+                b.m_fleeFrom = body->state().position;
             return;
         }
         const ai_state::DangerPoints& danger = ai_state::dangerPoints(); // 0x00387e90
         if (danger.active) {
-            const Vec3& at = b.body->state().position;
+            const Vec3& at = b.m_body->state().position;
             const float toSecond = f(engine::vec3Length(difference(danger.second, at)));
             const X87 toFirst = engine::vec3Length(difference(danger.first, at));
             if (toSecond <= kDangerRadius) {
-                b.fleeFrom = danger.second;
+                b.m_fleeFrom = danger.second;
                 return;
             }
             if (toFirst <= kDangerRadius) {
-                b.fleeFrom = danger.first;
+                b.m_fleeFrom = danger.first;
                 return;
             }
         }
     }
-    MAAIBrain_applyLocomotion(brain, 0, 0, 0.0f);
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, 0.0f);
 }
 
 // MA 0x001a83b0 MAVehicleDrivingState::CanRun
 bool MAVehicleDrivingState::canRun(MoeAIBrainRoot* brain) {
     if (!MoeAIState::canRun(brain))
         return false;
-    return MAAIBrain_fields(brain).fleeUntilMs < engine::gameTimer().gameTimeMs(); // 0x364608
+    return static_cast<MAVehicleAIBrain*>(brain)->m_fleeUntilMs <
+           engine::gameTimer().gameTimeMs(); // 0x364608
 }
 
 // --- MAVehicleFollowState ----------------------------------------------------------------------
@@ -105,16 +109,16 @@ MAVehicleFollowState::~MAVehicleFollowState() = default;
 // MA 0x001a8120 MAVehicleFollowState::OnEnter
 void MAVehicleFollowState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
-    MAAIBrain_setMoveMode(brain, 4, 3);
-    MAFollowStateCommon::takeOrders(brain, MAAIBrain_fields(brain).vehicle);
+    static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+    MAFollowStateCommon::takeOrders(brain, static_cast<MAVehicleAIBrain*>(brain)->m_vehicle);
 }
 
 // MA 0x001a8400 MAVehicleFollowState::OnUpdate
 void MAVehicleFollowState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
-    MAMover* vehicle = asMover(b.vehicle);
-    if (b.body == nullptr || vehicle == nullptr) // OpenMA: also without a vehicle
+    MAVehicleAIBrain& b = *static_cast<MAVehicleAIBrain*>(brain);
+    MAMover* vehicle = asMover(b.m_vehicle);
+    if (b.m_body == nullptr || vehicle == nullptr) // OpenMA: also without a vehicle
         return;
     // The original asks IsKindOf(MAVehicle) (MA 0x0006d630) and drops the
     // answer.

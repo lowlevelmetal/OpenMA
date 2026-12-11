@@ -1,16 +1,23 @@
 #include "game/ai/states/MATurretStates.h"
 
+#include "core/Math.h"
 #include "core/Scalar.h"
 #include "core/Transform.h"
+#include "engine/ai/MoePath.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/bootstrap/StaticObjects.h"
 #include "engine/core/GameTimer.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
-#include "game/ai/states/G42Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MATurretAIBrain.h"
 #include "game/ai/states/MAStateCommon.h"
 #include "game/mech/MAMover.h"
+#include "game/units/MATurret.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 
 #include <bit>
 #include <cstdint>
@@ -23,7 +30,6 @@ using engine::MoeAIStateMachine;
 using engine::MoeEntity;
 using engine::MoePhysicsBody;
 using engine::SceneNode;
-using namespace g42_pending;
 
 namespace {
 
@@ -53,26 +59,27 @@ void askIsTurret(MoeEntity* owner) {
 // Radius for the Targeting Time; out of range for longer than the
 // Disengage Time the attack ends (false). `restPitch` (the attack) points
 // the barrel back to the rest pitch when the target leaves the range.
-bool keepTracking(MAAIBrainFields& b, MACorporal* target, MAMover* owner, bool restPitch) {
-    if (!b.aiming && b.inRange && b.timeMs - b.acquiredAtMs >= MATurret_targetingTimeMs(owner))
-        b.aiming = true;
-    if (isWithinRange(target, owner, MATurret_engagementRadius(owner), false)) {
-        b.inRange = true;
+bool keepTracking(MATurretAIBrain& b, MACorporal* target, MAMover* owner, bool restPitch) {
+    if (!b.m_aiming && b.m_inRange &&
+        b.m_refreshTimeMs - b.m_acquiredAtMs >= static_cast<const MATurret*>(owner)->acquireTime())
+        b.m_aiming = true;
+    if (MAWpnGrp::inRange(target, owner, static_cast<const MATurret*>(owner)->turretRadius(), false)) {
+        b.m_inRange = true;
         return true;
     }
-    if (b.inRange)
-        b.lostAtMs = b.timeMs;
-    if (b.timeMs - b.lostAtMs > MATurret_disengageTimeMs(owner)) {
-        b.engaged = false;
+    if (b.m_inRange)
+        b.m_lostAtMs = b.m_refreshTimeMs;
+    if (b.m_refreshTimeMs - b.m_lostAtMs > static_cast<const MATurret*>(owner)->disengageTime()) {
+        b.m_engaged = false;
         return false;
     }
-    b.aiming = false;
-    b.locked = false;
-    b.acquiredAtMs = b.timeMs;
-    b.inRange = false;
+    b.m_aiming = false;
+    b.m_locked = false;
+    b.m_acquiredAtMs = b.m_refreshTimeMs;
+    b.m_inRange = false;
     if (restPitch) {
-        if (MoePhysicsBody* barrel = MATurret_barrelBody(owner); barrel != nullptr)
-            barrel->setTargetAngles(0.0f, b.restPitch, 0.0f, true, 1.0f);
+        if (MoePhysicsBody* barrel = &static_cast<MATurret*>(owner)->barrelBody(); barrel != nullptr)
+            barrel->setTargetAngles(0.0f, b.m_restPitch, 0.0f, true, 1.0f);
     }
     return true;
 }
@@ -88,29 +95,29 @@ struct TrackingFrames {
 };
 
 TrackingFrames trackingFrames(MAMover* owner, const Vec3& toTarget, const Vec3& lockedDir) {
-    SceneNode* frame = MATurret_turretNode(owner);
+    SceneNode* frame = static_cast<const MATurret*>(owner)->turretNode();
     if (frame == nullptr)
         frame = owner->sceneNode();
     SceneNode* parent = frame != nullptr ? frame->parent() : nullptr;
     TrackingFrames out;
-    out.inParent = toNodeFrame(toTarget, parent);
-    out.inFrame = toNodeFrame(toTarget, frame);
-    out.lockedInFrame = toNodeFrame(lockedDir, frame);
+    out.inParent = MAWpnGrp::worldToLocalDirection(toTarget, parent);
+    out.inFrame = MAWpnGrp::worldToLocalDirection(toTarget, frame);
+    out.lockedInFrame = MAWpnGrp::worldToLocalDirection(lockedDir, frame);
     return out;
 }
 
 void setTurretHeading(MAMover* owner, const Vec3& inParent) {
-    if (MoePhysicsBody* turret = MATurret_turretBody(owner); turret != nullptr)
+    if (MoePhysicsBody* turret = &static_cast<MATurret*>(owner)->turretBody(); turret != nullptr)
         turret->setTargetFromDirection(0, inParent, true, 1.0f);
 }
 
 void setTurretRest(MAMover* owner) {
-    if (MoePhysicsBody* turret = MATurret_turretBody(owner); turret != nullptr)
+    if (MoePhysicsBody* turret = &static_cast<MATurret*>(owner)->turretBody(); turret != nullptr)
         turret->setTargetAngles(0.0f, 0.0f, 0.0f, true, 1.0f);
 }
 
 void setBarrelPitch(MAMover* owner, float pitch) {
-    if (MoePhysicsBody* barrel = MATurret_barrelBody(owner); barrel != nullptr)
+    if (MoePhysicsBody* barrel = &static_cast<MATurret*>(owner)->barrelBody(); barrel != nullptr)
         barrel->setTargetAngles(0.0f, pitch, 0.0f, true, 1.0f);
 }
 
@@ -158,16 +165,16 @@ void MATurretAttackState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* br
         return;
     askIsTurret(owner);
     owner->requestRespondState(1); // MA 0x000e7d30
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
-    b.aiming = false;
-    b.locked = false;
-    b.engaged = true;
-    b.acquiredAtMs = b.timeMs;
-    b.lostAtMs = 0;
-    b.inRange = true;
-    b.restPitchUnset = true;
-    b.reacted = false;
-    b.reactionTime = 0.0f;
+    MATurretAIBrain& b = *static_cast<MATurretAIBrain*>(brain);
+    b.m_aiming = false;
+    b.m_locked = false;
+    b.m_engaged = true;
+    b.m_acquiredAtMs = b.m_refreshTimeMs;
+    b.m_lostAtMs = 0;
+    b.m_inRange = true;
+    b.m_restPitchUnset = true;
+    b.m_reactionDone = false;
+    b.m_reactionTime = 0.0f;
 }
 
 // MA 0x001a5330 MATurretAttackState::OnUpdate. Once the turret's respond
@@ -184,16 +191,17 @@ void MATurretAttackState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* br
 // body when the group has no barrel node.
 void MATurretAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MATurretAIBrain& b = *static_cast<MATurretAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (b.m_body == nullptr || owner == nullptr) // OpenMA: also without an owner
         return;
     askIsTurret(owner);
     if (owner->respondActivating() != 0) // +0x178
         return;
-    if (owner->respondRequested() == 0 && b.restPitchUnset) { // +0x17c
-        b.restPitch = 0.0f;
-        if (SceneNode* barrelNode = MATurret_barrelNode(owner); barrelNode != nullptr) {
+    if (owner->respondRequested() == 0 && b.m_restPitchUnset) { // +0x17c
+        b.m_restPitch = 0.0f;
+        if (SceneNode* barrelNode = static_cast<const MATurret*>(owner)->barrelNode();
+            barrelNode != nullptr) {
             Transform rotation;
             rotation.setIdentityEuler();
             rotation = barrelNode->rotation(); // MA 0x0004c210, MA 0x00022870 Transform::Assign
@@ -201,21 +209,21 @@ void MATurretAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* b
             float pitch = 0.0f;
             float roll = 0.0f;
             rotation.getEuler(&yaw, &pitch, &roll);
-            b.restPitch = f(X87(pitch) * kRadToDeg);
+            b.m_restPitch = f(X87(pitch) * kRadToDeg);
         }
-        b.restPitchUnset = false;
-        if (MoePhysicsBody* barrel = MATurret_barrelBody(owner); barrel != nullptr) {
+        b.m_restPitchUnset = false;
+        if (MoePhysicsBody* barrel = &static_cast<MATurret*>(owner)->barrelBody(); barrel != nullptr) {
             barrel->setSteerToAngle(true);
-            barrel->state().pitch = b.restPitch; // turret +0x688
+            barrel->state().pitch = b.m_restPitch; // turret +0x688
         }
     }
 
-    MACorporal* target = b.target;
+    MACorporal* target = asCorporal(b.m_target);
     if (target == nullptr) {
-        b.engaged = false;
+        b.m_engaged = false;
         return;
     }
-    if (!keepTracking(b, target, owner, true) || !b.aiming)
+    if (!keepTracking(b, target, owner, true) || !b.m_aiming)
         return;
 
     MoePhysicsBody* ob = owner->physicsBody();
@@ -225,85 +233,86 @@ void MATurretAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* b
     const Vec3& op = ob->state().position;
     const Vec3& tp = tb->state().position;
     const Vec3 toTarget{f(X87(tp.x) - op.x), f(X87(tp.y) - op.y), f(X87(tp.z) - op.z)}; // [esp+0x24]
-    const TrackingFrames frames = trackingFrames(owner, toTarget, b.lockedDir);
+    const TrackingFrames frames = trackingFrames(owner, toTarget, b.m_lockedDir);
     Vec3 aim;                    // [esp+0x60]
     target->getTargetPoint(aim); // slot 36
 
     // The barrel's pitch to the aim point, within Min and Max Pitch, above
     // its rest pitch.
     float pitchTarget = 0.0f; // [esp+0x10]
-    if (SceneNode* barrelNode = MATurret_barrelNode(owner); barrelNode != nullptr) {
+    if (SceneNode* barrelNode = static_cast<const MATurret*>(owner)->barrelNode(); barrelNode != nullptr) {
         const Vec3 from = barrelNode->worldPosition();
         const Vec3 level{f(X87(aim.x) - from.x), 0.0f, f(X87(aim.z) - from.z)};
         const float rise = f(X87(aim.y) - from.y);
         const float across = f(engine::vec3Length(level));
         X87 pitch = math::atan2(-rise, across) * kRadToDeg;
-        if (pitch > MATurret_maxPitch(owner))
-            pitch = MATurret_maxPitch(owner);
-        if (pitch < MATurret_minPitch(owner))
-            pitch = MATurret_minPitch(owner);
-        pitchTarget = f(pitch + b.restPitch);
+        if (pitch > static_cast<const MATurret*>(owner)->maxPitch())
+            pitch = static_cast<const MATurret*>(owner)->maxPitch();
+        if (pitch < static_cast<const MATurret*>(owner)->minPitch())
+            pitch = static_cast<const MATurret*>(owner)->minPitch();
+        pitchTarget = f(pitch + b.m_restPitch);
     }
 
-    if (!b.locked) {
-        if (isWithinArc(target, owner, f(X87(MATurret_turretArc(owner)) * kHalf))) {
+    if (!b.m_locked) {
+        if (MAWpnGrp::inArc(target, owner,
+                            f(X87(static_cast<const MATurret*>(owner)->turretArc()) * kHalf))) {
             setTurretHeading(owner, frames.inParent);
             setBarrelPitch(owner, pitchTarget);
         } else {
             setTurretRest(owner);
-            setBarrelPitch(owner, b.restPitch);
+            setBarrelPitch(owner, b.m_restPitch);
         }
         float tolerance = kOnTarget;
-        if (MATurret_barrelArc(owner) >= kWideBarrelArc)
-            tolerance = MATurret_barrelArc(owner);
-        if (math::abs(f(headingOf(frames.inFrame) * kRadToDeg)) <= tolerance) {
-            b.lockedDir = toTarget;
-            b.locked = true;
+        if (static_cast<const MATurret*>(owner)->firingArc() >= kWideBarrelArc)
+            tolerance = static_cast<const MATurret*>(owner)->firingArc();
+        if (math::abs(f(MAWpnGrp::headingOf(frames.inFrame) * kRadToDeg)) <= tolerance) {
+            b.m_lockedDir = toTarget;
+            b.m_locked = true;
         }
         return;
     }
 
-    const float targetingArc = MATurret_targetingArc(owner);
-    const X87 offLock = math::abs(f(headingOf(frames.lockedInFrame) * kRadToDeg));
+    const float targetingArc = static_cast<const MATurret*>(owner)->acquireArc();
+    const X87 offLock = math::abs(f(MAWpnGrp::headingOf(frames.lockedInFrame) * kRadToDeg));
     if (!(X87(targetingArc) * kHalf >= offLock)) {
-        b.aiming = false;
-        b.locked = false;
-        b.acquiredAtMs = b.timeMs;
+        b.m_aiming = false;
+        b.m_locked = false;
+        b.m_acquiredAtMs = b.m_refreshTimeMs;
     } else {
         setTurretHeading(owner, frames.inParent);
         setBarrelPitch(owner, pitchTarget);
     }
 
     // The first shot's delay.
-    if (!b.reacted) {
-        if (b.reactionTime == 0.0f) {
+    if (!b.m_reactionDone) {
+        if (b.m_reactionTime == 0.0f) {
             const X87 delay =
                 engine::statics::randomB().randFloatRange(kReactionMin, kReactionMax); // MA 0x001f7110
-            b.reactionTime = f(delay * kPercent * kReactionScale + gameTime());
-        } else if (gameTime() > b.reactionTime) {
-            b.reacted = true;
+            b.m_reactionTime = f(delay * kPercent * kReactionScale + gameTime());
+        } else if (gameTime() > b.m_reactionTime) {
+            b.m_reactionDone = true;
         }
     }
 
-    MoeEntity* group = MAAIBrain_weaponGroup(brain); // slot 8
-    if (group == nullptr || !b.reacted)
+    MoeEntity* group = static_cast<MAAIBrain*>(brain)->selectWeaponGroup(); // slot 8
+    if (group == nullptr || !b.m_reactionDone)
         return;
-    const float range = MABarrel_range(MAWpnGrp_barrel(group));
+    const float range = asBarrel(asWpnGrp(group)->barrel())->range();
     if (!(engine::vec3Length(toTarget) < range))
         return;
-    const float barrelArc = MATurret_barrelArc(owner);
-    if (!(math::abs(f(headingOf(frames.inFrame) * kRadToDeg)) <= barrelArc))
+    const float barrelArc = static_cast<const MATurret*>(owner)->firingArc();
+    if (!(math::abs(f(MAWpnGrp::headingOf(frames.inFrame) * kRadToDeg)) <= barrelArc))
         return;
-    if (MAWpnGrp_updateBarrel(group) == nullptr) {
-        MAAIBrain_fireFrom(brain, b.body->state().position, aim, group, target);
+    if (asWpnGrp(group)->updateBayNode() == nullptr) {
+        (void)static_cast<MAAIBrain*>(brain)->fireDirect(b.m_body->state().position, aim, group, target);
         return;
     }
-    const Vec3 muzzle = MAWpnGrp_updateBarrel(group)->worldPosition();
-    if (!MABarrel_canFire(MAWpnGrp_barrel(group), true, false))
+    const Vec3 muzzle = asWpnGrp(group)->updateBayNode()->worldPosition();
+    if (!asBarrel(asWpnGrp(group)->barrel())->canFire(true, false))
         return;
-    if (!MAWpnGrp_hasLineOfFire(muzzle, aim, owner, target, 2))
+    if (!MAWpnGrp::hasLineOfFire(muzzle, aim, owner, target, 2))
         return;
-    MAAIBrain_fireFrom(brain, muzzle, aim, group, target);
+    (void)static_cast<MAAIBrain*>(brain)->fireDirect(muzzle, aim, group, target);
 }
 
 // MA 0x001a50a0 MATurretAttackState::OnExit
@@ -313,28 +322,30 @@ void MATurretAttackState::onExit(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
     if (owner == nullptr) // OpenMA: the original reads the owner without asking
         return;
     askIsTurret(owner);
-    MAAIBrain_fields(brain).engaged = false;
+    static_cast<MATurretAIBrain*>(brain)->m_engaged = false;
     owner->requestRespondState(2);
     setTurretRest(owner);
-    MoePhysicsBody* barrel = MATurret_barrelBody(owner);
-    if (barrel != nullptr && MATurret_barrelNode(owner) != nullptr)
+    MoePhysicsBody* barrel = &static_cast<MATurret*>(owner)->barrelBody();
+    if (barrel != nullptr && static_cast<const MATurret*>(owner)->barrelNode() != nullptr)
         barrel->setSteerToAngle(false);
 }
 
 // MA 0x001a5a20 MATurretAttackState::CanRun
 bool MATurretAttackState::canRun(MoeAIBrainRoot* brain) {
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MATurretAIBrain& b = *static_cast<MATurretAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (!MoeAIState::canRun(brain) || b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (!MoeAIState::canRun(brain) || b.m_body == nullptr ||
+        owner == nullptr) // OpenMA: also without an owner
         return false;
     askIsTurret(owner);
-    if (b.target != nullptr) {
-        if (MAWpnGrp_isTargetCloaked(owner, b.target, brain->currentSubState() == this))
+    if (b.m_target != nullptr) {
+        if (MAWpnGrp::isTargetCloaked(owner, b.m_target))
             return false;
-        if (isWithinRange(b.target, owner, MATurret_engagementRadius(owner), false))
+        if (MAWpnGrp::inRange(asCorporal(b.m_target), owner,
+                              static_cast<const MATurret*>(owner)->turretRadius(), false))
             return true;
     }
-    return b.engaged;
+    return b.m_engaged;
 }
 
 // --- MATurretSpotlightState --------------------------------------------------------------------
@@ -355,15 +366,15 @@ void MATurretSpotlightState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot*
     if (owner == nullptr) // OpenMA: the original reads the owner without asking
         return;
     askIsTurret(owner);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
-    b.aiming = false;
-    b.locked = false;
-    b.lostAtMs = 0;
-    b.engaged = true;
-    b.acquiredAtMs = b.timeMs;
-    b.inRange = true;
-    b.restPitchUnset = true;
-    if (MoePhysicsBody* barrel = MATurret_barrelBody(owner); barrel != nullptr)
+    MATurretAIBrain& b = *static_cast<MATurretAIBrain*>(brain);
+    b.m_aiming = false;
+    b.m_locked = false;
+    b.m_lostAtMs = 0;
+    b.m_engaged = true;
+    b.m_acquiredAtMs = b.m_refreshTimeMs;
+    b.m_inRange = true;
+    b.m_restPitchUnset = true;
+    if (MoePhysicsBody* barrel = &static_cast<MATurret*>(owner)->barrelBody(); barrel != nullptr)
         barrel->setSteerToAngle(true);
 }
 
@@ -376,12 +387,12 @@ void MATurretSpotlightState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot*
 // firing. There is no first-shot delay and no body check.
 void MATurretSpotlightState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MATurretAIBrain& b = *static_cast<MATurretAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    MACorporal* target = b.target;
+    MACorporal* target = asCorporal(b.m_target);
     if (target == nullptr || owner == nullptr) // OpenMA: also without an owner
         return;
-    if (!keepTracking(b, target, owner, false) || !b.aiming)
+    if (!keepTracking(b, target, owner, false) || !b.m_aiming)
         return;
 
     MoePhysicsBody* ob = owner->physicsBody();
@@ -391,67 +402,67 @@ void MATurretSpotlightState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot
     const Vec3& op = ob->state().position;
     const Vec3& tp = tb->state().position;
     const Vec3 toTarget{f(X87(tp.x) - op.x), f(X87(tp.y) - op.y), f(X87(tp.z) - op.z)}; // [esp+0x10]
-    const TrackingFrames frames = trackingFrames(owner, toTarget, b.lockedDir);
+    const TrackingFrames frames = trackingFrames(owner, toTarget, b.m_lockedDir);
     const Vec3 at = tp; // [esp+0x40]
 
     float pitchTarget = 0.0f; // [esp+0x6c]
-    if (SceneNode* barrelNode = MATurret_barrelNode(owner); barrelNode != nullptr) {
+    if (SceneNode* barrelNode = static_cast<const MATurret*>(owner)->barrelNode(); barrelNode != nullptr) {
         const Vec3 from = barrelNode->worldPosition();
         const Vec3 level{f(X87(at.x) - from.x), 0.0f, f(X87(at.z) - from.z)};
         const float rise = f(X87(at.y) - from.y);
         const float across = f(engine::vec3Length(level));
         const X87 pitch = math::atan2(-rise, across) * kRadToDeg;
         pitchTarget = f(pitch);
-        if (pitch > MATurret_maxPitch(owner)) // the unrounded value
-            pitchTarget = MATurret_maxPitch(owner);
-        if (pitchTarget < MATurret_minPitch(owner))
-            pitchTarget = MATurret_minPitch(owner);
+        if (pitch > static_cast<const MATurret*>(owner)->maxPitch()) // the unrounded value
+            pitchTarget = static_cast<const MATurret*>(owner)->maxPitch();
+        if (pitchTarget < static_cast<const MATurret*>(owner)->minPitch())
+            pitchTarget = static_cast<const MATurret*>(owner)->minPitch();
     }
 
-    if (!b.locked) {
-        if (isWithinArc(target, owner, f(X87(MATurret_turretArc(owner)) * kHalf)))
+    if (!b.m_locked) {
+        if (MAWpnGrp::inArc(target, owner, f(X87(static_cast<const MATurret*>(owner)->turretArc()) * kHalf)))
             setTurretHeading(owner, frames.inParent);
         else
             setTurretRest(owner);
         setBarrelPitch(owner, pitchTarget);
         if (math::abs(f(math::atan2(frames.inFrame.x, frames.inFrame.z) * kRadToDeg)) <= kOnTarget) {
-            b.lockedDir = toTarget;
-            b.locked = true;
+            b.m_lockedDir = toTarget;
+            b.m_locked = true;
         }
         return;
     }
 
-    const float targetingArc = MATurret_targetingArc(owner);
+    const float targetingArc = static_cast<const MATurret*>(owner)->acquireArc();
     const X87 offLock = math::abs(f(math::atan2(frames.lockedInFrame.x, frames.lockedInFrame.z) * kRadToDeg));
     if (!(X87(targetingArc) * kHalf >= offLock)) {
-        b.aiming = false;
-        b.locked = false;
-        b.acquiredAtMs = b.timeMs;
+        b.m_aiming = false;
+        b.m_locked = false;
+        b.m_acquiredAtMs = b.m_refreshTimeMs;
     } else {
         setTurretHeading(owner, frames.inParent);
         setBarrelPitch(owner, pitchTarget);
     }
 
-    MoeEntity* group = MAAIBrain_weaponGroup(brain); // slot 8
+    MoeEntity* group = static_cast<MAAIBrain*>(brain)->selectWeaponGroup(); // slot 8
     if (group == nullptr)
         return;
-    const float range = MABarrel_range(MAWpnGrp_barrel(group));
+    const float range = asBarrel(asWpnGrp(group)->barrel())->range();
     if (!(engine::vec3Length(toTarget) < range))
         return;
-    if (!(math::abs(f(headingOf(frames.inFrame) * kRadToDeg)) <= kOnTarget))
+    if (!(math::abs(f(MAWpnGrp::headingOf(frames.inFrame) * kRadToDeg)) <= kOnTarget))
         return;
-    if (MAWpnGrp_updateBarrel(group) != nullptr) {
-        const Vec3 muzzle = MAWpnGrp_updateBarrel(group)->worldPosition();
-        if (!MAWpnGrp_hasLineOfFire(muzzle, at, owner, target, 2))
+    if (asWpnGrp(group)->updateBayNode() != nullptr) {
+        const Vec3 muzzle = asWpnGrp(group)->updateBayNode()->worldPosition();
+        if (!MAWpnGrp::hasLineOfFire(muzzle, at, owner, target, 2))
             return;
     }
-    MAWeaponLoadout_fireEffectOnly(owner->weaponLoadout(), group, 0, 3, 1.0f);
+    (void)MAWeaponLoadout::fireGroupEffect(group, false, 3u, 1.0f);
 }
 
 // MA 0x001a5190 MATurretSpotlightState::OnExit
 void MATurretSpotlightState::onExit(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onExit(machine, brain); // MA 0x00011b40, the shared no-op
-    MAAIBrain_fields(brain).engaged = false;
+    static_cast<MATurretAIBrain*>(brain)->m_engaged = false;
     if (MAMover* owner = ai_state::owner(brain); owner != nullptr)
         setTurretRest(owner);
 }
@@ -460,14 +471,16 @@ void MATurretSpotlightState::onExit(MoeAIStateMachine* machine, MoeAIBrainRoot* 
 bool MATurretSpotlightState::canRun(MoeAIBrainRoot* brain) {
     if (!MoeAIState::canRun(brain))
         return false;
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MATurretAIBrain& b = *static_cast<MATurretAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
     if (owner == nullptr) // OpenMA: the original reads the owner without asking
-        return b.engaged;
+        return b.m_engaged;
     askIsTurret(owner);
-    if (b.target != nullptr && isWithinRange(b.target, owner, MATurret_engagementRadius(owner), false))
+    if (b.m_target != nullptr &&
+        MAWpnGrp::inRange(asCorporal(b.m_target), owner, static_cast<const MATurret*>(owner)->turretRadius(),
+                          false))
         return true;
-    return b.engaged;
+    return b.m_engaged;
 }
 
 // --- MATurretSpotlightPatrolState --------------------------------------------------------------
@@ -483,17 +496,17 @@ MATurretSpotlightPatrolState::~MATurretSpotlightPatrolState() = default;
 void MATurretSpotlightPatrolState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
     MAMover* owner = ai_state::owner(brain);
-    MoePhysicsBody* barrel = owner != nullptr ? MATurret_barrelBody(owner) : nullptr;
+    MoePhysicsBody* barrel = owner != nullptr ? &static_cast<MATurret*>(owner)->barrelBody() : nullptr;
     if (barrel == nullptr) // OpenMA: the original reads the turret without asking
         return;
     float pitch = barrel->state().pitch; // turret +0x688
-    if (pitch > MATurret_maxPitch(owner))
-        pitch = MATurret_maxPitch(owner);
-    if (pitch < MATurret_minPitch(owner))
-        pitch = MATurret_minPitch(owner);
+    if (pitch > static_cast<const MATurret*>(owner)->maxPitch())
+        pitch = static_cast<const MATurret*>(owner)->maxPitch();
+    if (pitch < static_cast<const MATurret*>(owner)->minPitch())
+        pitch = static_cast<const MATurret*>(owner)->minPitch();
     barrel->setSteerToAngle(true);
     barrel->state().pitch = pitch;
-    if (MoePhysicsBody* turret = MATurret_turretBody(owner); turret != nullptr)
+    if (MoePhysicsBody* turret = &static_cast<MATurret*>(owner)->turretBody(); turret != nullptr)
         turret->setSteerToAngle(false);
 }
 
@@ -501,7 +514,7 @@ void MATurretSpotlightPatrolState::onEnter(MoeAIStateMachine* machine, MoeAIBrai
 void MATurretSpotlightPatrolState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
     MAMover* owner = ai_state::owner(brain);
-    MoePhysicsBody* turret = owner != nullptr ? MATurret_turretBody(owner) : nullptr;
+    MoePhysicsBody* turret = owner != nullptr ? &static_cast<MATurret*>(owner)->turretBody() : nullptr;
     if (turret != nullptr) // OpenMA: the original reads the turret without asking
         turret->setTurnPercent(kFullTurn, 0, 0, true);
 }
@@ -509,7 +522,8 @@ void MATurretSpotlightPatrolState::onUpdate(MoeAIStateMachine* machine, MoeAIBra
 // MA 0x001a52a0 MATurretSpotlightPatrolState::OnExit
 void MATurretSpotlightPatrolState::onExit(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MAMover* owner = ai_state::owner(brain);
-    if (MoePhysicsBody* turret = owner != nullptr ? MATurret_turretBody(owner) : nullptr; turret != nullptr)
+    if (MoePhysicsBody* turret = owner != nullptr ? &static_cast<MATurret*>(owner)->turretBody() : nullptr;
+        turret != nullptr)
         turret->setSteerToAngle(true);
     MoeAIState::onExit(machine, brain); // MA 0x00011b40, the shared no-op
 }

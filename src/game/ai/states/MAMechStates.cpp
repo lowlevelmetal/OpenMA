@@ -3,15 +3,17 @@
 #include "core/X87.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/physics/MoePhysicsBody.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAAIGroup.h"
 #include "game/ai/states/AIStateSupport.h"
-#include "game/ai/states/G12Pending.h"
+#include "game/ai/states/MAStateCommon.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
+#include "game/weapons/MAWpnGrp.h"
 
 #include <cstdint>
 
 namespace ma::game {
-
-namespace pending = g12_pending;
 
 namespace {
 
@@ -20,7 +22,7 @@ namespace {
 // rates set at full scale. (Each caller first tests the owner with
 // IsKindOf(MAMech) and drops the answer.)
 void centreTorso(engine::MoeAIBrainRoot* brain) {
-    if (engine::MoePhysicsBody* torso = pending::MAMech_torsoBody(brain->m_owner))
+    if (engine::MoePhysicsBody* torso = &asMech(brain->m_owner)->torsoBody())
         torso->setTargetAngles(0.0f, 0.0f, 0.0f, true, 1.0f);
 }
 
@@ -40,23 +42,23 @@ MAMechPatrolState::~MAMechPatrolState() = default;
 // MA 0x0019bf30 MAMechPatrolState::OnEnter
 void MAMechPatrolState::onEnter(engine::MoeAIStateMachine* machine, engine::MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
-    pending::MAAIBrain_setDefending(brain, false);
-    if (!pending::MAAIBrain_setMoveMode(brain, 2, 3)) // the waypoint route
-        pending::MAAIBrain_setMoveMode(brain, 0, 3);  // else the road
+    static_cast<MAAIBrain*>(brain)->m_defending = false;
+    if (!static_cast<MAAIBrain*>(brain)->setMoveMode(2, 3)) // the waypoint route
+        static_cast<MAAIBrain*>(brain)->setMoveMode(0, 3);  // else the road
 }
 
 // MA 0x0019bf70 MAMechPatrolState::OnUpdate
 void MAMechPatrolState::onUpdate(engine::MoeAIStateMachine* machine, engine::MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    if (pending::MAAIBrain_body(brain) == nullptr)
+    if (static_cast<MAAIBrain*>(brain)->m_body == nullptr)
         return;
     centreTorso(brain);
-    pending::MAAIBrain_applyLocomotion(brain, false, false, 0.0f);
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, 0.0f);
 }
 
 // MA 0x001a1460 MAPatrolStateCommon::CanRun (slot 9)
 bool MAMechPatrolState::canRun(engine::MoeAIBrainRoot* brain) {
-    return pending::MAPatrolStateCommon_canRun(this, brain);
+    return MAPatrolStateCommon::canRun(*this, brain);
 }
 
 // --- Defend --------------------------------------------------------------------------------------
@@ -70,23 +72,23 @@ MAMechDefendState::~MAMechDefendState() = default;
 
 // MA 0x001a61a0 MADefendStateCommon::OnEnter (slot 5)
 void MAMechDefendState::onEnter(engine::MoeAIStateMachine* machine, engine::MoeAIBrainRoot* brain) {
-    pending::MADefendStateCommon_onEnter(this, machine, brain);
+    MADefendStateCommon::onEnter(*this, machine, brain);
 }
 
 // MA 0x0019c000 MAMechDefendState::OnUpdate
 void MAMechDefendState::onUpdate(engine::MoeAIStateMachine* machine, engine::MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    if (pending::MAAIBrain_body(brain) == nullptr)
+    if (static_cast<MAAIBrain*>(brain)->m_body == nullptr)
         return;
     centreTorso(brain);
-    if (ai_state::findByUid(brain->m_owner, pending::MAAIBrain_defendUid(brain)) == nullptr)
-        pending::MAAIBrain_setDefending(brain, false);
-    pending::MAAIBrain_applyLocomotion(brain, false, false, 0.0f);
+    if (ai_state::findByUid(brain->m_owner, static_cast<MAAIBrain*>(brain)->m_defendUid) == nullptr)
+        static_cast<MAAIBrain*>(brain)->m_defending = false;
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, 0.0f);
 }
 
 // MA 0x001a6290 MADefendStateCommon::CanRun (slot 9)
 bool MAMechDefendState::canRun(engine::MoeAIBrainRoot* brain) {
-    return pending::MADefendStateCommon_canRun(this, brain);
+    return MADefendStateCommon::canRun(*this, brain);
 }
 
 // --- Follow --------------------------------------------------------------------------------------
@@ -100,7 +102,7 @@ MAMechFollowState::~MAMechFollowState() = default;
 
 // MA 0x001a6310 MAFollowStateCommon::OnEnter (slot 5)
 void MAMechFollowState::onEnter(engine::MoeAIStateMachine* machine, engine::MoeAIBrainRoot* brain) {
-    pending::MAFollowStateCommon_onEnter(this, machine, brain);
+    MAFollowStateCommon::onEnter(*this, machine, brain);
 }
 
 // MA 0x0019c300 MAMechFollowState::OnUpdate: MoeAIState's; with a body, the
@@ -112,7 +114,7 @@ void MAMechFollowState::onEnter(engine::MoeAIStateMachine* machine, engine::MoeA
 // 0.6-radius point; then match its speed.
 void MAMechFollowState::onUpdate(engine::MoeAIStateMachine* machine, engine::MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    if (pending::MAAIBrain_body(brain) == nullptr)
+    if (static_cast<MAAIBrain*>(brain)->m_body == nullptr)
         return;
     centreTorso(brain);
     ai_state::updateFollow(brain);
@@ -120,12 +122,12 @@ void MAMechFollowState::onUpdate(engine::MoeAIStateMachine* machine, engine::Moe
 
 // MA 0x001a15f0 MAFollowStateCommon::OnExit (slot 7)
 void MAMechFollowState::onExit(engine::MoeAIStateMachine* machine, engine::MoeAIBrainRoot* brain) {
-    pending::MAFollowStateCommon_onExit(this, machine, brain);
+    MAFollowStateCommon::onExit(*this, machine, brain);
 }
 
 // MA 0x001a63a0 MAFollowStateCommon::CanRun (slot 9)
 bool MAMechFollowState::canRun(engine::MoeAIBrainRoot* brain) {
-    return pending::MAFollowStateCommon_canRun(this, brain);
+    return MAFollowStateCommon::canRun(*this, brain);
 }
 
 // --- Attack (OnUpdate in MAMechAttackState.cpp) --------------------------------------------------
@@ -145,13 +147,13 @@ MAMechAttackState::~MAMechAttackState() = default;
 void MAMechAttackState::onEnter(engine::MoeAIStateMachine* machine, engine::MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
     engine::MoeEntity* const owner = brain->m_owner;
-    pending::MAAIBrain_setMoveMode(brain, 4, 3);
-    pending::MAAIBrain_setReactionDone(brain, false);
-    pending::MAAIBrain_setReactionTime(brain, 0.0f);
-    pending::MAAIBrain_setNextDefenseTime(brain, static_cast<float>(ai_state::gameTime() + 20.0f));
-    const std::int32_t state = pending::MAMech_state(owner);
+    static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+    static_cast<MAAIBrain*>(brain)->m_reactionDone = false;
+    static_cast<MAAIBrain*>(brain)->m_reactionTime = 0.0f;
+    static_cast<MAAIBrain*>(brain)->m_nextDefenseTime = static_cast<float>(ai_state::gameTime() + 20.0f);
+    const std::int32_t state = asMech(owner)->mechType();
     if (state == 0x13 || state == 0x14)
-        pending::MAAIBrain_setNextDefenseTime(brain, static_cast<float>(ai_state::gameTime() + 2.0f));
+        static_cast<MAAIBrain*>(brain)->m_nextDefenseTime = static_cast<float>(ai_state::gameTime() + 2.0f);
 }
 
 // MA 0x0019c1e0 MAMechAttackState::CanRun (ai.md 2.5): MoeAIState's, a body,
@@ -160,36 +162,36 @@ void MAMechAttackState::onEnter(engine::MoeAIStateMachine* machine, engine::MoeA
 // Radius, or (already attacking) the Disengage Radius, with a weapon group
 // selected (the brain's slot 8, which selects the first one).
 bool MAMechAttackState::canRun(engine::MoeAIBrainRoot* brain) {
-    if (!MoeAIState::canRun(brain) || pending::MAAIBrain_body(brain) == nullptr)
+    if (!MoeAIState::canRun(brain) || static_cast<MAAIBrain*>(brain)->m_body == nullptr)
         return false;
     // (IsKindOf(MAMech) on the owner, the answer dropped)
     engine::MoeEntity* const owner = brain->m_owner;
-    if (pending::MAAIBrain_following(brain))
+    if (static_cast<MAAIBrain*>(brain)->m_following)
         return false;
-    if (engine::MoeEntity* group = pending::MAAIBrain_group(brain)) {
-        engine::MoeEntity* behaviour = pending::MAAIGroup_activeBehavior(group);
+    if (engine::MoeEntity* group = static_cast<MAAIBrain*>(brain)->m_group) {
+        engine::MoeEntity* behaviour = static_cast<const MAAIGroup*>(group)->behavior();
         if (behaviour != nullptr && behaviour->isExactly(ai_state::attackClassId())) {
-            if (engine::MoeEntity* scripted = pending::MAAIBrain_getScriptedAttackTarget(brain)) {
-                pending::MAAIBrain_selectFirstWeaponGroup(brain); // slot 8, its answer unused here
-                pending::MAAIBrain_setTarget(brain, scripted);
+            if (engine::MoeEntity* scripted = static_cast<MAAIBrain*>(brain)->scriptedAttackTarget()) {
+                static_cast<MAAIBrain*>(brain)->selectWeaponGroup(); // slot 8, its answer unused here
+                static_cast<MAAIBrain*>(brain)->m_target = scripted;
                 return true;
             }
         }
     }
-    engine::MoeEntity* const target = pending::MAAIBrain_target(brain);
+    engine::MoeEntity* const target = static_cast<MAAIBrain*>(brain)->m_target;
     if (target == nullptr)
         return false;
     const bool engaged = brain->currentSubState() == this;
-    if (pending::MAWpnGrp_isTargetCloaked(owner, target, engaged))
+    if (MAWpnGrp::isTargetCloaked(asCorporal(owner), target))
         return false;
     MAMover* const mover = ai_state::asMover(owner);
     const float engage = mover != nullptr ? mover->engageRadius() : 0.0f;       // +0x1a0
     const float disengage = mover != nullptr ? mover->disengageRadius() : 0.0f; // +0x1a4
-    if (pending::AI_withinRange(target, owner, engage, false) &&
-        pending::MAAIBrain_selectFirstWeaponGroup(brain) != nullptr)
+    if (MAWpnGrp::inRange(asCorporal(target), asCorporal(owner), engage, false) &&
+        static_cast<MAAIBrain*>(brain)->selectWeaponGroup() != nullptr)
         return true;
-    return engaged && pending::AI_withinRange(target, owner, disengage, false) &&
-           pending::MAAIBrain_selectFirstWeaponGroup(brain) != nullptr;
+    return engaged && MAWpnGrp::inRange(asCorporal(target), asCorporal(owner), disengage, false) &&
+           static_cast<MAAIBrain*>(brain)->selectWeaponGroup() != nullptr;
 }
 
 } // namespace ma::game

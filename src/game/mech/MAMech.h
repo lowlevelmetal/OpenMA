@@ -392,7 +392,18 @@ public:
     const std::string& skin() const { return m_skin; }            // +0x9ac
     void setSkin(const std::string& skin) { m_skin = skin; }      // +0x9ac
     float aiMaxFireSpeed() const { return m_aiMaxFireSpeed; }     // +0x794
-    float aiWeaponChange() const { return m_aiWeaponChange; }     // +0x588
+    // The AI tunables the attack states read (unit G12).
+    float aiJumpJetEvade() const { return m_aiJumpJetEvade; }         // +0x570
+    float aiJumpJetPause() const { return m_aiJumpJetPause; }         // +0x574
+    float aiJumpJetDamage() const { return m_aiJumpJetDamage; }       // +0x578
+    float aiJumpJetOver() const { return m_aiJumpJetOver; }           // +0x57c
+    float aiJumpJetOverPause() const { return m_aiJumpJetOverPause; } // +0x580
+    bool aiSlowToFire() const { return m_aiSlowToFire; }              // +0x790
+    float aiAtSpeedTime() const { return m_aiAtSpeedTime; }           // +0x798
+    float aiEvasionArc() const { return m_aiEvasionArc; }             // +0x79c
+    bool aiEvasionShot() const { return m_aiEvasionShot; }            // +0x7a0
+    bool aiEvasionRun() const { return m_aiEvasionRun; }              // +0x7a1
+    float aiWeaponChange() const { return m_aiWeaponChange; }         // +0x588
     std::int32_t animHandle(std::int32_t i) const { return m_animHandles[static_cast<std::size_t>(i)]; }
     float animNaturalSpeed(std::int32_t i) const { return m_animNaturalSpeed[static_cast<std::size_t>(i)]; }
 

@@ -1,7 +1,9 @@
 #include "game/ai/states/MATankStates.h"
 
 #include "core/Geometry.h"
+#include "core/Math.h"
 #include "core/Scalar.h"
+#include "engine/ai/MoePath.h"
 #include "engine/ai/MoePathGraph.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/bootstrap/StaticObjects.h"
@@ -9,10 +11,18 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
-#include "game/ai/states/G42Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAAIGroup.h"
+#include "game/ai/MAPathDB.h"
+#include "game/ai/MATankAIBrain.h"
 #include "game/ai/states/MAStateCommon.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
+#include "game/units/MATank.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 
 #include <array>
 #include <bit>
@@ -26,7 +36,6 @@ using engine::MoeAIStateMachine;
 using engine::MoeEntity;
 using engine::MoePhysicsBody;
 using engine::SceneNode;
-using namespace g42_pending;
 
 namespace {
 
@@ -118,12 +127,13 @@ void MATankPatrolState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brai
 void MATankPatrolState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
     MAMover* owner = ai_state::owner(brain);
-    if (MAAIBrain_fields(brain).body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (static_cast<MATankAIBrain*>(brain)->m_body == nullptr ||
+        owner == nullptr) // OpenMA: also without an owner
         return;
     askIsTank(owner);
-    if (MoePhysicsBody* turret = MATank_turretBody(owner); turret != nullptr)
+    if (MoePhysicsBody* turret = &static_cast<MATank*>(owner)->turretBody(); turret != nullptr)
         turret->setTargetAngles(0.0f, 0.0f, 0.0f, true, 1.0f);
-    MAAIBrain_applyLocomotion(brain, 0, 0, 0.0f);
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, 0.0f);
 }
 
 // MA 0x001a1460 MAPatrolStateCommon::CanRun
@@ -148,14 +158,14 @@ void MATankDefendState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brai
 // MA 0x001a6230 MATankDefendState::OnUpdate
 void MATankDefendState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MATankAIBrain& b = *static_cast<MATankAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (b.m_body == nullptr || owner == nullptr) // OpenMA: also without an owner
         return;
     askIsTank(owner);
-    if (ai_state::findByUid(owner, b.defendUid) == nullptr)
-        b.defending = false;
-    MAAIBrain_applyLocomotion(brain, 0, 0, 0.0f);
+    if (ai_state::findByUid(owner, b.m_defendUid) == nullptr)
+        b.m_defending = false;
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, 0.0f);
 }
 
 // MA 0x001a6290 MADefendStateCommon::CanRun
@@ -181,7 +191,8 @@ void MATankFollowState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brai
 void MATankFollowState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
     MAMover* owner = ai_state::owner(brain);
-    if (MAAIBrain_fields(brain).body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (static_cast<MATankAIBrain*>(brain)->m_body == nullptr ||
+        owner == nullptr) // OpenMA: also without an owner
         return;
     askIsTank(owner);
     ai_state::followUpdate(brain, owner, true);
@@ -211,10 +222,10 @@ MATankAttackState::~MATankAttackState() = default;
 // MA 0x001a6400 MATankAttackState::OnEnter
 void MATankAttackState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
-    MAAIBrain_setMoveMode(brain, 4, 3);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
-    b.reacted = false;
-    b.reactionTime = 0.0f;
+    static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+    MATankAIBrain& b = *static_cast<MATankAIBrain*>(brain);
+    b.m_reactionDone = false;
+    b.m_reactionTime = 0.0f;
 }
 
 // MA 0x001a64d0 MATankAttackState::OnUpdate. With a target the tank aims:
@@ -256,13 +267,13 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
     // leash below measures from it when the defended entity is gone
     // (without a target, uninitialised stack, which OpenMA makes zero).
     Vec3 scratch;
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MATankAIBrain& b = *static_cast<MATankAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (b.m_body == nullptr || owner == nullptr) // OpenMA: also without an owner
         return;
     askIsTank(owner);
 
-    MACorporal* target = b.target;
+    MACorporal* target = asCorporal(b.m_target);
     MoePhysicsBody* ob = owner->physicsBody();
     MoePhysicsBody* tb = target != nullptr ? target->physicsBody() : nullptr;
     // OpenMA: the original reads both bodies without asking.
@@ -272,16 +283,16 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
         const Vec3 toTarget{f(X87(tp.x) - op.x), f(X87(tp.y) - op.y), f(X87(tp.z) - op.z)}; // [esp+0x88]
         SceneNode* node = owner->sceneNode();
         SceneNode* hullParent = node != nullptr ? node->parent() : nullptr;
-        SceneNode* turretNode = MATank_turretNode(owner);
+        SceneNode* turretNode = static_cast<const MATank*>(owner)->turretNode();
         Vec3 inParent; // [esp+0x94]
         Vec3 inHull;   // [esp+0x7c] (with a turret)
         if (turretNode != nullptr) {
-            inParent = toNodeFrame(toTarget, turretNode->parent());
-            scratch = toNodeFrame(toTarget, turretNode);
-            inHull = toNodeFrame(toTarget, hullParent);
+            inParent = MAWpnGrp::worldToLocalDirection(toTarget, turretNode->parent());
+            scratch = MAWpnGrp::worldToLocalDirection(toTarget, turretNode);
+            inHull = MAWpnGrp::worldToLocalDirection(toTarget, hullParent);
         } else {
-            inParent = toNodeFrame(toTarget, hullParent);
-            scratch = toNodeFrame(toTarget, node);
+            inParent = MAWpnGrp::worldToLocalDirection(toTarget, hullParent);
+            scratch = MAWpnGrp::worldToLocalDirection(toTarget, node);
         }
         const Vec3 inFrame = scratch;
 
@@ -292,7 +303,7 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
 
         // The barrel's pitch to the aim point, within 30 degrees.
         float pitchTarget = 0.0f; // [esp+0x24]
-        if (SceneNode* barrelNode = MATank_barrelNode(owner); barrelNode != nullptr) {
+        if (SceneNode* barrelNode = static_cast<const MATank*>(owner)->barrelNode(); barrelNode != nullptr) {
             const Vec3 from = barrelNode->worldPosition();
             const X87 dx = X87(aim.x) - from.x;
             const float rise = f(X87(aim.y) - from.y);
@@ -305,13 +316,14 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
             else if (pitchTarget < kMinPitch)
                 pitchTarget = kMinPitch;
         }
-        MoePhysicsBody* turret = MATank_turretBody(owner);
-        MoePhysicsBody* barrel = MATank_barrelBody(owner);
+        MoePhysicsBody* turret = &static_cast<MATank*>(owner)->turretBody();
+        MoePhysicsBody* barrel = &static_cast<MATank*>(owner)->barrelBody();
         if (turretNode == nullptr) {
             ob->setTargetFromDirection(0, inParent, true, 1.0f);
             if (barrel != nullptr)
                 barrel->setTargetAngles(0.0f, pitchTarget, 0.0f, true, 1.0f);
-        } else if (isWithinArc(target, owner, f(X87(MATank_turretArc(owner)) * kHalf))) {
+        } else if (MAWpnGrp::inArc(target, owner,
+                                   f(X87(static_cast<const MATank*>(owner)->turretArc()) * kHalf))) {
             if (turret != nullptr)
                 turret->setTargetFromDirection(0, inParent, true, 1.0f);
             if (barrel != nullptr)
@@ -319,7 +331,8 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
         } else {
             ob->setTargetFromDirection(0, inHull, true, 1.0f);
             const bool turningRight = ob->targetState().yawRate > 0.0f;
-            const float side = f(X87(MATank_turretArc(owner)) * (turningRight ? kHalf : kMinusHalf));
+            const float side =
+                f(X87(static_cast<const MATank*>(owner)->turretArc()) * (turningRight ? kHalf : kMinusHalf));
             if (turret != nullptr)
                 turret->setTargetAngles(side, 0.0f, 0.0f, true, 1.0f);
         }
@@ -328,50 +341,53 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
         MoeEntity* group = nullptr;
         float range = 0.0f; // [esp+0x5c]
         if (loadout != nullptr) {
-            group = MAWeaponLoadout_currentGroup(loadout);
+            group = asWeaponLoadout(loadout)->cursor();
             if (group != nullptr)
-                range = MABarrel_range(MAWpnGrp_barrel(group));
+                range = asBarrel(asWpnGrp(group)->barrel())->range();
         }
-        fireSpeed = f(X87(MATank_maxFireSpeed(owner)) * kPercent * ob->maxSpeed());
+        fireSpeed = f(X87(static_cast<const MATank*>(owner)->maxFireSpeed()) * kPercent * ob->maxSpeed());
         const auto speed = static_cast<float>(ob->state().getSpeed());
         bool tooFast = math::abs(speed) > fireSpeed;
         if (math::abs(speed) < kStopped)
             tooFast = false;
-        if (!b.slow && !tooFast)
-            b.slowSince = f(gameTime());
-        b.slow = !tooFast;
+        if (!b.m_wasSlow && !tooFast)
+            b.m_slowSinceTime = f(gameTime());
+        b.m_wasSlow = !tooFast;
 
         // Slow To Fire: only after Min Time At Fire Speed at or below it.
         auto slowEnough = [&]() {
-            if (!MATank_slowToFire(owner))
+            if (!static_cast<const MATank*>(owner)->slowToFire())
                 return true;
             slowToFire = true;
-            return b.slow && !(MATank_minTimeAtFireSpeed(owner) > gameTime() - b.slowSince);
+            return b.m_wasSlow &&
+                   !(static_cast<const MATank*>(owner)->atSpeedTime() > gameTime() - b.m_slowSinceTime);
         };
         bool lineOfFire = true; // [esp+0x3e]
-        if (group != nullptr && isWithinRange(target, owner, f(X87(range) * kInRange), false)) {
-            if (MAWpnGrp_firesFromBody(group)) {
-                MAAIBrain_fireAtTarget(brain, ob->state().position, aim, group, target);
-            } else if (math::abs(f(headingOf(inFrame) * kRadToDeg)) <= MATank_firingArc(owner)) {
-                SceneNode* barrelPoint = MAWpnGrp_updateBarrel(group);
+        if (group != nullptr && MAWpnGrp::inRange(target, owner, f(X87(range) * kInRange), false)) {
+            if (asWpnGrp(group)->ballistic()) {
+                (void)static_cast<MAAIBrain*>(brain)->fireAtTarget(ob->state().position, aim, group, target);
+            } else if (math::abs(f(MAWpnGrp::headingOf(inFrame) * kRadToDeg)) <=
+                       static_cast<const MATank*>(owner)->firingArc()) {
+                SceneNode* barrelPoint = asWpnGrp(group)->updateBayNode();
                 if (barrelPoint == nullptr) {
                     if (slowEnough())
-                        MAAIBrain_fireFrom(brain, b.body->state().position, aim, group, target);
+                        (void)static_cast<MAAIBrain*>(brain)->fireDirect(b.m_body->state().position, aim,
+                                                                         group, target);
                 } else {
                     const Vec3 muzzle = barrelPoint->worldPosition();
-                    if (MABarrel_canFire(MAWpnGrp_barrel(group), true, false)) {
-                        if (!MAWpnGrp_hasLineOfFire(muzzle, aim, owner, target, 2)) {
+                    if (asBarrel(asWpnGrp(group)->barrel())->canFire(true, false)) {
+                        if (!MAWpnGrp::hasLineOfFire(muzzle, aim, owner, target, 2)) {
                             lineOfFire = false;
-                        } else if (!b.reacted) {
-                            if (b.reactionTime == 0.0f) {
+                        } else if (!b.m_reactionDone) {
+                            if (b.m_reactionTime == 0.0f) {
                                 const X87 delay =
                                     engine::statics::randomB().randFloatRange(kReactionMin, kReactionMax);
-                                b.reactionTime = f(delay * kPercent * kReactionScale + gameTime());
-                            } else if (gameTime() > b.reactionTime) {
-                                b.reacted = true;
+                                b.m_reactionTime = f(delay * kPercent * kReactionScale + gameTime());
+                            } else if (gameTime() > b.m_reactionTime) {
+                                b.m_reactionDone = true;
                             }
                         } else if (slowEnough()) {
-                            MAAIBrain_fireAtTarget(brain, muzzle, aim, group, target);
+                            (void)static_cast<MAAIBrain*>(brain)->fireAtTarget(muzzle, aim, group, target);
                         }
                     }
                 }
@@ -380,14 +396,15 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
 
         // The way to the aim point and the ground under the tank.
         const Vec3 toAim{f(X87(aim.x) - op.x), f(X87(aim.y) - op.y), f(X87(aim.z) - op.z)};
-        bool clear = !MAWpnGrp_evaluateTarget(owner, toAim);
+        ObstacleHit drop; // MA 0x00114730's record, not read here
+        bool clear = !MAWpnGrp::probeTerrain(owner, toAim, drop);
         if (!static_cast<MAPhysicsBody*>(ob)->isZoneAllowed(ob->state().position)) // MA 0x001880d0
             clear = false;
         bool canEvade = false; // [esp+0x37]
-        if (MATank_evasionArc(owner) > kStopped) {
+        if (static_cast<const MATank*>(owner)->evasionArc() > kStopped) {
             canEvade = true;
-            if (MATank_evadeOnlyWhenShot(owner) && gameTime() - b.hitAt > kRecentHit &&
-                gameTime() - b.attackedAt > kRecentHit)
+            if (static_cast<const MATank*>(owner)->evasionShot() && gameTime() - b.m_hitTime > kRecentHit &&
+                gameTime() - b.m_lastAttackTime > kRecentHit)
                 canEvade = false;
         }
 
@@ -398,32 +415,34 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
         const float close = X87(kMaxClose) < halfPreferred ? kMaxClose : f(halfPreferred); // [esp+0x38]
 
         // The defensive device.
-        if (owner->defenseType() != 0 && owner->defenseMeter() == 1.0 && gameTime() > b.nextDefense) {
+        if (owner->defenseType() != 0 && owner->defenseMeter() == 1.0 && gameTime() > b.m_nextDefenseTime) {
             if (owner->defenseType() == defense_type::Ams)
-                MAWeaponLoadout_fireClass(owner->weaponLoadout(), aim, 4, 0, target, 0, 1.0f, true);
+                (void)asWeaponLoadout(owner->weaponLoadout())
+                    ->fireClass(&aim, 4, 0u, target, nullptr, 1.0f, (true) != 0);
             else
                 owner->setDefense(true, false); // slot 43
-            b.nextDefense = f(X87(owner->defenseRechargeTime()) + gameTime());
+            b.m_nextDefenseTime = f(X87(owner->defenseRechargeTime()) + gameTime());
             const X87 delay = engine::statics::randomB().randFloatRange(kDefenseDelayMin, kDefenseDelayMax);
-            b.nextDefense = f(delay + b.nextDefense);
+            b.m_nextDefenseTime = f(delay + b.m_nextDefenseTime);
         }
 
         std::int32_t mode = 2;
         if (!lineOfFire || !clear)
             mode = 3;
-        else if (slowToFire && MATank_maxFireSpeed(owner) < kStopped)
+        else if (slowToFire && static_cast<const MATank*>(owner)->maxFireSpeed() < kStopped)
             mode = 2;
-        else if (isWithinRange(target, owner, close, false) && !targetUnarmed)
+        else if (MAWpnGrp::inRange(target, owner, close, false) && !targetUnarmed)
             mode = 1;
-        else if (!isWithinRange(target, owner, preferred, false))
+        else if (!MAWpnGrp::inRange(target, owner, preferred, false))
             mode = 0;
-        else if (targetIsMech && canEvade && isWithinEvasionArc(owner, target, MATank_evasionArc(owner)))
+        else if (targetIsMech && canEvade &&
+                 MAWpnGrp::inTorsoArc(owner, target, static_cast<const MATank*>(owner)->evasionArc()))
             mode = 4;
-        b.tankMode = mode;
+        b.m_attackMode = mode;
 
         switch (mode) {
         case 0: {
-            MAAIBrain_setMoveMode(brain, 4, 3);
+            static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
             Vec3 away = op - tp; // MA 0x000300e0 Vec3::Sub, [esp+0x40]
             (void)away.normalize();
             Vec3 forward; // [esp+0x28]
@@ -437,16 +456,16 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
                     jitter(forward);
                 Ray ray;
                 ray.set(op, forward);
-                b.moveGoal = ray.pointAt(f(X87(preferred) * kStandOff));
+                b.m_moveTarget = ray.pointAt(f(X87(preferred) * kStandOff));
             } else {
                 Ray ray;
                 ray.set(tp, op - tp);
-                b.moveGoal = ray.pointAt(f(X87(preferred) * kStandOff));
+                b.m_moveTarget = ray.pointAt(f(X87(preferred) * kStandOff));
             }
             break;
         }
         case 1: {
-            MAAIBrain_setMoveMode(brain, 4, 3);
+            static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
             Vec3 away = op - tp;
             (void)away.normalize();
             Vec3 forward;
@@ -459,51 +478,55 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
                 jitter(forward);
             Ray ray;
             ray.set(op, forward);
-            b.moveGoal = ray.pointAt(f(X87(range) * kHalf));
+            b.m_moveTarget = ray.pointAt(f(X87(range) * kHalf));
             break;
         }
         case 2:
-            MAAIBrain_setMoveMode(brain, 4, 3);
-            b.moveGoal = op;
+            static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+            b.m_moveTarget = op;
             break;
         case 3:
-            if (b.moveMode == 1) {
-                if (b.unknown158)
-                    MAAIBrain_setMoveMode(brain, 4, 3);
-            } else if (b.pathDb != nullptr) {
-                if (engine::MoePathGraph* graph = MAPathDB_getGraph(b.pathDb, 0); graph != nullptr) {
+            if (b.m_moveMode == 1) {
+                if (b.m_pathDone)
+                    static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+            } else if (b.m_pathDb != nullptr) {
+                if (engine::MoePathGraph* graph = b.m_pathDb->graph(0); graph != nullptr) {
                     engine::MoePathNode* start =
-                        graph->findNearestNode(b.body->state().position, 0, kNodeRadius);
+                        graph->findNearestNode(b.m_body->state().position, 0, kNodeRadius);
                     engine::MoePathNode* goal = graph->findNearestNode(tp, 0, kNodeRadius);
-                    b.pathGraph = graph;
-                    b.path.compute(start, goal, kPathBudgetMs);
-                    if (!MAAIBrain_setMoveMode(brain, 1, 3)) {
-                        MAAIBrain_setMoveMode(brain, 4, 3);
+                    b.m_path.m_graph = graph;
+                    b.m_path.compute(start, goal, kPathBudgetMs);
+                    if (!static_cast<MAAIBrain*>(brain)->setMoveMode(1, 3)) {
+                        static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
                         Ray ray;
                         ray.set(tp, op - tp);
-                        b.moveGoal = ray.pointAt(f(X87(range) * kPathRange));
+                        b.m_moveTarget = ray.pointAt(f(X87(range) * kPathRange));
                     }
                 }
             }
             break;
         case 4: {
-            MAAIBrain_setMoveMode(brain, 4, 3);
+            static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
             bool evade = false;
             if (ob->targetState().getSpeed() == 0.0) {
-                const float turn = f(angleBetween(ob->state().heading, ob->targetState().heading));
+                const float turn =
+                    f(MAWpnGrp::angleDifference(ob->state().heading, ob->targetState().heading));
                 evade = math::abs(turn) < kAligned;
             }
             if (!evade)
-                evade = !(X87(b.evadeTime) + kEvadeEvery >= gameTime());
+                evade = !(X87(b.m_evadeTime) + kEvadeEvery >= gameTime());
             if (!evade)
                 break;
-            b.evadeTime = f(gameTime());
+            b.m_evadeTime = f(gameTime());
             Vec3 toward = tp - op; // [esp+0x40]
             (void)toward.normalize();
             // The target's aim: its heading, a mech's with its torso's turn.
             X87 heading = tb->state().heading;
-            if (MAMech_field4b0(target) != 0)
-                heading += MAMech_field2b0(target);
+            // OpenMA: only for an MAMech target; the original reads the
+            // target's +0x4b0 (the mech's torso node) and +0x2b0 (its torso
+            // body's heading) whatever its class.
+            if (MAMech* mech = asMech(target); mech != nullptr && mech->hasTorso())
+                heading += mech->torsoBody().state().heading;
             Vec3 aimDir{0.0f, 0.0f, 1.0f}; // [esp+0x14]
             aimDir = rotateY(aimDir, f(heading * kDegToRad));
             // (The original also asks the target's body for its forward
@@ -547,14 +570,14 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
             for (std::int32_t i = 0; i < 7; ++i) {
                 const Vec3 probe{f(X87(probes[i].x) * kProbeReach), f(X87(probes[i].y) * kProbeReach),
                                  f(X87(probes[i].z) * kProbeReach)};
-                float hitDistance = 0.0f;
-                if (!MAWpnGrp_selectTarget(owner, probe, 1.0f, 0, &hitDistance)) {
+                ObstacleHit hit;
+                if (!MAWpnGrp::probeObstacles(owner, probe, hit, 1.0f, false)) { // MA 0x00115300
                     best = probes[i];
                     found = true;
                     break;
                 }
-                if (hitDistance > farthest) {
-                    farthest = hitDistance;
+                if (hit.distance > farthest) {
+                    farthest = hit.distance;
                     bestIndex = i;
                 }
             }
@@ -564,10 +587,10 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
 
             Ray ray;
             ray.set(op, best);
-            b.moveGoal = ray.pointAt(f(X87(range) * kHalf));
+            b.m_moveTarget = ray.pointAt(f(X87(range) * kHalf));
             // Kept within 0.8 of the preferred range from the target.
-            const Vec3 fromTarget{f(X87(b.moveGoal.x) - tp.x), f(X87(b.moveGoal.y) - tp.y),
-                                  f(X87(b.moveGoal.z) - tp.z)};
+            const Vec3 fromTarget{f(X87(b.m_moveTarget.x) - tp.x), f(X87(b.m_moveTarget.y) - tp.y),
+                                  f(X87(b.m_moveTarget.z) - tp.z)};
             if (math::fastLength3(fromTarget.x, fromTarget.y, fromTarget.z) > preferred) {
                 Vec3 dir = fromTarget;
                 (void)dir.normalize();
@@ -575,7 +598,8 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
                 const X87 y = X87(dir.y) * preferred;
                 const float z = f(X87(dir.z) * preferred);
                 const Vec3 offset{f(x * kBroadside), f(y * kBroadside), f(X87(z) * kBroadside)};
-                b.moveGoal = Vec3{f(X87(offset.x) + tp.x), f(X87(offset.y) + tp.y), f(X87(offset.z) + tp.z)};
+                b.m_moveTarget =
+                    Vec3{f(X87(offset.x) + tp.x), f(X87(offset.y) + tp.y), f(X87(offset.z) + tp.z)};
             }
             break;
         }
@@ -586,59 +610,61 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
 
     // The Defend leash: the goal kept within the radius around the defended
     // entity.
-    if (b.defending) {
-        MoeEntity* defended = ai_state::findByUid(owner, b.defendUid);
+    if (b.m_defending) {
+        MoeEntity* defended = ai_state::findByUid(owner, b.m_defendUid);
         if (defended == nullptr) {
-            b.defending = false;
+            b.m_defending = false;
         } else if (MACorporal* corporal = asCorporal(defended);
                    corporal != nullptr && corporal->physicsBody() != nullptr) {
             // OpenMA: the original reads any entity's +0xa0 as its body.
             scratch = corporal->physicsBody()->state().position;
         }
-        const X87 dx = X87(b.moveGoal.x) - scratch.x;
-        const X87 dy = X87(b.moveGoal.y) - scratch.y;
-        const X87 dz = X87(b.moveGoal.z) - scratch.z;
-        if (math::sqrtClamped(f((dz * dz + dy * dy) + dx * dx)) > b.defendRadius) {
-            const Vec3 out{f(X87(b.moveGoal.x) - scratch.x), f(X87(b.moveGoal.y) - scratch.y),
-                           f(X87(b.moveGoal.z) - scratch.z)};
+        const X87 dx = X87(b.m_moveTarget.x) - scratch.x;
+        const X87 dy = X87(b.m_moveTarget.y) - scratch.y;
+        const X87 dz = X87(b.m_moveTarget.z) - scratch.z;
+        if (math::sqrtClamped(f((dz * dz + dy * dy) + dx * dx)) > b.m_defendRadius) {
+            const Vec3 out{f(X87(b.m_moveTarget.x) - scratch.x), f(X87(b.m_moveTarget.y) - scratch.y),
+                           f(X87(b.m_moveTarget.z) - scratch.z)};
             Ray ray;
             ray.set(scratch, out);
-            b.moveGoal = ray.pointAt(b.defendRadius);
+            b.m_moveTarget = ray.pointAt(b.m_defendRadius);
         }
     }
 
-    MAAIBrain_applyLocomotion(brain, 1, 1, slowToFire ? fireSpeed : 0.0f);
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(true, true, slowToFire ? fireSpeed : 0.0f);
 }
 
 // MA 0x001a7b50 MATankAttackState::CanRun
 bool MATankAttackState::canRun(MoeAIBrainRoot* brain) {
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MATankAIBrain& b = *static_cast<MATankAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (!MoeAIState::canRun(brain) || b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (!MoeAIState::canRun(brain) || b.m_body == nullptr ||
+        owner == nullptr) // OpenMA: also without an owner
         return false;
     askIsTank(owner);
-    if (b.following)
+    if (b.m_following)
         return false;
-    if (b.group != nullptr) {
-        MoeEntity* behavior = MAAIGroup_behavior(b.group);
+    if (b.m_group != nullptr) {
+        MoeEntity* behavior = static_cast<const MAAIGroup*>(b.m_group)->behavior();
         if (behavior != nullptr && behavior->isExactly(engine::classId("MAAttack"))) {
-            if (MACorporal* scripted = MAAIBrain_getScriptedAttackTarget(brain); scripted != nullptr) {
-                (void)MAAIBrain_weaponGroup(brain); // slot 8, its answer dropped
-                b.target = scripted;
+            if (MACorporal* scripted = asCorporal(static_cast<MAAIBrain*>(brain)->scriptedAttackTarget());
+                scripted != nullptr) {
+                (void)static_cast<MAAIBrain*>(brain)->selectWeaponGroup(); // slot 8, its answer dropped
+                b.m_target = scripted;
                 return true;
             }
         }
     }
-    if (b.target == nullptr)
+    if (b.m_target == nullptr)
         return false;
     const bool attacking = brain->currentSubState() == this;
-    if (MAWpnGrp_isTargetCloaked(owner, b.target, attacking))
+    if (MAWpnGrp::isTargetCloaked(owner, b.m_target))
         return false;
-    if (isWithinRange(b.target, owner, owner->engageRadius(), false) &&
-        MAAIBrain_weaponGroup(brain) != nullptr)
+    if (MAWpnGrp::inRange(asCorporal(b.m_target), owner, owner->engageRadius(), false) &&
+        static_cast<MAAIBrain*>(brain)->selectWeaponGroup() != nullptr)
         return true;
-    return attacking && isWithinRange(b.target, owner, owner->disengageRadius(), false) &&
-           MAAIBrain_weaponGroup(brain) != nullptr;
+    return attacking && MAWpnGrp::inRange(asCorporal(b.m_target), owner, owner->disengageRadius(), false) &&
+           static_cast<MAAIBrain*>(brain)->selectWeaponGroup() != nullptr;
 }
 
 } // namespace ma::game

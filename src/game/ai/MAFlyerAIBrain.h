@@ -52,16 +52,18 @@ public:
     bool climbPlane();
 
     // --- fields (offsets of the original) -----------------------------------------------
-    std::uint32_t m_unknown194[6] = {}; // +0x194..+0x1a8 (the flyer states'; no reader in this unit)
-    float m_height = 15.0f;             // +0x1ac the height to hold
-    std::uint32_t m_unknown1b0 = 0;     // +0x1b0 (not set by the constructor)
-    std::int32_t m_throttleMode = 3;    // +0x1b4 3: the helper's first parameter takes the throttle
-    bool m_lowObstacle = false;         // +0x1b8 the last forward probe met something within 50
-    std::uint32_t m_unknown1bc = 0;     // +0x1bc
-    bool m_byte1c0 = true;              // +0x1c0
-    bool m_climbing = true;             // +0x1c1 climbing to the height first (at least 7 a second)
-    bool m_byte1c2 = false;             // +0x1c2
-    bool m_byte1c3 = false;             // +0x1c3
+    Vec3 m_passStart;               // +0x194 where an attack pass started (unit G42's states)
+    Vec3 m_passTarget;              // +0x1a0 the target's position then (the heading while circling)
+    float m_height = 15.0f;         // +0x1ac the height to hold
+    std::uint32_t m_unknown1b0 = 0; // +0x1b0 (not set by the constructor)
+    std::int32_t m_attackMode = 3;  // +0x1b4 MAFlyerAttackState's manoeuvre (0-5; G42); in 3 the helper's
+                                    // first parameter takes the throttle
+    bool m_lowObstacle = false;     // +0x1b8 the last forward probe met something within 50
+    float m_modeTime = 0.0f;        // +0x1bc when the attack's manoeuvre (or the landing) began (G42)
+    bool m_circleLeft = true;       // +0x1c0 the circling side (G42)
+    bool m_climbing = true;         // +0x1c1 climbing to the height first (at least 7 a second)
+    bool m_circleTurning = false;   // +0x1c2 the circle's turn has begun (G42)
+    bool m_thrustersOn = false;     // +0x1c3 the dropship's thruster effects (G42)
 };
 
 } // namespace ma::game

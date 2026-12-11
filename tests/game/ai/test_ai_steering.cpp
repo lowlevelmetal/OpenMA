@@ -1,16 +1,19 @@
 // Unit G12: the AI's steering (MA 0x0019e3c0-0x0019fcf8; ai.md 2.1;
 // docs/parity/G12-ai-states-1.md) on a real MoePhysicsBody (unit E16), the
 // expected values worked out from the listing with its x87 roundings. The
-// weapon groups' sweep (MA 0x00115300, unit G43) is a pending stub that
-// finds nothing, so the steering sees a clear way.
-#include "core/Pending.h"
+// weapon groups' sweep (MA 0x00115300, unit G43) finds nothing without a
+// scene or a terrain, so the steering sees a clear way.
 #include "core/Scalar.h"
 #include "core/X87.h"
 #include "engine/ai/MoeAIStateMachine.h"
 #include "engine/core/GameTimer.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
+#include "engine/scene/SceneNode.h"
+#include "game/ai/MAMechAIBrain.h"
 #include "game/ai/states/AISteering.h"
+#include "game/bootstrap/RegisterAll.h"
+#include "game/mech/MAMech.h"
 
 #include <gtest/gtest.h>
 
@@ -31,6 +34,22 @@ struct Rig {
         body.setMaxSpeed(20.0f);
         steering.m_body = &body;
     }
+};
+
+// A 'Mech with a body and a scene node the test owns.
+struct TestMech : MAMech {
+    TestMech() {
+        m_parentNode.addChild(&m_testNode);
+        m_node = &m_testNode;
+        createPhysicsBody();
+    }
+    ~TestMech() override {
+        m_node = nullptr;
+        m_testNode.detach();
+    }
+
+    engine::SceneNode m_parentNode;
+    engine::SceneNode m_testNode;
 };
 
 X87 mul(float a, float b) {
@@ -101,9 +120,11 @@ TEST(G12Steering, SeekAccumulatesTheVelocityChange) {
     d.normalize();
     const float max = static_cast<float>(mul(20.0f, 50.0f) * 0.01f);
     EXPECT_EQ(max, 10.0f);
-    EXPECT_EQ(r.steering.m_force.x, static_cast<float>(static_cast<X87>(static_cast<float>(mul(d.x, max) - 1.0f)) + 0.0f));
+    EXPECT_EQ(r.steering.m_force.x,
+              static_cast<float>(static_cast<X87>(static_cast<float>(mul(d.x, max) - 1.0f)) + 0.0f));
     EXPECT_EQ(r.steering.m_force.y, static_cast<float>(mul(d.y, max) - 0.5f));
-    EXPECT_EQ(r.steering.m_force.z, static_cast<float>(static_cast<X87>(static_cast<float>(mul(d.z, max))) - 2.0f));
+    EXPECT_EQ(r.steering.m_force.z,
+              static_cast<float>(static_cast<X87>(static_cast<float>(mul(d.z, max))) - 2.0f));
     const Vec3 once = r.steering.m_force;
     r.steering.seek();
     EXPECT_EQ(r.steering.m_force.x, static_cast<float>(static_cast<X87>(once.x) + once.x));
@@ -184,7 +205,6 @@ TEST(G12Steering, AvoidObstaclesClearWay) {
     const auto look = static_cast<float>((dt + 0.3f) * 5.0f);
     EXPECT_EQ(r.steering.m_arriveRadius, 1.0f) << "no acceleration: 1 + the half depth";
     EXPECT_EQ(r.steering.m_probeLength, static_cast<float>(static_cast<X87>(look) + 1.0f));
-    EXPECT_TRUE(pending::wasReported(0x00115300));
 
     Rig still;
     EXPECT_FALSE(still.steering.avoidObstacles(Vec3{}, out));
@@ -279,23 +299,35 @@ TEST(G12Steering, SteerJumpOnlyForMechs) {
     r.steering.steerJump(Vec3{});
     EXPECT_EQ(r.body.targetState().speed, 7.0f) << "not a 'Mech: nothing";
 
-    Rig m;
-    m.steering.m_isMech = true;
-    m.body.state().position = Vec3{1.0f, 100.3f, 2.0f};
-    m.body.state().velocity = Vec3{0.0f, 0.0f, 3.0f};
-    m.body.targetState().speed = 7.0f;
-    m.steering.steerJump(Vec3{4.0f, 0.0f, 0.0f});
+    // The jump steering is a 'Mech brain's: it refills the mech's jump fuel
+    // (+0x50c from +0x514) and sets the brain's jump end (+0x1c8) 5 s ahead;
+    // airborne (100.3 above the ground), it then starts the jump jet (MA
+    // 0x001898c0), whose end is the fuel's duration ahead.
+    registerAll(engine::registry());
+    TestMech mech;
+    MAMechAIBrain brain;
+    ASSERT_TRUE(brain.attach(&mech));
+    AISteering& s = brain.m_steering;
+    ASSERT_TRUE(s.m_isMech);
+    engine::MoePhysicsBody& body = *mech.physicsBody();
+    body.setMaxSpeed(20.0f);
+    body.state().position = Vec3{1.0f, 100.3f, 2.0f};
+    body.state().velocity = Vec3{0.0f, 0.0f, 3.0f};
+    body.targetState().speed = 7.0f;
+    s.steerJump(Vec3{4.0f, 0.0f, 0.0f});
     const auto lowered = static_cast<float>(static_cast<X87>(100.3f) - 5.0f);
-    EXPECT_EQ(m.body.state().position.y, static_cast<float>(static_cast<X87>(lowered) + 5.0f));
-    EXPECT_EQ(m.steering.m_probeLength, 60.0f);
-    EXPECT_EQ(m.body.targetState().speed, 0.0f);
-    EXPECT_FLOAT_EQ(m.body.targetState().heading, static_cast<float>(math::atan2(4.0f, 3.0f) * 57.29578f));
+    EXPECT_EQ(body.state().position.y, static_cast<float>(static_cast<X87>(lowered) + 5.0f));
+    EXPECT_EQ(s.m_probeLength, 60.0f);
+    EXPECT_EQ(body.targetState().speed, 0.0f);
+    EXPECT_FLOAT_EQ(body.targetState().heading, static_cast<float>(math::atan2(4.0f, 3.0f) * 57.29578f));
+    EXPECT_EQ(mech.fuel(), mech.jumpDuration());
+    EXPECT_TRUE(brain.m_jumping);
+    EXPECT_EQ(brain.m_jumpEnd, static_cast<float>(engine::gameTimer().gameTime() + mech.jumpDuration()));
 
     Vec3 out;
     float hit = -1.0f;
-    EXPECT_FALSE(m.steering.probeJump(Vec3{0.0f, 9.0f, 5.0f}, out, hit));
+    EXPECT_FALSE(s.probeJump(Vec3{0.0f, 9.0f, 5.0f}, out, hit));
     EXPECT_EQ(hit, 0.0f);
     const auto len = static_cast<float>(math::sqrtClamped(106.0f));
     EXPECT_EQ(out, (Vec3{0.0f, 0.0f, static_cast<float>(mul(1.0f, len))})) << "level, at the input's length";
 }
-

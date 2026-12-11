@@ -14,15 +14,14 @@ slots; the brains of unit G11 build them.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/ai/states/MAStateCommon.h/.cpp` | 121 / 229 | P | the shared slot bodies, the Follow states' common update (`ai_state::followUpdate`), the danger points 0x387e90 |
-| `src/game/ai/states/MAFlyerStates.h/.cpp` | 101 / 587 | P | `MAFlyerPatrolState` (vtable 0x312a40), `MAFlyerDefendState` (0x312a78), `MAFlyerFollowState` (0x312ab0), `MAFlyerAttackState` (0x312ae8), `MAFlyerDropshipLandingState` (0x312b10) |
-| `src/game/ai/states/MATurretStates.h/.cpp` | 93 / 522 | P | `MATurretPatrolState` (0x312b90), `MATurretAttackState` (0x312bc8), `MATurretSpotlightState` (0x312bf0), `MATurretSpotlightPatrolState` (0x312c18) |
-| `src/game/ai/states/MATankStates.h/.cpp` | 81 / 644 | P | `MATankPatrolState` (0x312c7c), `MATankDefendState` (0x312cb0), `MATankFollowState` (0x312ce4), `MATankAttackState` (0x312d18) |
-| `src/game/ai/states/MAVehicleStates.h/.cpp` | 49 / 135 | P | `MAVehicleDrivingState` (0x312d70), `MAVehicleFollowState` (0x312da8) |
-| `src/game/ai/states/G42Pending.h/.cpp` | 262 / 372 | O | the pending stubs into G05, G08, G10, G11, G13, G43; the brain's fields (below) |
+| `src/game/ai/states/MAStateCommon.h/.cpp` | 108 / 226 | P | the shared slot bodies, the Follow states' common update (`ai_state::followUpdate`), the danger points 0x387e90 |
+| `src/game/ai/states/MAFlyerStates.h/.cpp` | 101 / 595 | P | `MAFlyerPatrolState` (vtable 0x312a40), `MAFlyerDefendState` (0x312a78), `MAFlyerFollowState` (0x312ab0), `MAFlyerAttackState` (0x312ae8), `MAFlyerDropshipLandingState` (0x312b10) |
+| `src/game/ai/states/MATurretStates.h/.cpp` | 93 / 528 | P | `MATurretPatrolState` (0x312b90), `MATurretAttackState` (0x312bc8), `MATurretSpotlightState` (0x312bf0), `MATurretSpotlightPatrolState` (0x312c18) |
+| `src/game/ai/states/MATankStates.h/.cpp` | 81 / 657 | P | `MATankPatrolState` (0x312c7c), `MATankDefendState` (0x312cb0), `MATankFollowState` (0x312ce4), `MATankAttackState` (0x312d18) |
+| `src/game/ai/states/MAVehicleStates.h/.cpp` | 49 / 138 | P | `MAVehicleDrivingState` (0x312d70), `MAVehicleFollowState` (0x312da8) |
 | `src/game/ai/states/RegisterG42.cpp`, `G42.regunit` | 11 / 1 | O | the registration (nothing to register) |
 | `src/game/entity/MACorporal.h` (`respondActivating`, `respondRequested`) | | O | accessors of +0x178 and +0x17c for the turret's attack |
-| `tests/game/ai/test_g42_states.cpp` | 349 | O | unit tests |
+| `tests/game/ai/test_g42_states.cpp` | 337 | O | unit tests (on G11's brains and G10's units) |
 
 Original address ranges: 0x1a13a0-0x1a2dfe, 0x1a4fe0-0x1a884f (86
 functions, none without a Ghidra function). Maps: ai.md 2.1-2.6; vtables.md
@@ -51,14 +50,26 @@ OpenMA.
 ### The brain's fields
 
 The states read and write some forty fields of MAAIBrain and its flyer,
-turret, tank and vehicle subclasses (unit G11, not landed). They go through
-`g42_pending::MAAIBrainFields`, one record per brain held by the pending
-layer with the original offsets: it starts as the constructors leave the
-fields (zero) and keeps what the states write, so the tests script a brain
-through it. When G11 lands, `MAAIBrain_fields(brain)` becomes the brain
-itself. A brain is of one class, so the subclasses' fields, which overlap
-after +0x190 in the original, are kept apart. Field names are ours, from
-their use here.
+turret, tank and vehicle subclasses (unit G11). The unit kept them in a
+record of its own (`g42_pending::MAAIBrainFields`, zero to start); at the
+wave-4 merge the states moved to the brains' members, named from both
+units' readings: MAAIBrain +0x28 `m_refreshTimeMs`, +0x80 (the steering's
+last hit, `m_steering.m_lastHit`), +0x94 `m_lastSeen`, +0xa0-+0xbc,
++0xd0 `m_lastAttackTime`, +0xdc `m_hitTime`, +0xf8 `m_reactionTime`, +0xfc
+`m_reactionDone`, +0x100 `m_moveMode`, +0x104 `m_moveTarget`,
++0x110-+0x118 the follow order, +0x11c `m_pathDb`, +0x120 `m_path` (+0x13c
+its `m_graph`), +0x140 `m_waypoint`, +0x158 `m_pathDone`, +0x170
+`m_blocker`, +0x174 `m_group`; MAFlyerAIBrain +0x194 `m_passStart`, +0x1a0
+`m_passTarget`, +0x1ac `m_height`, +0x1b4 `m_attackMode`, +0x1b8
+`m_lowObstacle`, +0x1bc `m_modeTime`, +0x1c0 `m_circleLeft`, +0x1c2
+`m_circleTurning`, +0x1c3 `m_thrustersOn`; MATurretAIBrain +0x194-+0x197
+`m_aiming`, `m_locked`, `m_engaged`, `m_inRange`, +0x198 `m_lockedDir`,
++0x1a4 `m_lostAtMs`, +0x1a8 `m_acquiredAtMs`, +0x1ac `m_restPitchUnset`,
++0x1b0 `m_restPitch`; MATankAIBrain +0x194 `m_attackMode`, +0x1a8
+`m_evadeTime`; MAVehicleAIBrain +0x194 `m_vehicle`, +0x198 `m_fleeFrom`,
++0x1a4 `m_fleeUntilMs`. The constructors' values are G11's: a new flyer
+brain's attack mode is 3 (circling) and a new turret brain's rest pitch is
+still to be read, where the record had zeroes.
 
 ### x87
 
@@ -199,33 +210,59 @@ null pointer (no owner, no body, no node, a non-corporal entity): every
 function that reads the owner, a body or a node checks it first and stops
 (or skips that call). They are marked `// OpenMA:` in the code.
 
-## Pending
+## Calls into other units
 
-Every call into units that have not landed goes through
-`G42Pending.cpp`: G11 (SetMoveMode 0x18bab0, ApplyLocomotion 0x18bba0,
-SetAltitude 0x18ce00, slot 8 0x18a000, GetScriptedAttackTarget 0x18b990,
-FireAtTarget 0x18b610, FireFrom 0x18b7f0, MAPathDB::GetGraph 0x132be0, the
-brain's fields), G43 (0x114310, 0x1143b0, 0x114100, 0x114070, 0x115270,
-0x1144d0, HasLineOfFire 0x114b40, IsTargetCloaked 0x115200,
-EvaluateTarget 0x114730, SelectTarget 0x115300, 0x113630, 0x113770, the
-group's +0xa8 and +0xb9), G08 (SetClassEffects 0xc66a0, FireClass
-0xc65a0, 0xc5060, CanFire 0x10a330, the loadout's +0x98, the barrel's
-+0xf8), G10 (the MAFlyer, MATurret and MATank fields and embedded bodies),
-G13 (the group's behaviour +0x9c, MADefend/MAFollow +0x98, +0x9c), G05
-(MAMech +0x4b0, +0x2b0). The MAFlyer attribute offsets (+0x3c8 Default
-Height ... +0x3d4 Min Time At Fire Speed) are inferred from the schema's
-order (MA 0x00111400) and their use; the MATurret and MATank ones were read
-from their GetAttribute functions (0x138620, 0x139bd0).
+The unit's stubs (`G42Pending.cpp`) were replaced at the wave-4 merge by
+the calls and members they stood for: G11 (setMoveMode 0x18bab0,
+applyLocomotion 0x18bba0, MAFlyerAIBrain::setHeight 0x18ce00 (the unit's
+SetAltitude), selectWeaponGroup (slot 8) 0x18a000, scriptedAttackTarget
+0x18b990, fireAtTarget 0x18b610, fireDirect 0x18b7f0 (the unit's
+FireFrom), MAPathDB::graph 0x132be0, the brains' members above); G43
+(MAWpnGrp's static helpers inRange 0x114310, inArc 0x1143b0, headingOf
+0x114100, angleDifference 0x114070, worldToLocalDirection 0x115270,
+inTorsoArc 0x1144d0, hasLineOfFire 0x114b40, isTargetCloaked 0x115200,
+probeTerrain 0x114730, probeObstacles 0x115300, and barrel 0x113630,
+updateBayNode 0x113770, fireClass +0xa8, ballistic +0xb9); G08
+(MAWeaponLoadout setClassEffects 0xc66a0, fireClass 0xc65a0,
+fireGroupEffect 0xc5060, cursor +0x98; MABarrel canFire 0x10a330, range
++0xf8); G10 (the MAFlyer, MATurret and MATank attributes and embedded
+bodies through their accessors); G13 (MAAIGroup::behavior +0x9c,
+MADefend/MAFollow +0x98, +0x9c); G05 (MAMech torsoNode +0x4b0 and its torso
+body's heading +0x2b0).
+
+Notes from the merge:
+
+* The owners' names win: the unit's SetAltitude, FireFrom, IsWithinRange,
+  IsWithinArc, IsWithinEvasionArc, AngleBetween, ToNodeFrame,
+  EvaluateTarget and SelectTarget are G11's and G43's SetHeight,
+  FireDirect, InRange, InArc, InTorsoArc, AngleDifference,
+  WorldToLocalDirection, ProbeTerrain and ProbeObstacles. The turret's
+  attributes the unit called Targeting Arc, Barrel Arc and Targeting Time
+  (+0x894, +0x898, +0x89c) are G10's AquireArc, FiringArc and AquireTime,
+  the names MATurret::GetAttribute uses; the MAFlyer attributes the unit
+  inferred from the schema's order (+0x3c8 .. +0x3d4) match G10's members.
+  The group's +0xb9, which the tank tests before firing from the body, is
+  G43's `ballistic` (the projectile's type is 2).
+* IsTargetCloaked (MA 0x115200) takes two arguments; the callers push a
+  third, which it never reads: the port passes two.
+* ProbeTerrain's and ProbeObstacles' result records are G43's
+  `ObstacleHit`; the tank's free-space search reads its +0x20
+  (`distance`), the other callers drop the record.
+* OpenMA guard: the tank's evasion reads the target's +0x4b0 and +0x2b0
+  whatever its class; the port adds the torso's heading only for an MAMech
+  target with a torso.
 
 ## Tests
 
 `tests/game/ai/test_g42_states.cpp`: the constructors' names and
 priorities; the shared CanRun bodies; the follow update losing its entity;
-the flyer's attack starting a pass (the goal 135 beyond the target after
-one update, exact); the flyer's CanRun; the dropship holding; the turret's
-tracking giving up after the Disengage Time (pending: 0 ms); the
+the flyer's attack starting a pass after a pass (the goal 135 beyond the
+target after one update, exact); the flyer's CanRun (no body, no target,
+out of range, no weapon group, following); the dropship holding; the
+turret's tracking giving up after MATurret's Disengage Time (1000 ms); the
 spotlight's engagement; the tank closing in to 0.7 of the preferred range
-(exact); the vehicle's wait; UnpackVertex; RotateY.
+(exact); the vehicle's wait. The tests run the real brains (G11) of real
+units (G10) without a scene.
 
 ## Missing
 

@@ -25,7 +25,6 @@ whose functions lie between the brains).
 | `src/game/ai/MAPathGraph.h/.cpp` | 36 / 11 | P | MAPathGraph (0x3c bytes; the build not ported) |
 | `src/game/ai/AIStates.h`, `AIClassIds.h` | 24 / 38 | P | the brains' AddSubState helper, the class ids |
 | `src/game/ai/RegisterG11.cpp`, `G11.regunit` | 16 / 1 | P | MAPathDB's factory |
-| `src/game/ai/G11Pending.h/.cpp` | 267 / 421 | O | the stubs of G11's calls into code not ported yet |
 | `tests/game/ai/*` | 743 | O | unit tests and the retail path database test |
 
 Original address ranges: 0x132990-0x1329fc, 0x132a70-0x132b72,
@@ -56,8 +55,13 @@ answering arrival (the base's, named ClearMoveRequest before, only clears
 the body's turn radius and answers true), flyer 14 the after-move probe.
 
 The steering helper every brain embeds at +0x2c (0x58 bytes, constructor MA
-0x0019e450) is unit G12's; the brain holds a pointer to it (null while G12
-is pending) and reaches it through stubs.
+0x0019e450) is unit G12's `AISteering`; the unit held a pointer to it
+while G12 was pending, and at the wave-4 merge the brain embeds it as the
+original does (`m_steering`). The fields the states read and write, which
+the unit kept as unknowns, were named at the merge from units G12's and
+G42's readings (see their records), and the person brain gained +0x1b4
+(`m_startHeading`, the building attack's heading; the unit's 0x1b4 bytes
+were taken as the object's size, so its place is inferred).
 
 ## Functions
 
@@ -78,7 +82,7 @@ is pending) and reaches it through stubs.
 | `MAPathGraph::MAPathGraph` / `~MAPathGraph` | `0x0018f000`, `0x0018f030`, `0x0018f020` | verified | MoePathGraph's |
 | `MAAIBrain::MAAIBrain` | `0x0018a230 MAAIBrain::MAAIBrain` | verified | every member as the constructor sets it (awake, interval 0.2, schedule mode 2, node type 3, route started); +0xd8, +0xdc and +0x158 are not set by the original (0 here) |
 | `MAAIBrain::~MAAIBrain` | `0x0018a400` (scalar deleting), `0x00189f30` | verified | |
-| `MAAIBrain::attach` | `0x00189fa0 MAAIBrain::Attach` | verified | IsKindOf(MAMover) asked and ignored; the body; the helper bound (0x0019eb20, pending: true); the unit's first MAAIGroup child |
+| `MAAIBrain::attach` | `0x00189fa0 MAAIBrain::Attach` | verified | IsKindOf(MAMover) asked and ignored; the body; the helper bound (0x0019eb20); the unit's first MAAIGroup child |
 | `MAAIBrain::update` | `0x0018bc90 MAAIBrain::Update` | verified | the AI stopwatch (0x003893a0) started, left running on the early returns as in the original; a body not steering to an angle or a non-turret with entity flag 0x20000 does nothing; no hit points switch the brain off; corporal flags 0x20000+0x40000 run slot 12; a changed group behaviour is taken up; the throttle (MAGameState::ShouldUpdateAI), Refresh, IsAwake into +0x84, then the machine or a kinematic body. OpenMA: no unit or body does nothing |
 | `MAAIBrain::refresh` / `refreshTarget` | `0x0018a420 maybe_MAAIBrain::Refresh`, `0x00190e80` (its copy, the mech, flyer, turret and vehicle brains' slot 7) | verified | the path database, ChooseTarget (slot 11), the game time in ms, the target's UID |
 | `MAAIBrain::selectWeaponGroup` | `0x0018a000` (unnamed) | verified | the loadout's first group selected when it has groups; the selected group |
@@ -89,7 +93,7 @@ is pending) and reaches it through stubs.
 | `MAAIBrain::startWaypointRoute` | `0x0018a500 maybe_MAAIBrain::StartWaypointRoute` | verified | |
 | `MAAIBrain::stopIfFlyer` | `0x0018a610 maybe_MAAIBrain::StopIfFlyer` | verified | exactly MAFlyer |
 | `MAAIBrain::halt` | `0x0018a660 maybe_MAAIBrain::HaltFlyer` | verified | the throttle 0 for any unit, the free velocity cleared for a flyer |
-| `MAAIBrain::advancePath` | `0x0018a6d0 MAAIBrain::AdvancePath` | verified | the next node along the velocity, not back to the previous (0x00114160, pending) |
+| `MAAIBrain::advancePath` | `0x0018a6d0 MAAIBrain::AdvancePath` | verified | the next node along the velocity, not back to the previous (0x00114160, unit G43's PickNeighbour) |
 | `MAAIBrain::moveTo` | `0x0018a8f0 maybe_MAAIBrain::ClearMoveRequest` | verified | slot 13 (renamed MoveTo): the body's turn radius 0, true |
 | `MAAIBrain::driveClear` | `0x0018a910` (unnamed) | verified | slot 12: a ground unit at full throttle, a flyer with a speed cap rises at 10; the probe without the moving test |
 | `MAAIBrain::computeAimPoint` | `0x0018a9a0 MAAIBrain::ComputeAimPoint` | verified | x87: the squared distance from the unrounded z difference times its stored float plus the stored y and x squares, compared unrounded with the override radius squared; the timeout sum and the accuracy at 53 bits, the accuracy stored and clamped to 100; the AI stream (0x005254c8) draws RandFloatRange(-4, 0), then RandRange(0, 100) before the hit test (`_ftol2` of the accuracy); the miss angles atan2(7, d) and atan2(Max Miss Radius, d) stored, the far one compared unrounded; the air miss turns (0, 0, RandFloatRange(7, radius)) by (RandFloatRange(-20, 20) + the target's heading) * 0.017453292f. Vec3::RotateY (0x00037d00) ported into engine's VectorOps. ulp-level (FPATAN, FSINCOS) |
@@ -159,7 +163,11 @@ is pending) and reaches it through stubs.
 | `0x0018d920` (unnamed) | STLport's placement copy of an 8-byte element (its callers are units G23 and G20's vectors): `std::vector` |
 | `0x00190550` (MAPathGraph slot 1), `0x0018f7a0` (slot 4), `0x0018f050` (slot 5), `0x001903d0` (slot 6), `0x0018f160`, `0x0018f1a0`, `0x0018f560`, `0x0018f59b`, `0x0018f760`, `0x0018f9d0`, `0x0018fb30`, `0x0018fec0`, `0x0018ff90`, `0x00190130`, `0x00190180` | the tools' path graph build (a grid at the terrain height, the roads' nodes, links within 30, debug boxes named "PathNode" in the scene, pruning by line of sight and passability). Unreachable in retail: MoePathGraph::Reset (0x0021ab00) is called only by 0x00190550, MAPathGraph's vtable is referenced only by its constructor and destructor, no code calls a path graph's slot 1, and MAPathDB loads the graphs from the .map files. E17's `reset()` keeps no arguments (the original's slot takes five) |
 
-## Calls into other units (pending stubs, `src/game/ai/G11Pending.cpp`)
+## Calls into other units
+
+The unit's stubs (`G11Pending.cpp`) were replaced at the wave-4 merge by
+the calls and members they stood for (the neutral answers below are those
+the stubs gave):
 
 | Target | Unit | Used by | Neutral answer |
 | --- | --- | --- | --- |

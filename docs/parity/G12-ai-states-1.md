@@ -10,20 +10,20 @@ flying and jump-jet steering). The states derive from unit E17's
 MoeAIState; their brains (MAAIBrain and its subclasses, the path database)
 are unit G11's, the weapon groups and the AI's geometric helpers unit G43's,
 the 'Mech unit G05's, the other units G10's, the weapons G08's, the shared
-Patrol/Defend/Follow slot bodies G42's: every call into them, and every
-read or write of their fields, goes through `G12Pending.cpp`.
+Patrol/Defend/Follow slot bodies G42's. The unit went through stubs into
+them (`G12Pending.cpp`); at the wave-4 merge, with all of them in, the
+states call them directly and read and write the brains' members.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/ai/states/AISteering.h/.cpp` | 120 / 538 | P | the steering (0x58 bytes, MAAIBrain +0x2c): 0x19e3c0-0x19fcf8 |
+| `src/game/ai/states/AISteering.h/.cpp` | 120 / 542 | P | the steering (0x58 bytes, MAAIBrain +0x2c): 0x19e3c0-0x19fcf8 |
 | `src/game/ai/states/MAMechStates.h/.cpp` | 108 / 197 | P | MAMechPatrolState, MAMechDefendState, MAMechFollowState, MAMechAttackState (but OnUpdate) |
 | `src/game/ai/states/MAMechAttackState.cpp` | 546 | P | MAMechAttackState::OnUpdate |
-| `src/game/ai/states/MAPersonStates.h/.cpp` | 130 / 531 | P | the seven person states |
-| `src/game/ai/states/AIStateSupport.h/.cpp` | 66 / 147 | M | the Follow update both units share, the danger points; OpenMA glue (clock, class ids, casts) |
+| `src/game/ai/states/MAPersonStates.h/.cpp` | 130 / 535 | P | the seven person states |
+| `src/game/ai/states/AIStateSupport.h/.cpp` | 66 / 146 | M | the Follow update both units share, the danger points; OpenMA glue (clock, class ids, casts) |
 | `src/game/ai/states/RegisterG12.cpp`, `G12.regunit` | 11 / 1 | O | the registration (nothing to attach) |
-| `src/game/ai/states/G12Pending.h/.cpp` | 332 / 648 | O | the stubs of G12's calls into code not ported yet |
 | `src/game/entity/MACorporal.h` (`modelNode`) | | O | an accessor for MACorporal +0xac (unit G04) |
-| `tests/game/ai/*` | 474 | O | unit tests (no retail data: the brains are unit G11's) |
+| `tests/game/ai/test_ai_states.cpp`, `test_ai_steering.cpp` | 202 / 332 | O | unit tests on G11's brains and real units (no retail data) |
 
 Original address range: 0x19bf20-0x1a1399 (71 functions, none without a
 Ghidra function). Maps: ai.md 2.1, 2.2, 2.5, 2.6; vtables.md 7.7;
@@ -108,7 +108,7 @@ states drop (each OnUpdate and CanRun), the Math::Cos calls of the attack
 whose results it drops, the target's forward in the strafe and the
 Reposition mode's subtraction of the position from the move goal. Kept as
 the listing has them although their results go unused: the attack's third
-ToNodeFrame (a pending call) and the Reposition mode's forward (computed,
+ToNodeFrame (MA 0x00115270, unit G43's WorldToLocalDirection) and the Reposition mode's forward (computed,
 maybe negated, then overwritten).
 
 ## Functions
@@ -123,7 +123,7 @@ maybe negated, then overwritten).
 | `AISteering::seek` | `0x0019e4b0` (unnamed) | verified | |
 | `AISteering::arrive` | `0x0019e560` (unnamed) | verified | horizontal; within 1: 0; radius 0: speed 0; a 'Mech inside the radius: 0; `!(speed < max)`: max |
 | `AISteering::followLine` | `0x0019e6c0` (unnamed) | verified | the line's direction keeps the goal's y as its y and the position's copy the goal's y (both the listing's; the vertical term is 0); projection when !(|offset| > 0.2 r) |
-| `AISteering::avoidObstacles` | `0x0019ebf0` (named AIState::ComputeInterceptCourse) | verified | x87 above (every store checked; SinCos ulp-level). The sweep is G43's (pending: nothing hit); a hit entity without a body reads velocity 0 (OpenMA) |
+| `AISteering::avoidObstacles` | `0x0019ebf0` (named AIState::ComputeInterceptCourse) | verified | x87 above (every store checked; SinCos ulp-level). The sweep is G43's (MA 0x00115300; nothing hit without a scene); a hit entity without a body reads velocity 0 (OpenMA) |
 | `AISteering::steerGround` | `0x0019f560` (unnamed) | verified | reverse sign set before the tank test; tank clamp `float(maxSpeed * -0.5f)`; turn radius 5 |
 | `AISteering::steerFlying` | `0x0019f760` (unnamed) | verified | forward projection when avoiding or the minimum below 0.0002, else turn radius 5; an airborne plane at least 30 |
 | `AISteering::steerJump` | `0x0019f950` (unnamed) | verified | 'Mechs only; fuel refilled (+0x50c = +0x514), the brain's +0x1c8 at now + 5; StartJumpJet(v, 1000, 10, pct) when airborne or within 1 degree of the target heading; throttle 0 |
@@ -133,18 +133,18 @@ maybe negated, then overwritten).
 | `MAMechPatrolState::~MAMechPatrolState` | `0x0019c0d0`, `0x0019bf20` | verified | |
 | `MAMechPatrolState::onEnter` | `0x0019bf30` | verified | |
 | `MAMechPatrolState::onUpdate` | `0x0019bf70` | verified | torso SetTargetAngles(0, 0, 0, 1, 1.0f) on MAMech +0x23c |
-| `MAMechPatrolState::canRun` | `0x001a1460` (G42) | verified | the slot's body is unit G42's (pending) |
+| `MAMechPatrolState::canRun` | `0x001a1460` (G42) | verified | the slot's body is unit G42's `MAPatrolStateCommon` |
 | `MAMechDefendState::MAMechDefendState` | `0x0019bfd0` | verified | |
 | `MAMechDefendState::~MAMechDefendState` | `0x0019c0f0`, `0x0019bff0` | verified | |
-| `MAMechDefendState::onEnter` | `0x001a61a0` (G42) | verified | pending |
+| `MAMechDefendState::onEnter` | `0x001a61a0` (G42) | verified | unit G42's shared body |
 | `MAMechDefendState::onUpdate` | `0x0019c000` | verified | FindByUID through the owner's library (+0x68) |
-| `MAMechDefendState::canRun` | `0x001a6290` (G42) | verified | pending |
+| `MAMechDefendState::canRun` | `0x001a6290` (G42) | verified | unit G42's shared body |
 | `MAMechFollowState::MAMechFollowState` | `0x0019c070` | verified | |
 | `MAMechFollowState::~MAMechFollowState` | `0x0019c110`, `0x0019c090` | verified | |
-| `MAMechFollowState::onEnter` | `0x001a6310` (G42) | verified | pending |
+| `MAMechFollowState::onEnter` | `0x001a6310` (G42) | verified | unit G42's shared body |
 | `MAMechFollowState::onUpdate` | `0x0019c300` | verified | the torso, then `ai_state::updateFollow` |
-| `MAMechFollowState::onExit` | `0x001a15f0` (G42) | verified | pending |
-| `MAMechFollowState::canRun` | `0x001a63a0` (G42) | verified | pending |
+| `MAMechFollowState::onExit` | `0x001a15f0` (G42) | verified | unit G42's shared body |
+| `MAMechFollowState::canRun` | `0x001a63a0` (G42) | verified | unit G42's shared body |
 | `MAMechAttackState::MAMechAttackState` | `0x0019c130` | verified | |
 | `MAMechAttackState::~MAMechAttackState` | `0x0019c150`, `0x0019c0a0` | verified | |
 | `MAMechAttackState::onEnter` | `0x0019c170` | verified | the owner read before SetMoveMode; +20 (`0x2e9aa8`), +2 (`0x2eaa64`) |
@@ -166,18 +166,18 @@ maybe negated, then overwritten).
 | `MAPersonPatrolState::~MAPersonPatrolState` | `0x001a0270`, `0x0019fdf0` | verified | |
 | `MAPersonPatrolState::onEnter` | `0x0019fe00` | verified | no leash reset (the 'Mech's has one) |
 | `MAPersonPatrolState::onUpdate` | `0x0019fe30` | verified | flag 0x20000 of +0x9c |
-| `MAPersonPatrolState::canRun` | `0x001a1460` (G42) | verified | pending |
+| `MAPersonPatrolState::canRun` | `0x001a1460` (G42) | verified | unit G42's shared body |
 | `MAPersonDefendState::MAPersonDefendState` | `0x0019fe70` | verified | |
 | `MAPersonDefendState::~MAPersonDefendState` | `0x001a0290`, `0x0019fe90` | verified | |
-| `MAPersonDefendState::onEnter` | `0x001a61a0` (G42) | verified | pending |
+| `MAPersonDefendState::onEnter` | `0x001a61a0` (G42) | verified | unit G42's shared body |
 | `MAPersonDefendState::onUpdate` | `0x0019fea0` | verified | |
-| `MAPersonDefendState::canRun` | `0x001a6290` (G42) | verified | pending |
+| `MAPersonDefendState::canRun` | `0x001a6290` (G42) | verified | unit G42's shared body |
 | `MAPersonFollowState::MAPersonFollowState` | `0x0019ff00` | verified | |
 | `MAPersonFollowState::~MAPersonFollowState` | `0x001a02b0`, `0x0019ff20` | verified | |
-| `MAPersonFollowState::onEnter` | `0x001a6310` (G42) | verified | pending |
+| `MAPersonFollowState::onEnter` | `0x001a6310` (G42) | verified | unit G42's shared body |
 | `MAPersonFollowState::onUpdate` | `0x001a0f50` | verified | `ai_state::updateFollow` |
-| `MAPersonFollowState::onExit` | `0x001a15f0` (G42) | verified | pending |
-| `MAPersonFollowState::canRun` | `0x001a63a0` (G42) | verified | pending |
+| `MAPersonFollowState::onExit` | `0x001a15f0` (G42) | verified | unit G42's shared body |
+| `MAPersonFollowState::canRun` | `0x001a63a0` (G42) | verified | unit G42's shared body |
 | `MAPersonAttackState::MAPersonAttackState` | `0x001a02d0` | verified | |
 | `MAPersonAttackState::~MAPersonAttackState` | `0x001a02f0`, `0x0019ff30` | verified | |
 | `MAPersonAttackState::onEnter` | `0x0019ff40` | verified | RandMod(4) on stream B before SetMoveMode |
@@ -194,7 +194,6 @@ maybe negated, then overwritten).
 | `ma::rotateY` (core) | `0x00037d00 Vec3::RotateY` | verified | a core function in the plan; the unit's copy in engine/render/VectorOps gave way to core's `ma::rotateY` at the wave-4 merge (units G15 and G43 had added it to core) |
 | `MACorporal::modelNode` | | openma | +0xac (unit G04's member) |
 | `registerG12` | | openma | |
-| `g12_pending::*` | | openma | the stubs |
 
 Names the port corrects or gives (for `local/re/names/_merged.tsv`):
 `0x0019ebf0` is AISteering::AvoidObstacles (not AIState::ComputeInterceptCourse);
@@ -224,22 +223,30 @@ free-space search.
 
 None: every function of the unit is ported.
 
-## Calls into other units (pending stubs, `src/game/ai/states/G12Pending.cpp`)
+## Calls into other units
+
+The unit's stubs (`G12Pending.cpp`) were replaced at the wave-4 merge by
+the calls and members they stood for:
 
 | Unit | Targets |
 | --- | --- |
-| G11 | MAAIBrain's fields (constructor 0x0018a230: +0x24, +0x88, +0x94, +0xa0-+0xbc, +0xd0, +0xdc, +0xe0, +0xf4-+0x118, +0x11c, +0x120, +0x13c, +0x14c, +0x150, +0x158, +0x174, +0x180), MAMechAIBrain's (0x00189220: +0x1a9, +0x1b0, +0x1b4, +0x1c8, +0x1dc-+0x1ec), MAPersonAIBrain's (0x0018c4e0: +0x194-+0x1b4); SetMoveMode 0x0018bab0, ApplyLocomotion 0x0018bba0, FireAtTarget 0x0018b610, GetScriptedAttackTarget 0x0018b990, slot 8 0x0018a000, StartJumpJet 0x001898c0, CanJumpOver 0x00189b80, MAPathDB::GetGraph 0x00132be0 |
-| G13 | MAAIGroup +0x9c (constructor 0x00126980) |
-| G05 | MAMech (0x000f3cd0) +0x23c, +0x4b0, +0x4bc, +0x50c/+0x514, +0x524, +0x570-+0x580, +0x790-+0x7a1, slots 57 and 58 |
-| G10 | MAFlyer (0x001115f0) +0x3ac, +0x3cd; MAPerson (0x00110640) +0x3f8, +0x3fc; 0x00110cd0 |
-| G17 | MATerrain::GetHeight 0x000de590 |
-| G08 | MAWeaponLoadout (0x000c50b0) +0x98, FireClass 0x000c65a0; MABarrel (0x0010bde0) +0xf8, 0x0010a330 |
-| G43 | 0x00113630, 0x00113770, MAWpnGrp (0x001132f0) +0xa8, 0x00114070, 0x00114100, 0x00114310, 0x001144d0, 0x00114600, 0x00114730, 0x00114b40, 0x00115200, 0x00115270, 0x00115300, 0x00115ac0 (the sweep's result and the free-space search's parameters as the callers use them: `SweepHit`, `FreeSpaceProbe`) |
-| G42 | 0x001a1460, 0x001a61a0, 0x001a6290, 0x001a6310, 0x001a15f0, 0x001a63a0 |
+| G11 | MAAIBrain's members (+0x24 `m_body`, +0x88 `m_target`, +0x94 `m_lastSeen`, +0xa0-+0xbc `m_defending` .. `m_wasSlow`, +0xd0 `m_lastAttackTime`, +0xdc `m_hitTime`, +0xe0 `m_hitDamage`, +0xf4 `m_charging`, +0xf8 `m_reactionTime`, +0xfc `m_reactionDone`, +0x100 `m_moveMode`, +0x104 `m_moveTarget`, +0x110-+0x118 the follow order, +0x11c `m_pathDb`, +0x120 `m_path` with +0x13c `m_path.m_graph`, +0x14c `m_previousNode`, +0x150 `m_pathNode`, +0x158 `m_pathDone`, +0x174 `m_group`, +0x180 `m_scheduleMode`), MAMechAIBrain's (+0x1a9, +0x1b0, +0x1b4 `m_tactic`, +0x1c8 `m_jumpEnd`, +0x1dc-+0x1e8, +0x1ec `m_jumpTime`), MAPersonAIBrain's (+0x194-+0x1b4); setMoveMode 0x0018bab0, applyLocomotion 0x0018bba0, fireAtTarget 0x0018b610, scriptedAttackTarget 0x0018b990, selectWeaponGroup (slot 8) 0x0018a000, startJumpJet 0x001898c0, canJumpOver 0x00189b80, MAPathDB::graph 0x00132be0 |
+| G13 | MAAIGroup::behavior (+0x9c) |
+| G05 | MAMech torsoBody (+0x23c), torsoNode (+0x4b0), mechType (+0x4bc), fuel/jumpDuration (+0x50c/+0x514), setJumpLimiter (+0x524), the AI tunables +0x570-+0x580 and +0x790-+0x7a1 (accessors added at the merge), isThrusting/isJumping (slots 57, 58) |
+| G10 | MAFlyer isHelicopter (+0x3ac), isPlane (+0x3cd); MAPerson engageArc (+0x3f8), pitchLimit (+0x3fc), stateAnimationProgress 0x00110cd0 |
+| G17 | MATerrain::getHeight 0x000de590 |
+| G08 | MAWeaponLoadout cursor (+0x98), fireClass 0x000c65a0; MABarrel range (+0xf8), canFire 0x0010a330 |
+| G43 | MAWpnGrp barrel 0x00113630, updateBayNode 0x00113770, fireClass (+0xa8), and the static helpers angleDifference 0x00114070, headingOf 0x00114100, inRange 0x00114310, inTorsoArc 0x001144d0, inTurretArc 0x00114600, probeTerrain 0x00114730, hasLineOfFire 0x00114b40, isTargetCloaked 0x00115200, worldToLocalDirection 0x00115270, probeObstacles 0x00115300, findClearDirection 0x00115ac0 (the unit's `SweepHit` and `FreeSpaceProbe` became G43's `ObstacleHit` and `ClearDirectionRequest`) |
+| G42 | MAPatrolStateCommon::canRun 0x001a1460, MADefendStateCommon::onEnter/canRun 0x001a61a0/0x001a6290, MAFollowStateCommon::onEnter/onExit/canRun 0x001a6310/0x001a15f0/0x001a63a0 |
 
-Until unit G11 lands no brain exists to run these states or the steering;
-G11's port embeds `AISteering` at +0x2c, builds the states and replaces
-these stubs with its members.
+Notes from the merge: the callers push a third argument to
+IsTargetCloaked (MA 0x00115200), which takes two (it reads only the shooter
+and the target): the port passes two. The person brain's +0x1b4 (the
+building attack's starting heading) was not among unit G11's members (it
+took the object as 0x1b4 bytes); it was added as `m_startHeading`, its place
+at the object's end inferred. G43's names win for the helpers this record
+named first (WithinRange, CanEvadeMech/CanEvadeTank, ToNodeFrame,
+GetMuzzleNode).
 
 ## Missing
 
@@ -262,12 +269,15 @@ but a 'Mech; the body lowered for the sweep and restored with the float
 rounding; the throttle cut; ProbeJump's level direction); Vec3::RotateY.
 `tests/game/ai/test_ai_states.cpp`: the names, priorities and keys; the
 attacks refusing without a body; Walking's and Flee's timers and danger
-points; a person brain choosing Walking and its pending calls; the 'Mech
-machine idle while G42 is pending; forcing each 'Mech state by key through
-its slots (OnEnter and OnExit).
+points; a person's brain choosing Walking (the road, move mode 0); a 'Mech's
+brain choosing Patrol and halting with neither waypoints nor roads; forcing
+each 'Mech state by key through its slots (OnEnter and OnExit: the move
+modes, the follow order dropped, the first shot's delay and the defensive
+device's clock). SteerJump runs on a 'Mech's brain (the fuel refilled, the
+jump jet started when airborne).
 
 ## Summary
 
-verified 73, fixed 1, deviation 1, inferred 1, open 0, openma 4 (80 rows
+verified 73, fixed 1, deviation 1, inferred 1, open 0, openma 3 (79 rows
 covering the 71 functions of the unit and Vec3::RotateY); not ported 0;
 missing 1.

@@ -65,8 +65,9 @@ public:
     std::uint32_t m_unknown194[4] = {}; // +0x194..+0x1a0
     float m_lastWeaponChange = 0.0f;    // +0x1a4 game seconds
     bool m_byte1a8 = false;             // +0x1a8
-    bool m_byte1a9 = false;             // +0x1a9
-    std::uint32_t m_unknown1ac[2] = {}; // +0x1ac, +0x1b0
+    bool m_strafeSide = false;          // +0x1a9 the attack's strafe side (unit G12's states)
+    std::uint32_t m_unknown1ac = 0;     // +0x1ac
+    float m_pathEndTime = 0.0f;         // +0x1b0 the attack's path end, game seconds (G12)
     std::int32_t m_tactic = 6;          // +0x1b4 the attack state's mode (ai.md 2.5)
     bool m_jumping = false;             // +0x1b8
     Vec3 m_jumpDirection;               // +0x1bc
@@ -75,7 +76,10 @@ public:
     float m_jumpSide = 0.0f;            // +0x1d0 (not set by the constructor)
     float m_jumpReference = 0.0f;       // +0x1d4 (MA 0x000f1110's answer at Attach)
     float m_jumpClimb = 0.0f;           // +0x1d8 the mech's +0x524 at Attach
-    std::uint32_t m_unknown1dc[4] = {}; // +0x1dc..+0x1e8
+    float m_lastDodgeTime = 0.0f;       // +0x1dc (unit G12's attack state)
+    float m_dodgeRetryTime = 0.0f;      // +0x1e0
+    float m_lastJumpOverTime = 0.0f;    // +0x1e4
+    float m_jumpOverRetryTime = 0.0f;   // +0x1e8
     float m_jumpTime = 0.0f;            // +0x1ec CanJumpOver's flight time
 };
 

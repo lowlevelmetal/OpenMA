@@ -13,8 +13,8 @@
 // (MAPatrolStateCommon, MADefendStateCommon, MAFollowStateCommon).
 //
 // A state's slots get the machine that runs it and the brain at the top,
-// always an MAAIBrain (unit G11); the brain's fields are reached through
-// g12_pending until that unit lands. Parity record:
+// always an MAAIBrain (unit G11), whose fields the states read and write
+// directly. Parity record:
 // docs/parity/G12-ai-states-1.md.
 
 #include "engine/ai/MoeAIStateMachine.h"

@@ -126,7 +126,7 @@ bool MAFlyerAIBrain::moveTo(const Vec3& point, bool run, bool face, float speed,
         percent = (static_cast<X87>(speed) / m_body->maxSpeed()) * 100.0f;
     AISteering::Request params;
     params.speedPercent = static_cast<float>(percent);
-    if (m_throttleMode == 3)
+    if (m_attackMode == 3)
         params.minSpeedPercent = static_cast<float>(percent);
     params.reverse = face;
     m_steering.setGoal(point); // MA 0x0019e3c0

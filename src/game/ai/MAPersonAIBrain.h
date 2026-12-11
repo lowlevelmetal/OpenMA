@@ -45,7 +45,14 @@ public:
                            // starts the firing animation and clears it
     Vec3 m_targetPosition; // +0x198 the target's body at the last refresh
     engine::MoeEntity* m_lastTarget = nullptr; // +0x1a4
-    std::uint32_t m_unknown1a8[3] = {};        // +0x1a8..+0x1b0 (no reader in this unit)
+    std::uint32_t m_fleeUntilMs = 0;           // +0x1a8 the flight's end, game ms (unit G12's states)
+    float m_nextShotTime = 0.0f;               // +0x1ac
+    std::int32_t m_spread = 0;                 // +0x1b0
+    // +0x1b4: the building attack's starting heading (unit G12's
+    // MAPersonBuildingAttackState writes and reads it). Inferred at the
+    // wave-4 merge: the unit took the object as 0x1b4 bytes, so the field
+    // lies at its end; not checked against the allocation size.
+    float m_startHeading = 0.0f;
 };
 
 } // namespace ma::game

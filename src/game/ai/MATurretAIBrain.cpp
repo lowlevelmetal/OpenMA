@@ -42,11 +42,11 @@ void MATurretAIBrain::refresh() {
 
 // MA 0x00190620 (unnamed; OpenMA: AimState)
 std::int32_t MATurretAIBrain::aimState() {
-    if (m_aim195)
+    if (m_locked)
         return 3;
-    if (m_aim194)
+    if (m_aiming)
         return 2;
-    return m_aim196 ? 1 : 0;
+    return m_engaged ? 1 : 0;
 }
 
 } // namespace ma::game

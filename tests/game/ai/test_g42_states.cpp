@@ -1,17 +1,20 @@
 // Unit G42: the AI states of the flyers, turrets, tanks and vehicles and the
 // shared patrol, defend and follow bodies (MA 0x001a13a0-0x001a2dfe,
-// 0x001a4fe0-0x001a884f; local/re/maps/ai.md 2; docs/parity/G42-ai-states-2.md).
-// The brains (unit G11), weapon groups (G43) and units (G10) are pending, so
-// the brain's fields are scripted through g42_pending::MAAIBrain_fields and
-// the pending calls answer their neutral values. Each test names the
-// original function whose rule it checks.
+// 0x001a4fe0-0x001a884f; local/re/maps/ai.md 2; docs/parity/G42-ai-states-2.md),
+// run by the real brains (unit G11) of the real units (unit G10) without a
+// scene, a terrain or a loadout. Each test names the original function whose
+// rule it checks.
 #include "core/Scalar.h"
 #include "engine/ai/MoeAIStateMachine.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
-#include "game/ai/states/G42Pending.h"
+#include "engine/scene/SceneNode.h"
+#include "game/ai/MAFlyerAIBrain.h"
+#include "game/ai/MATankAIBrain.h"
+#include "game/ai/MATurretAIBrain.h"
+#include "game/ai/MAVehicleAIBrain.h"
 #include "game/ai/states/MAFlyerStates.h"
 #include "game/ai/states/MAStateCommon.h"
 #include "game/ai/states/MATankStates.h"
@@ -19,6 +22,9 @@
 #include "game/ai/states/MAVehicleStates.h"
 #include "game/bootstrap/RegisterAll.h"
 #include "game/mech/MAMover.h"
+#include "game/units/MAFlyer.h"
+#include "game/units/MATank.h"
+#include "game/units/MATurret.h"
 
 #include <gtest/gtest.h>
 
@@ -29,29 +35,29 @@ using namespace ma;
 using namespace ma::game;
 using engine::classId;
 using engine::gameTimer;
-using engine::MoeAIBrainRoot;
-using g42_pending::MAAIBrain_fields;
-using g42_pending::MAAIBrainFields;
 
 namespace {
 
-// A unit with a body, its ranges settable.
-struct TestUnit : MAMover {
-    TestUnit() { createPhysicsBody(); }
-    void setPreferredRange(float range) { m_preferredRange = range; }
-    void setPosition(const Vec3& p) { physicsBody()->state().position = p; }
-};
+// A unit of class Unit with a body and a scene node the test owns (under a
+// parent, as a unit's node is in a scene), its ranges settable.
+template <class Unit>
+struct TestUnitOf : Unit {
+    TestUnitOf() {
+        m_parentNode.addChild(&m_testNode);
+        this->m_node = &m_testNode;
+        this->createPhysicsBody();
+    }
+    ~TestUnitOf() override {
+        this->m_node = nullptr;
+        m_testNode.detach();
+    }
+    void setPreferredRange(float range) { this->m_preferredRange = range; }
+    void setPosition(const Vec3& p) { this->physicsBody()->state().position = p; }
 
-// A brain owned by a unit, its MAAIBrain fields forgotten between tests.
-struct Brain {
-    MoeAIBrainRoot root;
-    MAAIBrainFields& fields;
-
-    explicit Brain(engine::MoeEntity* owner) : fields(MAAIBrain_fields(&root)) { root.attach(owner); }
-    ~Brain() { g42_pending::forgetBrainFields(); }
-    Brain(const Brain&) = delete;
-    Brain& operator=(const Brain&) = delete;
+    engine::SceneNode m_parentNode;
+    engine::SceneNode m_testNode;
 };
+using TestUnit = TestUnitOf<MAMover>;
 
 // The classes registered (IsKindOf walks the registry's class infos).
 class G42States : public ::testing::Test {
@@ -99,12 +105,13 @@ TEST_F(G42States, Constructors) {
 
 // MA 0x001a1460 MAPatrolStateCommon::CanRun: MoeAIState's (not finished).
 TEST_F(G42States, PatrolCanRun) {
-    TestUnit unit;
-    Brain brain(&unit);
+    TestUnitOf<MATank> unit;
+    MATankAIBrain brain;
+    ASSERT_TRUE(brain.attach(&unit));
     MATankPatrolState patrol;
-    EXPECT_TRUE(patrol.canRun(&brain.root));
+    EXPECT_TRUE(patrol.canRun(&brain));
     patrol.m_priority = 3;
-    EXPECT_FALSE(patrol.canRun(&brain.root));
+    EXPECT_FALSE(patrol.canRun(&brain));
 }
 
 // MA 0x001a6290 MADefendStateCommon::CanRun and MA 0x001a63a0
@@ -112,27 +119,27 @@ TEST_F(G42States, PatrolCanRun) {
 // squad's behaviour be an MADefend (MAFollow); without a group neither runs.
 // MA 0x001a15f0 MAFollowStateCommon::OnExit stops the following.
 TEST_F(G42States, DefendAndFollowNeedOrders) {
-    TestUnit unit;
-    Brain brain(&unit);
+    TestUnitOf<MATank> unit;
+    MATankAIBrain brain;
+    ASSERT_TRUE(brain.attach(&unit));
     MATankDefendState defend;
     MATankFollowState follow;
-    EXPECT_FALSE(defend.canRun(&brain.root));
-    EXPECT_FALSE(follow.canRun(&brain.root));
-    brain.fields.defending = true;
-    brain.fields.following = true;
-    EXPECT_FALSE(defend.canRun(&brain.root)) << "no squad behaviour";
-    EXPECT_FALSE(follow.canRun(&brain.root)) << "no squad behaviour";
-    follow.onExit(&brain.root, &brain.root);
-    EXPECT_FALSE(brain.fields.following);
+    EXPECT_FALSE(defend.canRun(&brain));
+    EXPECT_FALSE(follow.canRun(&brain));
+    brain.m_defending = true;
+    brain.m_following = true;
+    EXPECT_FALSE(defend.canRun(&brain)) << "no squad behaviour";
+    EXPECT_FALSE(follow.canRun(&brain)) << "no squad behaviour";
+    follow.onExit(&brain, &brain);
+    EXPECT_FALSE(brain.m_following);
 }
 
 // MA 0x001a7c70 MATankFollowState::OnUpdate (ai_state::followUpdate): the
-// followed entity gone, the brain stops following; there, unseen (no line
-// of fire while pending), the goal is left alone and the last seen point
-// not taken.
+// followed entity gone, the brain stops following; there and seen (nothing
+// in a scene blocks the line of fire), the last seen point is taken.
 TEST_F(G42States, FollowLosesItsEntity) {
     engine::MoeEntityLibrary lib;
-    TestUnit owner;
+    TestUnitOf<MATank> owner;
     owner.setLibrary(&lib);
     TestUnit followed;
     followed.setLibrary(&lib);
@@ -140,177 +147,191 @@ TEST_F(G42States, FollowLosesItsEntity) {
     lib.registerUid(followed);
     followed.setPosition({30.0f, 0.0f, 0.0f});
 
-    Brain brain(&owner);
-    brain.fields.body = owner.physicsBody();
-    brain.fields.following = true;
-    brain.fields.followUid = followed.uid();
-    brain.fields.followRadius = 10.0f;
-    brain.fields.moveGoal = {1.0f, 2.0f, 3.0f};
+    MATankAIBrain brain;
+    ASSERT_TRUE(brain.attach(&owner));
+    brain.m_following = true;
+    brain.m_followUid = followed.uid();
+    brain.m_followRadius = 10.0f;
     MATankFollowState state;
-    state.onUpdate(&brain.root, &brain.root);
-    EXPECT_TRUE(brain.fields.following);
-    EXPECT_EQ(brain.fields.moveGoal, (Vec3{1.0f, 2.0f, 3.0f}));
-    EXPECT_EQ(brain.fields.lastSeen, Vec3{});
+    state.onUpdate(&brain, &brain);
+    EXPECT_TRUE(brain.m_following);
+    EXPECT_EQ(brain.m_lastSeen, (Vec3{30.0f, 0.0f, 0.0f}));
 
-    brain.fields.followUid = followed.uid() + 1;
-    state.onUpdate(&brain.root, &brain.root);
-    EXPECT_FALSE(brain.fields.following);
+    brain.m_followUid = followed.uid() + 1;
+    state.onUpdate(&brain, &brain);
+    EXPECT_FALSE(brain.m_following);
 }
 
-// MA 0x001a1750 MAFlyerAttackState::OnUpdate: out of the pass range (0.8 of
-// the engage radius; pending: never within) a pass starts: towards a point
-// beyond the target, engage * 0.7 farther, level; in the same update the
-// pass is under way (the pass and the start-to-target directions within
-// 0.85), so the goal moves on to that far beyond the target.
+// MA 0x001a1750 MAFlyerAttackState::OnUpdate: after a pass (mode 0), out of
+// the pass range (0.8 of the engage radius) a new pass starts: towards a point beyond the target,
+// engage * 0.7 farther, level; in the same update the pass is under way
+// (the pass and the start-to-target directions within 0.85), so the goal
+// moves on to that far beyond the target.
 TEST_F(G42States, FlyerAttackStartsAPass) {
     gameTimer().reset(0.0);
     gameTimer().step(0.5, 1.0);
-    TestUnit owner;
+    TestUnitOf<MAFlyer> owner;
     owner.setEngageRadius(50.0f);
     TestUnit target;
     target.setPosition({100.0f, 50.0f, 0.0f});
-    Brain brain(&owner);
-    brain.fields.body = owner.physicsBody();
-    brain.fields.target = &target;
+    MAFlyerAIBrain brain;
+    ASSERT_TRUE(brain.attach(&owner));
+    brain.m_target = &target;
+    EXPECT_EQ(brain.m_attackMode, 3) << "MA 0x0018ca70: a new brain circles first";
+    brain.m_attackMode = 0; // as after a pass
 
     MAFlyerAttackState attack;
-    attack.onUpdate(&brain.root, &brain.root);
-    EXPECT_EQ(brain.fields.attackMode, 1);
-    EXPECT_EQ(brain.fields.passStart, Vec3{});
-    EXPECT_EQ(brain.fields.passTarget, (Vec3{100.0f, 50.0f, 0.0f}));
-    EXPECT_EQ(brain.fields.modeTime, static_cast<float>(gameTimer().gameTime()));
+    attack.onUpdate(&brain, &brain);
+    EXPECT_EQ(brain.m_attackMode, 1);
+    EXPECT_EQ(brain.m_passStart, Vec3{});
+    EXPECT_EQ(brain.m_passTarget, (Vec3{100.0f, 50.0f, 0.0f}));
+    EXPECT_EQ(brain.m_modeTime, static_cast<float>(gameTimer().gameTime()));
     // |level(T - O)| + 50 * 0.7 = 135 beyond the target along +x.
-    EXPECT_EQ(brain.fields.moveGoal, (Vec3{235.0f, 50.0f, 0.0f}));
-    EXPECT_TRUE(brain.fields.slow) << "standing still is slow enough to fire";
-    EXPECT_EQ(brain.fields.slowSince, static_cast<float>(gameTimer().gameTime()));
+    EXPECT_EQ(brain.m_moveTarget, (Vec3{235.0f, 50.0f, 0.0f}));
+    EXPECT_TRUE(brain.m_wasSlow) << "standing still is slow enough to fire";
+    EXPECT_EQ(brain.m_slowSinceTime, static_cast<float>(gameTimer().gameTime()));
 }
 
-// MA 0x001a2660 MAFlyerAttackState::CanRun: never while following, never
-// without a target, and (pending: no target is within range) not otherwise.
+// MA 0x001a2660 MAFlyerAttackState::CanRun: never without a body or a
+// target, never while following, and not with the target beyond the engage
+// radius; within it, and with a weapon group to fire (none here), it would.
 TEST_F(G42States, FlyerAttackCanRun) {
-    TestUnit owner;
+    TestUnitOf<MAFlyer> owner;
+    owner.setEngageRadius(50.0f);
     TestUnit target;
-    Brain brain(&owner);
+    target.setPosition({100.0f, 0.0f, 0.0f});
+    MAFlyerAIBrain brain;
+    ASSERT_TRUE(brain.attach(&owner));
     MAFlyerAttackState attack;
-    EXPECT_FALSE(attack.canRun(&brain.root)) << "no body";
-    brain.fields.body = owner.physicsBody();
-    EXPECT_FALSE(attack.canRun(&brain.root)) << "no target";
-    brain.fields.target = &target;
-    EXPECT_FALSE(attack.canRun(&brain.root));
-    brain.fields.following = true;
-    EXPECT_FALSE(attack.canRun(&brain.root));
+    engine::MoePhysicsBody* body = brain.m_body;
+    brain.m_body = nullptr;
+    EXPECT_FALSE(attack.canRun(&brain)) << "no body";
+    brain.m_body = body;
+    EXPECT_FALSE(attack.canRun(&brain)) << "no target";
+    brain.m_target = &target;
+    EXPECT_FALSE(attack.canRun(&brain)) << "beyond the engage radius";
+    target.setPosition({10.0f, 0.0f, 0.0f});
+    EXPECT_FALSE(attack.canRun(&brain)) << "no weapon group";
+    brain.m_following = true;
+    EXPECT_FALSE(attack.canRun(&brain));
 }
 
 // MA 0x001a27a0 MAFlyerDropshipLandingState::OnEnter: no route or road to
-// take (pending), the dropship holds where it is.
+// take (no waypoints, no path database), the dropship holds where it is.
 TEST_F(G42States, DropshipHoldsWhereItIs) {
-    TestUnit owner;
+    TestUnitOf<MAFlyer> owner;
     owner.setPosition({5.0f, 6.0f, 7.0f});
-    Brain brain(&owner);
-    brain.fields.body = owner.physicsBody();
+    MAFlyerAIBrain brain;
+    ASSERT_TRUE(brain.attach(&owner));
     MAFlyerDropshipLandingState landing;
-    landing.onEnter(&brain.root, &brain.root);
-    EXPECT_EQ(brain.fields.moveGoal, (Vec3{5.0f, 6.0f, 7.0f}));
-    EXPECT_FALSE(landing.canRun(&brain.root)) << "not a dropship (pending)";
+    landing.onEnter(&brain, &brain);
+    EXPECT_EQ(brain.m_moveTarget, (Vec3{5.0f, 6.0f, 7.0f}));
+    EXPECT_FALSE(landing.canRun(&brain)) << "not a dropship (MAFlyer +0x3cc)";
 }
 
 // MA 0x001a5030 MATurretAttackState::OnEnter and MA 0x001a5330 OnUpdate:
 // the tracking restarts (acquired now, in range, the rest pitch to read,
-// the first shot's delay to draw); a target out of range (pending: always)
+// the first shot's delay to draw); a target beyond the turret's radius
 // stops the aim at once and ends the attack once the Disengage Time
-// (pending: 0 ms) has passed; without a target the attack ends.
+// (MATurret's 1000 ms) has passed; without a target the attack ends.
 TEST_F(G42States, TurretTrackingGivesUp) {
-    TestUnit owner;
+    TestUnitOf<MATurret> owner;
     TestUnit target;
-    Brain brain(&owner);
-    brain.fields.body = owner.physicsBody();
-    brain.fields.timeMs = 1000;
-    brain.fields.reacted = true;
-    brain.fields.reactionTime = 3.0f;
+    target.setPosition({100.0f, 0.0f, 0.0f}); // beyond the Turret Radius (0)
+    MATurretAIBrain brain;
+    ASSERT_TRUE(brain.attach(&owner));
+    brain.m_refreshTimeMs = 1000;
+    brain.m_reactionDone = true;
+    brain.m_reactionTime = 3.0f;
     MATurretAttackState attack;
-    attack.onEnter(&brain.root, &brain.root);
-    EXPECT_TRUE(brain.fields.engaged);
-    EXPECT_TRUE(brain.fields.inRange);
-    EXPECT_TRUE(brain.fields.restPitchUnset);
-    EXPECT_FALSE(brain.fields.aiming);
-    EXPECT_FALSE(brain.fields.locked);
-    EXPECT_EQ(brain.fields.acquiredAtMs, 1000u);
-    EXPECT_EQ(brain.fields.lostAtMs, 0u);
-    EXPECT_FALSE(brain.fields.reacted);
-    EXPECT_EQ(brain.fields.reactionTime, 0.0f);
+    attack.onEnter(&brain, &brain);
+    EXPECT_TRUE(brain.m_engaged);
+    EXPECT_TRUE(brain.m_inRange);
+    EXPECT_TRUE(brain.m_restPitchUnset);
+    EXPECT_FALSE(brain.m_aiming);
+    EXPECT_FALSE(brain.m_locked);
+    EXPECT_EQ(brain.m_acquiredAtMs, 1000u);
+    EXPECT_EQ(brain.m_lostAtMs, 0u);
+    EXPECT_FALSE(brain.m_reactionDone);
+    EXPECT_EQ(brain.m_reactionTime, 0.0f);
 
-    brain.fields.target = &target;
-    brain.fields.timeMs = 1100;
-    attack.onUpdate(&brain.root, &brain.root);
-    EXPECT_FALSE(brain.fields.restPitchUnset) << "read once the respond state settles";
-    EXPECT_TRUE(brain.fields.engaged) << "lost this update: within the Disengage Time";
-    EXPECT_FALSE(brain.fields.inRange);
-    EXPECT_EQ(brain.fields.lostAtMs, 1100u);
-    EXPECT_EQ(brain.fields.acquiredAtMs, 1100u);
-    EXPECT_TRUE(attack.canRun(&brain.root)) << "the attack goes on";
+    brain.m_target = &target;
+    brain.m_refreshTimeMs = 1100;
+    attack.onUpdate(&brain, &brain);
+    EXPECT_FALSE(brain.m_restPitchUnset) << "read once the respond state settles";
+    EXPECT_TRUE(brain.m_engaged) << "lost this update: within the Disengage Time";
+    EXPECT_FALSE(brain.m_inRange);
+    EXPECT_EQ(brain.m_lostAtMs, 1100u);
+    EXPECT_EQ(brain.m_acquiredAtMs, 1100u);
+    EXPECT_TRUE(attack.canRun(&brain)) << "the attack goes on";
 
-    brain.fields.timeMs = 1101;
-    attack.onUpdate(&brain.root, &brain.root);
-    EXPECT_FALSE(brain.fields.engaged);
-    EXPECT_FALSE(attack.canRun(&brain.root));
+    brain.m_refreshTimeMs = 2100;
+    attack.onUpdate(&brain, &brain);
+    EXPECT_TRUE(brain.m_engaged) << "exactly the Disengage Time is not past it";
+    brain.m_refreshTimeMs = 2101;
+    attack.onUpdate(&brain, &brain);
+    EXPECT_FALSE(brain.m_engaged);
+    EXPECT_FALSE(attack.canRun(&brain));
 
-    brain.fields.engaged = true;
-    brain.fields.target = nullptr;
-    attack.onUpdate(&brain.root, &brain.root);
-    EXPECT_FALSE(brain.fields.engaged);
+    brain.m_engaged = true;
+    brain.m_target = nullptr;
+    attack.onUpdate(&brain, &brain);
+    EXPECT_FALSE(brain.m_engaged);
 }
 
 // MA 0x001a5120 MATurretSpotlightState::OnEnter, MA 0x001a51d0 CanRun and
 // MA 0x001a5190 OnExit: the tracking starts engaged and keeps the state
 // runnable until it ends.
 TEST_F(G42States, SpotlightEngagement) {
-    TestUnit owner;
-    Brain brain(&owner);
-    brain.fields.timeMs = 42;
+    TestUnitOf<MATurret> owner;
+    MATurretAIBrain brain;
+    ASSERT_TRUE(brain.attach(&owner));
+    brain.m_refreshTimeMs = 42;
     MATurretSpotlightState spotlight;
-    EXPECT_FALSE(spotlight.canRun(&brain.root));
-    spotlight.onEnter(&brain.root, &brain.root);
-    EXPECT_TRUE(brain.fields.engaged);
-    EXPECT_EQ(brain.fields.acquiredAtMs, 42u);
-    EXPECT_TRUE(spotlight.canRun(&brain.root));
-    spotlight.onExit(&brain.root, &brain.root);
-    EXPECT_FALSE(brain.fields.engaged);
-    EXPECT_FALSE(spotlight.canRun(&brain.root));
+    EXPECT_FALSE(spotlight.canRun(&brain));
+    spotlight.onEnter(&brain, &brain);
+    EXPECT_TRUE(brain.m_engaged);
+    EXPECT_EQ(brain.m_acquiredAtMs, 42u);
+    EXPECT_TRUE(spotlight.canRun(&brain));
+    spotlight.onExit(&brain, &brain);
+    EXPECT_FALSE(brain.m_engaged);
+    EXPECT_FALSE(spotlight.canRun(&brain));
 }
 
 // MA 0x001a64d0 MATankAttackState::OnUpdate: a target beyond the preferred
-// range (pending: never within), with a clear way, makes the tank close in
-// (mode 0); not facing the target (broadside), it heads for 0.7 of the
-// preferred range from the target on its own side.
+// range, with a clear way, makes the tank close in (mode 0); not facing the
+// target (broadside), it heads for 0.7 of the preferred range from the
+// target on its own side.
 TEST_F(G42States, TankAttackClosesIn) {
     gameTimer().reset(0.0);
     gameTimer().step(0.5, 1.0);
-    TestUnit owner;
+    TestUnitOf<MATank> owner;
     owner.setPreferredRange(50.0f);
     TestUnit target;
     target.setPosition({100.0f, 0.0f, 0.0f});
-    Brain brain(&owner);
-    brain.fields.body = owner.physicsBody();
-    brain.fields.target = &target;
+    MATankAIBrain brain;
+    ASSERT_TRUE(brain.attach(&owner));
+    brain.m_target = &target;
     MATankAttackState attack;
-    attack.onEnter(&brain.root, &brain.root);
-    attack.onUpdate(&brain.root, &brain.root);
-    EXPECT_EQ(brain.fields.tankMode, 0);
+    attack.onEnter(&brain, &brain);
+    attack.onUpdate(&brain, &brain);
+    EXPECT_EQ(brain.m_attackMode, 0);
     // From the target towards the tank, 50 * 0.7 = 35 (rounded to float).
-    EXPECT_EQ(brain.fields.moveGoal, (Vec3{65.0f, 0.0f, 0.0f}));
+    EXPECT_EQ(brain.m_moveTarget, (Vec3{65.0f, 0.0f, 0.0f}));
 }
 
 // MA 0x001a83b0 MAVehicleDrivingState::CanRun: not before the time the
 // brain holds (+0x1a4, game ms) has passed.
 TEST_F(G42States, VehicleDrivingWaits) {
     TestUnit vehicle;
-    Brain brain(&vehicle);
+    MAVehicleAIBrain brain;
+    ASSERT_TRUE(brain.attach(&vehicle));
     MAVehicleDrivingState driving;
     gameTimer().reset(0.0);
     gameTimer().step(1.0, 1.0);
     ASSERT_GT(gameTimer().gameTimeMs(), 0u);
-    brain.fields.fleeUntilMs = gameTimer().gameTimeMs();
-    EXPECT_FALSE(driving.canRun(&brain.root));
-    brain.fields.fleeUntilMs = gameTimer().gameTimeMs() - 1;
-    EXPECT_TRUE(driving.canRun(&brain.root));
+    brain.m_fleeUntilMs = gameTimer().gameTimeMs();
+    EXPECT_FALSE(driving.canRun(&brain));
+    brain.m_fleeUntilMs = gameTimer().gameTimeMs() - 1;
+    EXPECT_TRUE(driving.canRun(&brain));
 }

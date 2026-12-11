@@ -198,16 +198,21 @@ public:
     engine::MoeEntity* m_target = nullptr;    // +0x88
     std::uint32_t m_targetUid = 0;            // +0x8c
     bool m_attacked = false;                  // +0x90 damaged since the last IsAwake
-    std::uint32_t m_unknown94[3] = {};        // +0x94..+0x9c (no reader in this unit)
-    bool m_byteA0 = false;                    // +0xa0 (the Defend states'; ai.md 2.3)
-    std::uint32_t m_unknownA4[6] = {};        // +0xa4..+0xb8 (no reader in this unit)
-    bool m_byteBC = false;                    // +0xbc (no reader in this unit)
-    std::uint32_t m_attackBehaviourUid = 0;   // +0xc0 the MAAttack behaviour last resolved
-    std::uint32_t m_attackTargetUid = 0;      // +0xc4 its resolved target
-    std::uint32_t m_lastAttackerUid = 0;      // +0xc8
-    std::uint32_t m_prevAttackerUid = 0;      // +0xcc
-    float m_lastAttackTime = 0.0f;            // +0xd0 game seconds
-    float m_prevAttackTime = 0.0f;            // +0xd4
+    Vec3 m_lastSeen;                // +0x94 where the target or the followed unit was last seen (the states')
+    bool m_defending = false;       // +0xa0 a Defend behaviour applies (the states'; ai.md 2.3)
+    std::uint32_t m_defendUid = 0;  // +0xa4 the entity defended (the states')
+    float m_defendRadius = 0.0f;    // +0xa8 the leash around it
+    float m_strafeFlipTime = 0.0f;  // +0xac the 'Mech attack's strafe flip, game seconds
+    float m_retreatTime = 0.0f;     // +0xb0 its retreat, game seconds
+    float m_nextDefenseTime = 0.0f; // +0xb4 when the defensive device may next be used
+    float m_slowSinceTime = 0.0f;   // +0xb8 when the unit last came down to firing speed
+    bool m_wasSlow = false;         // +0xbc at or below firing speed (the states')
+    std::uint32_t m_attackBehaviourUid = 0; // +0xc0 the MAAttack behaviour last resolved
+    std::uint32_t m_attackTargetUid = 0;    // +0xc4 its resolved target
+    std::uint32_t m_lastAttackerUid = 0;    // +0xc8
+    std::uint32_t m_prevAttackerUid = 0;    // +0xcc
+    float m_lastAttackTime = 0.0f;          // +0xd0 game seconds
+    float m_prevAttackTime = 0.0f;          // +0xd4
     std::uint32_t m_hitAttackerUid = 0; // +0xd8 the last projectile's attacker (not set by the constructor)
     float m_hitTime = 0.0f;             // +0xdc (not set by the constructor)
     float m_hitDamage = 0.0f;           // +0xe0
@@ -216,14 +221,15 @@ public:
     float m_burstLength = 0.0f;         // +0xec
     float m_chargeThreshold = 0.0f;     // +0xf0 the charge a charged shot waits for
     bool m_charging = false;            // +0xf4
-    std::uint32_t m_unknownF8 = 0;      // +0xf8 (no reader in this unit)
-    bool m_byteFC = false;              // +0xfc (no reader in this unit)
-    std::int32_t m_moveMode = 0;        // +0x100 (move_mode)
-    Vec3 m_moveTarget;                  // +0x104
-    bool m_byte110 = false;             // +0x110 (the Follow and Attack states'; ai.md 2.3)
-    std::uint32_t m_unknown114[2] = {}; // +0x114, +0x118 (no reader in this unit)
-    MAPathDB* m_pathDb = nullptr;       // +0x11c
-    engine::MoePath m_path;             // +0x120 (0x20 bytes)
+    float m_reactionTime = 0.0f;   // +0xf8 the first shot's earliest time, seconds (0: not set; the states')
+    bool m_reactionDone = false;   // +0xfc the first-shot delay is over (the states')
+    std::int32_t m_moveMode = 0;   // +0x100 (move_mode)
+    Vec3 m_moveTarget;             // +0x104
+    bool m_following = false;      // +0x110 a Follow behaviour applies (the states'; ai.md 2.3)
+    std::uint32_t m_followUid = 0; // +0x114 the entity followed (the states')
+    float m_followRadius = 0.0f;   // +0x118
+    MAPathDB* m_pathDb = nullptr;  // +0x11c
+    engine::MoePath m_path;        // +0x120 (0x20 bytes)
     engine::MoeEntity* m_waypoint = nullptr;       // +0x140 the current MAWaypoint
     engine::MoeEntity* m_waypointGroup = nullptr;  // +0x144 its MAWaypointGroup
     bool m_routeStarted = true;                    // +0x148

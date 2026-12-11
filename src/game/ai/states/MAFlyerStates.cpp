@@ -1,7 +1,9 @@
 #include "game/ai/states/MAFlyerStates.h"
 
 #include "core/Geometry.h"
+#include "core/Math.h"
 #include "core/Scalar.h"
+#include "engine/ai/MoePath.h"
 #include "engine/ai/MoePathGraph.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/bootstrap/StaticObjects.h"
@@ -9,10 +11,17 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
-#include "game/ai/states/G42Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAAIGroup.h"
+#include "game/ai/MAFlyerAIBrain.h"
+#include "game/ai/MAPathDB.h"
 #include "game/ai/states/MAStateCommon.h"
 #include "game/entity/MADummyObj.h"
 #include "game/mech/MAMover.h"
+#include "game/units/MAFlyer.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 
 #include <bit>
 #include <cstdint>
@@ -24,7 +33,6 @@ using engine::MoeAIState;
 using engine::MoeAIStateMachine;
 using engine::MoeEntity;
 using engine::MoePhysicsBody;
-using namespace g42_pending;
 
 namespace {
 
@@ -80,19 +88,22 @@ MAFlyerPatrolState::~MAFlyerPatrolState() = default;
 // road, else hold (mode 5).
 void MAFlyerPatrolState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
-    if (!MAAIBrain_setMoveMode(brain, 2, 3) && !MAAIBrain_setMoveMode(brain, 0, 3))
-        MAAIBrain_setMoveMode(brain, 5, 3);
+    if (!static_cast<MAAIBrain*>(brain)->setMoveMode(2, 3) &&
+        !static_cast<MAAIBrain*>(brain)->setMoveMode(0, 3))
+        static_cast<MAAIBrain*>(brain)->setMoveMode(5, 3);
 }
 
 // MA 0x001a1410 MAFlyerPatrolState::OnUpdate
 void MAFlyerPatrolState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
     MAMover* owner = ai_state::owner(brain);
-    if (MAAIBrain_fields(brain).body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (static_cast<MAFlyerAIBrain*>(brain)->m_body == nullptr ||
+        owner == nullptr) // OpenMA: also without an owner
         return;
     askIsFlyer(owner);
-    MAFlyerAIBrain_setAltitude(brain, MAFlyer_defaultHeight(owner), true, true);
-    MAAIBrain_applyLocomotion(brain, 0, 0, 0.0f);
+    static_cast<MAFlyerAIBrain*>(brain)->setHeight(static_cast<const MAFlyer*>(owner)->defaultHeight(), true,
+                                                   true);
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, 0.0f);
 }
 
 // MA 0x001a1460 MAPatrolStateCommon::CanRun
@@ -114,8 +125,8 @@ MAFlyerDefendState::~MAFlyerDefendState() = default;
 // them.
 void MAFlyerDefendState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
-    if (!MAAIBrain_setMoveMode(brain, 2, 3))
-        MAAIBrain_setMoveMode(brain, 5, 3);
+    if (!static_cast<MAAIBrain*>(brain)->setMoveMode(2, 3))
+        static_cast<MAAIBrain*>(brain)->setMoveMode(5, 3);
     MADefendStateCommon::takeOrders(brain, brain->m_owner);
 }
 
@@ -123,15 +134,16 @@ void MAFlyerDefendState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
 // defended entity is gone.
 void MAFlyerDefendState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MAFlyerAIBrain& b = *static_cast<MAFlyerAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (b.m_body == nullptr || owner == nullptr) // OpenMA: also without an owner
         return;
     askIsFlyer(owner);
-    if (ai_state::findByUid(owner, b.defendUid) == nullptr)
-        b.defending = false;
-    MAFlyerAIBrain_setAltitude(brain, MAFlyer_defaultHeight(owner), true, true);
-    MAAIBrain_applyLocomotion(brain, 0, 0, 0.0f);
+    if (ai_state::findByUid(owner, b.m_defendUid) == nullptr)
+        b.m_defending = false;
+    static_cast<MAFlyerAIBrain*>(brain)->setHeight(static_cast<const MAFlyer*>(owner)->defaultHeight(), true,
+                                                   true);
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, 0.0f);
 }
 
 // MA 0x001a6290 MADefendStateCommon::CanRun
@@ -158,7 +170,8 @@ void MAFlyerFollowState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
 void MAFlyerFollowState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
     MAMover* owner = ai_state::owner(brain);
-    if (MAAIBrain_fields(brain).body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (static_cast<MAFlyerAIBrain*>(brain)->m_body == nullptr ||
+        owner == nullptr) // OpenMA: also without an owner
         return;
     askIsFlyer(owner);
     ai_state::followUpdate(brain, owner, false);
@@ -188,7 +201,7 @@ MAFlyerAttackState::~MAFlyerAttackState() = default;
 // MA 0x001a1620 MAFlyerAttackState::OnEnter
 void MAFlyerAttackState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
-    MAAIBrain_setMoveMode(brain, 4, 3);
+    static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
 }
 
 // MA 0x001a1750 MAFlyerAttackState::OnUpdate. With a target the flyer turns
@@ -224,13 +237,13 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
     // the code before left there; without a target, uninitialised stack,
     // which OpenMA makes zero).
     Vec3 scratch;
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MAFlyerAIBrain& b = *static_cast<MAFlyerAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (b.m_body == nullptr || owner == nullptr) // OpenMA: also without an owner
         return;
     askIsFlyer(owner);
 
-    MACorporal* target = b.target;
+    MACorporal* target = asCorporal(b.m_target);
     MoePhysicsBody* ob = owner->physicsBody();
     MoePhysicsBody* tb = target != nullptr ? target->physicsBody() : nullptr;
     // OpenMA: the original reads both bodies without asking; a corporal
@@ -240,8 +253,9 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
         const Vec3& tp = tb->state().position;
         const Vec3 toTarget{f(X87(tp.x) - op.x), f(X87(tp.y) - op.y), f(X87(tp.z) - op.z)};
         engine::SceneNode* node = owner->sceneNode();
-        const Vec3 inParent = toNodeFrame(toTarget, node != nullptr ? node->parent() : nullptr);
-        const Vec3 inNode = toNodeFrame(toTarget, node);
+        const Vec3 inParent =
+            MAWpnGrp::worldToLocalDirection(toTarget, node != nullptr ? node->parent() : nullptr);
+        const Vec3 inNode = MAWpnGrp::worldToLocalDirection(toTarget, node);
         scratch = inNode;
         Vec3 aim;                    // [esp+0x78]
         target->getTargetPoint(aim); // slot 36
@@ -251,36 +265,38 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
         MoeEntity* group = nullptr;
         float range = 0.0f; // [esp+0x20]
         if (loadout != nullptr) {
-            group = MAWeaponLoadout_currentGroup(loadout);
+            group = asWeaponLoadout(loadout)->cursor();
             if (group != nullptr)
-                range = MABarrel_range(MAWpnGrp_barrel(group));
+                range = asBarrel(asWpnGrp(group)->barrel())->range();
         }
-        fireSpeed = f(X87(MAFlyer_maxFireSpeed(owner)) * kPercent * ob->maxSpeed());
+        fireSpeed = f(X87(static_cast<const MAFlyer*>(owner)->maxFireSpeed()) * kPercent * ob->maxSpeed());
         const auto speed = static_cast<float>(ob->state().getSpeed());
         bool tooFast = math::abs(speed) > fireSpeed;
         if (math::abs(speed) < kStopped)
             tooFast = false;
-        if (!b.slow && !tooFast)
-            b.slowSince = f(gameTime());
-        b.slow = !tooFast;
+        if (!b.m_wasSlow && !tooFast)
+            b.m_slowSinceTime = f(gameTime());
+        b.m_wasSlow = !tooFast;
 
-        if (group != nullptr && isWithinRange(target, owner, f(X87(range) * kInRange), false)) {
-            b.body->setThrottlePercent(0, true);
+        if (group != nullptr && MAWpnGrp::inRange(target, owner, f(X87(range) * kInRange), false)) {
+            b.m_body->setThrottlePercent(0, true);
             const float heading = f(math::atan2(inNode.x, inNode.z) * kRadToDeg);
             if (math::abs(heading) <= kFiringArc) {
-                engine::SceneNode* barrel = MAWpnGrp_updateBarrel(group);
+                engine::SceneNode* barrel = asWpnGrp(group)->updateBayNode();
                 if (barrel == nullptr) {
-                    MAWeaponLoadout_setClassEffects(loadout, MAWpnGrp_index(group), 3, false, 1.0f);
+                    (void)asWeaponLoadout(loadout)->setClassEffects(asWpnGrp(group)->fireClass(), 3u, false,
+                                                                    1.0f);
                 } else {
                     const Vec3 muzzle = barrel->worldPosition(); // [esp+0x30]
-                    if (MAWpnGrp_hasLineOfFire(muzzle, aim, owner, target, 2)) {
+                    if (MAWpnGrp::hasLineOfFire(muzzle, aim, owner, target, 2)) {
                         bool fire = true;
-                        if (MAFlyer_slowToFire(owner)) {
+                        if (static_cast<const MAFlyer*>(owner)->slowToFire()) {
                             slowToFire = true;
-                            fire = b.slow && !(MAFlyer_minTimeAtFireSpeed(owner) > gameTime() - b.slowSince);
+                            fire = b.m_wasSlow && !(static_cast<const MAFlyer*>(owner)->atSpeedTime() >
+                                                    gameTime() - b.m_slowSinceTime);
                         }
                         if (fire)
-                            MAAIBrain_fireAtTarget(brain, muzzle, aim, group, target);
+                            (void)static_cast<MAAIBrain*>(brain)->fireAtTarget(muzzle, aim, group, target);
                     }
                 }
             }
@@ -290,32 +306,32 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
         if (engage > kMaxEngage)
             engage = kMaxEngage;
 
-        if (b.attackMode != 3) {
-            if (!isWithinRange(target, owner, f(X87(owner->engageRadius()) * kPassRange), true))
-                b.attackMode = 0;
-            else if (slowToFire && MAFlyer_maxFireSpeed(owner) < kStopped)
-                b.attackMode = 5;
-            if (b.attackMode != 1 && b.attackMode != 5) {
+        if (b.m_attackMode != 3) {
+            if (!MAWpnGrp::inRange(target, owner, f(X87(owner->engageRadius()) * kPassRange), true))
+                b.m_attackMode = 0;
+            else if (slowToFire && static_cast<const MAFlyer*>(owner)->maxFireSpeed() < kStopped)
+                b.m_attackMode = 5;
+            if (b.m_attackMode != 1 && b.m_attackMode != 5) {
                 // A new pass: beyond the target, engage * 0.7 farther.
                 Vec3 v = tp - op; // MA 0x000300e0 Vec3::Sub
                 v.y = 0.0f;
                 const float reach = f(engine::vec3Length(v) + X87(engage) * kOvershoot);
                 (void)v.normalize();
-                b.attackMode = 1;
+                b.m_attackMode = 1;
                 v = Vec3{f(X87(v.x) * reach), f(X87(reach) * v.y), f(X87(v.z) * reach)};
                 scratch = v;
-                b.moveGoal = Vec3{f(X87(v.x) + op.x), f(X87(v.y) + op.y), f(X87(v.z) + op.z)};
-                b.passStart = op;
-                b.passTarget = tp;
-                b.modeTime = f(gameTime());
+                b.m_moveTarget = Vec3{f(X87(v.x) + op.x), f(X87(v.y) + op.y), f(X87(v.z) + op.z)};
+                b.m_passStart = op;
+                b.m_passTarget = tp;
+                b.m_modeTime = f(gameTime());
             }
             // Out of [25, 40] above the brain's altitude: 25 above the target.
-            const X87 above = X87(tp.y) - b.altitude;
-            if ((above < kAbove || above > kHighAbove) && b.unknown80 == 0)
-                MAFlyerAIBrain_setAltitude(brain, f(X87(tp.y) + kAbove), false, true);
+            const X87 above = X87(tp.y) - b.m_height;
+            if ((above < kAbove || above > kHighAbove) && b.m_steering.m_lastHit == 0)
+                static_cast<MAFlyerAIBrain*>(brain)->setHeight(f(X87(tp.y) + kAbove), false, true);
         }
 
-        switch (b.attackMode) {
+        switch (b.m_attackMode) {
         case 0:
         case 2: {
             // 35 (mode 0) or 75 (mode 2) from the target on the flyer's side.
@@ -323,13 +339,13 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
             v.y = 0.0f;
             Ray ray;
             ray.set(tp, v);
-            b.moveGoal = ray.pointAt(b.attackMode == 0 ? 35.0f : 75.0f); // push 0x420c0000 / 0x42960000
+            b.m_moveTarget = ray.pointAt(b.m_attackMode == 0 ? 35.0f : 75.0f); // push 0x420c0000 / 0x42960000
             break;
         }
         case 1: {
             Vec3 v = tp - op; // [esp+0x24]
             v.y = 0.0f;
-            Vec3 sincePass = tp - b.passStart;
+            Vec3 sincePass = tp - b.m_passStart;
             (void)sincePass.normalize();
             scratch = v;
             (void)scratch.normalize();
@@ -340,36 +356,37 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
                 Ray ray;
                 ray.set(tp, v);
                 const float reach = f(engine::vec3Length(v) + X87(engage) * kOvershoot);
-                b.moveGoal = ray.pointAt(reach);
-                b.passTarget = tp;
+                b.m_moveTarget = ray.pointAt(reach);
+                b.m_passTarget = tp;
             } else if (along < 0.0f) {
                 // Turned away from the target.
-                if (!(math::fastLength3(v.x, v.y, v.z) > kCircleRange) && b.unknown170 == 0 &&
-                    b.unknown80 == 0 && !b.unknown1b8) {
-                    if (b.body->state().getSpeed() == 0.0f) {
-                        b.attackMode = 0;
+                if (!(math::fastLength3(v.x, v.y, v.z) > kCircleRange) && b.m_blocker == 0 &&
+                    b.m_steering.m_lastHit == 0 && !b.m_lowObstacle) {
+                    if (b.m_body->state().getSpeed() == 0.0f) {
+                        b.m_attackMode = 0;
                         Vec3 w = tp - op;
                         w.y = 0.0f;
                         Ray ray;
                         ray.set(op, w);
-                        b.moveGoal = ray.pointAt(135.0f); // push 0x43070000
+                        b.m_moveTarget = ray.pointAt(135.0f); // push 0x43070000
                     }
                 } else {
                     // Start circling: a quarter turn to a random side.
-                    b.attackMode = 3;
-                    b.modeTime = f(gameTime());
+                    b.m_attackMode = 3;
+                    b.m_modeTime = f(gameTime());
                     ob->getForward(scratch);
-                    b.passTarget = scratch;
-                    b.circleLeft = (engine::statics::randomB().next() & 1u) != 0; // MA 0x001f6fa0, 0x5254c8
-                    const float side = b.circleLeft ? 1.0f : -1.0f;               // MA 0x002e8dc0, 0x002e8dc4
+                    b.m_passTarget = scratch;
+                    b.m_circleLeft = (engine::statics::randomB().next() & 1u) != 0; // MA 0x001f6fa0, 0x5254c8
+                    const float side = b.m_circleLeft ? 1.0f : -1.0f; // MA 0x002e8dc0, 0x002e8dc4
                     scratch = Vec3{f(X87(scratch.x) * engage), f(X87(scratch.y) * engage),
                                    f(X87(scratch.z) * engage)};
                     scratch = rotateY(scratch, f(X87(side) * kHalfPi));
-                    const Vec3& bp = b.body->state().position;
-                    b.moveGoal =
+                    const Vec3& bp = b.m_body->state().position;
+                    b.m_moveTarget =
                         Vec3{f(X87(scratch.x) + bp.x), f(X87(scratch.y) + bp.y), f(X87(scratch.z) + bp.z)};
-                    b.circleTurning = false;
-                    MAFlyerAIBrain_setAltitude(brain, f(X87(b.altitude) + kHighAbove), false, true);
+                    b.m_circleTurning = false;
+                    static_cast<MAFlyerAIBrain*>(brain)->setHeight(f(X87(b.m_height) + kHighAbove), false,
+                                                                   true);
                 }
             }
             break;
@@ -377,67 +394,68 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
         case 3: {
             Vec3 forward; // [esp+0xc0]
             ob->getForward(forward);
-            const float alignment = f((X87(forward.z) * b.passTarget.z + X87(forward.y) * b.passTarget.y) +
-                                      X87(forward.x) * b.passTarget.x); // [esp+0x68]
-            float side = 1.0f;                                          // [esp+0x20]
-            if (!b.circleLeft)
+            const float alignment =
+                f((X87(forward.z) * b.m_passTarget.z + X87(forward.y) * b.m_passTarget.y) +
+                  X87(forward.x) * b.m_passTarget.x); // [esp+0x68]
+            float side = 1.0f;                        // [esp+0x20]
+            if (!b.m_circleLeft)
                 side = -1.0f;
             scratch = Vec3{f(X87(aim.x) - op.x), 0.0f, f(X87(aim.z) - op.z)};
             (void)scratch.normalize();
             Vec3 nose; // [esp+0xd8]
             ob->getForward(nose);
             const X87 facing = (X87(scratch.z) * nose.z + X87(scratch.y) * nose.y) + X87(scratch.x) * nose.x;
-            if (facing > kFacingTarget || X87(kCircleSeconds) + b.modeTime < gameTime()) {
+            if (facing > kFacingTarget || X87(kCircleSeconds) + b.m_modeTime < gameTime()) {
                 // Out of the circle: 35 from the target on the flyer's side.
-                b.attackMode = 0;
+                b.m_attackMode = 0;
                 Vec3 v = op - tp;
                 v.y = 0.0f;
                 Ray ray;
                 ray.set(tp, v);
-                b.moveGoal = ray.pointAt(35.0f);
-            } else if (b.circleTurning) {
+                b.m_moveTarget = ray.pointAt(35.0f);
+            } else if (b.m_circleTurning) {
                 ob->getForward(scratch);
                 scratch =
                     Vec3{f(X87(scratch.x) * engage), f(X87(scratch.y) * engage), f(X87(scratch.z) * engage)};
                 scratch = rotateY(scratch, f(X87(side) * kMinusHalfPi));
-                const Vec3& bp = b.body->state().position;
-                b.moveGoal =
+                const Vec3& bp = b.m_body->state().position;
+                b.m_moveTarget =
                     Vec3{f(X87(scratch.x) + bp.x), f(X87(scratch.y) + bp.y), f(X87(scratch.z) + bp.z)};
             } else if (alignment < kOvershoot) {
-                b.circleTurning = true;
+                b.m_circleTurning = true;
             }
             break;
         }
         case 4: {
             // The road map's path to the target, else 30 towards it.
             bool direct = true;
-            if (b.moveMode == 1) {
-                if (b.unknown158)
-                    MAAIBrain_setMoveMode(brain, 4, 3);
+            if (b.m_moveMode == 1) {
+                if (b.m_pathDone)
+                    static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
                 direct = false;
-            } else if (b.pathDb != nullptr) {
-                if (engine::MoePathGraph* graph = MAPathDB_getGraph(b.pathDb, 1); graph != nullptr) {
-                    engine::MoePathNode* start = graph->findNearestNode(b.body->state().position, 1, 30.0f);
+            } else if (b.m_pathDb != nullptr) {
+                if (engine::MoePathGraph* graph = b.m_pathDb->graph(1); graph != nullptr) {
+                    engine::MoePathNode* start = graph->findNearestNode(b.m_body->state().position, 1, 30.0f);
                     engine::MoePathNode* goal = graph->findNearestNode(tp, 1, 30.0f);
-                    b.pathGraph = graph;
-                    b.path.compute(start, goal, 1.0f);
-                    if (MAAIBrain_setMoveMode(brain, 1, 3))
+                    b.m_path.m_graph = graph;
+                    b.m_path.compute(start, goal, 1.0f);
+                    if (static_cast<MAAIBrain*>(brain)->setMoveMode(1, 3))
                         direct = false;
                     else
-                        MAAIBrain_setMoveMode(brain, 4, 3);
+                        static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
                 }
             }
             if (direct) {
                 const Vec3 v = tp - op; // [esp+0x24]
                 Ray ray;
                 ray.set(op, v);
-                b.moveGoal = ray.pointAt(30.0f); // push 0x41f00000
+                b.m_moveTarget = ray.pointAt(30.0f); // push 0x41f00000
             }
             break;
         }
         case 5:
-            MAAIBrain_setMoveMode(brain, 4, 3);
-            b.moveGoal = op;
+            static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+            b.m_moveTarget = op;
             break;
         default:
             break;
@@ -446,32 +464,32 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
 
     // The Defend leash: the goal kept within the radius around the defended
     // entity.
-    if (b.defending) {
-        MoeEntity* defended = ai_state::findByUid(owner, b.defendUid);
+    if (b.m_defending) {
+        MoeEntity* defended = ai_state::findByUid(owner, b.m_defendUid);
         if (defended == nullptr) {
-            b.defending = false;
+            b.m_defending = false;
         } else if (MACorporal* corporal = asCorporal(defended);
                    corporal != nullptr && corporal->physicsBody() != nullptr) {
             // OpenMA: the original reads any entity's +0xa0 as its body.
             scratch = corporal->physicsBody()->state().position;
         }
-        const X87 dx = X87(b.moveGoal.x) - scratch.x;
-        const X87 dy = X87(b.moveGoal.y) - scratch.y;
-        const X87 dz = X87(b.moveGoal.z) - scratch.z;
-        if (math::sqrtClamped(f((dz * dz + dy * dy) + dx * dx)) > b.defendRadius) {
-            const Vec3 out{f(X87(b.moveGoal.x) - scratch.x), f(X87(b.moveGoal.y) - scratch.y),
-                           f(X87(b.moveGoal.z) - scratch.z)};
+        const X87 dx = X87(b.m_moveTarget.x) - scratch.x;
+        const X87 dy = X87(b.m_moveTarget.y) - scratch.y;
+        const X87 dz = X87(b.m_moveTarget.z) - scratch.z;
+        if (math::sqrtClamped(f((dz * dz + dy * dy) + dx * dx)) > b.m_defendRadius) {
+            const Vec3 out{f(X87(b.m_moveTarget.x) - scratch.x), f(X87(b.m_moveTarget.y) - scratch.y),
+                           f(X87(b.m_moveTarget.z) - scratch.z)};
             Ray ray;
             ray.set(scratch, out);
-            b.moveGoal = ray.pointAt(b.defendRadius);
+            b.m_moveTarget = ray.pointAt(b.m_defendRadius);
         }
     }
 
     const float speed = slowToFire ? fireSpeed : 0.0f;
-    if (b.attackMode == 1 || b.attackMode == 3)
-        MAAIBrain_applyLocomotion(brain, 1, 1, speed);
+    if (b.m_attackMode == 1 || b.m_attackMode == 3)
+        static_cast<MAAIBrain*>(brain)->applyLocomotion(true, true, speed);
     else
-        MAAIBrain_applyLocomotion(brain, 0, 1, speed);
+        static_cast<MAAIBrain*>(brain)->applyLocomotion(false, true, speed);
 }
 
 // MA 0x001a2660 MAFlyerAttackState::CanRun: not while following; under an
@@ -480,33 +498,35 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
 // (horizontally), or, while this state runs, within the disengage radius,
 // and a weapon group to fire.
 bool MAFlyerAttackState::canRun(MoeAIBrainRoot* brain) {
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MAFlyerAIBrain& b = *static_cast<MAFlyerAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (!MoeAIState::canRun(brain) || b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (!MoeAIState::canRun(brain) || b.m_body == nullptr ||
+        owner == nullptr) // OpenMA: also without an owner
         return false;
     askIsFlyer(owner);
-    if (b.following)
+    if (b.m_following)
         return false;
-    if (b.group != nullptr) {
-        MoeEntity* behavior = MAAIGroup_behavior(b.group);
+    if (b.m_group != nullptr) {
+        MoeEntity* behavior = static_cast<const MAAIGroup*>(b.m_group)->behavior();
         if (behavior != nullptr && behavior->isExactly(engine::classId("MAAttack"))) {
-            if (MACorporal* scripted = MAAIBrain_getScriptedAttackTarget(brain); scripted != nullptr) {
-                (void)MAAIBrain_weaponGroup(brain); // slot 8, its answer dropped
-                b.target = scripted;
+            if (MACorporal* scripted = asCorporal(static_cast<MAAIBrain*>(brain)->scriptedAttackTarget());
+                scripted != nullptr) {
+                (void)static_cast<MAAIBrain*>(brain)->selectWeaponGroup(); // slot 8, its answer dropped
+                b.m_target = scripted;
                 return true;
             }
         }
     }
-    if (b.target == nullptr)
+    if (b.m_target == nullptr)
         return false;
     const bool attacking = brain->currentSubState() == this;
-    if (MAWpnGrp_isTargetCloaked(owner, b.target, attacking))
+    if (MAWpnGrp::isTargetCloaked(owner, b.m_target))
         return false;
-    if (isWithinRange(b.target, owner, owner->engageRadius(), true) &&
-        MAAIBrain_weaponGroup(brain) != nullptr)
+    if (MAWpnGrp::inRange(asCorporal(b.m_target), owner, owner->engageRadius(), true) &&
+        static_cast<MAAIBrain*>(brain)->selectWeaponGroup() != nullptr)
         return true;
-    return attacking && isWithinRange(b.target, owner, owner->disengageRadius(), false) &&
-           MAAIBrain_weaponGroup(brain) != nullptr;
+    return attacking && MAWpnGrp::inRange(asCorporal(b.m_target), owner, owner->disengageRadius(), false) &&
+           static_cast<MAAIBrain*>(brain)->selectWeaponGroup() != nullptr;
 }
 
 // --- MAFlyerDropshipLandingState ---------------------------------------------------------------
@@ -522,12 +542,13 @@ MAFlyerDropshipLandingState::~MAFlyerDropshipLandingState() = default;
 // else the road, else hold where it is (mode 4, the goal its position).
 void MAFlyerDropshipLandingState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onEnter(machine, brain);
-    if (MAAIBrain_setMoveMode(brain, 2, 3) || MAAIBrain_setMoveMode(brain, 0, 3))
+    if (static_cast<MAAIBrain*>(brain)->setMoveMode(2, 3) ||
+        static_cast<MAAIBrain*>(brain)->setMoveMode(0, 3))
         return;
-    MAAIBrain_setMoveMode(brain, 4, 3);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
-    if (b.body != nullptr) // OpenMA: the original reads the body without asking
-        b.moveGoal = b.body->state().position;
+    static_cast<MAAIBrain*>(brain)->setMoveMode(4, 3);
+    MAFlyerAIBrain& b = *static_cast<MAFlyerAIBrain*>(brain);
+    if (b.m_body != nullptr) // OpenMA: the original reads the body without asking
+        b.m_moveTarget = b.m_body->state().position;
 }
 
 // MA 0x001a2800 MAFlyerDropshipLandingState::OnUpdate: the loadout's class 3
@@ -538,9 +559,9 @@ void MAFlyerDropshipLandingState::onEnter(MoeAIStateMachine* machine, MoeAIBrain
 // when +0x445 or +0x446 is set.
 void MAFlyerDropshipLandingState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     MoeAIState::onUpdate(machine, brain);
-    MAAIBrainFields& b = MAAIBrain_fields(brain);
+    MAFlyerAIBrain& b = *static_cast<MAFlyerAIBrain*>(brain);
     MAMover* owner = ai_state::owner(brain);
-    if (b.body == nullptr || owner == nullptr) // OpenMA: also without an owner
+    if (b.m_body == nullptr || owner == nullptr) // OpenMA: also without an owner
         return;
     askIsFlyer(owner);
     MoePhysicsBody* ob = owner->physicsBody();
@@ -549,39 +570,41 @@ void MAFlyerDropshipLandingState::onUpdate(MoeAIStateMachine* machine, MoeAIBrai
         if (!ob->isAirborne(ob->state())) {
             if (loadout != nullptr) {
                 if (ob->isAirborne(ob->prevState()))
-                    b.modeTime = f(gameTime()); // touched down this step
-                if (b.thrustersOn && gameTime() < X87(b.modeTime) + kLandedEffects) {
-                    MAWeaponLoadout_setClassEffects(loadout, 3, 1, true, 1.0f);
+                    b.m_modeTime = f(gameTime()); // touched down this step
+                if (b.m_thrustersOn && gameTime() < X87(b.m_modeTime) + kLandedEffects) {
+                    (void)asWeaponLoadout(loadout)->setClassEffects(3, 1u, true, 1.0f);
                 } else {
-                    MAWeaponLoadout_setClassEffects(loadout, 3, 2, true, 1.0f);
-                    b.thrustersOn = false;
+                    (void)asWeaponLoadout(loadout)->setClassEffects(3, 2u, true, 1.0f);
+                    b.m_thrustersOn = false;
                 }
             }
         } else if (loadout != nullptr) {
-            if (b.thrustersOn) {
-                MAWeaponLoadout_setClassEffects(loadout, 3, 1, true, 1.0f);
+            if (b.m_thrustersOn) {
+                (void)asWeaponLoadout(loadout)->setClassEffects(3, 1u, true, 1.0f);
             } else {
-                MAWeaponLoadout_setClassEffects(loadout, 3, 0, true, 1.0f);
-                b.thrustersOn = true;
+                (void)asWeaponLoadout(loadout)->setClassEffects(3, 0u, true, 1.0f);
+                b.m_thrustersOn = true;
             }
         }
     }
-    if (MAFlyer_field447(owner))
-        MAFlyerAIBrain_setAltitude(brain, kTakeOffAltitude, true, false);
-    if (b.waypoint != nullptr)
-        MAFlyerAIBrain_setAltitude(brain, b.waypoint->position().y, true, true); // slot 24
-    if (MAFlyer_field446(owner) || MAFlyer_field445(owner))
-        MAFlyerAIBrain_setAltitude(brain, kLandAltitude, true, false);
-    MAAIBrain_applyLocomotion(brain, 0, 0, 0.0f);
+    if (static_cast<const MAFlyer*>(owner)->orderTakeOff())
+        static_cast<MAFlyerAIBrain*>(brain)->setHeight(kTakeOffAltitude, true, false);
+    if (b.m_waypoint != nullptr)
+        static_cast<MAFlyerAIBrain*>(brain)->setHeight(static_cast<MADummyObj*>(b.m_waypoint)->position().y,
+                                                       true, true); // slot 24
+    if (static_cast<const MAFlyer*>(owner)->orderLand() || static_cast<const MAFlyer*>(owner)->orderCrash())
+        static_cast<MAFlyerAIBrain*>(brain)->setHeight(kLandAltitude, true, false);
+    static_cast<MAAIBrain*>(brain)->applyLocomotion(false, false, 0.0f);
 }
 
 // MA 0x001a1670 MAFlyerDropshipLandingState::CanRun
 bool MAFlyerDropshipLandingState::canRun(MoeAIBrainRoot* brain) {
     MAMover* owner = ai_state::owner(brain);
-    if (!MoeAIState::canRun(brain) || MAAIBrain_fields(brain).body == nullptr || owner == nullptr)
+    if (!MoeAIState::canRun(brain) || static_cast<MAFlyerAIBrain*>(brain)->m_body == nullptr ||
+        owner == nullptr)
         return false; // OpenMA: also without an owner
     askIsFlyer(owner);
-    return MAFlyer_isDropShip(owner);
+    return static_cast<const MAFlyer*>(owner)->isDropShip();
 }
 
 } // namespace ma::game

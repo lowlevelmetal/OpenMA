@@ -12,6 +12,7 @@
 namespace ma::engine {
 
 class MoeAStar;
+class MoePathGraph;
 class MoePathNode;
 
 class MoePath {
@@ -39,7 +40,8 @@ public:
     bool m_complete = false;           // +0x14 the last compute reached the goal
     bool m_partial = false;            // +0x15 it stopped on the budget with a path so far
     MoeAStar* m_solver = nullptr;      // +0x18
-    std::uint32_t m_unknown1c = 0;     // +0x1c zeroed by the constructor; no use in E17
+    MoePathGraph* m_graph =
+        nullptr; // +0x1c zeroed by the constructor; the AI states keep the graph the path was computed in
 };
 
 } // namespace ma::engine

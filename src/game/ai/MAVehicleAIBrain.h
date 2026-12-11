@@ -31,7 +31,8 @@ public:
 
     // --- fields (offsets of the original) -----------------------------------------------
     engine::MoeEntity* m_vehicle = nullptr; // +0x194 (not set by the constructor)
-    std::uint32_t m_unknown198[4] = {};     // +0x198..+0x1a4 (the vehicle states'; no reader in this unit)
+    Vec3 m_fleeFrom;                        // +0x198 the point driven away from (unit G42's states)
+    std::uint32_t m_fleeUntilMs = 0;        // +0x1a4 driving is suspended until then (game ms)
 };
 
 } // namespace ma::game

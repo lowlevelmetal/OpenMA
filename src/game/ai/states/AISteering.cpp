@@ -10,13 +10,16 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
-#include "game/ai/states/G12Pending.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAMechAIBrain.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMech.h"
+#include "game/units/MAFlyer.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "game/world/GameClassIds.h"
+#include "game/world/terrain/MATerrain.h"
 
 namespace ma::game {
-
-namespace pending = g12_pending;
 
 namespace {
 
@@ -67,8 +70,8 @@ engine::MoePhysicsBody* bodyOf(engine::MoeEntity* entity) {
 // MA 0x0019eb20 (unnamed; OpenMA: AISteering::Attach)
 void AISteering::attach(engine::MoeAIBrainRoot* brain) {
     m_brain = brain;
-    m_body = pending::MAAIBrain_body(brain); // +0x24
-    m_owner = brain->m_owner;                // +0x20
+    m_body = static_cast<MAAIBrain*>(brain)->m_body; // +0x24
+    m_owner = brain->m_owner;                        // +0x20
     updateArriveRadius(0.0f);
     if (MACorporal* c = asCorporal(m_owner); c != nullptr && c->sceneNode() != nullptr) {
         // SceneNode::ComputeWorldOBB (MA 0x0004dd10): +0x38 the box's third
@@ -81,11 +84,11 @@ void AISteering::attach(engine::MoeAIBrainRoot* brain) {
         return; // OpenMA: the original has an owner here
     if (m_owner->isKindOf(flyerClassId())) {
         m_isFlyer = true;
-        if (pending::MAFlyer_isHelicopter(m_owner)) {
+        if (static_cast<const MAFlyer*>(m_owner)->isHelicopter()) {
             m_isHelicopter = true;
             return;
         }
-        if (pending::MAFlyer_isPlane(m_owner))
+        if (static_cast<const MAFlyer*>(m_owner)->isPlane())
             m_isPlane = true;
         return;
     }
@@ -115,7 +118,8 @@ void AISteering::updateArriveRadius(float speed) {
         return;
     }
     X87 braking = 0.0;
-    const float accel = m_body != nullptr ? m_body->maxAccel() : 0.0f; // OpenMA: a body exists in the original
+    const float accel =
+        m_body != nullptr ? m_body->maxAccel() : 0.0f; // OpenMA: a body exists in the original
     if (accel != 0.0f) {
         const X87 a3 = static_cast<X87>(accel) * 3.0f;
         braking = (static_cast<X87>(speed) * speed) / (a3 + a3);
@@ -234,7 +238,7 @@ bool AISteering::avoidObstacles(const Vec3& velocity, Vec3& out) {
 
     Vec3 probe[3];
     probe[0] = ahead;
-    pending::SweepHit hit[3];
+    ObstacleHit hit[3];
     const auto clear = [&](Vec3& p) {
         p.normalize();
         p = scaled(p, len);
@@ -242,7 +246,7 @@ bool AISteering::avoidObstacles(const Vec3& velocity, Vec3& out) {
         return hitAny != 0.0f;
     };
     for (int i = 0; i < 3; ++i) {
-        if (!pending::MAWpnGrp_selectTarget(m_owner, probe[i], hit[i], m_halfWidth, true))
+        if (!MAWpnGrp::probeObstacles(asCorporal(m_owner), probe[i], hit[i], m_halfWidth, true))
             return clear(probe[i]);
         if (hit[i].distance <= 2.0f && (hit[i].flags & 8) != 0 && m_mode == FollowLine)
             return clear(probe[i]);
@@ -269,7 +273,8 @@ bool AISteering::avoidObstacles(const Vec3& velocity, Vec3& out) {
         if (!m_isMech && (hit[0].flags & 0x10) != 0) {
             engine::MoePhysicsBody* hb = bodyOf(hit[0].entity);
             Vec3 ov = hb != nullptr ? hb->state().velocity : Vec3{}; // OpenMA: the original has a body
-            if ((static_cast<X87>(ov.x) * ov.x + static_cast<X87>(ov.z) * ov.z) + static_cast<X87>(ov.y) * ov.y >
+            if ((static_cast<X87>(ov.x) * ov.x + static_cast<X87>(ov.z) * ov.z) +
+                    static_cast<X87>(ov.y) * ov.y >
                 2.0f) {
                 const auto speed = static_cast<float>(engine::vec3Length(ov));
                 ov.normalize();
@@ -282,7 +287,8 @@ bool AISteering::avoidObstacles(const Vec3& velocity, Vec3& out) {
                     const Vec3 pos = bodyOf(m_owner) != nullptr ? bodyOf(m_owner)->state().position : Vec3{};
                     const Vec3 dd = hit[0].point - pos;
                     const X87 dist = engine::vec3Length(dd);
-                    const X87 m = 25.0f > m_arriveRadius ? static_cast<X87>(25.0f) : static_cast<X87>(m_arriveRadius);
+                    const X87 m =
+                        25.0f > m_arriveRadius ? static_cast<X87>(25.0f) : static_cast<X87>(m_arriveRadius);
                     if (!(dist < m)) {
                         out = ahead;
                         return true;
@@ -319,8 +325,9 @@ bool AISteering::avoidObstacles(const Vec3& velocity, Vec3& out) {
             probe[1] = b;
             probe[2] = a;
         }
-        const auto sq = static_cast<float>((static_cast<X87>(ahead.x) * ahead.x + static_cast<X87>(ahead.z) * ahead.z) +
-                                           static_cast<X87>(ahead.y) * ahead.y);
+        const auto sq =
+            static_cast<float>((static_cast<X87>(ahead.x) * ahead.x + static_cast<X87>(ahead.z) * ahead.z) +
+                               static_cast<X87>(ahead.y) * ahead.y);
         const X87 l1 = math::sqrtClamped(sq);
         probe[1] = {static_cast<float>(static_cast<X87>(probe[1].x) * l1),
                     static_cast<float>(static_cast<X87>(probe[1].y) * l1),
@@ -373,7 +380,8 @@ void AISteering::steerGround(Vec3 force) {
     }
     Vec3 fwd;
     body.getForward(fwd);
-    const X87 along = (static_cast<X87>(a.y) * fwd.y + static_cast<X87>(a.z) * fwd.z) + static_cast<X87>(a.x) * fwd.x;
+    const X87 along =
+        (static_cast<X87>(a.y) * fwd.y + static_cast<X87>(a.z) * fwd.z) + static_cast<X87>(a.x) * fwd.x;
     float speed = static_cast<float>(along);
     if (along > max)
         speed = max;
@@ -385,7 +393,8 @@ void AISteering::steerGround(Vec3 force) {
     body.setTurnRadius(5.0f); // +0x12c
     body.setThrottlePercent(ftol32((static_cast<X87>(speed) / body.maxSpeed()) * 100.0f), true);
     if (a2f != 0.0f) {
-        const Vec3 dir{static_cast<float>(static_cast<X87>(a.x) * sign), static_cast<float>(static_cast<X87>(a.y) * sign),
+        const Vec3 dir{static_cast<float>(static_cast<X87>(a.x) * sign),
+                       static_cast<float>(static_cast<X87>(a.y) * sign),
                        static_cast<float>(static_cast<X87>(a.z) * sign)};
         body.setTargetFromDirection(0, dir, true, 1.0f);
     }
@@ -444,29 +453,33 @@ void AISteering::steerJump(Vec3 force) {
     Vec3 out;
     const bool hit = probeJump(v, out, hitDistance);
     v = out;
-    pending::MAMech_refillJumpFuel(m_owner); // +0x50c = +0x514
-    pending::MAMechAIBrain_setJumpSteerTime(m_brain, static_cast<float>(engine::gameTimer().gameTime() + 5.0f));
+    asMech(m_owner)->setFuel(asMech(m_owner)->jumpDuration()); // +0x50c = +0x514
+    static_cast<MAMechAIBrain*>(m_brain)->m_jumpEnd =
+        static_cast<float>(engine::gameTimer().gameTime() + 5.0f);
     const X87 v2 = (static_cast<X87>(v.z) * v.z + static_cast<X87>(v.y) * v.y) + static_cast<X87>(v.x) * v.x;
     if (v2 != 0.0 || squaredLength(m_force) != 0.0) {
-        const X87 diff = pending::AI_angleDifference(body.state().heading, body.targetState().heading);
+        const X87 diff = MAWpnGrp::angleDifference(body.state().heading, body.targetState().heading);
         const bool facing = math::abs(static_cast<float>(diff)) < 1.0f;
         auto pct = static_cast<float>(static_cast<X87>(m_speedPercent) * 0.01f);
         if (hit) {
-            pending::MAMech_clear524(m_owner);
+            asMech(m_owner)->setJumpLimiter(0.0f);
             if (hitDistance > 20.0f) {
-                const X87 m = m_speedPercent < 10.0f ? static_cast<X87>(m_speedPercent) : static_cast<X87>(10.0f);
-                pct = static_cast<float>(
-                    (((static_cast<X87>(m_speedPercent) - m) * ((static_cast<X87>(hitDistance) - 20.0f) * 0.025f)) + m) *
-                    0.01f);
+                const X87 m =
+                    m_speedPercent < 10.0f ? static_cast<X87>(m_speedPercent) : static_cast<X87>(10.0f);
+                pct = static_cast<float>((((static_cast<X87>(m_speedPercent) - m) *
+                                           ((static_cast<X87>(hitDistance) - 20.0f) * 0.025f)) +
+                                          m) *
+                                         0.01f);
             } else {
-                v = {static_cast<float>(static_cast<X87>(v.x) * 0.0f), static_cast<float>(static_cast<X87>(v.y) * 0.0f),
+                v = {static_cast<float>(static_cast<X87>(v.x) * 0.0f),
+                     static_cast<float>(static_cast<X87>(v.y) * 0.0f),
                      static_cast<float>(static_cast<X87>(v.z) * 0.0f)};
             }
         }
         if (static_cast<X87>(body.state().position.y) - body.state().groundHeight < 8.0f)
-            pending::MAMech_clear524(m_owner);
+            asMech(m_owner)->setJumpLimiter(0.0f);
         if (body.isAirborne(body.state()) || facing)
-            pending::MAMechAIBrain_startJumpJet(m_brain, v, 1000.0f, 10.0f, pct);
+            (void)static_cast<MAMechAIBrain*>(m_brain)->startJumpJet(v, 1000.0f, 0, pct);
     }
     body.setThrottlePercent(0, true);
 }
@@ -482,19 +495,20 @@ bool AISteering::probeJump(const Vec3& in, Vec3& out, float& hitDistance) {
     const Vec3 p = scaled(d, m_probeLength);
     Vec3 saved = body.state().position;
     const float y = saved.y;
-    if (pending::MATerrain_getHeight(saved) + 5.0f < y) {
+    if (MATerrain::getHeight(saved) + 5.0f < y) {
         // Swept from 5 lower; the position restored afterwards keeps the
         // float rounding of the -5 and +5.
         saved.y = static_cast<float>(static_cast<X87>(saved.y) - 5.0f);
         body.state().position = saved;
         saved.y = static_cast<float>(static_cast<X87>(saved.y) + 5.0f);
     }
-    pending::SweepHit hit;
-    if (!pending::MAWpnGrp_selectTarget(m_owner, p, hit, m_halfWidth, true)) {
+    ObstacleHit hit;
+    if (!MAWpnGrp::probeObstacles(asCorporal(m_owner), p, hit, m_halfWidth, true)) {
         body.state().position = saved;
         Vec3 q = p;
         q.normalize();
-        out = {static_cast<float>(static_cast<X87>(q.x) * len), static_cast<float>(static_cast<X87>(q.y) * len),
+        out = {static_cast<float>(static_cast<X87>(q.x) * len),
+               static_cast<float>(static_cast<X87>(q.y) * len),
                static_cast<float>(static_cast<X87>(q.z) * len)};
         return false;
     }

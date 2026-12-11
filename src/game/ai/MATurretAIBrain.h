@@ -33,13 +33,15 @@ public:
     std::int32_t aimState() override;
 
     // --- fields (offsets of the original) -----------------------------------------------
-    bool m_aim194 = false;              // +0x194
-    bool m_aim195 = false;              // +0x195
-    bool m_aim196 = false;              // +0x196
-    bool m_byte197 = false;             // +0x197
-    std::uint32_t m_unknown198[5] = {}; // +0x198..+0x1a8 (the turret states'; no reader in this unit)
-    bool m_byte1ac = true;              // +0x1ac
-    std::uint32_t m_unknown1b0 = 0;     // +0x1b0
+    bool m_aiming = false;            // +0x194
+    bool m_locked = false;            // +0x195
+    bool m_engaged = false;           // +0x196
+    bool m_inRange = false;           // +0x197 the target was in range last update (G42)
+    Vec3 m_lockedDir;                 // +0x198 the direction to the target when it locked (G42)
+    std::uint32_t m_lostAtMs = 0;     // +0x1a4 when the target was last in range
+    std::uint32_t m_acquiredAtMs = 0; // +0x1a8 when the target came (back) in range
+    bool m_restPitchUnset = true;     // +0x1ac the barrel's rest pitch is still to be read (G42)
+    float m_restPitch = 0.0f;         // +0x1b0 the barrel's rest pitch, degrees (G42)
 };
 
 } // namespace ma::game
