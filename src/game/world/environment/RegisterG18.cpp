@@ -5,12 +5,14 @@
 // class id global 0x00387d08 / 0x00388e38) are the registry's, in their slots
 // (147, 202).
 #include "engine/bootstrap/Registry.h"
+#include "game/world/environment/MAEnvState.h"
 #include "game/world/environment/MAEnvironment.h"
 
 namespace ma::game {
 
 void registerG18(engine::Registry& registry) {
     registry.setFactory(engine::classId("MAEnvironment"), &MAEnvironment::create);
+    registry.setFactory(engine::classId("MAEnvState"), &MAEnvState::create);
 }
 
 } // namespace ma::game
