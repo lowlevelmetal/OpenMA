@@ -119,7 +119,7 @@ public:
     // takes only a positive one), then one view update (slot 24 with 0).
     virtual void startSequence(std::int32_t slot, const std::vector<std::uint32_t>* list, std::int32_t index);
     // slot 27 (+0x6c) MA 0x0013fff0 (no Ghidra function; its bytes up to
-    // 0x0014004f are also listed as 0x00140000 and FUN_00140010, entry points
+    // 0x0014004f are also listed as 0x00140000 and 0x00140010, entry points
     // in the middle of its instructions): StartSequenceDelayed(delay, slot,
     // list, index): a delay below 0.0002 starts the sequence now (slot 26);
     // otherwise (a NaN too) the slot, list and index are kept, the start is
