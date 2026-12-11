@@ -56,7 +56,7 @@ plan 4.11, "decals (static)").
 | `MAProjectile::handleMessage` | `0x0012af80` (receiver slot 0) | verified | a type 0x65 message goes to OnImpact; nothing else is handled (no base call) |
 | `MAProjectile::saveProperties` | `0x0012b170 MAProjectile::SaveProperties` | verified | 33 keys in the original's order (HitEffectID before MissEffectID), bools as int32, ProjectileBarrel = +0x22c; then MAMover's |
 | `MAProjectile::loadProperties` | `0x0012c560 MAProjectile::LoadProperties` | verified | the current values as defaults, ProjectileIsLarge's as a bool variant, ProjectileBarrel's and CanKnockdown's 0; a barrel file UID goes through FindByFileUID to SetBarrel; then MAMover's. "ProjectileDaage" is the data's key as spelled |
-| `MAProjectile::update` | `0x0012afb0 MAProjectile::Update` | verified | throttle 100, turn 0 (clamped); an anti-missile barrel's shot keeps state.groundHeight = float(body slot 4); position; swarm or home (expired = !UpdateHoming(0)); NotifyTargetBrain; type 1 dies when range*1.1f < FastLength3 of the float offset from the start (ordered), when expired, or fused with gameTime >= fuse time (NaN included): death effect; type 2 dies when MATerrain::GetHeightXZ > y: impact effects, blast; SetPendingDelete; MAMover::Update; CheckHit. x87: offsets stored as floats, FastLength3 and the range product unrounded |
+| `MAProjectile::update` | `0x0012afb0 MAProjectile::Update` | fixed | throttle 100, turn 0 (clamped); an anti-missile barrel's shot keeps state.groundHeight = float(body slot 4); position; swarm or home (expired = !UpdateHoming(0)); NotifyTargetBrain; type 1 dies when range*1.1f < FastLength3 of the float offset from the start (ordered), when expired, or fused with gameTime >= fuse time (ordered: FCOMP then TEST AH,1, so a NaN fuse time never burns down; review fix, the port had died on NaN): death effect; type 2 dies when MATerrain::GetHeightXZ > y: impact effects, blast; SetPendingDelete; MAMover::Update; CheckHit. x87: offsets stored as floats, FastLength3 and the range product unrounded |
 | `MAProjectile::initAntiMissile` | `0x00128bc0` (named maybe_MAProjectile::InitAntiMissile) | verified | body's gravity-disabled flag cleared |
 | `MAProjectile::setFuse` | `0x00128ea0 MAProjectile::SetFuse` | verified | +0x2a9, +0x2ac, +0x2b0 |
 | `MAProjectile::setBarrel` | `0x00129ea0` | verified | +0x22c = barrel UID, +0x230 = range; seek distance = float(range * 1.1f) when it is 0 or range > it (ordered) |
@@ -230,5 +230,5 @@ early exit and DamageEntity's filters.
 ## Summary
 
 89 rows (covering 103 of the 104 functions of the unit and the five decal-base
-functions of G11's range): verified 84, fixed 0, deviation 5, inferred 0,
+functions of G11's range): verified 83, fixed 1, deviation 5, inferred 0,
 open 0, openma 0; not ported 1 (an unwind-only destructor); missing 3.

@@ -377,7 +377,9 @@ void MAProjectile::update(std::uint32_t dtMs) {
         const auto dz = static_cast<float>(static_cast<X87>(at.z) - m_startPosition.z);
         const X87 flown = math::fastLength3(dx, dy, dz); // MA 0x001f5900
         const X87 range = static_cast<X87>(m_projectileRange) * kRangeMargin;
-        if (range < flown || expired || (m_fused && !(gameTime() < m_fuseTime))) {
+        // The fuse test is ordered (TEST AH,1 on the FCOMP): a NaN fuse time
+        // never burns down.
+        if (range < flown || expired || (m_fused && gameTime() >= m_fuseTime)) {
             spawnDeathEffect(at, m_missEffect);
             dies = true;
         }

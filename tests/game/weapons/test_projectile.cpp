@@ -4,6 +4,7 @@
 // Each test names the original function whose rule it checks.
 #include "core/Scalar.h"
 #include "engine/bootstrap/Registry.h"
+#include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeMsg.h"
 #include "game/bootstrap/RegisterAll.h"
@@ -13,6 +14,8 @@
 #include "moe/PropertyBag.h"
 
 #include <gtest/gtest.h>
+
+#include <limits>
 
 using namespace ma;
 using namespace ma::game;
@@ -130,6 +133,26 @@ TEST(G09Projectile, CopyFrom) {
     EXPECT_EQ(dst.seekDistance(), 250.0f);
     EXPECT_EQ(dst.splashDamage(), 0u);
     EXPECT_EQ(dst.playerIndex(), -1);
+}
+
+// MA 0x0012afb0 MAProjectile::Update: a fused straight shot dies once the
+// game time reaches its fuse time. The test is ordered (FCOMP, TEST AH,1):
+// a NaN fuse time never burns down.
+TEST(G09Projectile, FuseBurnsDownOrdered) {
+    registerAll(engine::registry());
+    const auto diesWithFuse = [](float fuseTime) {
+        engine::MoeEntityLibrary lib;
+        MAProjectile* p = asProjectile(lib.createEntity(classId("MAProjectile")));
+        if (p == nullptr)
+            return false;
+        p->setFuse(true, fuseTime, 0.0f);
+        p->update(33);
+        return p->hasFlag(engine::moe_flag::PendingDelete);
+    };
+    const double now = engine::gameTimer().gameTime();
+    EXPECT_TRUE(diesWithFuse(static_cast<float>(now) - 1.0f));
+    EXPECT_FALSE(diesWithFuse(static_cast<float>(now) + 1.0e6f));
+    EXPECT_FALSE(diesWithFuse(std::numeric_limits<float>::quiet_NaN()));
 }
 
 // MA 0x00128ea0 MAProjectile::SetFuse; MA 0x00129ea0: no barrel, nothing.
