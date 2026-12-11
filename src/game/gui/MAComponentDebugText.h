@@ -168,7 +168,10 @@ public:
     void setTextIdOnly(std::uint32_t id) { m_textId = id; }
     void setTypingDone(bool on) { m_typingDone = on; }
 
-private:
+protected:
+    // (Protected: the subclasses of units G35 and G37, MAComponentWep,
+    // MAComponentStatText and others, write the text fields from their own
+    // code, as the original's members are.)
     // MA 0x0008c890: the typing sound stopped.
     void stopTypingSound();
     // MA 0x0008ce90: the typing sound event played, when it is set and the
@@ -179,7 +182,9 @@ private:
     // (the original's null source).
     std::u16string typingSource(bool* exists) const;
     // OpenMA: the part of MA 0x0008cf50 Render that decides the typing is
-    // done (see the frame-rate note above).
+    // done (see the frame-rate note above). A subclass that sets the text in
+    // its own update runs it again after that, where the original's Render
+    // would decide.
     void decideTypingDone();
 
     std::string m_fontPath;                     // +0x94 "FontPath"

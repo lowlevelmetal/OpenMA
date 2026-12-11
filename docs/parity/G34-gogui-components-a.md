@@ -24,7 +24,7 @@ controller is unplugged.
 | `src/game/gui/ComponentColor.h/.cpp` | 71 / 58 | P | 0x00087fd0, 0x00088460 (moe's), 0x0008c8c0, 0x0008f3e0, 0x000d4ef0 |
 | `src/game/gui/ControllerMonitor.h/.cpp` | 138 / 286 | P | 0x000c39f0-0x000c3d79 (but 0x000c3a60) |
 | `src/game/gui/RegisterG34.cpp`, `G34.regunit` | 46 / 1 | P | 0x00234780-0x00234813, 0x00234d20-0x00234d73, 0x00234f20-0x00234f33, 0x002351a0-0x002351d3 |
-| `src/game/gui/G34Pending.h/.cpp` | 110 / 202 | O | the pending stubs (PLAN 4.7), with the stand-in factories of the component classes of units G35 and G37 |
+| `src/game/gui/G34Pending.h/.cpp` | 32 / 16 | O | the pending stub (PLAN 4.7) of the active port mask (G41) |
 | `tests/game/gui/test_gui_components.cpp`, `GuiTestSupport.h` | 536 / 63 | O | unit tests |
 | `tests/game/gui/test_retail_gui.cpp` | 201 | O | every retail `.ggf` component of these classes, gated on `OPENMA_GAME_DATA` |
 
@@ -310,31 +310,19 @@ FSIN/FCOS/FPATAN.
 
 ## Pending calls (unit G34Pending)
 
-G41 (the active port mask), and the create functions of the 9 component
-classes of unit G37 (MAComponentCompass, Damage, Directicator, HUDArrow,
-Link, Radar, StatText, TargetingModeIndicator, Wep); units G35's twelve
-(MAComponentCheck, Cycle, CycleArrow, CycleMechs, CycleMission,
-CycleSelectionMovie/Sprite/Text, List, MechSelectionProfile, Slider,
-SliderArrow) and G36's nine (MAComponent3D, FrameRateGraph, MsnImage,
-MsnMovie, MsnSound, RHUD, Sound, SpriteStat, StatSwipe) had stand-ins too
-until they landed. The forms hold them
-(the HUD's radar and texts, the menus' barrels) and a stream with a
-class the registry cannot make loads nothing (MA 0x0002c1f0), so until
-those units land each is registered with a stub factory that makes its
-nearest ancestor ported here (MAComponent, MAComponentDebugText,
-MAComponentSprite, MAComponentMaskedImage or MAComponentMovie, from the
-class table's parents; plain MAComponent for StatText, Wep and
-CycleSelectionText, whose words the class computes: a stand-in text would
-draw the string table's entry for their FontTextID, "NULL" for the HUD's
-ammunition count): the form loads, and those components load the attributes
-they share and draw as their ancestor does. The unit that ports a
-class deletes its stub and its line in `registerPendingComponentClasses`
-(unit G35 has: its twelve classes are made as their own). Since the stub sweep after wave 3 the 2D layer, the text
-writer, fonts, text and movies (E06, with `Sprite2DMgr::get` for G01's
-SpriteBatch::Get), the players, the local players' inputs and GameOptions
-(G03), MechArmor (G07), ChatterBox (G30) and the render state (E05) are
-called directly; the movies through `engine::Movie`'s slots (BinkMovie's
-vtable 0x31adc8, SpriteMovie's 0x31aec8).
+G41 (the active port mask). The component classes of units G35, G36 and
+G37 had stand-in factories here (each class made as its nearest ancestor
+ported here, so that a form holding it still loaded) until those units
+landed; since wave 4 each is made as its own class, and the stand-ins and
+`registerPendingComponentClasses` are gone. MAMech's fields (G05), the
+weapon loadout's ammunition (G08) and the powerups' HUD icons (G21) are
+called directly since those units landed. Since the stub sweep after wave 3
+the 2D layer, the text writer, fonts, text and movies (E06, with
+`Sprite2DMgr::get` for G01's SpriteBatch::Get), the players, the local
+players' inputs and GameOptions (G03), MechArmor (G07), ChatterBox (G30) and
+the render state (E05) are called directly; the movies through
+`engine::Movie`'s slots (BinkMovie's vtable 0x31adc8, SpriteMovie's
+0x31aec8).
 
 ## Missing
 

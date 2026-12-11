@@ -15,60 +15,18 @@
 // the movies (unit E06), with the players, GameOptions (G03), MAMech (G05),
 // MechArmor (G07), ChatterBox (G30), the weapon loadout (G08) and the
 // powerups' HUD icons (G21) called directly. Without the active port mask
-// (G41) the controller monitor's network check finds no active port. Without
-// unit G37 its component classes are made as their nearest ported ancestor
-// (units G35's and G36's classes are their own).
+// (G41) the controller monitor's network check finds no active port. The
+// component classes of units G35, G36 and G37 are their own since those units
+// landed (until then each was registered here as its nearest ported
+// ancestor).
 
 #include <cstdint>
-#include <memory>
 
-namespace ma::engine {
-class MoeEntity;
-class Registry;
-class RuntimeObj;
-class mgTexture;
-} // namespace ma::engine
-
-namespace ma::game {
-
-class MechArmor; // G07
-
-namespace pendingG34 {
-
-using engine::MoeEntity;
+namespace ma::game::pendingG34 {
 
 // --- G41: the active ports ------------------------------------------------------------------------
 // The bit mask of the active controller ports (0x0034e19c, set by MA
 // 0x001a9ff0). Neutral: none.
 std::uint32_t ActivePortMask();
 
-// --- G37: the HUD instruments' component classes -------------------------------------------------
-// The create functions (the RuntimeClass descriptors' factories) of the
-// component classes unit G37 ports. The forms (.ggf) hold them (the HUD's
-// MAComponentRadar, ...) and a form with a class the registry cannot make
-// does not load (MA 0x0002c1f0). Neutral: an object of the class's nearest
-// ancestor this unit ports (MAComponent, MAComponentDebugText,
-// MAComponentSprite, MAComponentMaskedImage, MAComponentMovie), which loads
-// the attributes they share, so the rest of the form loads and draws; plain
-// MAComponent for the texts whose words the class computes (StatText, Wep: a
-// stand-in text would show the string table's entry for their FontTextID,
-// "NULL" for the HUD's ammunition count). G37: Compass, Damage,
-// Directicator, HUDArrow, Link, Radar, StatText, TargetingModeIndicator,
-// Wep. (Units G35's and G36's classes had stand-ins here too until they
-// landed.)
-std::unique_ptr<engine::RuntimeObj> MAComponentCompass_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentDamage_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentDirecticator_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentHUDArrow_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentLink_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentRadar_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentStatText_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentTargetingModeIndicator_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentWep_Create();
-
-// Attaches the stand-ins above as the classes' factories (registerG34). The
-// unit that ports a class deletes its stub and its line here.
-void registerPendingComponentClasses(engine::Registry& registry);
-
-} // namespace pendingG34
-} // namespace ma::game
+} // namespace ma::game::pendingG34
