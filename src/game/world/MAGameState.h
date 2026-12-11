@@ -120,7 +120,8 @@ public:
     // 0x389399: AI on (cleared, every unit is kinematic and no brain runs).
     static bool aiEnabled();
     static void setAiEnabled(bool on);
-    // 0x389398: set with it by the constructor; no reader found.
+    // 0x389398: set with it by the constructor (its only writer); read by
+    // MAAIBrain::ChooseTarget (MA 0x0018c1b0, unit G11).
     static bool flag389398();
 
 private:

@@ -11,6 +11,7 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/terrain/Terrain.h"
+#include "game/ai/MAAIBrain.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAMech.h"
@@ -599,7 +600,7 @@ void MAPhysicsBody::move(Vec3& pos, Vec3& vel, std::uint32_t dtMs) {
     if (isOwnerExactly(m_owner, "MAMech") && m_steerToAngle && asMech(m_owner)->isThrusting()) {
         MAMover* mover = asMover(m_owner);
         MAAIBrain* ai = mover ? mover->brain() : nullptr; // slot 42
-        if (ai != nullptr && pending::MAAIBrain_mode(ai) == 2)
+        if (ai != nullptr && ai->m_moveMode == move_mode::Waypoints) // MAAIBrain +0x100
             blocked = false;
     }
     if (m_slopeContact || (blocked && slides)) {

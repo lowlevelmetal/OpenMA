@@ -150,7 +150,7 @@ and not in the unit.
 | --- | --- | --- | --- |
 | the profile bytes 0x38637d/0x384b0d | G03 (the profile blocks are G33's) | MechArmor | false |
 | MAProjectile +0x1f0/+0x218/+0x228/+0x258 (`0x00128ee0`) | G09 | the damage readers | 0, -1 |
-| MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | nothing; 0 |
+| MAAIBrain +0x84/+0x100 (`0x0018a230`), `0x0018ac50 NotifyAttacker` | G11 | MAMover, Move | replaced by unit G11 (the brain's fields and NotifyAttacker) |
 | `0x000de590 MATerrain::GetHeight`, `0x000de9d0 GetNormal`, `0x0013b9f0 MATerrainInfo::Get`, `0x0013baa0`, `0x0013ba70`, `0x0013bb00`, TerrainLayer +0x10, the terrain global 0x387d38 (`0x000dea40 MATerrain::Activate`) | G17 | MAPhysicsBody | 0, (0, 1, 0), none (no zones); without the terrain global the heights are 0 and the normal unchanged |
 | MABuildingDestroyed +0x194 (`0x00126fd0`), MAEffect +0x190/+0x220/+0x22c (`0x001309f0`), MAEffectShield +0x230 (`0x00130180`), MARubble +0x230 (`0x0012faa0`), MACorporalDestroyed +0x190 (`0x0017aca0`) | G20/G21 | the damage readers, SpawnShield | 0, -1 |
 | MAModSubObjectState +0xe0 (`0x0015d530`) | G25 | the armour's callbacks | 0 |

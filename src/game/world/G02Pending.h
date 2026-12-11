@@ -75,10 +75,7 @@ std::int32_t Profile_CurrentDifficulty();
 // (+0x1c, MA 0x00186c80): its draw, which RenderPlayerHUDs calls.
 void MAPlayerHUD_Draw(MAPlayerHUD* hud);
 
-// --- G11, G17: brains, the terrain ---------------------------------------------------------------
-// MAAIBrain +0x188 (constructor MA 0x0018a230, unit G11): the radius
-// IsNearActiveCamera widens to (the brain is MAMover's slot 42).
-float MAAIBrain_Radius(const MAAIBrain* brain);
+// --- G17: the terrain ---------------------------------------------------------------------------------
 void* Terrain_RenderObject();
 // MATerrain +0x98 is its engine::TerrainSceneNode: the light goes to
 // TerrainSceneNode::setShadowLight (+0x168, unit E13).

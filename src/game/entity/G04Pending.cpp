@@ -115,17 +115,7 @@ void MAEnvironment_spawnBuildingFire(void* /*environment*/, std::string_view /*p
     MA_PENDING(0x000d6ac0, "MAEnvironment::SpawnBuildingFire");
 }
 
-// --- G11/G13 -------------------------------------------------------------------------------------
-
-void* MAPathDB_instance() {
-    MA_PENDING(0x00132be0, "MAPathDB instance (0x387ae8)");
-    return nullptr;
-}
-
-engine::MoePathGraph* MAPathDB_getGraph(void* /*db*/, std::int32_t /*i*/) {
-    MA_PENDING(0x00132be0, "MAPathDB::GetGraph");
-    return nullptr;
-}
+// --- G13 -----------------------------------------------------------------------------------------
 
 void RoadDef_parseRoadsSection(std::vector<RoadNode*>& /*nodes*/, std::uint32_t /*ownerUid*/) {
     MA_PENDING(0x0011faa0, "RoadDef::ParseRoadsSection");

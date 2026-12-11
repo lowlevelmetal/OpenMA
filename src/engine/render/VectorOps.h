@@ -1,7 +1,7 @@
 #pragma once
 
 // Small vector and matrix helpers the compiler emitted out of line in the
-// renderer's translation unit (MA 0x00037bf0-0x00037cfe, 0x00038180); game
+// renderer's translation unit (MA 0x00037bf0-0x00037d4d, 0x00038180); game
 // code all over the executable calls them (the length from 21 functions, the
 // sum from three, the rotation from one).
 

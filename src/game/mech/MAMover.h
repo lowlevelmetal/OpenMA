@@ -163,6 +163,9 @@ public:
     // +0x1a0 written directly by MAActionAttribute's "Engage Radius" (unit G29).
     void setEngageRadius(float radius) { m_engageRadius = radius; }
     float disengageRadius() const { return m_disengageRadius; }
+    // +0x1a4 doubled with +0x1a0 by the brains on multiplayer maps (MA
+    // 0x0018ac50, 0x0018acf0, unit G11).
+    void setDisengageRadius(float radius) { m_disengageRadius = radius; }
     float preferredRange() const { return m_preferredRange; }
     float fireTime() const { return m_fireTime; }
     float fireDelay() const { return m_fireDelay; }

@@ -7,12 +7,24 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/scene/SceneNode.h"
+#include "game/ai/DecalBase.h"
 #include "game/audio/G30Pending.h"
 #include "game/entity/MACorporal.h"
 #include "game/fx/Decal.h"
 #include "game/fx/DecalMgr.h"
 
 namespace ma::game {
+
+namespace {
+
+// The blob shadow's decal (MACorporal +0x184): a conforming decal of unit
+// G09, whose base is the decals' DecalBase (vtable 0x0031185c, unit G11)
+// at its start.
+DecalBase* decalOf(void* decal) {
+    return static_cast<DecalBase*>(decal);
+}
+
+} // namespace
 
 namespace pending = pendingG30;
 

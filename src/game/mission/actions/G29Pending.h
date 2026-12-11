@@ -37,11 +37,6 @@ class MAAIBrain; // G11
 
 namespace pendingG29 {
 
-// --- G11: the AI brain ---------------------------------------------------------------------
-// MAAIBrain +0x84 (constructor MA 0x0018a230): the brain runs (MAMover's "AI
-// Enabled"); MAMover's slot 42 hands the brain out. Neutral: false.
-bool MAAIBrain_AiEnabled(MAAIBrain* brain);
-void MAAIBrain_SetAiEnabled(MAAIBrain* brain, bool enabled);
 
 // --- G15: MACamera -------------------------------------------------------------------------
 // MACamera slot 27 (+0x6c) MA 0x0013fff0 (no Ghidra function; camera.md 2):

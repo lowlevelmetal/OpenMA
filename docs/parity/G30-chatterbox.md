@@ -210,8 +210,8 @@ Ray and ftol.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x0018a230` (+0x84) | the AI brains (MAMover's slot 42 hands them out; MAMech and the flyers override it) and their alert flag (threat weights) | units G05, G10, G11 |
-| `0x000cc060`, `0x00182c10`, `0x00196610`, `0x0018d870`, `0x0018d890` | the blob-shadow decals: the handler claims projected shadows but draws nothing until the decal manager lands; the decal should then follow the blended node position in drawn frames (PLAN 4.11) | units G09, G11, G17 |
+| `0x0018a230` (+0x84) | the AI brains (MAMover's slot 42 hands them out; MAMech and the flyers override it) and their alert flag (threat weights; the flag is read directly since unit G11) | units G05, G10 |
+| `0x000cc060`, `0x00182c10`, `0x00196610` | the blob-shadow decals: the handler claims projected shadows but draws nothing until the decal manager lands; the decal should then follow the blended node position in drawn frames (PLAN 4.11). The decal's SetVisible and Draw (`0x0018d870`, `0x0018d890`) are unit G11's DecalBase | units G09, G17 |
 | `0x000d4ee0` (+0x1ec) | the weather's shadow alpha | unit G18 |
 | the editor's attribute interface (+0xc) | Declare/Set/GetAttribute of every Chatter class (editor only) | not ported |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |

@@ -6,12 +6,6 @@
 
 namespace ma::game::pendingG30 {
 
-// --- G11 ---------------------------------------------------------------------------
-
-bool AIBrain_IsAlerted(MAAIBrain* /*brain*/) {
-    MA_PENDING(0x0018a230, "MAAIBrain +0x84 (alerted)");
-    return false;
-}
 
 // --- G18 ---------------------------------------------------------------------------
 

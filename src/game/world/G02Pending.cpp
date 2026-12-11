@@ -29,9 +29,6 @@ void MAPlayerHUD_Draw(MAPlayerHUD* /*hud*/) {
     MA_PENDING(0x00186c80, "MAPlayerHUD slot 7 (the draw)");
 }
 
-float MAAIBrain_Radius(const MAAIBrain* /*brain*/) {
-    MA_PENDING(0x0018a230, "MAAIBrain +0x188");
-    return {};
 }
 
 void* Terrain_RenderObject() {

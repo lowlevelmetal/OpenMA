@@ -254,7 +254,7 @@ moe's Variant and PropertyBag.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| MAAIBrain +0x84 (`0x0018a230`) | the AI action's brain switch | unit G11 |
+| MAAIBrain +0x84 (`0x0018a230`) | the AI action's brain switch | unit G11 (replaced: the brain's `m_awake`) |
 | MAFlyer +0x445..+0x447, `0x0013fff0`, `0x00119280` | drop ships, camera sequences, spawners | units G10, G15, G20 |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 

@@ -34,10 +34,6 @@ class MAAIBrain; // G11
 
 namespace ma::game::pendingG30 {
 
-// --- G11: the AI brain --------------------------------------------------------------------
-// MAAIBrain +0x84 (MA 0x0018a230 MAAIBrain::MAAIBrain, unit G11): whether
-// the brain is alerted. Neutral: false.
-bool AIBrain_IsAlerted(MAAIBrain* brain);
 
 // --- G18: MAEnvironment --------------------------------------------------------------------
 // MA 0x000d4ee0 MAEnvironment::Get (0x387d00; MA 0x000d6e60 its
