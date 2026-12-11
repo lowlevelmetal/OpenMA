@@ -128,7 +128,10 @@ turns, sweeps the torso with the right stick (the chase camera follows the
 torso), pitches the view and fires in bursts. A recording also replaces the
 frame clock with its own, so the game frames see exactly 1001/30000 s steps
 and the runs at different display rates are comparable frame for frame
-(`OPENMA_DEBUG_SEED=1234` fixes the game's MT19937). A playback otherwise
+(`OPENMA_DEBUG_SEED=1234` fixes the game's MT19937). The keyboard, mouse and
+gamepads do not reach a playback from its first poll to its end
+(architecture.md, "Frame rate"), so the window's focus and a key held during
+the run change nothing. A playback otherwise
 runs in lockstep, one game frame per drawn frame at alpha 1 (architecture.md,
 "Frame rate"); under `OPENMA_DEBUG_DISPLAY_RATE` it does not: the schedule's
 frame times are the same in every run, so they decide how many game frames

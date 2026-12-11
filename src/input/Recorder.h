@@ -19,6 +19,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -39,7 +40,9 @@ public:
 
     // The files FrameClock::Now looks for on its first call: playback
     // first ("rb", the original's /Si), then recording ("wb", /So). Empty
-    // paths are skipped. Only while the mode is still undecided.
+    // paths are skipped. Only while the mode is still undecided. OpenMA
+    // reads the playback file here already (playbackActive); the mode is
+    // still decided by the first FrameClock::Now.
     void setFiles(std::filesystem::path playback, std::filesystem::path record);
 
     // Plays back a recording held in memory, or records into memory
@@ -52,6 +55,15 @@ public:
     RecordMode mode() const { return m_mode; }
     // MA 0x0001c5e0 FrameClock::IsPlayback.
     bool isPlayback() const { return m_mode == RecordMode::Playing; }
+    // OpenMA: a recording plays back, or will from the first
+    // FrameClock::Now (a playback file was read by setFiles). Pads (Pads.h)
+    // keeps the live devices out of the game meanwhile: the game polls the
+    // pads before the first FrameClock::Now and in its Input::Update(0)
+    // calls, which a playback does not replace.
+    bool playbackActive() const {
+        return m_mode == RecordMode::Playing ||
+               (m_mode == RecordMode::Undecided && m_pendingPlayback.has_value());
+    }
 
     // MA 0x0001c5f0 FrameClock::Now: decides the mode on first use, then
     // returns `realSeconds` (the real clock, which it caches) or, playing
@@ -89,7 +101,8 @@ private:
     double m_frameTime = 0.0; // 0x355c70
     std::filesystem::path m_playbackPath;
     std::filesystem::path m_recordPath;
-    std::vector<std::byte> m_in; // playback stream
+    std::optional<std::vector<std::byte>> m_pendingPlayback; // the playback file, read by setFiles
+    std::vector<std::byte> m_in;                             // playback stream
     std::size_t m_inPos = 0;
     bool m_eof = false;           // feof()
     std::vector<std::byte> m_out; // in-memory recording

@@ -46,6 +46,32 @@ void Pads::sample(const KeyboardMouseSample& keyboardMouse,
                   const std::vector<platform::GamepadState>& gamepads, double dt, InputFocus focus) {
     const double seconds = dt > 0.0 ? dt : 0.0;
     m_time += seconds;
+    if (m_layer.recorder().playbackActive()) {
+        // OpenMA: a recording playing back (OPENMA_DEBUG_INPUT_PLAYBACK)
+        // replaces port 0's channels only in Input::Update(1) once the first
+        // FrameClock::Now has started it, and holds only the channels that
+        // change. The game also polls the pads before that (MA 0x00012ba0
+        // App::Init's Input::Update(1)) and in its Input::Update(0) calls
+        // (MA 0x000143d0 App::TryDirectMissionLaunch, 0x000ddca0
+        // LoadLog::ShowEntityInitErrors), where the console read a
+        // controller nobody held; a live value latched there would stay for
+        // the whole playback. So until the recording ends no device drives a
+        // port, whatever the focus and [Controls] say: port 0 is an
+        // untouched controller and the others are empty. No gamepad feeds a
+        // port, so none gets the game's rumble either (planRumble). The
+        // window of samples (below) starts empty once the devices are live
+        // again.
+        m_ports = PortStates{};
+        m_ports[0].connected = true;
+        m_gamepadPorts.assign(gamepads.size(), -1);
+        m_mouse.reset();
+        m_windowPolls = m_layer.pad().polls();
+        m_windowSeconds = 0.0;
+        m_windowMotion = {};
+        m_windowMouse.reset();
+        m_held = {};
+        return;
+    }
     // A game frame read the last reports (or none has for too long, or none
     // runs while OpenMA's pause holds): a new window starts from the stick
     // that frame saw.

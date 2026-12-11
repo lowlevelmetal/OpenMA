@@ -9,7 +9,9 @@
 //
 // Development aids: OPENMA_DEBUG_INPUT_PLAYBACK=<file> plays back an input
 // recording (the original's /Si switch), OPENMA_DEBUG_INPUT_RECORD=<file>
-// records one (/So); see Recorder.h.
+// records one (/So); see Recorder.h. While a recording plays back, from the
+// start of the run to its end, no device drives the controllers: port 0
+// reports an untouched controller and the others nothing (sample).
 
 #include "input/Bindings.h"
 #include "input/InputLayer.h"
@@ -73,6 +75,10 @@ public:
     // it), and a button or key held at any sample since stays pressed until a
     // game frame has seen it. With one sample per game frame (the original's
     // 30 Hz) this is the frame's own input, as before.
+    //
+    // While a recording plays back (InputRecorder::playbackActive) the
+    // devices are ignored: port 0 is connected with nothing pressed, the
+    // others are empty and no gamepad feeds a port.
     void sample(const platform::Input& in, double dt, InputFocus focus = {});
     // The same from a keyboard and mouse sample and a list of gamepads (for
     // tests and tools).
