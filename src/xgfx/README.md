@@ -60,12 +60,17 @@ generated shader's sources there. `OPENMA_DEBUG_XGFX_TRACE=<first>[-<last>]`
 writes every draw of those frames (counted by `Present` from 0, which can lag
 the application's frame count while the game loads) to
 `xgfx_trace_<frame>.txt` in the working folder: primitive, counts, stride and
-the bytes it reads, target, the stream and first vertex, the fixed function's
+the bytes it reads, target, the stream and first vertex (and every point of a
+point list: position, size and colour of each particle), the fixed function's
 FVF, lighting, material and lights or the vertex program and its first
 constants, the pixel shader or the texture stages that run, the bound
-textures with their formats and whether the draw samples them, and the
-render states (z, cull, blend, alpha test, fog, stencil, points), to see why
-a draw comes out wrong.
+textures with their formats, the files they were loaded from
+(`Texture::debugName`, set by the engine's texture loader) and whether the
+draw samples them, the sampled stages' addressing, filters and LOD bias, and
+the render states (z, cull, blend, alpha test, fog, stencil, points), to see
+why a draw comes out wrong. `OPENMA_DEBUG_XGFX_SKIP=<text>[,<text>...]`
+leaves out every draw that samples a texture whose file contains one of the
+texts (traced as skipped), to find out which draws make something on screen.
 
 Tests: `tests/xgfx` (decoder on hand-built words, CPU references, every
 generated shader compiled for both backends with glslang; with

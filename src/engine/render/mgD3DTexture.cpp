@@ -579,7 +579,9 @@ bool mgD3DTexture::loadResource(const char* name) {
         mem::addUsage(g_slackHeap, again + ((0u - (again & 0xfff)) & 0xfff));
     }
     setName(stream.name().c_str()); // MA 0x0003e790, the stream's name
-    computeCompressionClass();      // MA 0x0003efa0
+    if (m_texture != nullptr)       // OpenMA: names the texture in the draw trace
+        m_texture->setDebugName(stream.name());
+    computeCompressionClass(); // MA 0x0003efa0
     return true;
 }
 

@@ -103,6 +103,24 @@ std::pair<long long, long long> traceFrames() {
     return range;
 }
 
+// OPENMA_DEBUG_XGFX_SKIP=<text>[,<text>...]: a draw that samples a texture
+// whose source file (Texture::debugName) contains one of the texts is not
+// drawn, to find out which draws put something on the screen (with
+// OPENMA_DEBUG_XGFX_TRACE, which names the textures). Empty when unset.
+const std::vector<std::string>& skipTextures() {
+    static const std::vector<std::string> list = [] {
+        std::vector<std::string> texts;
+        const char* v = std::getenv("OPENMA_DEBUG_XGFX_SKIP");
+        if (v == nullptr)
+            return texts;
+        for (const std::string_view part : str::split(v, ','))
+            if (!part.empty())
+                texts.emplace_back(part);
+        return texts;
+    }();
+    return list;
+}
+
 std::string colorText(D3DCOLOR c) {
     return std::format("{:08x}", c);
 }
@@ -1045,6 +1063,21 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
     const std::uint64_t end = hi * layout.stride + vertexBytes;
     if (tracing())
         traceDraw(primitive, count, firstVertex, indexed, upData, layout, end, kinds, stagesUsed);
+    // OpenMA development aid (OPENMA_DEBUG_XGFX_SKIP): leaves out the draws
+    // that sample a texture the variable names.
+    if (!skipTextures().empty()) {
+        for (std::uint32_t s = 0; s < kStageCount; ++s) {
+            if (kinds[s] == TextureKind::None || !m_textures[s])
+                continue;
+            for (const std::string& text : skipTextures()) {
+                if (m_textures[s]->debugName().find(text) == std::string::npos)
+                    continue;
+                if (tracing())
+                    m_trace += std::format("  skipped (OPENMA_DEBUG_XGFX_SKIP {})\n", text);
+                return;
+            }
+        }
+    }
 
     if (upData) {
         c.vertices = m_rhi.uploadTransient(render::BufferKind::Vertex,
@@ -1104,11 +1137,13 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
 // every draw of those frames (counted by Present from 0) to
 // xgfx_trace_<frame>.txt in the working directory: the primitive and
 // counts, the stream and the bytes the draw reads, the target, the first
-// vertex, the vertex shader (the fixed function's FVF, lighting, material
-// and lights, or the program and its first constants), the pixel shader or
-// the texture stages that run, the bound textures and whether the draw
-// samples them, and the render states that decide what reaches the target
-// (z, cull, blend, alpha test, fog, stencil, points).
+// vertex (every point of a point list), the vertex shader (the fixed
+// function's FVF, lighting, material and lights, or the program and its
+// first constants), the pixel shader or the texture stages that run, the
+// bound textures with the files they were loaded from, whether the draw
+// samples them and the sampled stages' addressing and filters, and the
+// render states that decide what reaches the target (z, cull, blend, alpha
+// test, fog, stencil, points).
 bool Device::tracing() const {
     const auto [first, last] = traceFrames();
     const auto frame = static_cast<long long>(m_frame);
@@ -1134,18 +1169,33 @@ void Device::traceDraw(std::uint32_t primitive, std::uint32_t count, std::uint32
         upData ? std::string("user data") : std::format("{}", m_stream ? m_stream->size() : 0),
         m_stream && !upData && m_stream->m_volatile ? " (volatile)" : "", target, m_viewport.X, m_viewport.Y,
         m_viewport.Width, m_viewport.Height, m_viewport.MinZ, m_viewport.MaxZ);
-    const std::byte* vertex = upData;
-    if (!vertex && m_stream && !indexed &&
-        (std::uint64_t{firstVertex} + 1) * layout.stride <= m_stream->m_data.size())
-        vertex = m_stream->m_data.data() + std::size_t{firstVertex} * layout.stride;
-    if (vertex) {
-        t += "  first vertex:";
+    const auto words = [&t, &layout](const std::byte* vertex) {
         for (std::uint32_t i = 0; i + 4 <= std::min<std::uint32_t>(layout.stride, 64); i += 4) {
             std::uint32_t w = 0;
             std::memcpy(&w, vertex + i, 4);
             t += std::format(" {:08x}({:g})", w, std::bit_cast<float>(w));
         }
         t += "\n";
+    };
+    // The vertices the draw reads from: the user data, or the stream from
+    // the first vertex (not for an indexed draw).
+    const std::byte* vertex = upData;
+    std::uint64_t available = upData ? bytesRead / layout.stride : 0; // whole vertices
+    if (!vertex && m_stream && !indexed &&
+        (std::uint64_t{firstVertex} + 1) * layout.stride <= m_stream->m_data.size()) {
+        vertex = m_stream->m_data.data() + std::size_t{firstVertex} * layout.stride;
+        available = m_stream->m_data.size() / layout.stride - firstVertex;
+    }
+    if (vertex) {
+        t += "  first vertex:";
+        words(vertex);
+        // Every point of a point list: one particle each (position, size,
+        // colour), where a full-screen description says little.
+        if (primitive == D3DPT_POINTLIST)
+            for (std::uint32_t v = 1; v < count && v < available; ++v) {
+                t += std::format("  point {}:", v);
+                words(vertex + std::size_t{v} * layout.stride);
+            }
     }
     if ((m_vertexShader & 1) != 0) {
         const std::size_t i = (m_vertexShader >> 1) - 1;
@@ -1205,15 +1255,23 @@ void Device::traceDraw(std::uint32_t primitive, std::uint32_t count, std::uint32
         const Texture* x = m_textures[s];
         if (x == nullptr && (stagesUsed & (1u << s)) == 0)
             continue;
-        t += std::format("  texture {}: {} {}\n", s,
-                         x ? std::format("{} ({:x}) {}x{} levels {}{}{}", x->m_info ? x->m_info->name : "?",
+        const auto& q = m_tss[s];
+        t += std::format("  texture {}: {} {}{}\n", s,
+                         x ? std::format("{} ({:x}) {}x{} levels {}{}{}{}", x->m_info ? x->m_info->name : "?",
                                          x->Format(), x->Width(), x->Height(), x->GetLevelCount(),
-                                         x->IsCube() ? " cube" : "", x->renderTarget() ? " target" : "")
+                                         x->IsCube() ? " cube" : "", x->renderTarget() ? " target" : "",
+                                         x->debugName().empty() ? "" : " " + x->debugName())
                            : std::string("none"),
                          (stagesUsed & (1u << s)) == 0 ? "unused"
                          : kinds[s] == TextureKind::None
                              ? "used, unbound (its operations pass CURRENT on, MA 0x00270e30)"
-                             : "used");
+                             : "used",
+                         (stagesUsed & (1u << s)) == 0
+                             ? std::string{}
+                             : std::format(" address {} {} filter mag {} min {} mip {} lod bias {:g}",
+                                           q[D3DTSS_ADDRESSU], q[D3DTSS_ADDRESSV], q[D3DTSS_MAGFILTER],
+                                           q[D3DTSS_MINFILTER], q[D3DTSS_MIPFILTER],
+                                           std::bit_cast<float>(q[D3DTSS_MIPMAPLODBIAS])));
     }
     t += std::format("  z {} write {} func {} cull {} fill {} shade {} zbias {} colorwrite {:x}\n",
                      rs[D3DRS_ZENABLE], rs[D3DRS_ZWRITEENABLE], rs[D3DRS_ZFUNC], rs[D3DRS_CULLMODE],
