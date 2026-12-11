@@ -101,20 +101,18 @@ TEST_F(SkyFixture, MACloudProperties) {
 // MA 0x0011c990 MACloud::Activate: the height drawn from the game's random
 // stream (RandFloatRange(min, max)), stored as a float; each MAEnvironment
 // child of the library's root asked for the wind (MAEnvironment::GetWind,
-// unit G18, pending: the still wind stays).
+// unit G18: its default wind, (1, 0, 0) at 2).
 TEST_F(CloudFixture, ActivateDrawsTheHeight) {
     GameRandom::setSeedOverride(1234u);
-    FakeTree fakes;
-    MoeEntity* environment = fakes.add("MAEnvironment", "env", m_root);
+    make("MAEnvironment", m_root);
     m_cloud->setPosition(Vec3{10.0f, 0.0f, 20.0f});
     m_cloud->setLayer(31.0f, 100.0f);
     ASSERT_TRUE(m_cloud->activate());
     MTRandom reference(1234u);
     const auto y = static_cast<float>(reference.randFloatRange(31.0f, 100.0f));
     EXPECT_EQ(m_cloud->position(), (Vec3{10.0f, y, 20.0f}));
-    EXPECT_TRUE(ma::pending::wasReported(0x000d4eb0));
-    EXPECT_EQ(m_cloud->windSpeed(), 0.0f);
-    environment->unlink(); // out of the library's tree before the fake goes
+    EXPECT_EQ(m_cloud->windSpeed(), 2.0f);
+    EXPECT_EQ(m_cloud->windDirection(), (Vec3{1.0f, 0.0f, 0.0f}));
 }
 
 // MA 0x0011cb20 MACloud::Update: within 500 of player 0's vehicle the cloud
@@ -153,16 +151,15 @@ TEST_F(CloudFixture, DriftsJumpsAndFreezes) {
 }
 
 // MA 0x0011cb20: without a vehicle the reference is the raw position (+0xa0)
-// of the player's camera (MACamera, unit G15, pending: the origin), not made
-// relative to the cloud; without a player too, a zero offset. Either way the
+// of the player's camera (MACamera +0xa0, unit G15: the origin for a new
+// camera), not made relative to the cloud; without a player too, a zero offset. Either way the
 // cloud is "near" and drifts.
 TEST_F(CloudFixture, WithoutAVehicle) {
     m_cloud->setWind(Vec3{0.0f, 0.0f, 1.0f}, 2.0f);
     m_cloud->setPosition(Vec3{5000.0f, 0.0f, 0.0f});
-    MoeEntity* camera = make("MACameraFree"); // a stand-in until unit G15 lands
+    MoeEntity* camera = make("MACameraFree");
     m_player->setCameraUid(camera->uid());
     m_cloud->update(100);
-    EXPECT_TRUE(ma::pending::wasReported(0x001409f0));
     EXPECT_EQ(m_cloud->position(), drifted(Vec3{5000.0f, 0.0f, 0.0f}));
 
     PlayerList::clear();

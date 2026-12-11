@@ -1,7 +1,7 @@
 #include "game/ai/MAAIGroup.h"
 
 #include "engine/bootstrap/Registry.h"
-#include "game/ai/G13Pending.h"
+#include "game/ai/MAAIBrain.h"
 #include "game/ai/MAEvent.h"
 #include "game/mech/MAMover.h"
 
@@ -71,7 +71,7 @@ bool MAAIGroup::activate() {
     selectInitialEvent(); // MA 0x00126910
     if (MAMover* mover = asMover(parent())) {
         if (MAAIBrain* brain = mover->brain()) // slot 42 (+0xa8)
-            pendingG13::MAAIBrain_setAIGroup(brain, mover->findChildOfClass(classId("MAAIGroup")));
+            brain->m_group = mover->findChildOfClass(classId("MAAIGroup"));
     }
     return true;
 }

@@ -20,7 +20,7 @@
 #include "game/world/GameRandom.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
-#include "game/world/environment/G18Pending.h"
+#include "game/world/sky/MASky.h"
 #include "moe/PropertyBag.h"
 #include "vfs/FileManager.h"
 
@@ -34,7 +34,6 @@ using engine::MoeEntity;
 using engine::MoeEntityLibrary;
 using engine::SceneNode;
 using moe::Variant;
-namespace pending = pendingG18;
 namespace mgfx = engine::mgfx;
 
 namespace {
@@ -545,7 +544,7 @@ void MAEnvironment::setSkyFog(bool on, const EnvColour& colour, float start, flo
     if (m_library == nullptr) // OpenMA
         return;
     if (MoeEntity* sky = m_library->findByUid(m_skyUid, true))
-        pending::MASky_SetFog(sky, on, colour, start, end); // MA 0x0012e2f0
+        static_cast<MASky*>(sky)->setFog(on, colour, start, end); // MA 0x0012e2f0
 }
 
 // MA 0x000d4db0 MAEnvironment::GetSkyFog
@@ -553,7 +552,7 @@ void MAEnvironment::getSkyFog(bool* on, EnvColour* colour, float* start, float* 
     if (m_library == nullptr) // OpenMA
         return;
     if (MoeEntity* sky = m_library->findByUid(m_skyUid, true))
-        pending::MASky_GetFog(sky, on, colour, start, end); // MA 0x0012dda0
+        static_cast<MASky*>(sky)->getFog(on, colour->data(), start, end); // MA 0x0012dda0
 }
 
 // MA 0x000d5c40 MAEnvironment::SetAmbientColor
@@ -732,8 +731,9 @@ void MAEnvironment::startLightningFlash() {
     m_inFlash = true;
     if (m_library != nullptr) { // OpenMA
         if (MoeEntity* sky = m_library->findByUid(m_skyUid, true)) {
-            m_savedSkyFogColour = pending::MASky_GetFogColorPacked(sky); // MA 0x0012e200
-            pending::MASky_SetFogColorPacked(sky, m_lightningColour);    // MA 0x0012e290
+            m_savedSkyFogColour =
+                std::bit_cast<std::uint32_t>(static_cast<MASky*>(sky)->fogColorPacked()); // MA 0x0012e200
+            static_cast<MASky*>(sky)->setFogColorPacked(m_lightningColour);               // MA 0x0012e290
         }
     }
     if (m_flashesRemaining != 0)
@@ -769,7 +769,7 @@ void MAEnvironment::endLightningFlash() {
     setAmbientColor(m_ambient);
     if (m_library != nullptr) {
         if (MoeEntity* sky = m_library->findByUid(m_skyUid, true))
-            pending::MASky_SetFogColorPacked(sky, m_savedSkyFogColour); // MA 0x0012e290
+            static_cast<MASky*>(sky)->setFogColorPacked(m_savedSkyFogColour); // MA 0x0012e290
     }
     const std::uint32_t now = engine::gameTimer().gameTimeMs();
     if (m_flashesRemaining == 0) {

@@ -6,9 +6,10 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
+#include "game/camera/MACamera.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/GameRandom.h"
-#include "game/world/sky/G19Pending.h"
+#include "game/world/environment/MAEnvironment.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -81,7 +82,7 @@ void MACloud::update(std::uint32_t dtMs) {
                   static_cast<float>(static_cast<X87>(target.z) - pos.z)};
     } else if (const MAPlayer* p = asMAPlayer(player)) { // OpenMA: no player, a zero offset
         if (MoeEntity* camera = m_library->findByUid(p->cameraUid(), true))
-            offset = g19_pending::MACamera_Position(camera); // +0xa0, not made relative
+            offset = static_cast<const MACamera*>(camera)->position(); // +0xa0, not made relative
     }
     const X87 distance = math::sqrtClamped(
         static_cast<float>((static_cast<X87>(offset.z) * offset.z + static_cast<X87>(offset.y) * offset.y) +
@@ -119,7 +120,7 @@ bool MACloud::activate() {
     if (root != nullptr) {
         for (MoeEntity* e = root->child(); e != nullptr; e = e->sibling()) {
             if (e->isKindOf(classId("MAEnvironment")))
-                g19_pending::MAEnvironment_GetWind(e, &m_windDirection, &m_windSpeed); // MA 0x000d4eb0
+                static_cast<MAEnvironment*>(e)->getWind(&m_windDirection, &m_windSpeed); // MA 0x000d4eb0
         }
     }
     return true;

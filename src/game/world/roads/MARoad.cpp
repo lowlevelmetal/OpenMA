@@ -9,10 +9,10 @@
 #include "engine/scene/SceneNode.h"
 #include "fmt/IniFile.h"
 #include "fmt/RoadFile.h"
-#include "game/ai/G13Pending.h"
 #include "game/mission/PropertyHelpers.h"
 #include "game/mission/ResourceCache.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
 #include "game/world/roads/TransformVariant.h"
 #include "moe/PropertyBag.h"
 #include "moe/Variant.h"
@@ -254,8 +254,7 @@ bool MARoad::rainy() const {
     MoeEntity* environment = m_library->findByUid(m_environmentUid, true); // MA 0x0006bf50
     if (environment == nullptr)
         return false;
-    return pendingG13::MAEnvironment_getPrecipEffectId(environment) != 0 &&
-           pendingG13::MAEnvironment_rainEffect();
+    return static_cast<MAEnvironment*>(environment)->precipEffectId() != 0 && MAEnvironment::rainEffect();
 }
 
 // MA 0x0011d360 (unnamed)

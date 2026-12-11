@@ -13,6 +13,7 @@
 #include "game/world/MAGameState.h"
 #include "game/world/WorldTestSupport.h"
 #include "game/world/environment/MAEnvironment.h"
+#include "game/world/sky/MASky.h"
 #include "moe/PropertyBag.h"
 
 #include <gtest/gtest.h>
@@ -276,7 +277,10 @@ TEST_F(EnvironmentTest, ActivateFindsTheSkyAndPublishesItself) {
     engine::MoeEntity* root = tree.add("MARoot", "root", nullptr);
     lib.setRoot(root);
     engine::MoeEntity* other = tree.add("MASky2", "sky2", root);
-    engine::MoeEntity* sky = tree.add("MASky", "sky", root);
+    // A real MASky (unit G19): the lightning's flash reaches its fog.
+    MASky realSky;
+    realSky.attachTo(root, true);
+    engine::MoeEntity* sky = &realSky;
     for (engine::MoeEntity* e : {root, other, sky}) {
         e->setLibrary(&lib);
         e->setUid(lib.allocateUid());
@@ -295,12 +299,15 @@ TEST_F(EnvironmentTest, ActivateFindsTheSkyAndPublishesItself) {
     EXPECT_EQ(env.precipIntensity(), 0.0f);
     EXPECT_EQ(MAEnvironment::precipIntensityGlobal(), 0.0f);
 
-    // The lightning's sky flash reaches MASky (unit G19, pending).
+    // The lightning's sky flash keeps the sky's packed fog colour (MA
+    // 0x0012e200) and gives the sky the lightning's (MA 0x0012e290).
+    const std::uint32_t before = std::bit_cast<std::uint32_t>(realSky.fogColorPacked());
     env.startLightningFlash();
-    EXPECT_TRUE(pending::wasReported(0x0012e200));
-    EXPECT_TRUE(pending::wasReported(0x0012e290));
+    EXPECT_EQ(env.savedSkyFogColour(), before);
     env.onRemove();
     env.setLibrary(nullptr);
+    realSky.setParent(nullptr); // the fake tree detaches its own entities only
+    realSky.setSibling(nullptr);
     lib.setRoot(nullptr); // the fake tree is not the library's
     MAGameState::get().setCameraRadius(500.0f);
 }

@@ -9,14 +9,14 @@
 #include "engine/render/MaterialRenderState.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/BoundingVolume.h"
-#include "game/subobj/G26Pending.h"
+#include "game/structures/MABuildingDestroyed.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
+#include "game/world/terrain/MATerrain.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG26;
 using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
@@ -207,7 +207,7 @@ void MAModSubObjectPhysics::start(SceneNode& node) {
     MoeEntity* t = target();
     if (t && t->isExactly(classId("MABuildingDestroyed"))) { // 0x388da0
         (void)GameRandom::get();                             // MA 0x000c74a0, the answer dropped
-        const Vec3 dir = pending::MABuildingDestroyed_getImpactDir(*t);
+        const Vec3 dir = static_cast<MABuildingDestroyed&>(*t).impactDir();
         // The z product is rounded to float before its sum; x and y are not.
         const X87 kx = X87(kKick) * X87(dir.x);
         const X87 ky = X87(kKick) * X87(dir.y);
@@ -261,7 +261,7 @@ void MAModSubObjectPhysics::stepRotation(SceneNode& node) {
 // MA 0x00160390 MAModSubObjectPhysics::CheckKillHeight
 void MAModSubObjectPhysics::checkKillHeight(SceneNode& node) {
     const Vec3 world = node.worldPosition(); // MA 0x0004c900
-    const X87 ground = pending::MATerrain_getHeight(world);
+    const X87 ground = MATerrain::getHeight(world);
     if (ground + X87(m_minimumY) >= X87(world.y))
         kill(node);
 }
@@ -275,8 +275,8 @@ void MAModSubObjectPhysics::updateSmallDebris(SceneNode& node) {
         // max(terrain, 0.1), the terrain asked a second time when it is the
         // larger.
         X87 ground = kGroundSlack;
-        if (pending::MATerrain_getHeight(world) > X87(kGroundSlack))
-            ground = pending::MATerrain_getHeight(world);
+        if (MATerrain::getHeight(world) > X87(kGroundSlack))
+            ground = MATerrain::getHeight(world);
         const X87 limit = ground + X87(kGroundSlack);
         if (limit >= X87(local.y) || limit >= X87(world.y))
             m_removeTime = engine::gameTimer().gameTimeMs() + kSmallFadeMs;
@@ -293,7 +293,7 @@ void MAModSubObjectPhysics::updateSmallDebris(SceneNode& node) {
 void MAModSubObjectPhysics::updateLargeDebris(SceneNode& node) {
     const Vec3 world = node.worldPosition(); // MA 0x0004c900
     if (m_removeTime == 0) {
-        if (pending::MATerrain_getHeight(world) >= X87(world.y))
+        if (MATerrain::getHeight(world) >= X87(world.y))
             m_removeTime = engine::gameTimer().gameTimeMs() + kLargeFadeMs;
         return;
     }
