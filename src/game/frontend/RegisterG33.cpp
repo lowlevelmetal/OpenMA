@@ -10,10 +10,13 @@
 #include "engine/bootstrap/Registry.h"
 #include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MACampaignMovie.h"
+#include "game/frontend/MAGenericLoadingScreen.h"
 #include "game/frontend/MAMenuConfirm.h"
 #include "game/frontend/MAMenuCredits.h"
 #include "game/frontend/MAMenuOptions.h"
+#include "game/frontend/MAMenuPause.h"
 #include "game/frontend/MAMenuSelect.h"
+#include "game/frontend/MAMenuSettings.h"
 #include "game/frontend/MAPlayerProfileSelect.h"
 #include "game/frontend/MAPlayerSetup.h"
 #include "game/frontend/PlayerProfile.h"
@@ -40,6 +43,11 @@ void registerG33(engine::Registry& registry) {
     registry.setFactory(MAMenuConfirmRestart::staticClassId(), &MAMenuConfirmRestart::create);
     // MA 0x00234960 StaticInit_Register_MAMenuConfirmQuit (0x34b12c, 0x00383eac)
     registry.setFactory(MAMenuConfirmQuit::staticClassId(), &MAMenuConfirmQuit::create);
+    // MA 0x00234980 StaticInit_Register_MAMenuInGameControllerOptions (0x34b144, 0x00383eb4)
+    registry.setFactory(MAMenuInGameControllerOptions::staticClassId(),
+                        &MAMenuInGameControllerOptions::create);
+    // MA 0x002349a0 StaticInit_Register_MAMenuInGameVolume (0x34b15c, 0x00383ebc)
+    registry.setFactory(MAMenuInGameVolume::staticClassId(), &MAMenuInGameVolume::create);
     // MA 0x002349c0 StaticInit_Register_MAMenuCredits (0x34b174, 0x00383ec4)
     registry.setFactory(MAMenuCredits::staticClassId(), &MAMenuCredits::create);
     // MA 0x002349e0 StaticInit_Register_MACampaignMovie (0x34b190, 0x00383ed0)
@@ -54,8 +62,20 @@ void registerG33(engine::Registry& registry) {
     registry.setFactory(MAPlayerProfileSelect::staticClassId(), &MAPlayerProfileSelect::create);
     // MA 0x00234a80 StaticInit_Register_MACampaignMenuMain (0x34b654, 0x00384104)
     registry.setFactory(MACampaignMenuMain::staticClassId(), &MACampaignMenuMain::create);
+    // MA 0x00234bc0 StaticInit_Register_MAMenuPause (0x34b800, 0x003841a0)
+    registry.setFactory(MAMenuPause::staticClassId(), &MAMenuPause::create);
+    // MA 0x00234be0 StaticInit_Register_MAMenuObjectives (0x34b818, 0x003841ac)
+    registry.setFactory(MAMenuObjectives::staticClassId(), &MAMenuObjectives::create);
+    // MA 0x00234c00 StaticInit_Register_MAGenericLoadingScreen (0x34b830, 0x003841b8)
+    registry.setFactory(MAGenericLoadingScreen::staticClassId(), &MAGenericLoadingScreen::create);
     // MA 0x00234c40 StaticInit_Register_MAMenuConfirmMechSelection (0x34b860, 0x003841c8)
     registry.setFactory(MAMenuConfirmMechSelection::staticClassId(), &MAMenuConfirmMechSelection::create);
+    // MA 0x00234c60 StaticInit_Register_MAMenuVolume (0x34b878, 0x003841d0)
+    registry.setFactory(MAMenuVolume::staticClassId(), &MAMenuVolume::create);
+    // MA 0x00234c80 StaticInit_Register_MAMenuControllerConfig (0x34b890, 0x003841d8)
+    registry.setFactory(MAMenuControllerConfig::staticClassId(), &MAMenuControllerConfig::create);
+    // MA 0x00234ca0 StaticInit_Register_MAMenuControllerOptions (0x34b8a8, 0x003841e0)
+    registry.setFactory(MAMenuControllerOptions::staticClassId(), &MAMenuControllerOptions::create);
     // MA 0x00234cc0 StaticInit_Register_MAMenuOptions (0x34b8c0, 0x003841e8)
     registry.setFactory(MAMenuOptions::staticClassId(), &MAMenuOptions::create);
     // MA 0x00234ce0 StaticInit_Register_MAMenuMechSelect (0x34b8d8, 0x003841f0)

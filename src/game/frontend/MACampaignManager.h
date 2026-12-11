@@ -28,6 +28,10 @@
 #include <string_view>
 #include <vector>
 
+namespace ma::vfs {
+class FileManager;
+} // namespace ma::vfs
+
 namespace ma::game {
 
 // The campaign's process state (MACampaignManager.cpp's globals).
@@ -54,6 +58,10 @@ void setReplay(bool on);
 std::int32_t levelLoads();
 // Everything as at the process's start (tests and the relaunch).
 void reset();
+// The engine's file manager the campaign's files are read through (MA
+// 0x00026790 FileManager::Get, a singleton in the original): the World's
+// once it mounted its archives, else the app's.
+vfs::FileManager* gameFiles();
 
 } // namespace campaign
 
@@ -171,6 +179,9 @@ public:
     std::uint32_t nextCommand() const { return m_next; }
     const std::vector<fmt::MissionTitle>& titles() const { return m_titles; }
 
+    // 0x0034aeb8: set by Open when the mission select form loads (1 at the
+    // start; no reader found).
+    static bool missionSelectLoaded();
     // 0x0034aed8: Update's last barrel selection (-2 at the start).
     static std::int32_t lastSelection();
     static void setLastSelection(std::int32_t index);

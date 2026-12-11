@@ -92,8 +92,8 @@ public:
 private:
     engine::GoGuiForm* m_form = nullptr;        // +0x50, owned
     engine::GoGuiComponent* m_barrel = nullptr; // +0x54
-    ProfileInfoComponents m_info;   // +0x58 tab 10, +0x5c tab 11, +0x60 tab 12, +0x68..+0x74 tabs 3-6
-    std::uint32_t m_field64 = 0;    // +0x64 (set 0, unused)
+    ProfileInfoComponents m_info; // +0x58 tab 10, +0x5c tab 11, +0x60 tab 12, +0x68..+0x74 tabs 3-6
+    // +0x64: set 0 by the constructor, never read.
     const input::ChannelState* m_y; // +0x78 (channel 11 of any pad after Open)
 };
 
@@ -144,6 +144,9 @@ public:
     void showProfileInfo();
 
     engine::GoGuiForm* form() const { return m_form; }
+
+    // 0x0034b650: set -1 by Open (no reader found).
+    static std::int32_t field34b650();
 
 private:
     engine::GoGuiForm* m_form = nullptr;        // +0x50, owned

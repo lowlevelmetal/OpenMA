@@ -79,7 +79,7 @@ std::int32_t intKey(std::string_view key) {
 // A game file read whole (File::Exists and the loader's open): nothing when
 // it is missing.
 std::optional<std::vector<std::byte>> readGameFile(std::string_view path) {
-    vfs::FileManager* files = World::get().fileManager();
+    vfs::FileManager* files = campaign::gameFiles();
     if (files == nullptr)
         return std::nullopt;
     vfs::StreamIO stream;
@@ -161,6 +161,12 @@ void setReplay(bool on) {
 std::int32_t levelLoads() {
     return g_levelLoads;
 }
+vfs::FileManager* gameFiles() {
+    World* world = World::instance();
+    if (world != nullptr && world->fileManager() != nullptr)
+        return world->fileManager();
+    return World::defaultFileManager();
+}
 void reset() {
     g_section.clear();
     g_file.clear();
@@ -173,6 +179,10 @@ void reset() {
 }
 
 } // namespace campaign
+
+bool MACampaignManager::missionSelectLoaded() {
+    return g_missionSelectLoaded;
+}
 
 std::int32_t MACampaignManager::lastSelection() {
     return g_lastSelection;

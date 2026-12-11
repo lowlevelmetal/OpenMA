@@ -180,7 +180,7 @@ void showProfileInfoOf(GoGuiComponent* focus, const ProfileInfoComponents& info)
     engine::MoeEntityLibrary::setLoadFirstEntityOnly(true); // 0x0036876c
     char path[260];
     std::snprintf(path, sizeof path, "\\Missions\\%s", file.c_str());
-    engine::MoeEntity* root = library.load(World::get().fileManager(), path, false);
+    engine::MoeEntity* root = library.load(campaign::gameFiles(), path, false); // MA 0x0006e830
     if (root != nullptr) {
         library.setRoot(root);
         // MoeEntity::IsExactly(MARoot), its answer unused; the title +0x108
@@ -356,6 +356,10 @@ std::uint32_t MAPlayerProfileCampaignSelect::onActivate(GoGuiComponent* componen
 }
 
 // === MAPlayerProfileSelect =====================================================================
+
+std::int32_t MAPlayerProfileSelect::field34b650() {
+    return g_setupLast;
+}
 
 // MA 0x00098e30 MAPlayerProfileSelect::ctor
 MAPlayerProfileSelect::MAPlayerProfileSelect() : m_y(menu_input::bind(0, 0)), m_x(menu_input::bind(0, 0)) {
