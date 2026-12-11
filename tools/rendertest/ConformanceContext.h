@@ -52,7 +52,7 @@ struct Probe {
 // One case's resources and probes.
 class Ctx {
 public:
-    explicit Ctx(Device& dev) : m_dev(dev) {}
+    explicit Ctx(Device& dev, std::uint32_t msaa = 1) : m_dev(dev), m_msaa(msaa) {}
     ~Ctx() {
         // xgfx resources first, then the xgfx device, then the RHI's.
         m_xgfxTextures.clear();
@@ -70,6 +70,8 @@ public:
     Ctx& operator=(const Ctx&) = delete;
 
     Device& dev() { return m_dev; }
+    // The scene target's samples (--msaa).
+    std::uint32_t msaa() const { return m_msaa; }
     std::vector<Probe>& probes() { return m_probes; }
     std::vector<std::string>& errors() { return m_errors; }
 
@@ -126,13 +128,15 @@ public:
     }
 
     // --- xgfx ---
-    // The case's xgfx device (a 640x480 back buffer over the 320x240 scene),
-    // made on first use; it lives until the frame has been captured.
-    ma::xgfx::Device& xgfx() {
+    // The case's xgfx device (a 640x480 back buffer over the 320x240 scene,
+    // or the back buffer the first call names), made on first use; it lives
+    // until the frame has been captured.
+    ma::xgfx::Device& xgfx(std::uint32_t backBufferWidth = kXgfxWidth,
+                           std::uint32_t backBufferHeight = kXgfxHeight) {
         if (!m_xgfx) {
             ma::xgfx::D3DPRESENT_PARAMETERS pp;
-            pp.BackBufferWidth = kXgfxWidth;
-            pp.BackBufferHeight = kXgfxHeight;
+            pp.BackBufferWidth = backBufferWidth;
+            pp.BackBufferHeight = backBufferHeight;
             m_xgfx = std::make_unique<ma::xgfx::Device>(m_dev, pp);
         }
         return *m_xgfx;
@@ -159,6 +163,7 @@ public:
 
 private:
     Device& m_dev;
+    std::uint32_t m_msaa = 1;
     std::vector<TextureHandle> m_textures;
     std::vector<BufferHandle> m_buffers;
     std::vector<ShaderHandle> m_shaders;
@@ -184,5 +189,8 @@ void caseXgfxCombiners(Ctx& c);
 void caseXgfxTargets(Ctx& c);
 void caseXgfxBuffers(Ctx& c);
 void caseXgfxTexelCopy(Ctx& c);
+void caseXgfxScreenEdges1x(Ctx& c);
+void caseXgfxScreenEdges2x(Ctx& c);
+void caseXgfxScreenEdges125(Ctx& c);
 
 } // namespace conformance

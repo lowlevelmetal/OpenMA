@@ -610,6 +610,13 @@ struct FixedState {
     // Xbox's SetScreenSpaceOffset; 0 by default, xgfx gives every draw the
     // D3D library's 0.53125, xgfx::kScreenSpaceOffsetBias).
     Vec2 screenOffset{0, 0};
+    // n > 0: after the offset, every vertex's screen position (rhwViewport
+    // pixels, the viewport's origin included) is cut towards zero to a
+    // multiple of 1/n, and where the target is scaled a pre-transformed
+    // position on a rhwViewport pixel centre moves to the pixel's top-left
+    // corner (ma_finishPosition). 0 = off; xgfx gives every draw the NV2A's
+    // 16 (xgfx::kSubpixelGrid).
+    float subpixelGrid = 0.0f;
 };
 
 // --- Shader constants -------------------------------------------------------

@@ -59,15 +59,36 @@ inline constexpr float kMaxPointSize = 63.875f;
 // offset (method 0xa20, MA 0x002679d0), the programs' c[-37] (MA 0x00266ec0)
 // and the pre-transformed vertices' pass-through program's c[1] (MA
 // 0x00263db0). Its only caller, the default-state routine MA 0x0026a840,
-// passes (0, 0). The NV2A samples a pixel at its centre (i + 0.5), so the
-// offset puts Direct3D's pixel centres on the integers: a quad whose corners
-// are moved by -0.5, as the 2D layer moves them (MA 0x00047c00, 0x000481e0),
-// samples each texel at u = (i + 0.46875) / width, inside the texel. The
-// half pixel the library takes off again while multisampling (device flag
-// 0x8000 with the global at 0x00275b10) is not reproduced: the game draws
-// without multisampling unless started with -aa, and xgfx does not emulate
-// the NV2A's multisampling modes.
+// passes (0, 0). The bias is half a pixel and half a step of the NV2A's
+// subpixel grid (kSubpixelGrid): the hardware samples a pixel at its centre
+// (i + 0.5) and cuts every screen position towards zero to 1/16 pixel, so
+// the 1/32 makes the cut a rounding to the nearest step and a position on
+// an integer, Direct3D's pixel centre, lands exactly on the NV2A's: a
+// rectangle from 0 to 640 (MA 0x00047a20 Sprite2DMgr::DrawRect) starts at
+// 0.5 and covers column 0 by the top-left rule, and a quad whose corners
+// are moved by -0.5, as the 2D layer moves them (MA 0x00047c00,
+// 0x000481e0), starts at 0 and samples each texel at its centre,
+// u = (i + 0.5) / width. That the 0.5 and the 1/32 are these two parts is
+// read from the library itself: while multisampling (device flag 0x8000
+// with the global at 0x00275b10) it takes the half pixel off again and
+// keeps the 1/32 (MA 0x002679d0, 0x00266ec0, 0x00263db0). That multisampled
+// case is not reproduced: the game draws without multisampling unless
+// started with -aa, and xgfx does not emulate the NV2A's multisampling
+// modes.
 inline constexpr float kScreenSpaceOffsetBias = 0.53125f;
+
+// The NV2A's subpixel grid: screen positions are cut towards zero to 4
+// fractional bits, trunc(x * 16) / 16, after the viewport offset, on every
+// path (fixed function, programs, pre-transformed vertices), and pixels
+// whose centres lie on an edge are decided by the top-left rule. Not in the
+// executable (the rasteriser is hardware): public hardware observation, the
+// nxdk_pgraph_tests rounding and TopLeftRaster tests run on an Xbox as xemu
+// reproduces them (xemu pull request 2183, "Implement screen coordinate
+// rounding to 4-bit fractional precision"); the library's 1/32 bias
+// (kScreenSpaceOffsetBias) is half of the grid's step. Inferred: xgfx
+// gives it to every draw as render::FixedState::subpixelGrid, in back-buffer
+// pixels before the scale to the target.
+inline constexpr float kSubpixelGrid = 16.0f;
 
 // The alpha test, fog and point state (FixedState::rhwViewport is left to
 // the caller). The point's maximum size is POINTSIZE_MAX held to

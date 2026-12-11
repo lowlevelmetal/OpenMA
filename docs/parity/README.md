@@ -21,7 +21,7 @@ Missing table, original functions or areas nothing ports yet.
 | Granny .gr2 files and animation sampling | [model](model.md) | model | 69 | 56 | 1 | 8 | 0 | 3 | 1 | 12 |
 | Variant values, property bags, class registries, entity and DBNode streams | [moe](moe.md) | moe | 37 | 28 | 0 | 1 | 4 | 0 | 4 | 7 |
 | The RHI's Direct3D 8 features | [render](render.md) | render | 14 | 0 | 0 | 0 | 12 | 0 | 2 | 2 |
-| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 32 | 10 | 0 | 1 | 19 | 0 | 2 | 10 |
+| The Direct3D 8 (Xbox) device, NV2A vertex programs, register combiners | [xgfx](xgfx.md) | xgfx | 35 | 11 | 0 | 1 | 21 | 0 | 2 | 10 |
 | Pad driver, channel table, rumble, input recorder | [input](input.md) | input | 46 | 40 | 0 | 2 | 1 | 0 | 3 | 11 |
 | Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 4 |
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |

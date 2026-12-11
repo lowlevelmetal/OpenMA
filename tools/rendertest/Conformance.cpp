@@ -1677,6 +1677,9 @@ const Case kCases[] = {
     {"xgfx-targets", caseXgfxTargets, 0.002},
     {"xgfx-buffers", caseXgfxBuffers, 0.002},
     {"xgfx-texel-copy", caseXgfxTexelCopy, 0.002},
+    {"xgfx-screen-edges", caseXgfxScreenEdges1x, 0.002},
+    {"xgfx-screen-edges-2x", caseXgfxScreenEdges2x, 0.002},
+    {"xgfx-screen-edges-1.25x", caseXgfxScreenEdges125, 0.002},
 };
 
 struct CaseResult {
@@ -1729,7 +1732,7 @@ bool runBackend(Backend backend, const ConformanceOptions& opt, std::vector<Case
         for (int attempt = 0; attempt < 10 && !done; ++attempt) {
             if (!dev.beginFrame())
                 continue;
-            Ctx ctx(dev);
+            Ctx ctx(dev, opt.msaa);
             k.fn(ctx);
             // Cases that did not open the overlay get the plain composite.
             dev.beginOverlay({0, 0, 0, 1});

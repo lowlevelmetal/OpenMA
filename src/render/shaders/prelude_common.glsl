@@ -26,7 +26,7 @@ FIXED_BLOCK {
     vec4 viewport;     // the pass viewport: x, y, width, height (target pixels)
     vec4 rhwViewport;  // the space of XYZRHW positions and point sizes: x, y, width, height
     vec4 misc;         // y flip, target pixels per rhwViewport pixel, alpha reference (0..255), max point size
-    vec4 screenOffset; // xy, rhwViewport pixels
+    vec4 screenOffset; // xy, rhwViewport pixels; z the subpixel grid (0 = off)
     vec4 fogColor;
     vec4 fogParams;    // start, end, density
     vec4 pointParams;  // size, min, max (rhwViewport pixels)
@@ -71,10 +71,40 @@ vec4 ma_rhwToClip(vec4 p) {
     return vec4(ndc * w, p.z * w, w);
 }
 
-// gl_Position from a clip-space position: the screen-space offset, then the
-// backend's clip conventions.
+// gl_Position from a clip-space position: the screen-space offset, the
+// subpixel grid (FixedState::subpixelGrid), then the backend's clip
+// conventions.
+//
+// With a grid of n, the screen position in rhwViewport pixels (the
+// original's back buffer, viewport origin included) is cut towards zero to
+// a multiple of 1/n, as the NV2A cuts it to 4 fractional bits (n = 16) before
+// it rasterises; the host then decides the pixels whose centres lie on an
+// edge by its top-left rule, as the NV2A does. Where the target is scaled
+// (target pixels per rhwViewport pixel other than 1), a pre-transformed
+// position that lands on a back-buffer pixel centre moves to that pixel's
+// top-left corner, in x and y separately: an edge through a pixel centre
+// starts the pixel when it is a left or top edge and ends the one before
+// when it is a right or bottom edge, so the pixels it bounds are the ones it
+// bounds in the back buffer, at any scale (the 2D layer's rectangles whose
+// corners are on integers then cover the whole back-buffer pixels they
+// cover at 1x, the screen's first row and column included).
 vec4 ma_finishPosition(vec4 clip) {
     clip.xy += maFixed.screenOffset.xy * vec2(2.0 / maFixed.rhwViewport.z, -2.0 / maFixed.rhwViewport.w) * clip.w;
+    float grid = maFixed.screenOffset.z;
+    if (grid > 0.0 && clip.w > 0.0) {
+        vec2 origin = maFixed.rhwViewport.xy;
+        vec2 size = maFixed.rhwViewport.zw;
+        vec2 ndc = clip.xy / clip.w;
+        vec2 p = origin + vec2(ndc.x + 1.0, 1.0 - ndc.y) * 0.5 * size;
+        p = trunc(p * grid) / grid;
+        if (ma_pretransformed()) {
+            vec2 scale = maFixed.viewport.zw / size;
+            vec2 centre = vec2(equal(fract(p), vec2(0.5))) * vec2(notEqual(scale, vec2(1.0)));
+            p -= 0.5 * centre;
+        }
+        vec2 q = (p - origin) / size * 2.0;
+        clip.xy = vec2(q.x - 1.0, 1.0 - q.y) * clip.w;
+    }
     return clipFixup(clip);
 }
 

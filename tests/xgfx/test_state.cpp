@@ -11,6 +11,7 @@
 #include <gtest/gtest.h>
 
 #include <bit>
+#include <cmath>
 #include <cstring>
 #include <limits>
 #include <vector>
@@ -275,10 +276,27 @@ TEST(VertexDeclaration, StreamFitDrawsAVertexShaderWiderThanTheStride) {
 
 TEST(StateMapping, ScreenSpaceOffsetBias) {
     // MA 0x00265560 adds the float at 0x002717b4 (0x3f080000) to the
-    // offset it is given: a quad with corners at -0.5 starts 0.03125 pixel
-    // into the target, so pixel i samples (i + 0.46875) / width.
+    // offset it is given, and the NV2A cuts the moved position towards zero
+    // to 1/16 pixel (kSubpixelGrid; ma_finishPosition does it on the GPU):
+    // the 1/32 makes the cut a rounding, so Direct3D's integer pixel centres
+    // land on the NV2A's (i + 0.5), DrawRect's rectangle from 0 covering
+    // column 0 by the top-left rule, and the 2D layer's corners at -0.5 on
+    // the pixel edges, so that a copy samples each texel's centre; positions
+    // a rounding error off land there too.
     EXPECT_EQ(std::bit_cast<std::uint32_t>(kScreenSpaceOffsetBias), 0x3f080000u);
-    EXPECT_EQ(0.5f - (-0.5f + kScreenSpaceOffsetBias), 0.46875f);
+    EXPECT_EQ(kSubpixelGrid, 16.0f);
+    const auto cut = [](float d) {
+        return std::trunc((d + kScreenSpaceOffsetBias) * kSubpixelGrid) / kSubpixelGrid;
+    };
+    EXPECT_EQ(cut(0.0f), 0.5f);
+    EXPECT_EQ(cut(639.0f), 639.5f);
+    EXPECT_EQ(cut(640.0f), 640.5f);
+    EXPECT_EQ(cut(-0.5f), 0.0f);
+    EXPECT_EQ(cut(255.5f), 256.0f);
+    EXPECT_EQ(cut(std::nextafter(0.0f, -1.0f)), 0.5f);
+    EXPECT_EQ(cut(std::nextafter(-0.5f, 0.0f)), 0.0f);
+    EXPECT_EQ(cut(0.03f), 0.5f);
+    EXPECT_EQ(cut(0.04f), 0.5625f);
 }
 
 TEST(Swizzle, MortonOrderXFirst) {

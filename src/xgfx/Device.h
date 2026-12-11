@@ -90,8 +90,10 @@ public:
     // D3DDevice_SetScreenSpaceOffset (MA 0x00265560): every vertex's screen
     // position is moved by (kScreenSpaceOffsetBias + x, kScreenSpaceOffsetBias
     // + y) back-buffer pixels (render::FixedState::screenOffset), and the
-    // programs' c[-37] holds the move. The default state (resetState, as MA
-    // 0x0026a840) sets (0, 0); the game never calls it.
+    // programs' c[-37] holds the move; every draw then cuts the moved
+    // position to the NV2A's 1/16 pixel (kSubpixelGrid), so Direct3D's
+    // integer pixel centres land on the NV2A's at i + 0.5. The default state
+    // (resetState, as MA 0x0026a840) sets (0, 0); the game never calls it.
     void SetScreenSpaceOffset(float x, float y);
     // OpenMA: the move SetScreenSpaceOffset stored (the bias included).
     Vec2 screenSpaceOffset() const { return m_screenSpaceOffset; }

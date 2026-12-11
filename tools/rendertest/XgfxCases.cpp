@@ -1754,11 +1754,11 @@ void caseXgfxBuffers(Ctx& c) {
     x.DrawVerticesUP(D3DPT_QUADLIST, 4, quad.data(), sizeof(XV));
     c.probeXgfx(336, 208, rgbOf(rgbfOf(colors[1])), "quad list", 2);
     // A line loop: the closing edge (left side) is drawn. Back-buffer
-    // coordinates one screen-space offset (kScreenSpaceOffsetBias) short of
-    // odd ones land on pixel centres of the half-size conformance target, so
+    // coordinates half a pixel short of odd ones land, with the screen-space
+    // offset cut to the subpixel grid (kScreenSpaceOffsetBias, kSubpixelGrid),
+    // on the odd ones, pixel centres of the half-size conformance target, so
     // every sample is covered at any MSAA level.
-    const float lo = 433.0f - kScreenSpaceOffsetBias, hi = 561.0f - kScreenSpaceOffsetBias;
-    const float top = 161.0f - kScreenSpaceOffsetBias, bottom = 289.0f - kScreenSpaceOffsetBias;
+    const float lo = 432.5f, hi = 560.5f, top = 160.5f, bottom = 288.5f;
     const std::array<XV, 4> loop = {{{lo, top, 0.5f, 1, colors[3], 0, 0},
                                      {hi, top, 0.5f, 1, colors[3], 0, 0},
                                      {hi, bottom, 0.5f, 1, colors[3], 0, 0},
@@ -1813,16 +1813,18 @@ void caseXgfxBuffers(Ctx& c) {
 }
 
 void caseXgfxTexelCopy(Ctx& c) {
-    // The D3D library's screen-space offset (kScreenSpaceOffsetBias): a
-    // point-sampled copy of a 256x256 texture into a 256x256 render target
-    // through a pre-transformed quad whose corners are moved by -0.5, as the
-    // game's overlay material copies a terrain's lightmap each frame (MA
-    // 0x0003a240 InternalMaterial::renderSourceToTarget through Sprite2DMgr,
-    // MA 0x000481e0), gives every texel back in its place: each pixel samples
-    // u = (i + 0.46875) / 256. Without the offset the pixel centres sample
-    // the texel edges and the copy moves by a texel. The target is drawn
-    // back magnified (8 back-buffer pixels a texel) and probed texel by
-    // texel at two of its corners.
+    // The D3D library's screen-space offset (kScreenSpaceOffsetBias) and the
+    // NV2A's subpixel grid (kSubpixelGrid): a point-sampled copy of a
+    // 256x256 texture into a 256x256 render target through a pre-transformed
+    // quad whose corners are moved by -0.5, as the game's overlay material
+    // copies a terrain's lightmap each frame (MA 0x0003a240
+    // InternalMaterial::renderSourceToTarget through Sprite2DMgr, MA
+    // 0x000481e0), gives every texel back in its place: the corners land on
+    // 0 and 256 and each pixel samples its texel's centre, u = (i + 0.5) /
+    // 256. Without the offset the pixel centres sample the texel edges and
+    // the copy moves by a texel. The target is drawn back magnified (8
+    // back-buffer pixels a texel) and probed texel by texel at two of its
+    // corners.
     xgfx::Device& x = c.xgfx();
     beginXgfx(x, D3DCOLOR_ARGB(255, 0, 0, 0));
     x.SetRenderState(D3DRS_LIGHTING, 0);
@@ -1883,6 +1885,136 @@ void caseXgfxTexelCopy(Ctx& c) {
     show(0.0f, 0, 0);
     show(320.0f, kSize - 40, kSize - 60);
     x.Present();
+}
+
+namespace {
+
+// The screen's edges through a back buffer of `width` x `height` over the
+// 320x240 scene target (1x, 2x, 1.25x; the other cases' 640x480 is 0.5x).
+// Over a red clear: the left half is DrawRect's rectangle, corners on
+// integers (MA 0x00047a20 Sprite2DMgr::DrawRect: fades, letterbox, menu
+// backgrounds), the right half the 2D layer's quad, corners moved by -0.5
+// (MA 0x00047c00, 0x000481e0), and two small squares on integer corners,
+// one pre-transformed, one through the fixed function's transform. Every
+// pixel of the target's first and last rows and columns must be covered,
+// and the halves meet without a gap: with the library's 0.53125 offset
+// (kScreenSpaceOffsetBias) cut to the NV2A's 1/16 pixel (kSubpixelGrid)
+// both halves start on column 0, DrawRect's at 0.5 by the top-left rule
+// (the 0.53125 itself left column and row 0 uncovered, a bright line over
+// every fade and menu). The squares' edges are probed on both sides: at 1x
+// an integer edge lies on a pixel centre (i + 0.5) and the top-left rule
+// keeps the pixel for a left or top edge and drops it for a right or bottom
+// one; at other scales a pre-transformed edge on a back-buffer pixel centre
+// moves to the pixel's corner, so it bounds the back-buffer pixels it
+// bounds at 1x, and a transformed one is scaled where it lies.
+void screenEdges(Ctx& c, std::uint32_t width, std::uint32_t height) {
+    xgfx::Device& x = c.xgfx(width, height);
+    beginXgfx(x, D3DCOLOR_ARGB(255, 255, 0, 0));
+    x.SetRenderState(D3DRS_LIGHTING, 0);
+    x.SetRenderState(D3DRS_ZENABLE, 0);
+    stageSelect(x, 0, D3DTA_DIFFUSE, D3DTA_DIFFUSE);
+    const D3DCOLOR green = D3DCOLOR_ARGB(255, 0, 255, 0), blue = D3DCOLOR_ARGB(255, 0, 0, 255);
+    const D3DCOLOR white = D3DCOLOR_ARGB(255, 255, 255, 255), yellow = D3DCOLOR_ARGB(255, 255, 255, 0);
+    const float w = static_cast<float>(width), h = static_cast<float>(height);
+    const float half = static_cast<float>(width / 2);
+    x.SetVertexShader(kFvfXV);
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(0.0f, 0.0f, half, h, green));
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(half - 0.5f, -0.5f, w - half, h, blue));
+    // Pre-transformed: back-buffer (10, 10)-(20, 16).
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(10.0f, 10.0f, 10.0f, 6.0f, white));
+    // Transformed: (40, 10)-(50, 16) through an orthographic projection of
+    // the back buffer (x right, y down, z 0..1).
+    Mat44 ortho;
+    ortho.m[0][0] = 2.0f / w;
+    ortho.m[1][1] = -2.0f / h;
+    ortho.m[3][0] = -1.0f;
+    ortho.m[3][1] = 1.0f;
+    x.SetTransform(D3DTS_WORLD, Mat44::identity());
+    x.SetTransform(D3DTS_VIEW, Mat44::identity());
+    x.SetTransform(D3DTS_PROJECTION, ortho);
+    x.SetVertexShader(Fvf::XYZ | Fvf::Diffuse);
+    struct PV {
+        float x, y, z;
+        D3DCOLOR color;
+    };
+    const std::array<PV, 4> square = {
+        {{40, 10, 0.5f, yellow}, {50, 10, 0.5f, yellow}, {40, 16, 0.5f, yellow}, {50, 16, 0.5f, yellow}}};
+    drawUP(x, D3DPT_TRIANGLESTRIP, square);
+    x.Present();
+
+    // Where each rectangle lies in target pixels: the back-buffer position
+    // moved by the offset and cut to the grid, a pre-transformed one on a
+    // pixel centre moved to the corner where the target is scaled, then
+    // scaled.
+    const float sx = kW / w, sy = kH / h;
+    struct Box {
+        float l, t, r, b;
+        Rgb color;
+    };
+    const auto box = [&](float x0, float y0, float x1, float y1, bool pretransformed, Rgb color) {
+        const auto edge = [&](float d, float scale) {
+            float p = std::trunc((d + kScreenSpaceOffsetBias) * kSubpixelGrid) / kSubpixelGrid;
+            if (pretransformed && scale != 1.0f && p - std::floor(p) == 0.5f)
+                p -= 0.5f;
+            return p * scale;
+        };
+        return Box{edge(x0, sx), edge(y0, sy), edge(x1, sx), edge(y1, sy), color};
+    };
+    // In drawing order: a pixel shows the last box whose edges hold its
+    // centre (the top-left rule: [l, r) x [t, b)). With multisampling a
+    // pixel an edge runs through is covered in part: not probed.
+    const std::array<Box, 4> boxes = {box(0.0f, 0.0f, half, h, true, {0, 255, 0}),
+                                      box(half - 0.5f, -0.5f, w - 0.5f, h - 0.5f, true, {0, 0, 255}),
+                                      box(10.0f, 10.0f, 20.0f, 16.0f, true, {255, 255, 255}),
+                                      box(40.0f, 10.0f, 50.0f, 16.0f, false, {255, 255, 0})};
+    const auto probeAt = [&](int i, int j, const char* what) {
+        const float cx = static_cast<float>(i) + 0.5f, cy = static_cast<float>(j) + 0.5f;
+        Rgb expected{255, 0, 0};
+        const auto through = [](float centre, float e) { return e > centre - 0.5f && e < centre + 0.5f; };
+        for (const Box& k : boxes) {
+            if (c.msaa() > 1 &&
+                (through(cx, k.l) || through(cx, k.r) || through(cy, k.t) || through(cy, k.b)))
+                return;
+            if (cx >= k.l && cx < k.r && cy >= k.t && cy < k.b)
+                expected = k.color;
+        }
+        c.probe(i, j, expected, std::format("{} ({}, {})", what, i, j), 1);
+    };
+    const int lastX = static_cast<int>(kWidth) - 1, lastY = static_cast<int>(kHeight) - 1;
+    for (int i = 0; i <= lastX; ++i) {
+        probeAt(i, 0, "first row");
+        probeAt(i, lastY, "last row");
+    }
+    const int split = static_cast<int>(boxes[1].l);
+    for (int j = 0; j <= lastY; ++j) {
+        probeAt(0, j, "first column");
+        probeAt(split - 1, j, "DrawRect's last column");
+        probeAt(split, j, "the 2D layer's first column");
+        probeAt(lastX, j, "last column");
+    }
+    // Around the squares' edges, across their middles.
+    for (std::size_t n = 2; n < boxes.size(); ++n) {
+        const Box& k = boxes[n];
+        const int midX = static_cast<int>((k.l + k.r) * 0.5f), midY = static_cast<int>((k.t + k.b) * 0.5f);
+        for (int i = static_cast<int>(k.l) - 1; i <= static_cast<int>(k.r) + 1; ++i)
+            probeAt(i, midY, n == 2 ? "pre-transformed square, across" : "transformed square, across");
+        for (int j = static_cast<int>(k.t) - 1; j <= static_cast<int>(k.b) + 1; ++j)
+            probeAt(midX, j, n == 2 ? "pre-transformed square, down" : "transformed square, down");
+    }
+}
+
+} // namespace
+
+void caseXgfxScreenEdges1x(Ctx& c) {
+    screenEdges(c, kWidth, kHeight);
+}
+
+void caseXgfxScreenEdges2x(Ctx& c) {
+    screenEdges(c, kWidth / 2, kHeight / 2);
+}
+
+void caseXgfxScreenEdges125(Ctx& c) {
+    screenEdges(c, 256, 192);
 }
 
 } // namespace conformance
