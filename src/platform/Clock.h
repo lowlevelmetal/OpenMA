@@ -9,7 +9,7 @@ namespace ma::platform {
 // clamped to [minDelta, maxDelta] (setClamp; by default kMinFrameSeconds ..
 // kMaxFrameSeconds).
 //
-// OpenMA: this clock paces OpenMA's own screens (setup, settings page). It
+// OpenMA: this clock paces OpenMA's own screens (the setup screen). It
 // is not the game's clock: the original measures and smooths its frame time
 // itself (MA 0x0001f280 Timer::Tick: a 4-frame moving average, hitches over
 // 0.2 s replaced by the previous step, the game fed whole milliseconds), and

@@ -46,7 +46,10 @@ public:
     // buttons held and pressed this frame, the wheel's turn (notches), the
     // keyboard and mouse's port (1-4, 0 for none) and the frame's seconds.
     // Unavailable: everything since the last take is dropped (the position
-    // is kept: the pointer back where it was is not a move).
+    // is kept: the pointer back where it was is not a move), and a button
+    // held meanwhile is no click when it is let go once the pointer is back
+    // (the fire button of a game that had the mouse, the click that brought
+    // the window back).
     static void feed(bool available, Vec2 position, bool leftDown, bool leftPressed, bool rightDown,
                      bool rightPressed, float wheel, int port, double dt);
     // A game frame: what happened since the last take (the presses, releases

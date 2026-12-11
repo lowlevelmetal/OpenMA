@@ -174,7 +174,6 @@ and the driver's dead zone, threshold and channels apply unchanged.
 | `input::Pads` | the four ports per frame, rumble forwarded to the SDL pads (`planRumble`); while a recording plays back, an untouched controller in port 0 and no device or rumble at all. The mouse aims and presses controls only while the game has captured it (`PointerLock`), less the buttons the lock keeps from the game; its direct aim is the motion since the last game frame (`aims()`); while a menu has the screen (`PointerLock::menu`, any screen but the HUD) the keyboard's Start is B, latched while its keys are held (docs/controls.md) |
 | `input::PointerLock`, `PointerState` (`PointerLock.h`) | when the game captures the mouse (SDL's relative mode, applied by `app::GameScreen`), the click that brings it back kept from the game; the menus' pointer |
 | `input::AimDelta`, `aimDeltaFor`, `InputLayer::aim` (`MouseAim.h`) | direct mouse aim's angles per port and game frame (the game's side: `game::DirectAim`, docs/parity/G03-player.md) |
-| `input::drawControlsPage` | the settings page's Controls tab |
 
 Checks that it does not change game behaviour: with only an Xbox-like
 gamepad on port 1 the reports equal the pad's own (`gamepadReport` passes
@@ -213,8 +212,6 @@ the original's: tests/game/player/test_mouse_aim.cpp).
 | `src/input/MouseAim.cpp` | 41 | O | input (direct mouse aim) |
 | `src/input/PointerLock.h` | 100 | O | input (pointer lock) |
 | `src/input/PointerLock.cpp` | 36 | O | input (pointer lock) |
-| `src/input/ControlsPage.h` | 68 | O | input |
-| `src/input/ControlsPage.cpp` | 636 | O | input |
 | `src/input/CMakeLists.txt` | 18 | O | input |
 | `tests/input/test_parity_input.cpp` | 501 | O | input (parity tests) |
 | `tests/input/test_parity_recorder.cpp` | 280 | O | input (parity tests) |
@@ -223,7 +220,6 @@ the original's: tests/game/player/test_mouse_aim.cpp).
 | `tests/input/test_parity_retail.cpp` | 163 | O | input (parity tests, retail data) |
 | `tests/input/test_virtual_pad.cpp` | 368 | O | input |
 | `tests/input/test_bindings.cpp` | 247 | O | input |
-| `tests/input/test_controls_page.cpp` | 159 | O | input |
 | `tests/input/test_robustness.cpp` | 216 | O | input (malformed and extreme inputs) |
 | `tests/input/test_mouse_keyboard.cpp` | 539 | O | input (pointer lock, direct aim and its recording, Escape in the menus, the menus' pointer, [Controls]) |
 

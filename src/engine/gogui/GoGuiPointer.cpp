@@ -12,6 +12,10 @@ struct State {
     float wheel = 0.0f; // the turn not taken yet, fractions kept
     double sinceTake = 0.0;
     bool known = false; // frame.position is where the pointer was last seen (kept while unavailable)
+    // A button held while the pointer was unavailable (fire while the game had the mouse, the click that
+    // brought the window back): not a click, until it has been let go.
+    bool heldLeft = false;
+    bool heldRight = false;
     bool menuWantsPointer = false;
 };
 
@@ -35,16 +39,29 @@ void GoGuiPointer::feed(bool available, Vec2 position, bool leftDown, bool leftP
                         bool rightPressed, float wheel, int port, double dt) {
     State& s = state();
     if (!available) {
-        // Everything pending dropped; where the pointer was is kept, so that coming back where it was (after a
-        // key capture, say) does not count as a move that takes the focus.
+        // Everything pending dropped; where the pointer was is kept, so that coming back where it was (after
+        // a key capture, say) does not count as a move that takes the focus.
         const Vec2 last = s.frame.position;
         s.frame = {};
         s.frame.position = last;
         s.wheel = 0.0f;
         s.lastLeft = leftDown;
         s.lastRight = rightDown;
+        s.heldLeft = leftDown;
+        s.heldRight = rightDown;
         s.sinceTake = 0.0;
         return;
+    }
+    // A button held from before: its release is no click (a press after it is).
+    if (s.heldLeft && (!leftDown || leftPressed)) {
+        s.heldLeft = false;
+        if (!leftPressed)
+            s.lastLeft = false;
+    }
+    if (s.heldRight && (!rightDown || rightPressed)) {
+        s.heldRight = false;
+        if (!rightPressed)
+            s.lastRight = false;
     }
     s.sinceTake += dt > 0.0 ? dt : 0.0;
     if (s.sinceTake > kMaxWindowSeconds) {

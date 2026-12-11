@@ -5,7 +5,7 @@
 // player profile starts with, and OpenMA's extras) and the development
 // options. Each struct is one section of openma.ini with its own
 // load(ini)/save(ini), as render::DisplaySettings is for [Display]; app::run
-// loads them at start, the settings page (ui) changes them while the game
+// loads them at start, OpenMA's options (ui) change them while the game
 // runs and app::Context::saveSettings writes them. They change live: a
 // module reads the values in force from the app's Context each frame (or
 // keeps a copy and compares).

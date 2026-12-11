@@ -41,8 +41,8 @@
 // frames paced at the cadence, kOriginalDrawRate, run one game frame each
 // despite jitter), and alpha() is always 1, the latest game frame unblended.
 //
-// Pause (OpenMA's: the settings page is open, or the window is in the
-// background) stops the clock: no game frames run, the real time passing is
+// Pause (OpenMA's: the window is in the background with [Game]
+// PauseInBackground) stops the clock: no game frames run, the real time passing is
 // not counted, alpha stays. The game's own pause is not this: its frames go
 // on running (menus, sound), with Timer::Tick told it is paused.
 //

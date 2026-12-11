@@ -132,6 +132,48 @@ TEST(GoGuiPointer, BackWhereItWasIsNotAMove) {
     GoGuiPointer::reset();
 }
 
+// The game lets the captured mouse go for a menu and puts the cursor in the middle of the window: the pointer
+// starts there without a move that would take the menu's focus; the next motion is one. A button held while
+// the game had the mouse is no click when it is let go over the menu.
+TEST(GoGuiPointer, ACursorPutInPlaceIsNotAMove) {
+    GoGuiPointer::reset();
+    GoGuiPointer::feed(true, {5.0f, 5.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    GoGuiPointer::take();
+    GoGuiPointer::feed(false, {200.0f, 90.0f}, true, true, false, false, 0.0f, 1, 0.016); // captured: firing
+    GoGuiPointer::place({320.0f, 240.0f});
+    GoGuiPointer::feed(true, {320.0f, 240.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    PointerFrame p = GoGuiPointer::take();
+    EXPECT_TRUE(p.available);
+    EXPECT_FALSE(p.moved);
+    EXPECT_EQ(p.leftPresses, 0);
+    EXPECT_EQ(p.leftReleases, 0); // the fire button let go while captured is no click
+    GoGuiPointer::feed(true, {321.0f, 240.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    EXPECT_TRUE(GoGuiPointer::take().moved);
+    // The right button held in the game (the special) and let go over the menu is not B; the next click is.
+    GoGuiPointer::feed(false, {321.0f, 240.0f}, false, false, true, true, 0.0f, 1, 0.016);
+    GoGuiPointer::feed(true, {321.0f, 240.0f}, false, false, true, false, 0.0f, 1, 0.016);
+    GoGuiPointer::feed(true, {321.0f, 240.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    EXPECT_EQ(GoGuiPointer::take().rightReleases, 0);
+    GoGuiPointer::feed(true, {321.0f, 240.0f}, false, false, true, true, 0.0f, 1, 0.016);
+    GoGuiPointer::feed(true, {321.0f, 240.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    EXPECT_EQ(GoGuiPointer::take().rightReleases, 1);
+    // A left button held as the pointer comes back, let go and pressed again within one drawn frame: the new
+    // press counts.
+    GoGuiPointer::feed(false, {321.0f, 240.0f}, true, true, false, false, 0.0f, 1, 0.016);
+    GoGuiPointer::feed(true, {321.0f, 240.0f}, true, true, false, false, 0.0f, 1, 0.016);
+    p = GoGuiPointer::take();
+    EXPECT_EQ(p.leftPresses, 1);
+    EXPECT_EQ(p.leftReleases, 0);
+    GoGuiPointer::feed(true, {321.0f, 240.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    EXPECT_EQ(GoGuiPointer::take().leftReleases, 1);
+    // Placed before the pointer was ever seen: not a move either.
+    GoGuiPointer::reset();
+    GoGuiPointer::place({320.0f, 240.0f});
+    GoGuiPointer::feed(true, {320.0f, 240.0f}, false, false, false, false, 0.0f, 1, 0.016);
+    EXPECT_FALSE(GoGuiPointer::take().moved);
+    GoGuiPointer::reset();
+}
+
 TEST(GoGuiPointer, TheMenuSaysWhetherItTakesThePointer) {
     GoGuiPointer::setMenuWantsPointer(true);
     EXPECT_TRUE(GoGuiPointer::menuWantsPointer());

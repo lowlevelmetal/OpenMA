@@ -66,7 +66,7 @@ public:
     // RESET step of MA 0x0008b060 Open): cleared, "StartCampaign" at +0x14,
     // the bytes +0x11d, +0x11c and +0x128 and the dword +0x134 set to 1.
     // OpenMA: the four values come from newProfileDefaults() (the
-    // original's unless the settings page changed them).
+    // original's unless OpenMA's options changed them).
     void setDefaults();
 
     std::span<std::byte, kSize> bytes() { return m_bytes; }
@@ -155,8 +155,8 @@ PlayerProfile& slot(int index);
 // The names (0x00384078 player 1, 0x00383ff8 player 2).
 ProfileName& name(int index);
 
-// OpenMA: the values setDefaults gives a new profile (the settings page's
-// [Game]; the original's by default).
+// OpenMA: the values setDefaults gives a new profile (the Advanced options'
+// New profiles, [Game]; the original's by default).
 const settings::Game& newProfileDefaults();
 void setNewProfileDefaults(const settings::Game& game);
 

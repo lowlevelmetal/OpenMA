@@ -34,7 +34,7 @@ public:
     // Pauses output (e.g. when the window loses focus, if configured).
     void setPaused(bool paused);
     // OpenMA: a linear gain on everything the mixer renders (1 by default),
-    // the settings page's master volume. Takes effect from the next block.
+    // the Advanced options' master volume. Takes effect from the next block.
     void setGain(float gain) { m_gain.store(gain, std::memory_order_relaxed); }
     float gain() const { return m_gain.load(std::memory_order_relaxed); }
     std::string deviceName() const;
