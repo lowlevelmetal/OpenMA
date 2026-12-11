@@ -88,8 +88,8 @@ constexpr float kHundredth = 0.01f;
 // per second.
 constexpr float kJumpStep = 0.05f;
 constexpr float kJumpStepsPerSecond = 20.0f;
-// MA 0x000f1540 ComputeStompDamage's constants: -5.0 (the falling speed)
-// and 10.0 (damage per unit of mass).
+// MA 0x002fd538 and 0x002e8548, ComputeStompDamage's constants: -5.0 (the
+// falling speed) and 10.0 (damage per unit of mass).
 constexpr float kStompSpeed = -5.0f;
 constexpr float kStompPerMass = 10.0f;
 // MA 0x002fc334: the share of the speed cap above which a walking mech
@@ -197,7 +197,9 @@ void MAMech::update(std::uint32_t dtMs) {
         Vec3& free = m_body->freeState().velocity;
         const float y = free.y > 0.0f ? 0.0f : free.y;
         free = Vec3{0.0f, y, 0.0f};
-        MACorporal::handleMessage(m_destroyedMsg); // MA 0x000e8c40, the kept destroyed message
+        // The kept destroyed message to MAMover's receiver slot 0 (MA 0x00130940,
+        // the /OPT:ICF copy of MACorporal::OnMessage 0x000e8c40).
+        MACorporal::handleMessage(m_destroyedMsg);
         if (isPlayerExactly(parent())) {
             m_deathWaitActive = true;
             m_deathWaitEnd = static_cast<float>(gameTime() + m_deathWait);
@@ -323,7 +325,7 @@ bool MAMech::setJumpJets(bool on) {
             m_jetEffectsOn = false;
         }
     }
-    if (!(m_fuel < kMinFuel)) {
+    if (m_fuel >= kMinFuel) { // ordered: NaN fuel neither thrusts nor lifts off (TEST AH,1)
         m_thrustInput = 1.0f;
         if (m_thrusting && !m_jumping && m_body->isAirborne(m_body->state())) {
             Vec3& free = m_body->freeState().velocity;
@@ -350,7 +352,7 @@ void MAMech::setGroundThrottle(float fraction) {
     X87 pct = static_cast<X87>(fraction) * kPercent;
     if (pct < 0.0)
         pct *= m_animBackPercent;
-    setRunning(!(pct < kRunPercent));
+    setRunning(pct >= kRunPercent); // ordered: a NaN throttle is not running (TEST AH,1)
     m_body->setThrottlePercent(static_cast<int>(ftol(pct)), true); // MA 0x00217690
 }
 
@@ -541,7 +543,7 @@ void MAMech::updateTerrainZone(const Vec3& position) {
         if (damageRate > 0.0f) {
             const X87 acc = frameDt() * damageRate + m_zoneDamage;
             m_zoneDamage = static_cast<float>(acc);
-            if (!(acc < 1.0)) {
+            if (acc >= 1.0) {                    // ordered (TEST AH,1): a NaN accumulator sends nothing
                 MADamageMsg msg(this, this);     // MA 0x00188670
                 msg.impact.initFromBody(m_body); // MA 0x0021b030
                 msg.impact.leverArm = Vec3{};
@@ -578,7 +580,7 @@ X87 MAMech::computeJumpReference(float fuel, float* timeOut) const {
         left = static_cast<float>(next);
         if (next < 0.0) {
             left = 0.0f;
-        } else if (!(left < kMinFuel)) {
+        } else if (left >= kMinFuel) { // ordered (TEST AH,1): NaN fuel gives no thrust
             v = v + static_cast<X87>(m_jumpForce) * kJumpStep;
             if (v > kMaxJetSpeed)
                 v = kMaxJetSpeed;
@@ -615,7 +617,8 @@ X87 MAMech::computeStompDamage(MoeEntity* target) const {
     if (target->isExactly(classId("MATank")) && pending::MATank_field8a5(target))
         return 0.0;
     engine::MoePhysicsBody* body = physicsBody();
-    if (body->state().velocity.y <= kStompSpeed)
+    // Not faster than -5 upwards (TEST AH,0x41): a NaN vertical speed stomps too.
+    if (!(body->state().velocity.y > kStompSpeed))
         return static_cast<X87>(physicsBody()->mass()) * kStompPerMass;
     return 0.0;
 }

@@ -543,7 +543,7 @@ void MAMech::handleMessage(engine::MoeMsg& msg) {
         onDestroyedMsg(msg);
         return;
     }
-    MACorporal::handleMessage(msg); // MA 0x000e8c40
+    MACorporal::handleMessage(msg); // MA 0x00130940 (MAMover's copy of MA 0x000e8c40)
 }
 
 // MA 0x000f2c90 MAMech::PreDamage: unless indestructible, the armour takes
@@ -666,7 +666,8 @@ void MAMech::updateLegDamageSpeed() {
     m_leftLegGimp = m_armor->isLocationDestroyed(2); // MA 0x00104f80
     m_rightLegGimp = m_armor->isLocationDestroyed(3);
     if ((m_leftLegGimp || m_rightLegGimp) && m_body != nullptr)
-        m_body->setSpeedCap(static_cast<float>(static_cast<X87>(m_body->speedCap()) * 0.75)); // MA 0x00216f30
+        m_body->setSpeedCap(
+            static_cast<float>(static_cast<X87>(m_body->speedCap()) * 0.75f)); // MA 0x002eb7c4, 0x00216f30
 }
 
 // --- small helpers ------------------------------------------------------------------------

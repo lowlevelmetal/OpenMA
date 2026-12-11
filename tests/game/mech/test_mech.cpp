@@ -15,6 +15,8 @@
 
 #include <gtest/gtest.h>
 
+#include <limits>
+
 using namespace ma;
 using namespace ma::game;
 using engine::classId;
@@ -264,6 +266,9 @@ TEST(G05Mech, GroundThrottleRunning) {
     m.physicsBody()->setSteerToAngle(false);
     m.setThrottle(1.0f);
     EXPECT_TRUE(m.running());
+    // The listing's ordered compare (FCOM 70; TEST AH,1): NaN is not running.
+    m.setGroundThrottle(std::numeric_limits<float>::quiet_NaN());
+    EXPECT_FALSE(m.running());
 }
 
 // MA 0x000f0960 MAMech::UpdateLegDamageSpeed and MA 0x000eee80: a lost leg

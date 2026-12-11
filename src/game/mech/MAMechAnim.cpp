@@ -64,7 +64,7 @@ constexpr float kBrakePercent = 95.0f; // MA 0x002fda14
 constexpr float kMsToSeconds = 0.001f; // MA 0x002e9b94
 constexpr float kStepSeconds = 3.0f;   // MA 0x002ecd40 (the footfalls' "moving a while")
 constexpr float kQuietStep = 0.6352f;  // 0x3f229c78 and MA 0x002fdb3c
-// MA 0x0034c364 and 0x0034c368 (int32): a projectile hit below 50 does
+// MA 0x0034c368 and 0x0034c364 (int32): a projectile hit below 50 does
 // nothing; below 120 the reaction is light.
 constexpr std::uint32_t kMinHitDamage = 50;
 constexpr std::uint32_t kHeavyHitDamage = 120;
