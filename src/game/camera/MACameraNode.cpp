@@ -8,8 +8,12 @@ namespace ma::game {
 MACameraNode::MACameraNode(engine::mgD3DRenderer* renderer) : CameraNode(renderer) {}
 
 // MA 0x001927d0 (the destructor), MA 0x00192850 (scalar deleting), MA
-// 0x00192830 and 0x00192840 (its thunks)
-MACameraNode::~MACameraNode() = default;
+// 0x00192830 and 0x00192840 (its thunks). OpenMA: a camera that still names
+// this node forgets it.
+MACameraNode::~MACameraNode() {
+    if (m_camera != nullptr)
+        m_camera->forgetRenderNode();
+}
 
 // MA 0x001927f0 MACameraNode::BeginView
 void MACameraNode::beginView() {

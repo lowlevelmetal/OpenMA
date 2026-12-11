@@ -91,6 +91,18 @@ MACamera::~MACamera() {
         m_node->setOwnerCamera(nullptr);
         m_node->setOwner(nullptr);
     }
+    forgetRenderNode();
+}
+
+// OpenMA
+void MACamera::forgetRenderNode() {
+    for (engine::CameraController** overlay : {&m_topBar, &m_bottomBar, &m_fadeOverlay}) {
+        if (*overlay != nullptr) {
+            (*overlay)->release(); // the camera's own reference (the node released its own)
+            *overlay = nullptr;
+        }
+    }
+    m_node = nullptr;
 }
 
 // MA 0x0013f050 MACamera::GetClassInfo

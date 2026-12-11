@@ -95,7 +95,8 @@ fade-in (0.75 after a quarter, cleared at the end), the letterbox bars'
 rectangles, the fade-out armed 0.4 s before the end; the camera message
 reaching the parent MAPlayer (its camera UID set and cleared); validation
 and parents; the properties and the packed transition colour; the render
-node's hooks and the OpenMA pairing; the viewport table for 0-4 local
+node's hooks and the OpenMA pairing; a render camera destroyed first being
+forgotten; the viewport table for 0-4 local
 players; the manager's registry, the player slots, the next camera, a
 cut-scene freezing and unfreezing the player; the load log; the
 third-person defaults, Activate's distance (tan 0 as 1), ConfigureForMech,
@@ -308,6 +309,7 @@ integration once G05 and G13 are in.
 | `MACameraNode::beginView` (pairing) | - | openma | a view begun without its end (the preparing of an undrawn game frame) is ended before the next begins |
 | `CameraManager::instance`, `CameraManager::destroy` | - | openma | the singleton when it exists; forgetting it (tests, the soft relaunch) |
 | `asMACamera` | - | openma | the entity as an MACamera (a stand-in is none) |
+| `MACamera::forgetRenderNode` | - | openma | a render camera destroyed before its camera (the scene torn down while the level lives) is forgotten, with the camera's references to the overlays; `~MACameraNode` calls it |
 | `rotateY` (core) | `0x00037d00 Vec3::RotateY` | verified | foundation-owned (core), missing; added with its first user. Math::SinCos (both rounded), x' = c x + s z, z' = c z - s x |
 | `Vec3::nearlyEqual` (core) | `0x0013d790 Vec3::NearlyEqual` | verified | foundation-owned (core): the same rule as MA 0x0004c6d0, which core ports; MACameraPan::UpdateView calls it |
 
@@ -354,6 +356,6 @@ stub (`LoadLog_Record`); `LoadLog::records()` is where it appends.
 
 ## Summary
 
-187 rows (covering the 181 functions and the body without a function):
+188 rows (covering the 181 functions and the body without a function):
 verified 155, fixed 0, deviation 29, inferred 0, open 0,
-openma 3; reassigned 1 (G20); missing 0.
+openma 4; reassigned 1 (G20); missing 0.

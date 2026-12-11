@@ -353,6 +353,22 @@ TEST_F(Cameras, RenderNodeForwardsTheViewHooks) {
     EXPECT_EQ(camera.begins, 3);
 }
 
+// OpenMA: a render camera destroyed before its camera (the scene torn down
+// while the level lives) is forgotten by the camera, overlays included.
+TEST_F(Cameras, RenderNodeGoingFirstIsForgotten) {
+    auto* camera = makeAs<MACamera>("MACamera");
+    camera->setFadeTimes(1.0f, 0.0f);
+    camera->setLetterBoxed(true);
+    ASSERT_TRUE(camera->activate());
+    ASSERT_NE(camera->renderNode(), nullptr);
+    camera->renderNode()->destroyTree();
+    EXPECT_EQ(camera->renderNode(), nullptr);
+    EXPECT_EQ(camera->fadeOverlay(), nullptr);
+    EXPECT_EQ(camera->topBar(), nullptr);
+    camera->onRemove(); // nothing left to take down
+    EXPECT_EQ(CameraManager::get().cameraCount(), 1) << "OnRemove does nothing without a render camera";
+}
+
 // --- CameraManager --------------------------------------------------------------------------------
 
 // MA 0x000dceb0 CameraManager::GetSlotViewport: side by side for two local

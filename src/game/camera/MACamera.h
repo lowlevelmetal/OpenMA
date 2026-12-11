@@ -116,8 +116,7 @@ public:
     // index): the slot kept, the manager activates the camera in it, the start
     // is the game time (as a float), the sequence runs with the list and
     // index kept, the time scale is the slow-motion scale (Timer::SetTimeScale
-    // takes only a positive one), then one view update (slot 24 with the
-    // previous argument register: OpenMA passes 0).
+    // takes only a positive one), then one view update (slot 24 with 0).
     virtual void startSequence(std::int32_t slot, const std::vector<std::uint32_t>* list, std::int32_t index);
     // slot 27 (+0x6c) MA 0x0013fff0 (no Ghidra function; its bytes up to
     // 0x0014004f are also listed as 0x00140000 and FUN_00140010, entry points
@@ -187,6 +186,10 @@ public:
     // World's renderer added to the scene (dynamic), owned by this camera,
     // inactive, with the lens.
     void createRenderCamera();
+    // OpenMA: the render camera went before the camera (the scene torn down
+    // while the level's entities live): the camera lets go of it and of its
+    // own references to the overlays.
+    void forgetRenderNode();
     // MA 0x0013fed0 MACamera::FindEnvironmentUID: the first child of the
     // library's root that is an MAEnvironment becomes +0xd0; the answer is
     // +0xd0 (kept when there is none).
