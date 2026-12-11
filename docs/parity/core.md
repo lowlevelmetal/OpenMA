@@ -108,6 +108,7 @@ precision on GCC x86-64, which the game's PC=53 arithmetic is not).
 | `Transform::getDirectionUp` | `0x001f57d0 Transform::GetPosDir` | verified | flags become exactly 0x400 |
 | `Obb::set`, `setFromAxes`, `setAxisAligned` | `0x001f74e0`, `0x001f7560`, `0x001f8600` | verified | extents of SetFromAxes are the normalizers' lengths as floats |
 | `Obb::transform` | `0x001f75f0` | verified | TransformPoint for the centre, TransformVector and NormalizeCopy for the axes; the first two lengths spilled as floats, the third not |
+| `Obb::corners` | `0x001f71e0` (slot 0 of the box vtables 0x2eba04, 0x2eba0c, 0x2eba14; unnamed) | verified | assembly read: the scaled axes' components spilled as floats but B.z and C.z (left on the x87 stack); of the partial sums, A+B and A-B keep x and y unrounded and spill z, -A+B and -A-B spill x and y and keep z; corners in the order (A+B)-C, (A+B)+C, (A-B)+C, (A-B)-C, (-A+B)-C, (-A+B)+C, (-A-B)+C, (-A-B)-C, the centre added last. Callers: E06's RenderHelper::FillBox (0x00049e60), E07's Volume::ExpandAABB (0x0004d680), G04's MACorporal highest corner (0x000e83e0) |
 | `Obb::intersects` | `0x001f76c0 OBB::Intersects` | verified | 15-axis separating test; every R, \|R\| and projection stored as a float in the original's summation orders; separated only when \|t\| > r (touching intersects) |
 | `Ray::set`, `Ray::pointAt` | `0x001f7d20`, `0x001f7d50` | verified | PointAt spills the z product as a float |
 | `Plane::set` | `0x001f6f40` | verified | |
@@ -144,10 +145,9 @@ this table when E18 was merged.
 | MA | What | Needs |
 | --- | --- | --- |
 | `0x001f76a0`, `0x001f8660` | the box classes' vtable slot 1 (vtables 0x2eba0c, 0x2eba14), the ray and box test without a normal | a port; unit E18's `rayHitsObb` (0x001fa130) computes the same and stands in for it |
-| `0x001f71e0` | the eight corner points of a box, slot 0 of the box vtables 0x2eba04, 0x2eba0c, 0x2eba14 (called through them: unit E07's Volume::ExpandAABB 0x0004d680 calls it through a pending stub) | a port into core's `Obb` |
 | `0x000224d0 LaunchStore::LoadFromLaunchData`, `0x000225c0 Create`, `0x00022660 Get` | reading XGetLaunchInfo's block at boot, the singleton | the app's soft relaunch (it owns where the store comes from) |
 | `0x0001c5f0` FrameClock and `0x0001c560` | the frame clock with its record/playback file | the app's main loop |
 
 ## Summary
 
-verified 71, fixed 2, deviation 5, openma 5 (rows; several rows cover more than one function), missing 4 areas.
+verified 72, fixed 2, deviation 5, openma 5 (rows; several rows cover more than one function), missing 3 areas.

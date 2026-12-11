@@ -3,7 +3,6 @@
 #include "core/X87.h"
 #include "engine/render/mgD3DCamera.h"
 #include "engine/render/mgTexture.h"
-#include "engine/scene/E07Pending.h"
 #include "engine/sprite/Sprite2DMgr.h"
 
 namespace ma::engine {

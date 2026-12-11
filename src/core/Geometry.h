@@ -35,6 +35,11 @@ struct Obb {
     // projection summed in the original's order. True when no axis separates
     // the boxes (touching counts as intersecting).
     bool intersects(const Obb& b) const;
+    // MA 0x001f71e0 (slot 0 of the box vtables 0x2eba04, 0x2eba0c, 0x2eba14):
+    // the eight corners, centre + (+-A +-B +-C) with A, B, C the axes scaled
+    // by their extents, in the order (A+B)-C, (A+B)+C, (A-B)+C, (A-B)-C,
+    // (-A+B)-C, (-A+B)+C, (-A-B)+C, (-A-B)-C.
+    void corners(Vec3 (&out)[8]) const;
 };
 
 // A ray: origin and unit direction.

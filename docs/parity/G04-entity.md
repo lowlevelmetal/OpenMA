@@ -213,9 +213,8 @@ the target's address): G03
 (the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
 damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
 G17/G18/E13 (the terrain, the environment), G11/G13 (the
-path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). One foundation
-piece is stubbed for want of an owner: the OBB corner points (0x001f71e0,
-core's, not ported yet; E07 stubs it too). File::Exists (0x00024920, vfs's
+path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). The OBB corner
+points (0x001f71e0) are core's `Obb::corners`, called directly. File::Exists (0x00024920, vfs's
 `FileManager::exists`) asks the game's file manager, the World's default
 one (`World::defaultFileManager`, which the application sets, as G27's
 MARoot does), since the stub sweep after wave 3; nothing exists without

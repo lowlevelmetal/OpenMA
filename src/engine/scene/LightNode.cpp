@@ -3,7 +3,6 @@
 #include "core/X87.h"
 #include "engine/render/materials/D3DLight.h"
 #include "engine/render/mgD3DRenderer.h"
-#include "engine/scene/E07Pending.h"
 #include "engine/scene/LightGlow.h"
 #include "engine/spatial/BoundingVolume.h"
 #include "fmt/IniFile.h"

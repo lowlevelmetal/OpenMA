@@ -16,10 +16,8 @@
 // textured quads, for the blend mode asked for.
 //
 // The pools' internals (filling, handing out and releasing meshes, the four
-// mesh builders) are unit E04's in the plan; they are reached through
-// engine/sprite/E06Pending.h, and while they are pending no mesh is handed
-// out and nothing is drawn (OpenMA: the original never runs without them).
-// The vertices each call writes are built by the free functions below, which
+// mesh builders) are unit E04's, called directly. The vertices each call
+// writes are built by the free functions below, which
 // the tests check.
 //
 // Frame rate (PLAN 4.11): the 2D layer only draws, in drawn frames; it keeps

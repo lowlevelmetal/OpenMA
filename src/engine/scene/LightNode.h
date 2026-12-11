@@ -22,8 +22,7 @@
 // light's renderer light follows the visible bit in every world-matrix
 // update (ApplyEnable), and the glow's bounding sphere follows the glow.
 //
-// The renderer's light objects are unit E05's; calls into them go through
-// engine/scene/E07Pending.h and E10Pending.h until it lands.
+// The renderer's light objects are unit E05's, called directly.
 
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/SceneNode.h"

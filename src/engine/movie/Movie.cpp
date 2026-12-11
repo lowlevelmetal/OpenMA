@@ -10,7 +10,6 @@
 #include "engine/render/mgTexture.h"
 #include "engine/sound/MulDiv.h"
 #include "engine/sound/SoundMgr.h"
-#include "engine/sprite/E06Pending.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "vfs/FileManager.h"
 #include "vfs/StreamIO.h"

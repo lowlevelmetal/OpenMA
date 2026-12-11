@@ -13,7 +13,6 @@
 #include "engine/render/mgMesh.h"
 #include "engine/render/mgTexture.h"
 #include "engine/render/mgVertexShader.h"
-#include "engine/scene/E07Pending.h"
 #include "fmt/IniFile.h"
 
 #include <string>

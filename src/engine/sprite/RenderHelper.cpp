@@ -7,7 +7,6 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgMesh.h"
-#include "engine/sprite/E06Pending.h"
 #include "engine/sprite/ProcShape.h"
 
 #include <bit>
@@ -287,7 +286,7 @@ void RenderHelper::fillShape(const ProcShape& shape, std::int32_t cols, std::int
 // MA 0x00049e60
 bool RenderHelper::fillBox(const Obb& box, mgMesh** mesh) {
     Vec3 corners[8];
-    e06pending::obbCorners(box, corners);
+    box.corners(corners); // MA 0x001f71e0
     VertexGroup* vertices = nullptr;
     if ((*mesh) != nullptr)
         (*mesh)->vertexData((&vertices)); // slot 8

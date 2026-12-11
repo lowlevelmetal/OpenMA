@@ -66,6 +66,52 @@ void Obb::transform(const Obb& src, const Mat44& m, Obb& dst) {
     dst.extent.z = static_cast<float>(len2 * src.extent.z);
 }
 
+// MA 0x001f71e0 (the boxes' slot 0, unnamed): assembly read. Every scaled
+// axis component is spilled as a float but the z components of B and C,
+// which stay on the x87 stack; of the partial sums A +- B, the x and y of
+// the first two stay unrounded and their z is spilled, the last two the
+// other way round. The centre is added to each stored corner.
+void Obb::corners(Vec3 (&out)[8]) const {
+    const auto f = [](X87 v) { return static_cast<float>(v); };
+    const float ax = f(static_cast<X87>(extent.x) * axis[0].x);
+    const float ay = f(static_cast<X87>(extent.x) * axis[0].y);
+    const float az = f(static_cast<X87>(extent.x) * axis[0].z);
+    const float bx = f(static_cast<X87>(extent.y) * axis[1].x);
+    const float by = f(static_cast<X87>(extent.y) * axis[1].y);
+    const X87 bz = static_cast<X87>(extent.y) * axis[1].z;
+    const float cx = f(static_cast<X87>(extent.z) * axis[2].x);
+    const float cy = f(static_cast<X87>(extent.z) * axis[2].y);
+    const X87 cz = static_cast<X87>(extent.z) * axis[2].z;
+
+    // A + B: x and y unrounded, z spilled.
+    const X87 px = static_cast<X87>(bx) + ax;
+    const X87 py = static_cast<X87>(by) + ay;
+    const float pz = f(bz + az);
+    out[0] = {f(px - cx), f(py - cy), f(pz - cz)};
+    out[1] = {f(px + cx), f(py + cy), f(pz + cz)};
+    // A - B: x and y unrounded, z spilled.
+    const X87 qx = static_cast<X87>(ax) - bx;
+    const X87 qy = static_cast<X87>(ay) - by;
+    const float qz = f(static_cast<X87>(az) - bz);
+    out[2] = {f(qx + cx), f(qy + cy), f(qz + cz)};
+    out[3] = {f(qx - cx), f(qy - cy), f(qz - cz)};
+    // -A + B: x and y spilled, z unrounded.
+    const float rx = f(static_cast<X87>(-ax) + bx);
+    const float ry = f(static_cast<X87>(-ay) + by);
+    const X87 rz = static_cast<X87>(-az) + bz;
+    out[4] = {f(static_cast<X87>(rx) - cx), f(static_cast<X87>(ry) - cy), f(rz - cz)};
+    out[5] = {f(static_cast<X87>(rx) + cx), f(static_cast<X87>(ry) + cy), f(rz + cz)};
+    // -A - B: x and y spilled, z unrounded.
+    const float sx = f(static_cast<X87>(-ax) - bx);
+    const float sy = f(static_cast<X87>(-ay) - by);
+    const X87 sz = static_cast<X87>(-az) - bz;
+    out[6] = {f(static_cast<X87>(sx) + cx), f(static_cast<X87>(sy) + cy), f(sz + cz)};
+    out[7] = {f(static_cast<X87>(sx) - cx), f(static_cast<X87>(sy) - cy), f(sz - cz)};
+    for (Vec3& c : out)
+        c = {f(static_cast<X87>(c.x) + center.x), f(static_cast<X87>(center.y) + c.y),
+             f(static_cast<X87>(center.z) + c.z)};
+}
+
 // MA 0x001f76c0 OBB::Intersects
 bool Obb::intersects(const Obb& b) const {
     const Obb& a = *this;

@@ -9,7 +9,6 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/render/mgMesh.h"
-#include "engine/scene/E07Pending.h"
 #include "engine/scene/SceneQuery.h"
 #include "engine/scene/SceneShaders.h"
 #include "engine/spatial/BoundingVolume.h"

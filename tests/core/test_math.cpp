@@ -490,6 +490,31 @@ TEST(MathGeometry, ObbSetAndTransform) {
     EXPECT_EQ(a.extent, Vec3(1, 2, 3));
 }
 
+// MA 0x001f71e0 the boxes' corner points
+TEST(MathGeometry, ObbCornersInTheOriginalsOrder) {
+    Obb b;
+    b.setAxisAligned({10, 20, 30}, 1, 2, 3);
+    Vec3 c[8];
+    b.corners(c);
+    // (A+B)-C, (A+B)+C, (A-B)+C, (A-B)-C, (-A+B)-C, (-A+B)+C, (-A-B)+C, (-A-B)-C
+    EXPECT_EQ(c[0], Vec3(11, 22, 27));
+    EXPECT_EQ(c[1], Vec3(11, 22, 33));
+    EXPECT_EQ(c[2], Vec3(11, 18, 33));
+    EXPECT_EQ(c[3], Vec3(11, 18, 27));
+    EXPECT_EQ(c[4], Vec3(9, 22, 27));
+    EXPECT_EQ(c[5], Vec3(9, 22, 33));
+    EXPECT_EQ(c[6], Vec3(9, 18, 33));
+    EXPECT_EQ(c[7], Vec3(9, 18, 27));
+
+    // The z of A + B is spilled as a float while B's and C's z stay
+    // unrounded: here that gives 3.7742403, where rounding every product
+    // would give 3.7742405.
+    b.set({0, 0, 0}, {0, 0, 0.88490057f}, {0, 0, 0.47979715f}, {0, 0, 0.84465f}, 7.9724164f, 6.266727f,
+          7.4436913f);
+    b.corners(c);
+    EXPECT_EQ(c[0].z, 3.7742403f);
+}
+
 // MA 0x001f76c0 OBB::Intersects
 TEST(MathGeometry, ObbSeparatingAxes) {
     Obb a;

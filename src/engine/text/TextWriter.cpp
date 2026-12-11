@@ -1,7 +1,6 @@
 #include "engine/text/TextWriter.h"
 
 #include "core/X87.h"
-#include "engine/sprite/E06Pending.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "engine/text/mgFont.h"
 

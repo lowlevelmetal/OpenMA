@@ -4,7 +4,6 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/scene/AnimationMgr.h"
 #include "engine/scene/CameraNode.h"
-#include "engine/scene/E07Pending.h"
 #include "engine/scene/RootNode.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneNodeFactory.h"

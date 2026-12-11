@@ -303,7 +303,7 @@ bool MACorporal::highestCorner(const engine::BoundingVolume* volume, float& out)
     if (!volume || volume->kind() != engine::VolumeKind::Obb)
         return false;
     Vec3 corners[8];
-    pending::OBBVolume_corners(*volume, corners);
+    static_cast<const engine::OBBVolume*>(volume)->world().corners(corners); // +0x14's slot 0, MA 0x001f71e0
     // The first corner replaces -100 unless -100 is greater; each next one
     // replaces the best unless the best is greater (NaN replaces).
     X87 best = -100.0f; // MA 0x002fca24

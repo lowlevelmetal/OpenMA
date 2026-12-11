@@ -12,9 +12,8 @@
 // (G04) use it.
 //
 // Meshes, vertex groups and index lists are unit E04's and materials unit
-// E05's: reached through engine/sprite/E06Pending.h and the renderer (unit
-// E03), they are null while pending, and nothing is built or drawn then.
-// The vertices the builders write are computed by the free functions below,
+// E05's, reached directly and through the renderer (unit E03). The
+// vertices the builders write are computed by the free functions below,
 // which the tests check.
 
 #include "core/Geometry.h"

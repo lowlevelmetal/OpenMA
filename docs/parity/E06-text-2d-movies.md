@@ -19,7 +19,6 @@ glue (MovieManager, BinkMovie on the video module's player, SpriteMovie).
 | `src/engine/sprite/Sprite2DMgr.h/.cpp` | 249 / 540 | P | 0x00047890, 0x00047a20-0x00048e50 |
 | `src/engine/sprite/RenderHelper.h/.cpp` | 206 / 655 | P | 0x00048ec0-0x0004aea0 |
 | `src/engine/sprite/ProcShape.h/.cpp` | 116 / 128 | P | 0x0004af50-0x0004b5b1, vtables 0x2eba30-0x2eba64 |
-| `src/engine/sprite/E06Pending.h/.cpp` | 123 / 217 | O | the unit's calls into units E04, E05, G01 and core (PLAN 4.7) |
 | `src/engine/movie/Movie.h/.cpp` | 306 / 823 | M | 0x00206800-0x00206eb0, 0x00207620-0x00208330, vtables 0x31ad00, 0x31adc8, 0x31aec8 (the copy into the texture and Bink's clock are OpenMA's) |
 | `src/engine/movie/MovieManager.h/.cpp` | 85 / 118 | P | 0x002063f0-0x00206640, 0x002066b0 |
 | `tests/engine/text/test_text.cpp`, `test_retail_text.cpp` | 453 / 141 | O | unit tests; every language's tables and fonts of text.mgf (gated on `OPENMA_GAME_DATA`) |
@@ -81,7 +80,7 @@ slots called) and 0x2eb090 (index lists).
   here with its pool.
 * The sprite layers' internals 0x00046ce0-0x00047970 (the four mesh
   builders, fill, acquire, release, the line mesh, the rotated corners) are
-  unit E04's in the plan; called through `E06Pending.h`.
+  unit E04's in the plan; called directly since E04 landed.
 * fmt ports the format parts of this unit's range: 0x0007ab70 (findGlyph),
   0x0007b620 (Allocate), 0x0007bb40, 0x0007bbc0, 0x0021ccf0 (Find, with the
   hash lookup 0x0021ccb0 and the insert 0x0021cec0), 0x0021c700/0x0021c900's
@@ -217,7 +216,7 @@ time (BinkWait's clock), as in the original.
 | `fillShapeIndices`, `shapeGridIndices` | `0x00049c60` | verified | pseudocode read |
 | `fillShape` | `0x0004a350` | verified | |
 | `drawMeshAt` | `0x00049d60` | verified | assembly read |
-| `fillBox`, `boxVertices`, `boxIndices` | `0x00049e60`, `0x0004a790` | verified | assembly read; the corners (core 0x001f71e0) are pending |
+| `fillBox`, `boxVertices`, `boxIndices` | `0x00049e60`, `0x0004a790` | verified | assembly read; the corners are core's `Obb::corners` (0x001f71e0) |
 | `createColorMaterial`, `colorMaterialState` | `0x0004a250` | verified | assembly read; an inlined SetAlpha with 1/255 (0x002e97f4) |
 | `setWorldFromObb`, `obbWorldMatrix` | `0x0004a3d0` | verified | |
 | `drawObb` | `0x0004a490` | verified | returns true |
@@ -283,7 +282,6 @@ time (BinkWait's clock), as in the original.
 | textures (renderer slots 15, 16) | E04 | fonts load without pages and fail when they have any; Bink movies fail to open; sprite movies' frames do not load |
 | materials (renderer slot 13) and MaterialRenderState's constructor/reset | E05 | the render helper's materials are null |
 | SpriteBatch::Get, RenderHelper::Get | G01 | the singletons as they are (not made) |
-| OBB corner points 0x001f71e0 | core | the boxes' corners collapse to the centre |
 | the movie's sound into the mixer (Bink's DirectSound voices, 0x002cd5a0) | audio/video | the tracks are decoded, routed and set in volume, but not played |
 
 ## Summary
@@ -293,5 +291,5 @@ The resource layer 10 rows: verified 9, deviation 1. Text tables and managers
 verified 14, deviation 1. The 2D layer 20 rows: verified 17, fixed 3. The
 render helper and the shapes 28 rows: verified 27, deviation 1. Movies 24
 rows: verified 19, fixed 1, deviation 4. In all 115 rows: verified 103,
-fixed 4, deviation 8; 4 not ported (library code), 6 missing (other units'
+fixed 4, deviation 8; 4 not ported (library code), 5 missing (other units'
 work).

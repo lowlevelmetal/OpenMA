@@ -4,7 +4,6 @@
 #include "engine/core/FrameHashTable.h"
 #include "engine/scene/AnimNode.h"
 #include "engine/scene/CameraNode.h"
-#include "engine/scene/E07Pending.h"
 #include "engine/scene/FacingNode.h"
 #include "engine/scene/LightNode.h"
 #include "engine/scene/Object3D.h"

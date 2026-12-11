@@ -3,9 +3,8 @@
 // What unit E07 (the scene manager and the scene-node base) holds of other
 // units' classes while they are ported in parallel or later
 // (local/re/port/PLAN.md 4.7): forward declarations of the classes it keeps
-// pointers to, and the plain data it keeps by value. Every call into these
-// classes goes through engine/scene/E07Pending.h until their units land; the
-// unit that ports a class replaces the declaration here with its header.
+// pointers to, and the plain data it keeps by value. The unit that ports a
+// class replaces the declaration here with its header.
 // (The volumes, the frustum test and the spatial databases are unit E18's,
 // engine/spatial; the heaps unit E01's, engine/core/Memory.h.)
 

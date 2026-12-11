@@ -21,7 +21,6 @@ Maps: `local/re/maps/scene.md` 1-4, `vtables.md` 7.1, `census.md` 4.10.
 | `src/engine/scene/VolumeHeap.h/.cpp` | 20 / 29 | P | Volume::operator new (0x4c750) |
 | `src/engine/scene/SceneQuery.h` | 92 | P | the query and result records the node slots read and fill (the collision records and the initialisers are E08's) |
 | `src/engine/scene/SceneTypes.h` | 48 | O | forward declarations of other units' classes (MaterialRenderState comes from E03's header) |
-| `src/engine/scene/E07Pending.h/.cpp` | 74 / 154 | O | the pending stubs (PLAN 4.7) |
 | `src/engine/scene/Blend.h/.cpp` | 27 / 160 | O | blendTransform, isJump (adapted from OpenMM2) for drawing between game frames |
 | `tests/engine/scene/test_scene_{loader,node}.cpp`, `test_retail_scene_nodes.cpp` | 1166 | O | unit tests; `test_retail_scene_nodes.cpp` is gated on `OPENMA_GAME_DATA` (the other tests in the directory are E08's) |
 
@@ -38,8 +37,10 @@ render-state merge (E05). E01's and E18's landed with wave 1 and are called
 directly: the nodes embed E18's `SphereVolume` as their world sphere, own
 their `BoundingVolume`, test rays and frusta with E18's tests and are filed
 in E18's `SDS`. E08's (the scene renderer, the query objects, Object3D)
-landed with wave 2 and are called directly too. The others' calls still go
-through `E07Pending.cpp` and return neutral values: SceneMgr::Init fails at
+landed with wave 2 and are called directly too, as is core's OBB corner
+points (0x001f71e0, `Obb::corners`) since it was ported; no pending stub is
+left. Before that the others' calls went through `E07Pending.cpp` and
+returned neutral values: SceneMgr::Init fails at
 `AnimationMgr::InitGranny` (and shuts down cleanly), and a `.node` file loads
 only when all its sections are `NODE` (22 of Mission01's 381 trees; a
 `3DOBJECT` now stops at its meshes, which the renderer, unit E03, finds). The ported code calls them where
@@ -175,7 +176,6 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | MA | What | Needs |
 | --- | --- | --- |
-| the pending stubs (`E07Pending.cpp`) | the sprite batch (`0x000111d0`, reassigned from G01 to E06); the OBB corner points (core's `0x001f71e0`). E05's, E08's and E10's are replaced (E08's: SceneRenderer, the queries, Object3D, the SceneRenderer's +0x20 setter `0x0021b390`, an ICF body E17 ports as MoeAIBrainRoot::attach) | the owning units; each replaces its stubs |
 | `MaterialRenderState` | the stand-in once in `SceneTypes.h` is now unit E03's struct (`engine/render/MaterialRenderState.h`); its constructor (`0x0003d530`) and Merge (`0x0003d570`) are E05's, called directly since E05 landed (as are the global light's slots) | done |
 | `dumpState` | the field dump of PLAN 4.5 | core's StateWriter (not there yet) |
 
@@ -183,4 +183,4 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 verified 74, fixed 2, deviation 6, inferred 1, open 0, openma 3 (86 rows;
 several rows cover more than one function); 7 rows owned elsewhere, not code
-or reassigned; missing 3.
+or reassigned; missing 2.

@@ -4,7 +4,6 @@
 #include "core/StringUtil.h"
 #include "engine/core/Memory.h"
 #include "engine/scene/Blend.h"
-#include "engine/scene/E07Pending.h"
 #include "engine/scene/SceneNodeFactory.h"
 #include "engine/scene/SceneQuery.h"
 #include "engine/spatial/Frustum.h"
@@ -720,7 +719,8 @@ void SceneNode::expandAabb(const BoundingVolume& volume, Vec3& min, Vec3& max) {
     }
     case VolumeKind::Obb: {
         Vec3 corners[8];
-        pending::obbVolumeCorners(static_cast<const OBBVolume&>(volume), corners);
+        static_cast<const OBBVolume&>(volume).world().corners(
+            corners); // its +0x14 box's slot 0, MA 0x001f71e0
         for (const Vec3& c : corners) {
             for (int i = 0; i < 3; ++i)
                 if (c[i] < min[i])

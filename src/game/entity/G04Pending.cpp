@@ -256,12 +256,4 @@ void RoadDef_parseRoadsSection(std::vector<RoadNode*>& /*nodes*/, std::uint32_t 
     MA_PENDING(0x0011faa0, "RoadDef::ParseRoadsSection");
 }
 
-// --- E04/E06 -------------------------------------------------------------------------------------
-
-void OBBVolume_corners(const engine::BoundingVolume& /*volume*/, Vec3 (&corners)[8]) {
-    MA_PENDING(0x001f71e0, "OBB corner points");
-    for (Vec3& c : corners)
-        c = Vec3{};
-}
-
 } // namespace ma::game::g04_pending

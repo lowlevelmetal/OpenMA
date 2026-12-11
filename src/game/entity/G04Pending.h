@@ -148,9 +148,4 @@ engine::MoePathGraph* MAPathDB_getGraph(void* db, std::int32_t i);
 // (the tools build only; nothing in retail reaches them).
 void RoadDef_parseRoadsSection(std::vector<RoadNode*>& nodes, std::uint32_t ownerUid);
 
-// --- G01: the marker's render helper, and core's OBB corners --------------------------------------
-// MA 0x001f71e0 (core's OBB corner points, not ported yet): the eight
-// corners of an OBB volume's world box.
-void OBBVolume_corners(const engine::BoundingVolume& volume, Vec3 (&corners)[8]);
-
 } // namespace ma::game::g04_pending

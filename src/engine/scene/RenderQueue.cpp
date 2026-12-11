@@ -3,7 +3,6 @@
 #include "engine/core/StlSort.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMesh.h"
-#include "engine/scene/E07Pending.h"
 #include "engine/scene/LightNode.h"
 #include "engine/scene/Object3D.h"
 #include "engine/scene/RenderItem.h"
