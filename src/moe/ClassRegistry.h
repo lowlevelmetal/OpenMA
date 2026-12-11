@@ -28,6 +28,15 @@ const ClassInfo* findClassByName(ClassFamily family, std::string_view name);
 // false for a base id of 0; an id that is not registered is kind of nothing.
 bool isKindOf(ClassFamily family, std::uint32_t classId, std::uint32_t baseId);
 
+// OpenMA: a class of OpenMA's own that the original's registry does not have
+// (the settings screens OpenMA adds to the game's menus, a GoGui dispatch
+// class deriving from one of the original's), so that findClass,
+// findClassByName and isKindOf know it; classTable() stays the original's.
+// `info` must live as long as the process (a static). Adding a class whose
+// id is a registered one's is refused (false), as is a second, different
+// class of the same id; adding the same record again is a no-op (true).
+bool addExtensionClass(const ClassInfo& info);
+
 // The key string of a property hash: a key of the dictionary, or one of the
 // sprintf patterns with its index below kMaxKeyPatternIndex (patterns with
 // two indices: both below kMaxKeyPatternIndex2). OpenMA: the bounds only

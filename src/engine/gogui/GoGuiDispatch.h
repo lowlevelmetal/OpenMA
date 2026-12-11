@@ -145,6 +145,17 @@ public:
     // focus, nothing pressed.
     void removeAllForms();
 
+    // OpenMA (the mouse, GoGuiPointer.h): every component under `point` (the
+    // 640x480 screen) that this screen draws, in drawing order: the
+    // background form's when this screen shows it, then each visible form's
+    // in order, pre-order, a component only while it and every ancestor are
+    // visible (GoGuiComponent::hitTest). The last one is drawn on top.
+    std::vector<GoGuiComponent*> componentsAt(const Vec2& point) const;
+    // OpenMA: the topmost button under `point` that the d-pad could move to:
+    // a button of a visible, enabled listed form, visible and enabled and
+    // not disabled; null when none.
+    GoGuiComponent* buttonAt(const Vec2& point) const;
+
     // MA 0x000693c0 GoGuiDispatch::EnumSystemCommands: the command choices
     // of the editor, "(None)" 0, "<Accept>" 1, "<Reject>" 2, "<Select>" 3,
     // "<Game>" 4, "<Front End>" 5, "<Close Form>" 6 (the builder's slot 2).

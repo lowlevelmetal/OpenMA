@@ -18,6 +18,7 @@
 // class id; onActivate (slot 21) may also answer kActivateHandled.
 
 #include "engine/gogui/GoGuiDispatch.h"
+#include "engine/gogui/GoGuiPointer.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/FrontEndTypes.h"
 #include "input/Channels.h"
@@ -119,6 +120,50 @@ public:
     // to the four handles.
     virtual void bindMenuButtons();
 
+    // --- OpenMA: the mouse (engine/gogui/GoGuiPointer.h) -------------------------------------
+    // The original's menus read only the pads; OpenMA's pointer works every
+    // screen's buttons as the pads do, through the same paths, so a click
+    // does what A does and the screens need nothing of their own:
+    //   * moving over a button focuses it (setFocus, FE_MoveHighlight), as
+    //     moving over what the screen maps to one (pointerFocusAt) does;
+    //   * a left click on a button presses it (setPressed, onHighlight) and
+    //     its release over it activates it as A's release does; on a user
+    //     slider it sets the value under the pointer (dragging moves it); on
+    //     a horizontal barrel it selects the next item; on a barrel's or a
+    //     slider's arrow it steps the linked one that way;
+    //   * a click on the A legend (the button_a sprite and its text) is A on
+    //     the focused button, on the B legend or a right click is B;
+    //   * the wheel over the focused barrel or slider steps it; elsewhere it
+    //     moves the focus up or down (navigatePointer).
+    // Nothing of it runs while the input is locked or the controller-removed
+    // overlay is up, nor on a screen that does not take the pointer.
+
+    // Whether this screen takes the pointer (the HUD does not: there the
+    // mouse aims and fires).
+    virtual bool takesPointer() const { return true; }
+    // The pointer's part of a game frame (update calls it after the pads'
+    // buttons and navigation, unless they answered a command): a command as
+    // processButtons answers one, or 0.
+    virtual std::uint32_t processPointer(const engine::PointerFrame& pointer);
+    // The wheel away from a barrel or slider: the focus one button up (-1)
+    // or down (+1), as the d-pad moves it.
+    virtual void navigatePointer(int step);
+    // Where no button is under the pointer: the button the screen focuses
+    // when the pointer moves or clicks there (OpenMA's option screens: a
+    // row's label focuses its barrel, slider or cell), null for none. A
+    // click there only focuses it.
+    virtual engine::GoGuiComponent* pointerFocusAt(const Vec2& /*point*/) const { return nullptr; }
+    // A's release on the pressed button (ProcessButtons' activation, MA
+    // 0x000869f0): its command, or 0 when it stays on this screen.
+    std::uint32_t activatePressed();
+    // The pointer's back (a right click, the B legend), as B's release in
+    // ProcessButtons (MA 0x000869f0): Reject when the screen can go back and
+    // the back stack has a screen, else 0 (processButtons keeps the
+    // original's own, which also stops there when the screen cannot go back).
+    std::uint32_t requestBack();
+    // What the last game frame took from the pointer.
+    const engine::PointerFrame& pointerFrame() const { return m_pointerFrame; }
+
     // MA 0x000867a0 MAGoGuiDispatch::LoadForm: a form loaded from the file
     // (ObjectDB::LoadFile), its root set, added to this screen and the idle
     // time restarted; null (the form destroyed) when the file gives nothing.
@@ -200,6 +245,12 @@ protected:
     input::MenuRepeat m_repeatLeft;                       // +0x44
     input::MenuRepeat m_repeatRight;                      // +0x48
     engine::GoGuiForm* m_controllerRemovedForm = nullptr; // +0x4c, owned
+
+    // OpenMA: the pointer (not in the original's object).
+    engine::PointerFrame m_pointerFrame;                // taken by this game frame's process
+    engine::GoGuiComponent* m_pointerPressed = nullptr; // the button a left click pressed
+    engine::GoGuiComponent* m_pointerSlider = nullptr;  // the slider being dragged
+    engine::GoGuiComponent* m_pointerLegend = nullptr;  // the legend a left click went down on
 };
 
 } // namespace ma::game

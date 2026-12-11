@@ -5,7 +5,8 @@ Microsoft Game Studios, Xbox, 2002). Goals, in priority order: accuracy and
 preservation of the original game's behaviour, then portability (64-bit Linux
 and Windows), then modern conveniences (any resolution, Vulkan with an OpenGL
 fallback, any frame rate including uncapped, keyboard and mouse, generic
-controllers laid out like the Xbox controller, a settings page).
+controllers laid out like the Xbox controller, OpenMA's options in the game's
+own Options and pause menus).
 
 ## Hard rules
 
@@ -126,7 +127,7 @@ controllers laid out like the Xbox controller, a settings page).
   the original showed or did is an option, off unless chosen.
 - Development aids are `OPENMA_DEBUG_*` environment variables
   (`OPENMA_DEBUG_TIMING`, `OPENMA_DEBUG_HITCHES`, `OPENMA_DEBUG_FIXED_DT`,
-  `OPENMA_DEBUG_SHOT_FRAMES`, `OPENMA_DEBUG_SETTINGS`,
+  `OPENMA_DEBUG_SHOT_FRAMES`,
   `OPENMA_DEBUG_INPUT_PLAYBACK`/`_RECORD`, `OPENMA_DEBUG_XGFX_SHADERS`,
   `OPENMA_DEBUG_XGFX_TRACE=<first>[-<last>]`: every draw of those frames,
   counted by `Present`, with its geometry (every point of a point list),

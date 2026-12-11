@@ -200,10 +200,10 @@ the original's: tests/game/player/test_mouse_aim.cpp).
 | `src/input/Rumble.h` | 79 | P | input |
 | `src/input/Rumble.cpp` | 164 | P | input |
 | `src/input/Recorder.h` | 145 | M | input |
-| `src/input/Recorder.cpp` | 293 | M | input |
+| `src/input/Recorder.cpp` | 292 | M | input |
 | `src/input/InputLayer.h` | 83 | P | input |
 | `src/input/InputLayer.cpp` | 56 | P | input |
-| `src/input/Bindings.h` | 242 | O | input |
+| `src/input/Bindings.h` | 244 | O | input |
 | `src/input/Bindings.cpp` | 524 | O | input |
 | `src/input/VirtualPad.h` | 95 | O | input |
 | `src/input/VirtualPad.cpp` | 203 | O | input |
@@ -211,7 +211,7 @@ the original's: tests/game/player/test_mouse_aim.cpp).
 | `src/input/Pads.cpp` | 245 | O | input |
 | `src/input/MouseAim.h` | 60 | O | input (direct mouse aim) |
 | `src/input/MouseAim.cpp` | 41 | O | input (direct mouse aim) |
-| `src/input/PointerLock.h` | 99 | O | input (pointer lock) |
+| `src/input/PointerLock.h` | 100 | O | input (pointer lock) |
 | `src/input/PointerLock.cpp` | 36 | O | input (pointer lock) |
 | `src/input/ControlsPage.h` | 68 | O | input |
 | `src/input/ControlsPage.cpp` | 636 | O | input |

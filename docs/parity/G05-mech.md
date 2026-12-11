@@ -16,7 +16,7 @@ follows the torso, and the embedded AI brain's hooks (MAMechAIBrain at
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/mech/MAMech.h` | 547 | P | MAMech (0xa18 bytes, 59 slots), the animation table's record, the type and animation indices |
+| `src/game/mech/MAMech.h` | 581 | P | MAMech (0xa18 bytes, 59 slots), the animation table's record, the type and animation indices |
 | `src/game/mech/MAMech.cpp` | 935 | P | the table, lifetime, Validate, Preload, Activate, CopyFromTemplate, the dispatching slots, the messages and damage, the skins, the helpers |
 | `src/game/mech/MAMechMotion.cpp` | 771 | P | Update, the jets and the air control, throttle and turns, the torso, heat, the terrain zones, the jump's reach, the stomp, the building check, the model sync, the sun shadow |
 | `src/game/mech/MAMechAnim.cpp` | 851 | P | the animation choice and rates, the ankles, the falls and the getup, the hit reactions, the footfalls and their effects |

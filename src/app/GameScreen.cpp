@@ -130,8 +130,8 @@ public:
         std::filesystem::create_directories(titleData, ec);
         m_files->mapHostDrive('T', titleData);
         // The profiles' save games (the Xbox's U:), and what a new profile
-        // starts with (the settings page's [Game], the original's values by
-        // default).
+        // starts with ([Game], the Advanced options' New profiles, the
+        // original's values by default).
         const auto saves = paths::userDataDir() / "U";
         std::filesystem::create_directories(saves, ec);
         game::savegames::setFolder(saves);
@@ -206,7 +206,7 @@ public:
     bool usesScene() const override { return true; }
 
     // The game's renderer holds its device resources for the whole run (as
-    // the original's did): another backend chosen on the settings page waits
+    // the original's did): another backend chosen in the Video options waits
     // for the next start.
     bool releaseRenderer(Context&) override { return !m_main; }
 

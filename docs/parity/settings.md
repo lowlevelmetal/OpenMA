@@ -1,11 +1,16 @@
-# Parity: settings (the settings page and the values it keeps)
+# Parity: settings (OpenMA's options and the values they keep)
 
 ## Scope
 
-- `src/ui/` (class **O**): OpenMA's settings page (`SettingsPage`, `SettingsWidgets`,
-  `OptionModel`, `VideoTab`, `StandardTabs`). The original has no settings page; its own
-  options live in its front end (Volume, Controller Options, Controller Configuration,
-  Difficulty), which is ported with the game.
+- `src/ui/` (class **O**): OpenMA's settings model (`SettingsModel`, the pages' rows in
+  `SettingsPages`, `OptionModel`, the mouse's and the vibration's rows `ControlsOptions`
+  that the Keyboard & Mouse page lists, the key bindings' capture `BindingCapture`, the debug
+  overlays `DebugOverlays`). The original has no settings page; its own options live in its
+  front end (Volume, Controller Options, Controller Configuration, Difficulty), which is
+  ported with the game. OpenMA's pages are shown by screens added to that front end's
+  Options menu and to the pause menu (`game/frontend/OpenMAMenus`, built from the original's
+  own GoGui components; see [G33](G33-campaign-menus.md) and [G32](G32-frontend-core.md)):
+  there is no settings overlay (the F2 / Guide page of earlier versions is gone).
 - `src/core/GameSettings.*` (class **M**): the `[Audio]`, `[Game]` and `[Advanced]` sections
   of `openma.ini`. OpenMA-only storage, but its defaults are the original's and are checked
   against the executable below.
@@ -30,7 +35,7 @@ Options menus' forms (`Common.mgf` `Menus\Volume\Volume.ggf`, `Menus\ControllerO
 | `settings::Audio::volume` defaults | `0x000cc190 Game::Init` | verified | With no volumes saved (GetVolumes fails on a new console) Game::Init saves and applies SFX 0xcf3c, Music 0xe79d, Speech 0xcf3c (assembly checked: the three stores, then SetMasterVolume for types 0, 2, 1). These are the first volumes ever heard. 0xcf3c and 0xe79d are positions 17 and 19 of the Volume menu's 22-position sliders (below). Shown as 81%, 81%, 90%. |
 | (not used) | `0x0002f9d0 SoundMgr::SoundMgr` | verified | Its master volumes 0xc000 / 0xffff / 0x8000 (SFX, Speech, Music) are overwritten by Game::Init before any sound plays, so they are not the defaults the player meets. |
 | `settings::Audio` storage (`[Audio] SfxVolume`, `SpeechVolume`, `MusicVolume`) | `0x000cbf60 GlobalSettings::GetVolumes`, `0x000cbfb0 GlobalSettings::SetVolumes` | deviation | The original keeps the three volumes in `T:\GlobalSettings.dat` (order SFX, Music, Speech); OpenMA keeps them in openma.ini as the shortest percentage that reads back to the same engine value (`formatVolumePercent`), so every value 0..0xffff survives a save exactly. |
-| `ui` volume sliders | `0x000a2f40 MAMenuVolume::Update`, `0x000a3020 MAMenuVolume::Helper_a3020` (slider setup), `0x000a9c10 MAComponentSlider::LoadProperties` | deviation | The original's sliders have 22 positions (`NumValues` 22 for each slider in the retail `Volume.ggf`): value = position / 21.0f (`0x000a88a0`), volume = ftol(value * 65535.0f) (`MAMenuVolume::Update`, constant 0x477fff00); a volume is put back on the nearest position, ftol(volume * (1/65535) * 21 + 0.5) (`0x000a8990`). The menu lists SOUND, MUSIC, SPEECH (form order; slider components 1, 2, 3 set types 0, 2, 1), and so does the Audio tab. The page's sliders set any value and step by whole percentages; the original's own Volume menu is ported with the front end. |
+| `ui` volume sliders | `0x000a2f40 MAMenuVolume::Update`, `0x000a3020 MAMenuVolume::Helper_a3020` (slider setup), `0x000a9c10 MAComponentSlider::LoadProperties` | deviation | The original's sliders have 22 positions (`NumValues` 22 for each slider in the retail `Volume.ggf`): value = position / 21.0f (`0x000a88a0`), volume = ftol(value * 65535.0f) (`MAMenuVolume::Update`, constant 0x477fff00); a volume is put back on the nearest position, ftol(volume * (1/65535) * 21 + 0.5) (`0x000a8990`). The menu lists SOUND, MUSIC, SPEECH (form order; slider components 1, 2, 3 set types 0, 2, 1). OpenMA's options leave these three to the original's own Volume menu (ported with the front end); OpenMA's MASTER VOLUME slider (Advanced) is a copy of that menu's slider with the same 22 positions, 100 / 21 percent apart. |
 | `settings::Audio::masterVolume` | none | openma | Scales the three channels; the Xbox left the overall level to the television. Default 100%. |
 | `settings::Audio::speakers`, `device` | none | openma | Output choices of a PC. Default stereo, the system's device. |
 | `settings::Audio::language` | `0x00201190 GetGameLanguage` | deviation | The original derives the language from the console's game region and language: 1 English on every North American console (region 1) whatever its language; on a Japanese one 2 Japanese unless set to English; on a European one 3 German or 4 French when the console is set to it, else English (names from `0x00201200 GetLanguageName`; the disc's XBE is for North America and Europe, regions 0x5). OpenMA lets the player choose English, French or German, the three voice banks on the disc (`SFX_<language>.d1Bank`; Japanese has text but no voices). Default English, the North American answer. Read at start. |

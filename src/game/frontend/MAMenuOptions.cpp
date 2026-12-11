@@ -5,6 +5,7 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "game/frontend/G33Pending.h"
+#include "game/frontend/OpenMAMenus.h"
 #include "game/gui/MAComponentCycle.h"
 
 namespace ma::game {
@@ -51,8 +52,11 @@ const moe::ClassInfo& MAMenuOptions::runtimeClass() const {
 
 // MA 0x000a3af0 MAMenuOptions::Open
 void MAMenuOptions::open() {
-    if (m_form == nullptr)
+    if (m_form == nullptr) {
         m_form = loadForm("menus\\Options\\Options.ggf");
+        // OpenMA: its own option screens (VIDEO, KEYBOARD & MOUSE, ADVANCED) after the original's buttons.
+        openma_menus::addOptionsEntries(m_form);
+    }
     MAGoGuiDispatch::open();
     focusFirstComponent();
 }

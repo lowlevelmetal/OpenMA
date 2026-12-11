@@ -151,6 +151,8 @@ struct MouseSettings {
     bool invertY = false;    // moving the mouse forward pushes the stick down
     // Relative motion straight from the device (no system acceleration).
     bool rawInput = true;
+
+    bool operator==(const MouseSettings&) const = default;
 };
 
 const char* mouseAimModeName(MouseAimMode mode);

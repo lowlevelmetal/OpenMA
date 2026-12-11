@@ -1,11 +1,12 @@
-// The settings page's option rows (ui/OptionModel.h): values clamped and snapped as shown, defaults, reset,
-// rows that are switched off, rows bound to fields.
+// OpenMA's settings rows (ui/OptionModel.h): values clamped and snapped as shown, defaults, reset, rows that
+// are switched off, rows bound to fields, a slider's positions in a menu, the values' texts.
 #include "ui/OptionModel.h"
 
 #include <gtest/gtest.h>
 
 #include <cmath>
 #include <limits>
+#include <string>
 
 using namespace ma::ui;
 
@@ -103,13 +104,16 @@ TEST(OptionModel, ListFindsResetsAndReportsDefaults) {
     list.toggleOf("flag", "Flag", flag, false);
     list.slider(
         "scale", "Scale", 0.5f, 2.0f, 0.0f, "%.2f", [&] { return scale; }, [&](float x) { scale = x; }, 1.0f);
-    bool customDrawn = false;
-    list.custom([&](Rows&) {
-        customDrawn = true;
-        return false;
-    });
+    bool acted = false;
+    list.action("act", "Act", [&] { acted = true; });
+    list.text("info", "Info", [] { return std::string("value"); });
 
-    EXPECT_EQ(list.options().size(), 3u); // sections and custom rows are no options
+    EXPECT_EQ(list.options().size(), 3u); // sections, actions and texts keep no value
+    EXPECT_EQ(list.rows().size(), 6u);
+    ASSERT_NE(list.find("info"), nullptr);
+    EXPECT_EQ(list.find("info")->valueText(), "value");
+    EXPECT_FALSE(list.find("info")->focusable());
+    EXPECT_TRUE(list.find("act")->focusable());
     ASSERT_NE(list.find("flag"), nullptr);
     EXPECT_EQ(list.find("flag")->label, "Flag");
     EXPECT_EQ(list.find("missing"), nullptr);
@@ -121,7 +125,7 @@ TEST(OptionModel, ListFindsResetsAndReportsDefaults) {
     EXPECT_FLOAT_EQ(scale, 1.0f);
     EXPECT_TRUE(list.allDefault());
     EXPECT_FALSE(list.resetAll()); // nothing left to change
-    EXPECT_FALSE(customDrawn);     // reset never draws
+    EXPECT_FALSE(acted);           // reset runs no action
 }
 
 TEST(OptionModel, ReturnedRowsStayValidAsRowsAreAdded) {
@@ -133,4 +137,45 @@ TEST(OptionModel, ReturnedRowsStayValidAsRowsAreAdded) {
     first.nextStart = true;
     ASSERT_NE(list.find("a"), nullptr);
     EXPECT_TRUE(list.find("a")->nextStart);
+}
+
+// A slider in a menu: its step's positions (at most Option::kMaxSliderPositions), the nearest to its value,
+// and each position's value (the last exactly the maximum).
+TEST(OptionModel, SliderPositionsForMenus) {
+    float v = 1.0f;
+    OptionList list;
+    Option& gamma = list.slider(
+        "gamma", "Gamma", 0.5f, 2.0f, 0.05f, "%.2f", [&] { return v; }, [&](float x) { v = x; }, 1.0f);
+    EXPECT_EQ(gamma.positions(), 31);
+    EXPECT_EQ(gamma.position(), 10);
+    EXPECT_FLOAT_EQ(gamma.positionValue(0), 0.5f);
+    EXPECT_FLOAT_EQ(gamma.positionValue(30), 2.0f);
+    EXPECT_TRUE(gamma.assign(gamma.positionValue(20)));
+    EXPECT_NEAR(v, 1.5f, 1e-5f);
+    EXPECT_EQ(gamma.valueText(), "1.50");
+    // A step finer than the menu can show: the most positions over the range.
+    Option& fine = list.slider(
+        "fine", "Fine", 0.0f, 1.0f, 0.001f, "%.3f", [&] { return v; }, [&](float x) { v = x; }, 0.0f);
+    EXPECT_EQ(fine.positions(), Option::kMaxSliderPositions);
+    // The original's 22 volume positions, 100 / 21 apart.
+    float volume = 100.0f;
+    Option& master = list.slider(
+        "master", "Master", 0.0f, 100.0f, 100.0f / 21.0f, "%.0f%%", [&] { return volume; },
+        [&](float x) { volume = x; }, 100.0f);
+    EXPECT_EQ(master.positions(), 22);
+    EXPECT_EQ(master.position(), 21);
+    EXPECT_EQ(master.valueText(), "100%");
+}
+
+TEST(OptionModel, ValueTexts) {
+    EXPECT_EQ(formatValue("%.2f", 1.0f), "1.00");
+    EXPECT_EQ(formatValue("%.0f%%", 80.95f), "81%");
+    EXPECT_EQ(formatValue("%.2f s", 0.05f), "0.05 s");
+    EXPECT_EQ(formatValue("x %d", 3.0f), "x %d"); // only %f is a value
+    int index = 1;
+    OptionList list;
+    Option& c = list.choice("c", "C", {"Red", "Green"}, [&] { return index; }, [&](int i) { index = i; }, 0);
+    EXPECT_EQ(c.valueText(), "Green");
+    bool on = true;
+    EXPECT_EQ(list.toggleOf("t", "T", on, false, {}, "No", "Yes").valueText(), "Yes");
 }

@@ -182,6 +182,15 @@ projection within one double ulp of it could differ).
 | --- | --- | --- | --- |
 | `registerE14` | `0x002345c0 StaticInit_Register_GoGuiDispatch`, `0x002345e0 StaticInit_Register_GoGuiComponent`, `0x00234600 StaticInit_Register_GoGuiRootComponent` | verified | the three factories (the class table is B01's) |
 
+### OpenMA additions (the mouse in the menus, OpenMA's own screens)
+
+| OpenMA | MA | Verdict | Notes |
+| --- | --- | --- | --- |
+| `GoGuiDispatch::componentsAt`, `buttonAt` | none (the original's menus read only the pads) | openma | the components under a point of the 640x480 screen in drawing order (the background form's, then each visible form's, pre-order, a subtree only while its root is visible; `hitTest` without the editor's handles); the topmost button of an enabled form that is enabled and not disabled |
+| `GoGuiPointer` (`GoGuiPointer.h`) | none | openma | the mouse between drawn and game frames: position (640x480), presses, releases, right releases and wheel notches since the last game frame took them; dropped after 0.25 s without a game frame; unavailable while a recording plays back, a binding is captured, the window is in the background or the game has captured the mouse (the last position kept: back where it was is not a move that takes the focus; `place` puts it where the cursor was set as the game lets the mouse go for a menu, without a move) |
+| `cloneComponent`, `offsetComponentTree`, `findComponentNamed` (`GoGuiClone.h`) | the classes' SaveProperties / LoadProperties (`0x00069dd0`, `0x0006aa10` and each MA class's) | openma | a copy of a loaded component (and its subtree) in another form: the class made by id through the registry (`DBNodeDB::createNode`, a fresh id), its saved properties without the tree links and stream id loaded back; OpenMA's option screens copy the original's rows this way |
+| `GoGuiManager::registerOpenMADispatch` | `0x00068530 GoGuiManager::FindOrCreateDispatch` | openma | screen classes of OpenMA's own (not in the original's class table, `moe::addExtensionClass`): findOrCreateDispatch makes them when the registry has no factory for the id; the original's classes and their ids are untouched |
+
 ### Not code, or reassigned
 
 | MA | What |
@@ -215,7 +224,7 @@ Nothing: every function of the unit is ported or reassigned.
 
 ## Summary
 
-verified 57, fixed 0, deviation 7, inferred 0, open 0, openma 2 (rows;
+verified 57, fixed 0, deviation 7, inferred 0, open 0, openma 6 (rows;
 several rows cover more than one function); 90 of the unit's 92 functions
 ported, `0x000699ee` padding, `0x000681d0` reassigned to E13; missing 0
 (the vector length the d-pad search ranks by, `0x00037c20`, was a pending

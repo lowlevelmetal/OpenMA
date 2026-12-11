@@ -1,6 +1,7 @@
 #include "game/frontend/MAGoGuiDispatch.h"
 
 #include "core/Scalar.h"
+#include "core/StringUtil.h"
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
@@ -11,9 +12,18 @@
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/MenuInput.h"
 #include "game/gui/ControllerMonitor.h"
+#include "game/gui/MAComponentCycle.h"
+#include "game/gui/MAComponentCycleArrow.h"
+#include "game/gui/MAComponentImage.h"
+#include "game/gui/MAComponentSlider.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/World.h"
 #include "input/Channels.h"
+
+#include <algorithm>
+#include <cstdlib>
+#include <utility>
+#include <vector>
 
 namespace ma::game {
 
@@ -92,6 +102,11 @@ const moe::ClassInfo& MAGoGuiDispatch::runtimeClass() const {
 
 // MA 0x00086270 MAGoGuiDispatch::Process
 std::uint32_t MAGoGuiDispatch::process() {
+    // OpenMA: the pointer's game frame (GoGuiPointer.h): what it did since the last one, taken whether or not
+    // this screen uses it, so that nothing waits for a later screen; and whether the current screen is a menu
+    // that takes it.
+    m_pointerFrame = engine::GoGuiPointer::take();
+    engine::GoGuiPointer::setMenuWantsPointer(takesPointer());
     checkControllers();                     // slot 19
     const std::uint32_t command = update(); // slot 5
     if (m_controllerRemoved) {
@@ -308,6 +323,7 @@ std::uint32_t MAGoGuiDispatch::processButtons() {
         ChatterBox::get()->playEvent(("FE_Back"), nullptr, false);
     if ((m_faceButtons && released(m_b)) || released(m_back)) {
         notifyCommand(engine::kCommandReject, nullptr);
+        // A screen that cannot go back ends the buttons here: an A or Start of the same frame is not taken.
         if (!canGoBack()) // slot 20
             return engine::kCommandNone;
         if (m_manager != nullptr && m_manager->requestPop())
@@ -327,22 +343,241 @@ std::uint32_t MAGoGuiDispatch::processButtons() {
                 break;
             }
         }
-        GoGuiComponent* button = m_pressed;
-        if (button != nullptr) {
-            std::uint32_t command = onActivate(button); // slot 21
-            if (command == kActivateHandled) {
-                clearPressed();
-                onHighlight(button, false);
-            } else {
-                notifyCommand(engine::kCommandSelect, button);
-                onAccept(button); // slot 11
-                clearPressed();
-                onHighlight(button, false);
-                if (command == engine::kCommandNone)
-                    command = button->activateCommand(); // +0x90
-                if (command != engine::kCommandReject || canGoBack())
-                    return command;
+        if (const std::uint32_t command = activatePressed(); command != engine::kCommandNone)
+            return command;
+    }
+    return engine::kCommandNone;
+}
+
+// OpenMA: the pointer's back (a right click, the B legend), as ProcessButtons' (MA 0x000869f0) for B or Back
+// let go.
+std::uint32_t MAGoGuiDispatch::requestBack() {
+    notifyCommand(engine::kCommandReject, nullptr);
+    if (!canGoBack()) // slot 20
+        return engine::kCommandNone;
+    if (m_manager != nullptr && m_manager->requestPop())
+        return engine::kCommandReject;
+    return engine::kCommandNone;
+}
+
+// ProcessButtons' activation (MA 0x000869f0, A or Start let go), shared with the pointer's (OpenMA).
+std::uint32_t MAGoGuiDispatch::activatePressed() {
+    GoGuiComponent* button = m_pressed;
+    if (button == nullptr)
+        return engine::kCommandNone;
+    std::uint32_t command = onActivate(button); // slot 21
+    if (command == kActivateHandled) {
+        clearPressed();
+        onHighlight(button, false);
+        return engine::kCommandNone;
+    }
+    notifyCommand(engine::kCommandSelect, button);
+    onAccept(button); // slot 11
+    clearPressed();
+    onHighlight(button, false);
+    if (command == engine::kCommandNone)
+        command = button->activateCommand(); // +0x90
+    if (command != engine::kCommandReject || canGoBack())
+        return command;
+    return engine::kCommandNone;
+}
+
+// --- OpenMA: the pointer ---------------------------------------------------------------------------
+
+namespace {
+
+MAComponentCycleArrow* asCycleArrow(GoGuiComponent* c) {
+    return c != nullptr && c->isKindOf(MAComponentCycleArrow::staticClassId())
+               ? static_cast<MAComponentCycleArrow*>(c)
+               : nullptr;
+}
+
+MAComponentSliderArrow* asSliderArrow(GoGuiComponent* c) {
+    return c != nullptr && c->isKindOf(MAComponentSliderArrow::staticClassId())
+               ? static_cast<MAComponentSliderArrow*>(c)
+               : nullptr;
+}
+
+// The legend a component belongs to: 'A' or 'B' for a button_a / button_b image, its text child or the
+// text it is the child of (the forms' "Button A" with its text, MAFrontEnd::CreateButtonLegend's text with
+// its image), 0 otherwise.
+char legendOf(GoGuiComponent* c) {
+    const auto imageLegend = [](GoGuiComponent* image) -> char {
+        const MAComponentImage* i = MAComponentImage::from(image);
+        if (i == nullptr)
+            return 0;
+        if (str::iendsWith(i->textureName(), "button_a.tif"))
+            return 'A';
+        if (str::iendsWith(i->textureName(), "button_b.tif"))
+            return 'B';
+        return 0;
+    };
+    if (c == nullptr)
+        return 0;
+    if (const char l = imageLegend(c))
+        return l;
+    if (const char l = imageLegend(GoGuiComponent::fromNode(c->parent())))
+        return l;
+    for (engine::DBNode* child = c->child(); child != nullptr; child = child->sibling())
+        if (const char l = imageLegend(GoGuiComponent::fromNode(child)))
+            return l;
+    return 0;
+}
+
+// A slider's value under the pointer's x (its positions across its viewport).
+float sliderValueAt(const MAComponentSlider& slider, float x) {
+    const engine::GoGuiRect r = slider.viewport();
+    if (r.width <= 1)
+        return slider.value();
+    return std::clamp((x - static_cast<float>(r.x)) / static_cast<float>(r.width - 1), 0.0f, 1.0f);
+}
+
+} // namespace
+
+void MAGoGuiDispatch::navigatePointer(int step) {
+    if (step == 0)
+        return;
+    GoGuiComponent* focus = m_focus;
+    if (focus == nullptr) {
+        focusFirstComponent();
+        return;
+    }
+    const Vec3 direction{0.0f, step < 0 ? -1.0f : 1.0f, 0.0f};
+    onNavigate(&direction, 0); // slot 10
+    GoGuiComponent* next = findComponentInDirection(focus, direction);
+    if (next == nullptr || next == focus)
+        return;
+    setFocus(next, 1);
+    ChatterBox::get()->playEvent(("FE_MoveHighlight"), nullptr, false);
+}
+
+std::uint32_t MAGoGuiDispatch::processPointer(const engine::PointerFrame& p) {
+    if (!p.available) {
+        m_pointerPressed = nullptr;
+        m_pointerSlider = nullptr;
+        m_pointerLegend = nullptr;
+        return engine::kCommandNone;
+    }
+    const bool acted =
+        p.moved || p.leftPresses > 0 || p.leftReleases > 0 || p.rightReleases > 0 || p.wheel != 0;
+    if (acted)
+        g_lastInputTime = gameTimeMs(); // the attract mode's idle time, as the pads' input restarts it
+    GoGuiComponent* hover = buttonAt(p.position);
+    // What the pointer is over: a button, else what the screen gives the focus to there (a row's label).
+    GoGuiComponent* target = hover != nullptr ? hover : pointerFocusAt(p.position);
+    // Hovering moves the focus (only when the pointer moves, so that it does not take the focus back from
+    // the d-pad).
+    if (p.moved && target != nullptr && target != m_focus && m_pressed == nullptr) {
+        setFocus(target, 1);
+        ChatterBox::get()->playEvent(("FE_MoveHighlight"), nullptr, false);
+    }
+    // A slider being dragged follows the pointer.
+    if (MAComponentSlider* slider = MAComponentSlider::from(m_pointerSlider); slider != nullptr && p.leftDown)
+        slider->setValueSnapped(sliderValueAt(*slider, p.position.x));
+
+    for (int i = 0; i < p.leftPresses; ++i) {
+        const std::vector<GoGuiComponent*> hits = componentsAt(p.position);
+        GoGuiComponent* top = hits.empty() ? nullptr : hits.back();
+        // An arrow steps the barrel or slider it is linked to.
+        if (const MAComponentCycleArrow* arrow = asCycleArrow(top)) {
+            if (MAComponentCycle* barrel = MAComponentCycle::from(arrow->linked())) {
+                if (barrel->isButton() && barrel->state() != GoGuiComponent::kStateDisabled) {
+                    setFocus(barrel, 1);
+                    arrow->upArrow() ? barrel->selectPrevious() : barrel->selectNext();
+                }
             }
+            continue;
+        }
+        if (const MAComponentSliderArrow* arrow = asSliderArrow(top)) {
+            if (MAComponentSlider* slider = MAComponentSlider::from(arrow->linked())) {
+                if (slider->isButton() && slider->state() != GoGuiComponent::kStateDisabled) {
+                    setFocus(slider, 1);
+                    slider->step(arrow->upArrow() ? -1 : 1);
+                }
+            }
+            continue;
+        }
+        if (hover == nullptr) {
+            // A legend acts on its release.
+            for (auto it = hits.rbegin(); it != hits.rend() && m_pointerLegend == nullptr; ++it)
+                if (legendOf(*it) != 0)
+                    m_pointerLegend = *it;
+            // A click on what the screen focuses there (a row's label) focuses it, and does nothing else.
+            if (m_pointerLegend == nullptr && target != nullptr && target != m_focus && m_pressed == nullptr) {
+                setFocus(target, 1);
+                ChatterBox::get()->playEvent(("FE_MoveHighlight"), nullptr, false);
+            }
+            continue;
+        }
+        if (hover != m_focus)
+            setFocus(hover, 1);
+        if (MAComponentSlider* slider = MAComponentSlider::from(hover);
+            slider != nullptr && slider->sliderType() <= 1) {
+            m_pointerSlider = slider;
+            slider->setValueSnapped(sliderValueAt(*slider, p.position.x));
+            continue;
+        }
+        if (MAComponentCycle* barrel = MAComponentCycle::from(hover);
+            barrel != nullptr && !barrel->vertical()) {
+            barrel->selectNext();
+            continue;
+        }
+        if (m_pressed == nullptr && setPressed(hover)) {
+            m_pointerPressed = hover;
+            onHighlight(hover, true); // slot 18
+        }
+    }
+    std::uint32_t command = engine::kCommandNone;
+    for (int i = 0; i < p.leftReleases && command == engine::kCommandNone; ++i) {
+        m_pointerSlider = nullptr;
+        if (GoGuiComponent* legend = std::exchange(m_pointerLegend, nullptr)) {
+            const std::vector<GoGuiComponent*> hits = componentsAt(p.position);
+            const bool over =
+                std::ranges::any_of(hits, [&](GoGuiComponent* c) { return legendOf(c) == legendOf(legend); });
+            if (!over)
+                continue;
+            if (legendOf(legend) == 'B') {
+                if (m_backSound)
+                    ChatterBox::get()->playEvent(("FE_Back"), nullptr, false);
+                command = requestBack();
+            } else if (m_focus != nullptr && m_pressed == nullptr && setPressed(m_focus)) {
+                m_activePort = p.port;
+                onHighlight(m_focus, true);
+                command = activatePressed();
+            }
+            continue;
+        }
+        GoGuiComponent* pressed = std::exchange(m_pointerPressed, nullptr);
+        if (pressed == nullptr || pressed != m_pressed)
+            continue;
+        if (buttonAt(p.position) != pressed) {
+            clearPressed();
+            onHighlight(pressed, false);
+            continue;
+        }
+        m_activePort = p.port; // the keyboard and mouse's port, as A's release gives the pad's
+        command = activatePressed();
+    }
+    if (command != engine::kCommandNone)
+        return command;
+    if (p.rightReleases > 0) {
+        if (m_backSound)
+            ChatterBox::get()->playEvent(("FE_Back"), nullptr, false);
+        if (const std::uint32_t back = requestBack(); back != engine::kCommandNone)
+            return back;
+    }
+    if (p.wheel != 0) {
+        // Over the focused barrel or slider the wheel steps it; anywhere else it moves the focus.
+        GoGuiComponent* focus = buttonAt(p.position) == m_focus ? m_focus : nullptr;
+        MAComponentCycle* barrel = MAComponentCycle::from(focus);
+        MAComponentSlider* slider = MAComponentSlider::from(focus);
+        for (int n = 0; n < std::abs(p.wheel); ++n) {
+            if (barrel != nullptr && !barrel->vertical())
+                p.wheel > 0 ? barrel->selectNext() : barrel->selectPrevious();
+            else if (slider != nullptr && slider->sliderType() <= 1)
+                slider->step(p.wheel > 0 ? 1 : -1);
+            else
+                navigatePointer(p.wheel > 0 ? -1 : 1);
         }
     }
     return engine::kCommandNone;
@@ -362,6 +597,14 @@ std::uint32_t MAGoGuiDispatch::update() {
                 return command;
             }
             handleNavigation(); // slot 25
+            // OpenMA: the mouse, after the pads (GoGuiPointer.h).
+            if (takesPointer()) {
+                if (const std::uint32_t command = processPointer(m_pointerFrame);
+                    command != engine::kCommandNone) {
+                    GoGuiDispatch::update();
+                    return command;
+                }
+            }
         }
     } else {
         handleControllerRemoved();

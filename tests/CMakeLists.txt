@@ -31,6 +31,10 @@ foreach(module IN LISTS OPENMA_MODULES)
         # runtime transcendental function.
         target_compile_definitions(test_core PRIVATE OPENMA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
     endif()
+    if(module STREQUAL "app")
+        # app/test_settings_access reads the sources: no key or gamepad button opens a settings overlay.
+        target_compile_definitions(test_app PRIVATE OPENMA_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
+    endif()
     gtest_discover_tests(test_${module} DISCOVERY_MODE PRE_TEST)
 endforeach()
 

@@ -77,12 +77,15 @@ The game reads the pads once per game frame (`Input::Update`, MA
 game frame reads cover every drawn frame since the game frame before
 (`Pads::sample`, section 3.3): the mouse's speed over that whole time and
 every button held at any of those samples. While OpenMA's pause holds (no
-game frames) nothing is kept: what was pressed on the settings page (its
-gamepad navigation) does not reach the first game frame after it.
+game frames) nothing is kept: what was pressed meanwhile does not reach
+the first game frame after it. The mouse in the menus
+(`engine/gogui/GoGuiPointer.h`) follows the same rule: its clicks and wheel
+turns since the last game frame are taken by the next one, and dropped when
+none comes within a quarter of a second.
 
 ### Pause, background, minimised, slow machines, blocking work
 
-* OpenMA's pause (the settings page, the window in the background with
+* OpenMA's pause (the window in the background with
   `[Game] PauseInBackground`) stops the GameClock: no game frames, the real
   time is not counted, alpha is frozen, the picture stays.
 * Minimised, the loop sleeps without drawing or advancing the clock.

@@ -15,8 +15,8 @@ struct Index {
     std::unordered_map<std::string_view, const ClassInfo*> byName[2];
 };
 
-const Index& index() {
-    static const Index idx = [] {
+Index& index() {
+    static Index idx = [] {
         Index i;
         for (const auto& c : classTable()) {
             const auto f = static_cast<std::size_t>(c.family);
@@ -57,6 +57,18 @@ const std::unordered_map<std::uint32_t, std::string>& patternKeys() {
 }
 
 } // namespace
+
+bool addExtensionClass(const ClassInfo& info) {
+    Index& idx = index();
+    const auto f = static_cast<std::size_t>(info.family);
+    if (const auto it = idx.byId[f].find(info.id); it != idx.byId[f].end())
+        return it->second == &info;
+    if (idx.byName[f].contains(info.name))
+        return false;
+    idx.byId[f].emplace(info.id, &info);
+    idx.byName[f].emplace(info.name, &info);
+    return true;
+}
 
 const ClassInfo* findClass(ClassFamily family, std::uint32_t id) {
     const auto& m = index().byId[static_cast<std::size_t>(family)];

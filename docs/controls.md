@@ -26,7 +26,7 @@ virtual Xbox controller.
 
 Devices on one port are merged: buttons by OR, the analog buttons and
 each stick axis by the larger value. A gamepad can be given a fixed port
-(or none) on the Controls tab; the others take the free ports in the order
+(or none) in the KEYBOARD & MOUSE options; the others take the free ports in the order
 they were connected. Two pads of the same model are told apart by their
 connection order. The keyboard and mouse can move to another port or to
 none.
@@ -103,7 +103,7 @@ would make 41% faster than the stick can.
 
 The mouse's buttons, its wheel and its motion reach the controller only
 while the game has captured the mouse (below); in the menus the mouse is
-the menus' (`InputLayer::pointer()`).
+the menus' (below).
 
 ### Pointer lock
 
@@ -123,7 +123,8 @@ mouse's motion is unbounded (`input::PointerLock`, applied by
   0) and has its camera,
 * no loading screen or modal dialog is up (their pictures come outside the
   drawn frames: `pictureOutsideDrawFrame` lets the mouse go at once),
-* OpenMA's own interface does not hold the game (`Context::gamePaused`),
+* the game is not standing still in the background ([Game]
+  PauseInBackground, `Context::gamePaused`),
 * the keyboard and mouse feed a port, no input recording plays back, and
   `OPENMA_DEBUG_POINTER_LOCK` is not `0`.
 
@@ -239,7 +240,19 @@ larger deflection wins per axis.
 
 ### The menus' pointer
 
-The menus may use the mouse while it is free: the input layer's
+The game's menus (every GoGui screen, not the HUD) take the free mouse
+through `engine::GoGuiPointer`, which the app feeds every drawn frame from
+the window's mouse and `MAGoGuiDispatch::processPointer` reads once per game
+frame: pointing at a button highlights it, a click chooses it as A does,
+right-click is B, the wheel moves through a list or changes the value under
+the pointer (docs/parity/E14-gogui.md, G32-frontend-core.md). It has no
+pointer while the game has captured the mouse (above), while a recording
+plays back, while a key binding is captured and while the window is in the
+background. When the game lets the mouse go for a menu the cursor appears
+in the middle of the window, which does not count as a move (the focus
+stays where the menu put it).
+
+The input layer offers the same free mouse to the game's code: its
 `pointer()` (`input::PointerState`, latched by each `Input::Update` as the
 channels are) gives `free` (not captured), `inside` (over the window), the
 `position` in the window's pixels from the top left, the window's drawable
@@ -277,31 +290,36 @@ original's dead zone applies to them as to the Xbox's own sticks.
 The original's rumble mixer sends its motor speeds to a port; OpenMA
 passes them to every SDL gamepad feeding that port (the Xbox controller's
 left, heavy motor to SDL's low-frequency one). The game's own Vibration
-option still decides whether the game starts any rumble; the Controls tab's
-"Vibration on gamepads" switches OpenMA's forwarding off altogether. Rumble
+option still decides whether the game starts any rumble; the KEYBOARD &
+MOUSE options' GAMEPAD VIBRATION switches OpenMA's forwarding off
+altogether. Rumble
 stops while the window is in the background or minimised.
 
-## The Controls tab
+## The KEYBOARD & MOUSE and KEY BINDINGS options
 
-The settings page's Controls tab (`input::drawControlsPage`) shows a
-drawing of the Xbox controller with the chosen port's controls lit as they
-are pressed, and the bindings: two keyboard or mouse columns and one
-gamepad column per control. Click a cell and press the new key, mouse
-button or wheel direction (or, in the gamepad column, a button or a
-trigger); right-click a cell to clear it. A key that another control uses
-is offered to move ("Use it here"), which unbinds it there. The gamepad
-column is cancelled with Escape, any capture after ten seconds or with its
-Cancel button. The tab also sets the ports, the mouse (its aim mode,
-sensitivity and the two axes' scales, direct aim's up and down and
+OpenMA's options are screens of the game's own menus (the front end's
+Options, the pause menu in a mission; `game/frontend/OpenMAMenus.h`).
+KEYBOARD & MOUSE sets the keyboard and mouse's port, the mouse (its aim
+mode, sensitivity and the two axes' scales, direct aim's up and down and
 slow-down, the stick mode's smoothing and Y invert, raw input), gamepad
-vibration, and resets everything to the defaults above.
-
-The same mouse and vibration settings are also option rows of the settings
-model (`ui::addControlsOptions`, `src/ui/ControlsOptions.h`), for an
-options menu that lists rows: ids `mouseaim`, `mousesensitivity`,
-`mousescalex`, `mousescaley`, `mousey`, `mouseslowdown`, `mousesmoothing`,
-`mouseinverty`, `mouseraw`, `padvibration`; the rows of the mode not in use
-are disabled.
+vibration and each connected gamepad's port, and resets them to the
+defaults above; as the original's Volume menu, A accepts the changes and B
+puts them back. The mouse and vibration rows are the settings model's
+`ui::addControlsOptions` (`src/ui/ControlsOptions.h`; ids `mouseaim`,
+`mousesensitivity`, `mousescalex`, `mousescaley`, `mousey`,
+`mouseslowdown`, `mousesmoothing`, `mouseinverty`, `mouseraw`,
+`padvibration`); the rows of the mouse mode not in use are dimmed. Its KEY
+BINDINGS row opens the bindings: per control two keyboard or mouse cells
+and one gamepad cell (the stick directions have none). A (or a click) on a
+cell captures the next key, mouse button or wheel turn (in the gamepad
+cell, a button or a trigger), Delete during the capture clears the cell, X
+clears the focused one; a source another control uses is taken only when
+it is pressed again, which unbinds it there. The gamepad cell's capture is
+cancelled with Escape, a keyboard cell's with a gamepad's B or Back, any
+capture after ten seconds. While a capture waits, and until what it took is
+let go, the game sees none of the devices (`ui::BindingCapture`). Each
+binding is kept and saved as it is made; the screen's last row resets them
+all.
 
 ## openma.ini
 

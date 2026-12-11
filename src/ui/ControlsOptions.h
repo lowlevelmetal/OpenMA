@@ -1,12 +1,11 @@
 #pragma once
 
 // The keyboard and mouse settings of [Controls] (input::ControlSettings,
-// docs/controls.md) as the settings model's option rows (OptionModel.h),
-// for any page that lists options: OpenMA's options menu shows them as it
-// shows the other sections' rows. The bindings, the ports and the gamepads
-// stay on the input module's Controls page (input/ControlsPage.h), which
-// edits the same settings. All of them are OpenMA's: the original has no
-// mouse, and its own controller options (invert, vibration, the schemes)
+// docs/controls.md) as the settings model's option rows (OptionModel.h):
+// the KEYBOARD & MOUSE options screen (SettingsPages.h controlsPage) shows
+// them between the keyboard's port and the gamepads' ports; the bindings
+// are the KEY BINDINGS screen's. All of them are OpenMA's: the original has
+// no mouse, and its own controller options (invert, vibration, the schemes)
 // are the player profile's ([Game] for a new profile).
 
 #include "ui/OptionModel.h"

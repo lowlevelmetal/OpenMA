@@ -41,8 +41,8 @@ struct InputFocus {
     bool mouse = true;     // the mouse is not over OpenMA's own interface
     bool mouseLook = true; // mouse movement may aim (it does so only while the game has captured the
                            // mouse besides: PointerLock)
-    bool gameRuns = true;  // game frames run (not OpenMA's pause): what is pressed while they do not
-                           // (the settings page's gamepad navigation) is not kept for the next one
+    bool gameRuns = true;  // game frames run (not OpenMA's pause in the background): what is pressed while
+                           // they do not is not kept for the next one
 };
 
 // One rumble request for an SDL gamepad: what Pads::applyRumble sends.

@@ -36,7 +36,8 @@ public:
         bool gameplay = false;
         // The window has the input focus.
         bool focused = false;
-        // OpenMA's own interface is up (the game stands still for it).
+        // The game stands still while the window is in the background
+        // ([Game] PauseInBackground, app::Context::gamePaused).
         bool overlay = false;
         // A menu has the screen: the front end's or the pause's (not the
         // HUD, whatever it shows). The keyboard's Start presses B there

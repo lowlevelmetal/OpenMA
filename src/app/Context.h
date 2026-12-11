@@ -13,7 +13,8 @@
 #include "render/ImGuiRenderer.h"
 #include "render/Overlay2D.h"
 #include "render/Renderer.h"
-#include "ui/SettingsPage.h"
+#include "ui/DebugOverlays.h"
+#include "ui/SettingsModel.h"
 #include "vfs/Vfs.h"
 
 #include <filesystem>
@@ -34,8 +35,8 @@ struct Context {
     Settings settings;
     std::filesystem::path settingsPath;
     render::DisplaySettings display;
-    // [Audio], [Game] and [Advanced] (core/GameSettings.h): the settings page
-    // changes them while the game runs; the modules read them from here.
+    // [Audio], [Game] and [Advanced] (core/GameSettings.h): OpenMA's option
+    // screens change them while the game runs; the modules read them from here.
     settings::Audio audio;
     settings::Game game;
     settings::Advanced advanced;
@@ -50,7 +51,7 @@ struct Context {
 
     // The sound: the mixer with the Xbox DirectSound's semantics that the ported sound code plays through,
     // and the output device playing it, opened by app::run from [Audio] (the speakers and the device) and
-    // opened again when they change. The settings page's master volume is the device's gain; the Sound,
+    // opened again when they change. The Advanced options' master volume is the device's gain; the Sound,
     // Music and Speech volumes (audio.channel(type)) are the ported SoundMgr's master volumes.
     std::shared_ptr<audio::Mixer> mixer = std::make_shared<audio::Mixer>();
     audio::AudioDevice audioOut;
@@ -84,12 +85,14 @@ struct Context {
     // OpenMA: F10's frame rate counter ([Display] ShowFps, read at start).
     bool showFps = false;
 
-    // OpenMA's settings page (F2 or a gamepad's Guide button), over any screen.
-    std::unique_ptr<ui::SettingsPage> settingsPage;
-    // The game must not advance this frame: the settings page is open, or
-    // ([Game] PauseInBackground) another window has the focus. Set by app::run
-    // before Screen::update; the game screen skips the original's frame while
-    // it is set.
+    // OpenMA's settings, which the game's Options and pause menus show
+    // (game/frontend/OpenMAMenus.h), and the debug overlays the Advanced
+    // page switches on.
+    std::unique_ptr<ui::SettingsModel> settingsModel;
+    ui::DebugOverlays debugOverlays;
+    // The game must not advance this frame: ([Game] PauseInBackground)
+    // another window has the focus. Set by app::run before Screen::update;
+    // the game screen skips the original's frame while it is set.
     bool gamePaused = false;
 
     // Writes settings (including [Display]) to disk.
@@ -108,10 +111,10 @@ public:
     virtual void drawOverlay(Context&) {}
     // The window was activated again after another application had it.
     virtual void activated(Context&) {}
-    // The screen binds the key itself (app::run then leaves F2 and F10-F12 to it).
+    // The screen binds the key itself (app::run then leaves F10-F12 to it).
     virtual bool bindsKey(platform::Key) const { return false; }
-    // OpenMA: the renderer is about to be replaced (another backend chosen on
-    // the settings page). Release every device resource and return true, or
+    // OpenMA: the renderer is about to be replaced (another backend chosen in
+    // the Video options). Release every device resource and return true, or
     // return false to keep the renderer (the change then waits for the next
     // start).
     virtual bool releaseRenderer(Context&) { return true; }

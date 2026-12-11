@@ -260,6 +260,13 @@ cached the start time goes to 0 and the next update answers 0x1570a642);
 | `addScoreRow`, `addWaitingPlayer`, `compareRows`, `compareTeams` | `0x00082ed0`, `0x00082f60`, `0x00083df0` (assembly) | verified | descending by the first statistics, ascending by statistic 5, then the team index or the names (wcscmp) |
 | `pausingPort`, `pauseRequest` | 0x003841a4, 0x0038385c | openma | the globals |
 
+### OpenMA: the mouse in the menus
+
+| OpenMA | MA | Verdict | Notes |
+| --- | --- | --- | --- |
+| `activatePressed`, `requestBack` | `0x000869f0 MAGoGuiDispatch::ProcessButtons` | verified | `activatePressed`: ProcessButtons' A/Start release block as a helper, in the original's order, called from processButtons and by the pointer's click. `requestBack`: the pointer's back, as the B/Back release block; processButtons keeps that block inline, since the original returns 0 there when CanGoBack refuses and so takes no A or Start released in the same frame (decompilation re-read; `DispatchTest.RefusedBackEndsTheFramesButtons`) |
+| `processPointer`, `navigatePointer`, `pointerFocusAt`, `takesPointer`, the pointer's game frame in `process` and `update` | none | openma | after the pads' buttons and navigation (no command from them): hovering focuses a button (FE_MoveHighlight), or what the screen maps the point to (OpenMA's option screens: a row's label focuses its row; a click there only focuses), a left click presses it and its release over it activates it (the activating port: the keyboard and mouse's), a user slider takes the value under the pointer, a horizontal barrel its next item, an arrow steps its barrel or slider, the A / B legends and the right button act as A / B, the wheel steps the barrel or slider under the pointer or moves the focus. The HUD (`MASingleHUDScreen`) takes no pointer. Nothing while the input is locked or the controller-removed overlay is up |
+
 ### Registration
 
 | OpenMA | MA | Verdict | Notes |
@@ -310,4 +317,4 @@ callback, the records' fields and MA 0x001adbe0's player by network key).
 
 ## Summary
 
-Rows: 92. Verified 74, fixed 2, deviation 12, open 1, openma 3.
+Rows: 94. Verified 75, fixed 2, deviation 12, open 1, openma 4.
