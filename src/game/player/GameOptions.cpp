@@ -1,10 +1,10 @@
 #include "game/player/GameOptions.h"
 
+#include "core/Math.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "fmt/IniFile.h"
 #include "game/mission/MARoot.h"
-#include "game/player/G03Pending.h"
 #include "game/player/MechAssaultSettings.h"
 #include "game/world/MAEntityLibrary.h"
 #include "game/world/World.h"
@@ -13,7 +13,6 @@ namespace ma::game {
 
 using engine::classId;
 using engine::MoeEntity;
-namespace pending = g03_pending;
 
 namespace {
 

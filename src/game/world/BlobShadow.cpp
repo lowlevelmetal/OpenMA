@@ -29,7 +29,6 @@
 
 namespace ma::game {
 
-namespace pending = g02_pending;
 using engine::MoeEntity;
 using engine::SceneNode;
 

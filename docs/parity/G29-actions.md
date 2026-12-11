@@ -36,7 +36,6 @@ mission variables, ending the mission, changing level.
 | `src/game/mission/actions/MAActionAttribute.h/.cpp` | 86 / 206 | P | MAActionAttribute (0x84), Apply |
 | `src/game/mission/actions/ActionClassIds.h` | 38 | P | the class-id globals the actions test against |
 | `src/game/mission/actions/RegisterG29.cpp`, `G29.regunit` | 63 / 1 | P | the 20 classes' factories |
-| `src/game/mission/actions/G29Pending.h/.cpp` | 73 / 62 | O | the stubs of G29's calls into code not ported yet |
 | `tests/game/actions/*` | 1129 | O | unit tests; `test_retail_actions.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x104490-0x104525, 0x104640-0x1046fe,
@@ -179,7 +178,7 @@ it.
 | `MAActionAI::validate` | `0x0016b3e0` | verified | "AI Entity is not found in current database", "AI enable/disable set does not exist" |
 | `MAActionAI::typeName`, `classInfo` | `0x0016ad40`, `0x0016acc0` | verified | "Action - Entity Enable/Disable" |
 | `MAActionAI::copyFrom` | `0x0016acf0` | deviation | guard |
-| `MAActionAI::apply`, `perform` | `0x0016af80 MAActionAI::Execute` | verified | assembly read: per target, MASpawner SetEnabled (0x119280, G20), else MAMover: slot 42 (G07's `brain`, called directly) answers the brain, whose +0x84 is written only when it differs (MAAIBrain, G11, pending), else MATrigger SetEnabled (0x1759a0, G28); the set's members, then the entity |
+| `MAActionAI::apply`, `perform` | `0x0016af80 MAActionAI::Execute` | verified | assembly read: per target, MASpawner SetEnabled (0x119280, G20), else MAMover: slot 42 (G07's `brain`, called directly) answers the brain, whose +0x84 is written only when it differs (MAAIBrain, G11), else MATrigger SetEnabled (0x1759a0, G28); the set's members, then the entity |
 | `MAActionAI::saveProperties`, `loadProperties` | `0x0016b1d0`, `0x0016b480` | verified | AISet (uint32), EnableAI (int32), ActionEntity (uint32) |
 | `MAActionResponse::MAActionResponse`, `create`, `~` | `0x0016b800`, `0x0016ba30 Create`, `0x0016b830`, `0x0016b6c0` | verified | UIDs 0, activate, flag 0x8 |
 | `MAActionResponse::validate` | `0x0016bd20` | verified | "AI Entity is not found in current database" (the AI action's text, in the original too), "Response set does not exist" |
@@ -254,8 +253,6 @@ moe's Variant and PropertyBag.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| MAAIBrain +0x84 (`0x0018a230`) | the AI action's brain switch | unit G11 (replaced: the brain's `m_awake`) |
-| MAFlyer +0x445..+0x447, `0x00119280` | drop ships, spawners | units G10, G20 |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 
 ## Tests
@@ -309,4 +306,6 @@ tracked-entity change in G02 is confirmed by MAAIBrain::GatherTargets
 
 127 rows (covering the 237 ported functions): verified 98, fixed 1,
 deviation 25, inferred 0, open 0, openma 3; not ported 4 (editor), not code
-1; missing 4.
+1; missing 1. The unit's stub list (`G29Pending`) was emptied by the wave-4
+merge (the brain's +0x84, the drop ship's orders, the spawners' switch) and
+deleted; the two Missing rows those calls left were dropped.

@@ -2,7 +2,6 @@
 // spawner's timing and messages, the collapse's defaults, the building's
 // constructor, holes and properties, the cutter's state and geometry helpers,
 // the target ray filter.
-#include "core/Pending.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/core/Memory.h"

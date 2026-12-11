@@ -10,13 +10,10 @@
 // Reads of another unit's fields cite the constructor or getter of the class
 // that owns them.
 //
-// What the neutral values leave working: the HUD instruments load,
-// initialise, update and draw. Without MAMech (G05) the compass and the
-// radar take the body's heading only (no torso twist, no legs), the damage
-// paper doll has no armour and no chassis; without the weapon loadout (G08)
-// the ammunition texts read 0; without the player's HUD (G14) the targeting
-// mode stays 0; without the AI brains (G11) no enemy shows on the radar;
-// without the network game (G40/G41) the game type is 0.
+// What the neutral values leave working: everything but the network game
+// (G40/G41), whose game type reads 0. The stubs into MAMech (G05), the
+// weapon loadout (G08), the player's HUD (G14) and the AI brains (G11) were
+// replaced by the real calls at the wave-4 merge.
 
 #include <cstdint>
 
@@ -25,22 +22,9 @@ class MoeEntity;
 }
 
 namespace ma::game {
-
-class MAAIBrain;   // G11
-class MAPlayerHUD; // G14
-class MechArmor;   // G07
-
 namespace pendingG37 {
 
 using engine::MoeEntity;
-
-// --- G05: MAMech --------------------------------------------------------------------------------
-
-// --- G08: MAWeaponLoadout -----------------------------------------------------------------------
-
-// --- G14: the player's HUD ----------------------------------------------------------------------
-
-// --- G11: the AI brains -------------------------------------------------------------------------
 
 // --- G40 / G41: the network game ----------------------------------------------------------------
 // CD1Net +0x350 (MA 0x001b0600 CD1Net::Get): the game type. Neutral: 0.

@@ -3,7 +3,6 @@
 // entities and scene nodes. Each test names the original function whose rule
 // it checks; the reference values are worked out from the listing by hand.
 #include "SubObjTestSupport.h"
-#include "core/Pending.h"
 #include "engine/core/GameTimer.h"
 #include "engine/core/Memory.h"
 #include "engine/fx/FxSceneNode.h"

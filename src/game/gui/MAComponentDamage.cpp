@@ -16,8 +16,6 @@
 
 namespace ma::game {
 
-namespace pending = pendingG37;
-
 namespace {
 
 // The chassis table at 0x0034bc28 (entries of eight dwords: the chassis id

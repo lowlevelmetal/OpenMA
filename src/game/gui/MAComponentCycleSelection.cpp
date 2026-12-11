@@ -14,8 +14,6 @@
 
 namespace ma::game {
 
-namespace pending = pendingG35;
-
 namespace {
 
 // MA 0x000c32f0 + MA 0x000c3380 (MAComponentLink's search, unit G37): the

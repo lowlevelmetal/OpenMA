@@ -19,8 +19,6 @@
 
 namespace ma::game {
 
-namespace pending = g01_pending;
-
 // MA 0x00015690 App::Run: MissionState::Reset, the default profile, FrontEnd,
 // GameSession when a game was chosen, then PersistDisplay and the relaunch.
 // OpenMA: the loops run one pass per game frame (gameFrame); Run's start runs

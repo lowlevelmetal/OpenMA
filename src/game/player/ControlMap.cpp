@@ -1,16 +1,15 @@
 #include "game/player/ControlMap.h"
 
+#include "core/Math.h"
 #include "core/Scalar.h"
 #include "engine/core/GameTimer.h"
 #include "game/frontend/PlayerProfile.h"
-#include "game/player/G03Pending.h"
 #include "game/world/World.h"
 #include "input/Channels.h"
 #include "input/InputLayer.h"
 
 namespace ma::game {
 
-namespace pending = g03_pending;
 namespace flag = input_action_flag;
 
 namespace {

@@ -1,5 +1,8 @@
 #include "game/subobj/MAModSubObject.h"
 
+#include "core/Math.h"
+#include "core/Random.h"
+#include "core/Transform.h"
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
@@ -18,18 +21,17 @@
 #include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/mission/ResourceCache.h"
-#include "game/subobj/G22Pending.h"
 #include "game/subobj/MAModSubObjectEffect.h"
 #include "game/world/World.h"
 #include "game/world/environment/MAEnvironment.h"
 #include "moe/PropertyBag.h"
+#include "moe/Variant.h"
 #include "vfs/FileManager.h"
 
 #include <algorithm>
 
 namespace ma::game {
 
-namespace pending = pendingG22;
 using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;

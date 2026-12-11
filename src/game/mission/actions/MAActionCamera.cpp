@@ -1,9 +1,9 @@
 #include "game/mission/actions/MAActionCamera.h"
 
+#include "core/Math.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "game/camera/MACamera.h"
 #include "game/mission/actions/ActionClassIds.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "moe/PropertyBag.h"
 

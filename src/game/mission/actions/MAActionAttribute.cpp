@@ -1,5 +1,6 @@
 #include "game/mission/actions/MAActionAttribute.h"
 
+#include "core/Math.h"
 #include "core/X87.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntitySet.h"
@@ -8,7 +9,6 @@
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mission/actions/ActionClassIds.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "moe/PropertyBag.h"

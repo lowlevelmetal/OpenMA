@@ -2,7 +2,6 @@
 // properties, the copy, the lightning state machine against a seeded game
 // RNG, activation without a scene, the effect handles. Each test names the
 // original function whose rule it checks.
-#include "core/Pending.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"

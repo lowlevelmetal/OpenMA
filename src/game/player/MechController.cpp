@@ -1,5 +1,6 @@
 #include "game/player/MechController.h"
 
+#include "core/Math.h"
 #include "core/Scalar.h"
 #include "core/Transform.h"
 #include "engine/bootstrap/Registry.h"
@@ -14,13 +15,11 @@
 #include "game/hud/MAPlayerHUD.h"
 #include "game/mech/MAMech.h"
 #include "game/player/ControlMap.h"
-#include "game/player/G03Pending.h"
 
 namespace ma::game {
 
 using engine::classId;
 using engine::MoeEntity;
-namespace pending = g03_pending;
 namespace action = input_action;
 
 namespace {

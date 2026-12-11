@@ -1,11 +1,8 @@
 // Unit G29: MAAction and its 19 action classes on synthetic entities in a
 // library (docs/parity/G29-actions.md). Each test names the original
 // function whose rule it checks; the reference values are worked out from
-// the listing by hand. Calls into units not ported yet go through pending
-// stubs (game/mission/actions/G29Pending.h), whose neutral answers the tests
-// take into account.
+// the listing by hand.
 #include "ActionTestSupport.h"
-#include "core/Pending.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeMsg.h"

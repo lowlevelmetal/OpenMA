@@ -1,8 +1,8 @@
 #include "game/mission/actions/MAActionStatInc.h"
 
+#include "core/Math.h"
 #include "game/mission/MissionStats.h"
 #include "game/mission/actions/ActionClassIds.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/player/MAPlayer.h"

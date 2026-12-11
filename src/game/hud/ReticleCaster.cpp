@@ -8,7 +8,6 @@
 
 namespace ma::game {
 
-namespace pending = g14_pending;
 using engine::MoeEntity;
 
 // The nation every side treats as friendly (MA 0x00197b90, 0x001997e0).

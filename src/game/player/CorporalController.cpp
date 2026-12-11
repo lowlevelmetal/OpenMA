@@ -1,5 +1,6 @@
 #include "game/player/CorporalController.h"
 
+#include "core/Math.h"
 #include "core/Scalar.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
@@ -10,7 +11,6 @@
 #include "game/hud/MAPlayerHUD.h"
 #include "game/mech/MAMover.h"
 #include "game/player/ControlMap.h"
-#include "game/player/G03Pending.h"
 #include "game/player/MAPlayer.h"
 #include "game/units/MAFlyer.h"
 
@@ -18,7 +18,6 @@ namespace ma::game {
 
 using engine::classId;
 using engine::MoeEntity;
-namespace pending = g03_pending;
 namespace action = input_action;
 
 bool g_skipPitchCurve = false; // 0x00389410

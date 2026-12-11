@@ -1,7 +1,6 @@
 // Unit G07: the damage and destroyed messages without game data: their
 // constructors' values, Post's copy and the queue's delivery. Each test names
 // the original function whose rule it checks.
-#include "core/Pending.h"
 #include "engine/moe/MoeMsg.h"
 #include "game/mech/MAMessages.h"
 

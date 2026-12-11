@@ -106,7 +106,7 @@ TEST(G10Turret, Constructor) {
     EXPECT_EQ(t.classInfo()->name, "MATurret");
     MACorporal roof;
     EXPECT_TRUE(t.isValidParent(&roof)) << "MA 0x00137f50";
-    EXPECT_EQ(t.slot26(), 0) << "the brain's slot 10 (pending)";
+    EXPECT_EQ(t.slot26(), 0) << "the brain's slot 10 (MA 0x00190620): not engaged";
 }
 
 // MA 0x001390c0 / 0x00138a70: the defaults of a record without the keys are

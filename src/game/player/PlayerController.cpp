@@ -1,5 +1,6 @@
 #include "game/player/PlayerController.h"
 
+#include "core/Math.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
@@ -7,7 +8,6 @@
 #include "game/camera/MACameraThird.h"
 #include "game/entity/MACorporal.h"
 #include "game/player/ControlMap.h"
-#include "game/player/G03Pending.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/World.h"
@@ -16,7 +16,6 @@ namespace ma::game {
 
 using engine::classId;
 using engine::MoeEntity;
-namespace pending = g03_pending;
 
 // --- PlayerController ---------------------------------------------------------------------
 

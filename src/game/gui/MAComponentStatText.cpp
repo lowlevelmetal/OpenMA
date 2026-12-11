@@ -14,8 +14,6 @@
 
 namespace ma::game {
 
-namespace pending = pendingG37;
-
 namespace {
 
 // The fraction Update starts from (the bits 0xbf800000).

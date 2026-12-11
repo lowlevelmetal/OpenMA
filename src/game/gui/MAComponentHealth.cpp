@@ -4,7 +4,6 @@
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
-#include "game/gui/G34Pending.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"
@@ -14,8 +13,6 @@
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 namespace {
 

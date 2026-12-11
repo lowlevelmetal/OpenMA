@@ -1,13 +1,13 @@
 #include "game/audio/BlobShadowHandler.h"
 
 #include "core/Geometry.h"
+#include "core/Vector.h"
 #include "core/X87.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/render/MaterialRenderState.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/scene/SceneNode.h"
-#include "game/audio/G30Pending.h"
 #include "game/entity/MACorporal.h"
 #include "game/fx/Decal.h"
 #include "game/fx/DecalMgr.h"
@@ -15,8 +15,6 @@
 #include "game/world/terrain/MATerrain.h"
 
 namespace ma::game {
-
-namespace pending = pendingG30;
 
 // MA 0x00116990 (OpenMA: BlobShadowHandler::BlobShadowHandler), with the
 // base's MA 0x00116910

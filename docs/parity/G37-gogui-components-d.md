@@ -22,7 +22,7 @@ directicator and the cycle selection components of unit G35 share).
 | `src/game/gui/MAComponentDamage.h/.cpp` | 104 / 210 | P | 0x000c2b60-0x000c2c26, 0x000c2c90-0x000c304a, 0x000c30a0-0x000c3293, the table 0x0034bc28, vtable 0x2f9728 |
 | `src/game/gui/MAComponentLink.h/.cpp` | 86 / 108 | P | 0x000c32a0-0x000c35d0, 0x000c36c0-0x000c3874, the global 0x00384950, vtable 0x2f97c8 |
 | `src/game/gui/RegisterG37.cpp`, `G37.regunit` | 41 / 1 | P | 0x00234fa0-0x00234ff3, 0x002350c0-0x00235113, 0x00235140-0x00235193 |
-| `src/game/gui/G37Pending.h/.cpp` | 71 / 64 | O | the pending stubs (PLAN 4.7) |
+| `src/game/gui/G37Pending.h/.cpp` | 34 / 16 | O | the pending stub left (CD1Net's game type, PLAN 4.7) |
 | `src/game/gui/MAComponentDebugText.h` (G34's) | | P | the text's fields protected for its subclasses; decideTypingDone callable by them |
 | `src/game/gui/G34Pending.h/.cpp` (G34's) | | O | the nine stand-in factories of this unit's classes removed |
 | `tests/game/gui/test_gui_hud_instruments.cpp` | 425 | O | unit tests |
@@ -273,10 +273,11 @@ reference data exists.
 
 ## Pending calls (unit G37Pending)
 
-G05 (MAMech +0x1e4 the armour, +0x4b0 the legs, +0x4bc the type, MA
-0x000f09f0 GetTorsoTwist), G08 (the loadout's ammunition MA 0x000c5c90 and
-0x000c5d30), G14 (the HUD's targeting mode +0xe4), G11 (the brain's alert
-+0x84), G40/G41 (CD1Net's game type +0x350). The players, GameOptions, the
+G40/G41 (CD1Net's game type +0x350). The stubs into G05 (MAMech +0x1e4
+the armour, +0x4b0 the torso node, +0x4bc the type, MA 0x000f09f0
+GetTorsoTwist), G08 (the loadout's ammunition MA 0x000c5c90 and
+0x000c5d30), G14 (the HUD's targeting mode +0xe4) and G11 (the brain's
+alert +0x84) were replaced by the real calls at the wave-4 merge. The players, GameOptions, the
 mission state and objectives, the movers' cloak, the corporals' nodes,
 positions and bodies, the resource cache, the spatial database, the 2D
 layer, the movies and the materials are called directly. The unit that

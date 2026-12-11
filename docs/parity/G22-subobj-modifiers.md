@@ -21,7 +21,6 @@ the shader binding of the Shield and UVAnimate modifiers).
 | `src/game/subobj/MASubObjRespondTranslate.h/.cpp` | 92 / 160 | P | MASubObjRespondTranslate (0x108 bytes) |
 | `src/game/subobj/MAModModelReplace.h/.cpp` | 59 / 77 | P | MAModModelReplace (0xa0 bytes, 25 slots) |
 | `src/game/subobj/RegisterG22.cpp`, `G22.regunit` | 32 / 1 | P | the seven classes' factories |
-| `src/game/subobj/G22Pending.h/.cpp` | 113 / 105 | O | the stubs of G22's calls into code not ported yet |
 | `tests/game/subobj/*` | 1139 | O | unit tests; `test_retail_subobj.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x120700-0x120795, 0x120940-0x120be0,
@@ -169,7 +168,10 @@ state of its own.
 | --- | --- | --- |
 | `0x00151b30 MAModSubObject::DeclareBarrelEnablers` | the "Barrel Enablers" attribute group of RotRecoil's and PosRecoil's DeclareAttributes (slot 16) | editor only (the attribute schema); the editor slots are not ported |
 
-## Calls into other units (pending stubs, `src/game/subobj/G22Pending.cpp`)
+## Calls into other units
+
+The unit's stub list (`G22Pending`) was emptied at the wave-4 merge, when
+the weather (G18) and the targets' classes landed, and deleted.
 
 Since the merge of wave 2 the World and the Game's unloading flag (G02),
 GameRandom::Get (G02), MACorporal's flags (+0x9c), slot 26 and model (+0xa8)

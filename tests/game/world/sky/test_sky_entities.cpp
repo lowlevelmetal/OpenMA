@@ -3,7 +3,6 @@
 // whose rule it checks.
 #include "../WorldTestSupport.h"
 #include "SkyTestSupport.h"
-#include "core/Pending.h"
 #include "core/Random.h"
 #include "core/X87.h"
 #include "game/entity/MACorporal.h"

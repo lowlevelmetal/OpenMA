@@ -15,8 +15,6 @@
 
 namespace ma::game {
 
-namespace pending = pendingG37;
-
 // MA 0x000b48d0 MAComponentTargetingModeIndicator::ctor
 MAComponentTargetingModeIndicator::MAComponentTargetingModeIndicator() {
     m_colours.fill(Rgba8{0x80, 0x80, 0x80, 0xff});

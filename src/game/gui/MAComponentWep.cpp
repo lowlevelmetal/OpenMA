@@ -2,7 +2,6 @@
 
 #include "engine/bootstrap/Registry.h"
 #include "game/entity/MACorporal.h"
-#include "game/gui/G37Pending.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/weapons/MAWeaponLoadout.h"
@@ -12,8 +11,6 @@
 #include <format>
 
 namespace ma::game {
-
-namespace pending = pendingG37;
 
 // MA 0x000b4050 MAComponentWep::ctor
 MAComponentWep::MAComponentWep() {

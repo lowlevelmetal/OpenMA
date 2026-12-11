@@ -1,16 +1,18 @@
 #include "game/subobj/MASubObjRespondEffect.h"
 
+#include "core/Math.h"
+#include "core/Random.h"
+#include "core/Transform.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/fx/FxSceneNode.h"
 #include "engine/scene/SceneNode.h"
 #include "game/mission/ResourceCache.h"
-#include "game/subobj/G22Pending.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
+#include "moe/Variant.h"
 
 namespace ma::game {
 
-namespace pending = pendingG22;
 using engine::classId;
 using engine::MoeEntity;
 using engine::SceneNode;

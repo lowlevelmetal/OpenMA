@@ -1,7 +1,6 @@
 // Unit G10: MAPerson without game data: the constructor's values, the
 // properties, parents, the soldier flag, the 'Mech crush and the impacts.
 // Each test names the original function whose rule it checks.
-#include "core/Pending.h"
 #include "core/Scalar.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"

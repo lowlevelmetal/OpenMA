@@ -58,7 +58,6 @@ std::u16string textOf(const engine::TextManager* text, std::uint32_t id) {
 }
 } // namespace
 
-namespace pending = g02_pending;
 using engine::MoeEntity;
 
 namespace {

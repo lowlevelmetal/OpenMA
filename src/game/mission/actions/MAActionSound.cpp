@@ -1,7 +1,7 @@
 #include "game/mission/actions/MAActionSound.h"
 
+#include "core/Math.h"
 #include "game/audio/ChatterBox.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/player/GameOptions.h"
 #include "game/world/Game.h"

@@ -1,10 +1,10 @@
 #include "game/mission/actions/MAActionAI.h"
 
+#include "core/Math.h"
 #include "engine/moe/MoeEntitySet.h"
 #include "game/ai/MAAIBrain.h"
 #include "game/mech/MAMover.h"
 #include "game/mission/actions/ActionClassIds.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/structures/MASpawner.h"
@@ -78,7 +78,7 @@ void MAActionAI::apply(MoeEntity* target) {
         return;
     }
     if (target->isKindOf(action_ids::MATrigger()))
-        static_cast<MATrigger*>(target)->setEnabled(m_enable); // MA 0x001759a0 // MA 0x001759a0
+        static_cast<MATrigger*>(target)->setEnabled(m_enable); // MA 0x001759a0
 }
 
 // MA 0x0016af80 MAActionAI::Execute

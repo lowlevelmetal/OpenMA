@@ -2,6 +2,7 @@
 // that queue a warning, and the update that plays the front one when the
 // previous warning has finished (the ChatterBox events VO-BB-HeatCritical
 // and VO-BB-DamageCritical, split left and right with two local players).
+#include "core/Math.h"
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
@@ -9,14 +10,12 @@
 #include "game/entity/MAEntity.h"
 #include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
-#include "game/player/G03Pending.h"
 #include "game/player/MAPlayer.h"
 
 namespace ma::game {
 
 using engine::classId;
 using engine::MoeEntity;
-namespace pending = g03_pending;
 
 namespace {
 

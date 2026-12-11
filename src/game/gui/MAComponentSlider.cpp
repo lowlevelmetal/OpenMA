@@ -25,8 +25,6 @@
 
 namespace ma::game {
 
-namespace pending = pendingG35;
-
 const float MAComponentSlider::kRepeatSeconds = 0.25f;
 
 namespace {

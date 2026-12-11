@@ -111,8 +111,8 @@ TEST_F(WeaponAim, RangeAndArc) {
     EXPECT_FALSE(MAWpnGrp::inArc(&right, &shooter, 80.0f)); // 90 degrees off
     shooter.physicsBody()->state().heading = 90.0f;
     EXPECT_TRUE(MAWpnGrp::inArc(&right, &shooter, 1.0f));
-    // Without the mech's fields (pending) the torso and turret arcs are the
-    // body's.
+    // The shooter is neither a 'Mech with a torso nor a vehicle with a
+    // turret: the torso and turret arcs are the body's.
     EXPECT_TRUE(MAWpnGrp::inTorsoArc(&right, &shooter, 1.0f));
     EXPECT_TRUE(MAWpnGrp::inTurretArc(&right, &shooter, 1.0f));
 }
@@ -201,8 +201,8 @@ TEST_F(WeaponAim, LineOfFireDirectionsAndCloaks) {
     EXPECT_FALSE(MAWpnGrp::isTargetCloaked(&shooter, &target));
 }
 
-// MA 0x00115300, 0x00115ac0 without a spatial database nor terrain info
-// (pending): nothing blocks, so the wanted direction is clear and comes back
+// MA 0x00115300, 0x00115ac0 without a spatial database nor terrain info:
+// nothing blocks, so the wanted direction is clear and comes back
 // normalized; a zero-length probe finds nothing either.
 TEST_F(WeaponAim, ClearDirectionWithoutObstacles) {
     BodyCorporal mover({0.0f, 0.0f, 0.0f});

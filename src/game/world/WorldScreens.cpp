@@ -23,8 +23,6 @@
 
 namespace ma::game {
 
-namespace pending = g02_pending;
-
 namespace {
 
 // GameOptions +0x124 (the current game) and its +0x78 (the mission header's

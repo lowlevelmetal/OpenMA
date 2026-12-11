@@ -3,7 +3,6 @@
 // StaticInit_Register_* stubs: RuntimeClass::Register of the descriptor,
 // then the class id global) are the registry's, in their slots.
 #include "engine/bootstrap/Registry.h"
-#include "game/gui/G34Pending.h"
 #include "game/gui/MAComponent.h"
 #include "game/gui/MAComponentColorOverlay.h"
 #include "game/gui/MAComponentConditionalImage.h"

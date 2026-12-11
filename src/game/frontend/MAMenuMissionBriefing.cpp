@@ -23,7 +23,6 @@
 
 namespace ma::game {
 
-namespace pending = g32_pending;
 using engine::GoGuiComponent;
 
 namespace {

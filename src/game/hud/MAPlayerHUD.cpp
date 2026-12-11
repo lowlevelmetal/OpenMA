@@ -25,7 +25,6 @@
 
 namespace ma::game {
 
-namespace pending = g14_pending;
 using engine::MoeEntity;
 
 namespace {

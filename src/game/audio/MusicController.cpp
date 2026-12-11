@@ -1,5 +1,6 @@
 #include "game/audio/MusicController.h"
 
+#include "core/Vector.h"
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
@@ -9,7 +10,6 @@
 #include "engine/spatial/SDS.h"
 #include "game/ai/MAAIBrain.h"
 #include "game/audio/ChatterBox.h"
-#include "game/audio/G30Pending.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
 #include "game/mech/MAMover.h"
@@ -22,8 +22,6 @@
 #include <cstdio>
 
 namespace ma::game {
-
-namespace pending = pendingG30;
 
 namespace {
 

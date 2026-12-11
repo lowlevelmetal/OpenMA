@@ -11,8 +11,6 @@
 
 namespace ma::game {
 
-namespace pending = pendingG35;
-
 // --- MAComponentCycleArrow ----------------------------------------------------------------------
 
 // MA 0x000ad680 MAComponentCycleArrow::ctor

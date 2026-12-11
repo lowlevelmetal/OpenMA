@@ -1,5 +1,6 @@
 #include "game/player/MAPlayer.h"
 
+#include "core/Math.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
@@ -14,7 +15,6 @@
 #include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/player/CorporalController.h"
-#include "game/player/G03Pending.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAInput.h"
 #include "game/player/MAInputMsg.h"
@@ -31,7 +31,6 @@ namespace ma::game {
 
 using engine::classId;
 using engine::MoeEntity;
-namespace pending = g03_pending;
 
 namespace {
 

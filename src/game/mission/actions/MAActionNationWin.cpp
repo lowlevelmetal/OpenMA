@@ -1,8 +1,8 @@
 #include "game/mission/actions/MAActionNationWin.h"
 
+#include "core/Math.h"
 #include "game/entity/MAEntity.h"
 #include "game/mission/actions/ActionClassIds.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "moe/PropertyBag.h"

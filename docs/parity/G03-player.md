@@ -54,7 +54,6 @@ static initialiser 0x236670.
 | `src/game/player/DebugDrive.h/.cpp` | 23 / 73 | P | the debug drive |
 | `src/game/player/PlayerAccess.h` | 90 | P | MAPlayer's members for code that holds a player as a MoeEntity |
 | `src/game/player/RegisterG03.cpp`, `G03.regunit` | 24 / 1 | P | the factories, the static initialiser |
-| `src/game/player/G03Pending.h/.cpp` | 150 / 229 | O | the unit's `MA_PENDING` stubs |
 | `tests/game/player/PlayerTestSupport.h` | 68 | O | the tests' fixture |
 | `tests/game/player/test_player_input.cpp` | 358 | O | events, actions, bindings, MAInput (no data) |
 | `tests/game/player/test_player_controllers.cpp` | 294 | O | the controllers and the input pipeline (no data) |
@@ -328,8 +327,8 @@ libraries, frame byte, "it" player and network wrapper; MAEntityLibrary for
 GameOptions' player choices), E15 (the entity library, the tree, the
 message queue), E16 (the body's rates, flags and setters), E07/E03 (the
 scene node's transform, the vector length) and the input module (the
-channel table, IsDeviceConnected). Every call into a unit not landed goes
-through `G03Pending.h` (one stub per target, `MA_PENDING` with the target's
+channel table, IsDeviceConnected). Every call into a unit not landed went
+through `G03Pending.h` (emptied by the wave-4 merge and deleted) (one stub per target, `MA_PENDING` with the target's
 address): G33 (the profile blocks' invert Y and layouts: a new profile's
 values while pending), G15 (the camera manager, MACameraFree::Move,
 MACameraThird's pitch and heading offset, the camera message's byte, the

@@ -22,7 +22,6 @@ the Chatter classes'.
 | `src/game/audio/MusicController.h/.cpp` | 92 / 176 | P | MusicController (0x40 bytes, embedded in the Game at +0x88) |
 | `src/game/audio/BlobShadowHandler.h/.cpp` | 67 / 103 | P | the scene renderer's shadow handler (vtable 0x3025ac, 0xc bytes) |
 | `src/game/audio/RegisterG30.cpp`, `G30.regunit` | 26 / 1 | P | the seven classes' factories |
-| `src/game/audio/G30Pending.h/.cpp` | 69 / 58 | O | the stubs of G30's calls into code not ported yet |
 | `tests/game/audio/*` | 1078 | O | unit tests; `test_retail_chatter.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0xd11a0-0xd234a, 0x1167b0-0x116c2f,
@@ -210,8 +209,6 @@ Ray and ftol.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x0018a230` (+0x84) | the AI brains (MAMover's slot 42 hands them out; MAMech and the flyers override it) and their alert flag (threat weights; the flag is read directly since unit G11) | units G05, G10 |
-| `0x000d4ee0` (+0x1ec) | the weather's shadow alpha | unit G18 |
 | the editor's attribute interface (+0xc) | Declare/Set/GetAttribute of every Chatter class (editor only) | not ported |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 
@@ -248,6 +245,9 @@ ChatterObj, 720 waves (281 localized, 69 with a Start Time, all resolved),
 ## Summary
 
 90 rows (covering the 149 functions): verified 82, fixed 2, deviation 4,
-inferred 0, open 0, openma 2; missing 5. The two fixed rows came from the
+inferred 0, open 0, openma 2; missing 2 (the weather's shadow alpha, unit
+G18's, and the brains MAMech and the flyers hand out, units G05 and G10,
+are read directly since the wave-4 merge, and the unit's stub list was
+deleted). The two fixed rows came from the
 review: EventInstance::Stop's NaN polarity and the speaker levels of a wave
 whose own event is a 3D event.

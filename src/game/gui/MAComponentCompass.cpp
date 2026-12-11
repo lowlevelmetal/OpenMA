@@ -7,7 +7,6 @@
 #include "engine/render/mgTexture.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/entity/MACorporal.h"
-#include "game/gui/G37Pending.h"
 #include "game/gui/MAComponentImage.h"
 #include "game/mech/MAMech.h"
 #include "game/player/GameOptions.h"
@@ -16,8 +15,6 @@
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
-
-namespace pending = pendingG37;
 
 // MA 0x000be530 MAComponentCompass::ctor
 MAComponentCompass::MAComponentCompass() {

@@ -5,7 +5,6 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
 #include "engine/sprite/Sprite2DMgr.h"
-#include "game/gui/G34Pending.h"
 #include "game/gui/MAComponentImage.h"
 #include "game/pickups/MAPowerUp.h"
 #include "game/player/GameOptions.h"
@@ -13,8 +12,6 @@
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
-
-namespace pending = pendingG34;
 
 // MA 0x000a45f0 MAComponentPowerupIcon::ctor
 MAComponentPowerupIcon::MAComponentPowerupIcon() {

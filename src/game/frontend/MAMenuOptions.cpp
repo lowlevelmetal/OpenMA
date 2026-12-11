@@ -9,8 +9,6 @@
 
 namespace ma::game {
 
-namespace pending = g33_pending;
-
 // MA 0x00099aa0 MACampaignMenuMain::OnActivate
 std::uint32_t barrelOrButtonCommand(engine::GoGuiComponent* component) {
     if (component != nullptr && component->isKindOf(engine::classId("MAComponentCycle"))) { // 0x003845f8
