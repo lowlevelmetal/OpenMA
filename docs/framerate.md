@@ -291,7 +291,14 @@ frames slower than the display, mailbox), and with vsync off.
 
 (The frame time is what the game clock was told: the measured one, or after
 the change the paced one. The last row was measured while the machine was
-busy with other work.)
+busy with other work. Measured again on a quieter machine, load 4, in the
+review: 179.8 drawn frames a second, p1/p99 5.27/5.59 ms; one stall of the
+machine, 141 ms, ran 4 game frames in one drawn frame, after which about 25
+frames came 1 ms apart while the presentation queue refilled: the pacer let
+them through as they came and took up whole periods again once the average
+settled, with the carry, at most one period, given out within a few frames.
+Unlimited with vsync off ran at 1357 frames a second, sd 0.39 ms, p99 2.55 ms,
+4 frames over twice the median plus 4 ms in the 38 s of the walk.)
 
 Unlimited with vsync off runs uncapped: 10 frames in 38 s took over twice
 the median plus 4 ms (at most 21.5 ms); the frames that run a game frame take

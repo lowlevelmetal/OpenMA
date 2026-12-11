@@ -278,7 +278,7 @@ audio::OutputLayout outputLayout(settings::SpeakerSetup speakers) {
 
 // The frame cap's pacing (FrameLimiter). The Original setting (30) paces at the console's 30000/1001 pictures
 // a second, the GameClock's cadence, so that every drawn frame runs one game frame; at exactly 30 a drawn
-// frame would run none every 16.7 seconds (a picture shown twice).
+// frame would run none every 33.4 seconds, the first after 16.7 (a picture shown twice).
 double limiterRate(int frameCap) {
     return frameCap == 30 ? engine::GameClock::kOriginalDrawRate : static_cast<double>(frameCap);
 }
