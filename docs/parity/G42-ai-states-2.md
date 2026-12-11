@@ -14,11 +14,11 @@ slots; the brains of unit G11 build them.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/ai/states/MAStateCommon.h/.cpp` | 121 / 227 | P | the shared slot bodies, the Follow states' common update (`ai_state::followUpdate`), the danger points 0x387e90 |
+| `src/game/ai/states/MAStateCommon.h/.cpp` | 121 / 229 | P | the shared slot bodies, the Follow states' common update (`ai_state::followUpdate`), the danger points 0x387e90 |
 | `src/game/ai/states/MAFlyerStates.h/.cpp` | 101 / 583 | P | `MAFlyerPatrolState` (vtable 0x312a40), `MAFlyerDefendState` (0x312a78), `MAFlyerFollowState` (0x312ab0), `MAFlyerAttackState` (0x312ae8), `MAFlyerDropshipLandingState` (0x312b10) |
 | `src/game/ai/states/MATurretStates.h/.cpp` | 93 / 518 | P | `MATurretPatrolState` (0x312b90), `MATurretAttackState` (0x312bc8), `MATurretSpotlightState` (0x312bf0), `MATurretSpotlightPatrolState` (0x312c18) |
-| `src/game/ai/states/MATankStates.h/.cpp` | 81 / 637 | P | `MATankPatrolState` (0x312c7c), `MATankDefendState` (0x312cb0), `MATankFollowState` (0x312ce4), `MATankAttackState` (0x312d18) |
-| `src/game/ai/states/MAVehicleStates.h/.cpp` | 49 / 134 | P | `MAVehicleDrivingState` (0x312d70), `MAVehicleFollowState` (0x312da8) |
+| `src/game/ai/states/MATankStates.h/.cpp` | 81 / 640 | P | `MATankPatrolState` (0x312c7c), `MATankDefendState` (0x312cb0), `MATankFollowState` (0x312ce4), `MATankAttackState` (0x312d18) |
+| `src/game/ai/states/MAVehicleStates.h/.cpp` | 49 / 135 | P | `MAVehicleDrivingState` (0x312d70), `MAVehicleFollowState` (0x312da8) |
 | `src/game/ai/states/UnpackVertex.h/.cpp` | 28 / 21 | P | 0x1a2d90, a vertex helper of the building damage code (unit G20) that lies in this unit's range |
 | `src/game/ai/states/G42Pending.h/.cpp` | 260 / 372 | O | the pending stubs into G05, G08, G10, G11, G13, G43; the brain's fields (below) |
 | `src/game/ai/states/RegisterG42.cpp`, `G42.regunit` | 11 / 1 | O | the registration (nothing to register) |
