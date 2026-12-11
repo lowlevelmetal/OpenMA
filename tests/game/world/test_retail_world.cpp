@@ -19,6 +19,7 @@
 #include "vfs/GameSource.h"
 #include "vfs/StreamIO.h"
 
+#include <algorithm>
 #include <functional>
 
 using namespace ma;
@@ -108,13 +109,18 @@ TEST_F(RetailWorld, LoadActivateRunAndUnloadMission01) {
     EXPECT_TRUE(root->hasFlag(engine::moe_flag::ExecuteEnabled));
 
     // The reshaping: under the no-iteration list appended to the root move,
-    // in pre-order, the group sets (E15's MoeGroupSet) and the static
-    // corporals (unit G04's MACorporal, exactly) that are collidable or
-    // flagged bit 30; the other classes still stand in.
+    // in pre-order, the group sets (E15's MoeGroupSet), the road groups and
+    // pieces (unit G13's MARoadGroup, MARoad) and the static corporals (unit
+    // G04's MACorporal, exactly) that are collidable or flagged bit 30; the
+    // other classes still stand in.
+    const auto movesWhole = [](const MoeEntity& e) {
+        return e.isKindOf(engine::classId("MoeGroupSet")) || e.isKindOf(engine::classId("MARoadGroup")) ||
+               e.isKindOf(engine::classId("MARoad"));
+    };
     std::vector<const MoeEntity*> sets;
     std::function<void(const MoeEntity&)> findSets = [&](const MoeEntity& e) {
         for (const MoeEntity* c = e.child(); c; c = c->sibling()) {
-            if (c->isKindOf(engine::classId("MoeGroupSet")))
+            if (movesWhole(*c))
                 sets.push_back(c);
             else
                 findSets(*c);
@@ -122,9 +128,11 @@ TEST_F(RetailWorld, LoadActivateRunAndUnloadMission01) {
     };
     findSets(*root);
     EXPECT_FALSE(sets.empty());
+    EXPECT_TRUE(std::ranges::any_of(
+        sets, [](const MoeEntity* e) { return e->isExactly(engine::classId("MARoadGroup")); }));
     std::vector<std::string> expected;
     for (const MoeEntity* c = root->child(); c; c = c->sibling()) {
-        if (!c->isKindOf(engine::classId("MoeGroupSet")))
+        if (!movesWhole(*c))
             expected.push_back(c->description());
     }
     expected.push_back("No Iteration list");
@@ -136,7 +144,7 @@ TEST_F(RetailWorld, LoadActivateRunAndUnloadMission01) {
     std::vector<const MoeEntity*> movedSets;
     std::size_t movedCorporals = 0;
     for (const MoeEntity* c = list->child(); c; c = c->sibling()) {
-        if (c->isKindOf(engine::classId("MoeGroupSet"))) {
+        if (movesWhole(*c)) {
             movedSets.push_back(c);
             continue;
         }
@@ -146,6 +154,10 @@ TEST_F(RetailWorld, LoadActivateRunAndUnloadMission01) {
             << c->description();
         ++movedCorporals;
     }
+    // The same entities; their order follows the tree after FlattenGroups,
+    // not the file's.
+    std::ranges::sort(movedSets);
+    std::ranges::sort(sets);
     EXPECT_EQ(movedSets, sets);
     EXPECT_GT(movedCorporals, 0u);
 

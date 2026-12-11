@@ -212,8 +212,8 @@ the target's address): G03
 (MAMech fields), G08
 (the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
 damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
-G17/G18/E13 (the terrain, the environment), G11/G13 (the
-path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). The OBB corner
+G17/G18/E13 (the terrain, the environment), G11 (the
+path database; G13's road parser is called directly), E06 (the marker shapes; their meshes are E04's, called directly). The OBB corner
 points (0x001f71e0) are core's `Obb::corners`, called directly. File::Exists (0x00024920, vfs's
 `FileManager::exists`) asks the game's file manager, the World's default
 one (`World::defaultFileManager`, which the application sets, as G27's

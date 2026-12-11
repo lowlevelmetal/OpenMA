@@ -109,10 +109,6 @@ void DecalMgr_DeleteAll();
 void DecalMgr_Destroy();
 
 // --- G13 roads ---------------------------------------------------------------------------------
-// MA 0x0011d7d0 (the road setup after activation) and MA 0x0011d1c0 (an
-// MARoad's light).
-void Roads_Setup(MoeEntity* root);
-void* MARoad_11d1c0(MoeEntity* road);
 // MA 0x001206c0 (filed under G13 by the plan; GameRandom's destructor, ported here).
 
 // --- G15 cameras ---------------------------------------------------------------------------------

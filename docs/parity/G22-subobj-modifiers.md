@@ -145,7 +145,7 @@ state of its own.
 | `MASubObjRespondRotate::isActiveNow` | `0x00144580 MASubObjRespondRotate::Update` (slot 23) | deviation | x87: assembly read: waits for activation when responding; until done and past the delay: t = (elapsed - delay) / duration with both unsigned values loaded exactly (FILD, + 2^32 when negative), unrounded; each angle t * offset + start rounded once; past the duration start + offset and done; SetEuler (0x1f56c0) and the node's SetRotation (slot 13). OpenMA: without a node (never bound, or destroyed) nothing is turned, where the original calls through the null node |
 | `MASubObjRespondRotate::activateRespond`, `isDone` | `0x00144730 Activate`, `0x00144240 IsDone` | verified | Activate: the sub-modifier's, then Begin (its row above); IsDone = !activated or done |
 | `MASubObjRespondRotate::deactivateRespond` | `0x001441c0 Deactivate` | deviation | x87: assembly read: the sub-modifier's, done, GetNode, then SetEuler(start + offset, each angle rounded once) and the node's SetRotation (slot 13). OpenMA: without a node nothing is turned, where the original calls through the null node (a modifier whose node was never bound or was destroyed) |
-| `MASubObjRespondRotate::saveProperties`, `loadProperties` | `0x00144810`, `0x00144b40` | open | TranslateRotation is a type-14 Variant converted to and from a Transform by `0x0011d640` and `0x0011eff0` (unit G13, pending): saved as None and loaded as 0, 0, 0 until G13 lands. TranslateTime, TranslateDelay verified |
+| `MASubObjRespondRotate::saveProperties`, `loadProperties` | `0x00144810`, `0x00144b40` | verified | TranslateRotation is a type-14 Variant converted to and from a Transform by `0x0011d640` and `0x0011eff0` (unit G13's `variantFromTransform`, `variantAsTransform`, called directly): the Euler angles the data stores. TranslateTime, TranslateDelay verified |
 | `MASubObjRespondTranslate::MASubObjRespondTranslate`, `~`, `create` | `0x00144f90`, `0x00144de0`, `0x00145010`, `0x00144f80`, `0x00145390 Create` | verified | |
 | `MASubObjRespondTranslate::validate` | `0x001647d0` | verified | |
 | `MASubObjRespondTranslate::typeName`, `targetLabel`, `helpText`, `classInfo` | `0x00144e20`, `0x001456b0`, `0x00144e10`, `0x00144dd0` | verified | |
@@ -185,7 +185,6 @@ and is at full health. The material and mesh stand-ins are E03's
 | `0x000ef020`, MAMech +0x59c, +0x1e4 (`0x000f3cd0`) | G05 | ShouldRun, GetNode | false, 0, none |
 | `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | none |
 | g_precipEnabled, g_precipIntensity, g_rainEffect (`0x000d4e60`, `0x000d4e30`, `0x000da690`), `0x000d4ee0 MAEnvironment::Get`, `0x000d4e00 GetDirectionalColor` | G18 | CheckRain, ApplyRainIntensity, BindVertexShaderToMeshes | false, 0, false, none |
-| `0x0011d640`, `0x0011eff0` (the Variant / Transform conversions) | G13 | Rotate's Save/LoadProperties | None; identity Euler |
 
 Called directly: E15's modifier bases and respond helpers, G34's ColorF::ToPackedARGB (`0x000d4ef0`), E07's SceneNode
 (FindByHash, the Subject's observers, SetPosition, SetRotation, AddChild,
@@ -197,7 +196,6 @@ Transform and MTRandom, moe's Variant and PropertyBag.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x0011d640`, `0x0011eff0` | MASubObjRespondRotate's TranslateRotation (24 instances in the shipped trees, 4 in Mission01) | unit G13 |
 | the effect node | the effect modifiers make their effect nodes through the ResourceCache (G27), the effect node (E12) and its sequencer (E11), all called directly; nothing is drawn until the vertex buffer pool is ported | the vertex buffer pool (unassigned between E04 and E05) |
 | the target's model | a target that stands in for a class not ported yet (MAMech, MABuilding, ...) has no model: no modifier binds a node on it (GetNode then disables the modifier) | units G05, G10, G20, ... |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
@@ -228,5 +226,5 @@ frames.
 
 ## Summary
 
-87 rows (covering the 135 ported functions): verified 67, fixed 0,
-deviation 17, inferred 0, open 1, openma 2; not ported 1 (editor); missing 4.
+87 rows (covering the 135 ported functions): verified 68, fixed 0,
+deviation 17, inferred 0, open 0, openma 2; not ported 1 (editor); missing 3.

@@ -62,6 +62,13 @@ struct RoadFile {
     std::string modelPath(std::string_view roadPath, bool rainy = false) const;
 };
 
+// MA 0x11faa0 RoadDef::ParseRoadsSection, the format part: the [Roads]
+// points appended to `nodes`. False, with the reason in `why`, when the
+// section or its nPoints is missing, a line is missing or malformed, or a
+// connect index is out of range (`nodes` then holds the points read so
+// far). MACorporal::LoadRoadNodes (unit G04) reads a model's .road with it.
+bool readRoadsSection(IniFile& ini, std::vector<RoadNode>& nodes, std::string& why);
+
 // MA 0x11ff30 RoadDef::Load. Fails when the [model] section has no model key
 // (the original would read through a null pointer there) and, OpenMA, when
 // [attachments] nPoints is larger than the file's line count.

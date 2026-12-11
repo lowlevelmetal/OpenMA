@@ -29,10 +29,12 @@ std::uint8_t parseFlags(std::string_view text) {
     return flags;
 }
 
+} // namespace
+
 // MA 0x11faa0 RoadDef::ParseRoadsSection: every line is taken in turn with
 // NextKey, so the order point, type, flags, nConnects, connect... matters
 // and a blank or comment line between them stops the read.
-bool parseRoads(IniFile& ini, std::vector<RoadNode>& nodes, std::string& why) {
+bool readRoadsSection(IniFile& ini, std::vector<RoadNode>& nodes, std::string& why) {
     if (!ini.findSection("[Roads]")) {
         why = "no [Roads] section";
         return false;
@@ -84,8 +86,6 @@ bool parseRoads(IniFile& ini, std::vector<RoadNode>& nodes, std::string& why) {
     }
     return true;
 }
-
-} // namespace
 
 std::string RoadFile::modelPath(std::string_view roadPath, bool rainy) const {
     // MA 0x11e890: an empty value (blanks only) gives an empty path.
@@ -143,7 +143,7 @@ std::optional<RoadFile> readRoadFile(IniFile& ini, std::string* error) {
     ini.scan("point1", "%f, %f, %f", &road.boundaryMin[0], &road.boundaryMin[1], &road.boundaryMin[2]);
     ini.scan("point2", "%f, %f, %f", &road.boundaryMax[0], &road.boundaryMax[1], &road.boundaryMax[2]);
     std::string why;
-    if (!parseRoads(ini, road.nodes, why)) {
+    if (!readRoadsSection(ini, road.nodes, why)) {
         road.nodes.clear();
         road.roadsError = true;
         road.roadsErrorText = why;

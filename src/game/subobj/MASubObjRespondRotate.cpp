@@ -6,6 +6,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/scene/SceneNode.h"
 #include "game/subobj/G22Pending.h"
+#include "game/world/roads/TransformVariant.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -145,7 +146,7 @@ bool MASubObjRespondRotate::isDone() {
 bool MASubObjRespondRotate::saveProperties(moe::PropertyBag& bag) {
     Transform rotation;
     rotation.setEuler(m_offset.x, m_offset.y, m_offset.z); // MA 0x001f56c0
-    bag.set("TranslateRotation", pending::Variant_fromTransform(rotation));
+    bag.set("TranslateRotation", variantFromTransform(rotation)); // MA 0x0011d640
     bag.set("TranslateTime", Variant::makeUInt32(m_translateTime));
     bag.set("TranslateDelay", Variant::makeUInt32(m_translateDelay));
     return MAModSubObject::saveProperties(bag);
@@ -156,8 +157,8 @@ bool MASubObjRespondRotate::loadProperties(const moe::PropertyBag& bag) {
     Transform zero;
     zero.setIdentityEuler();         // MA 0x001f56a0
     zero.setEuler(0.0f, 0.0f, 0.0f); // MA 0x001f56c0
-    Transform rotation =
-        pending::Variant_asTransform(bag.get("TranslateRotation", pending::Variant_fromTransform(zero)));
+    // MA 0x0011eff0, 0x0011d640 (unit G13's conversions)
+    Transform rotation = variantAsTransform(bag.get("TranslateRotation", variantFromTransform(zero)));
     rotation.getEuler(&m_offset.x, &m_offset.y, &m_offset.z); // MA 0x001f5750
     m_translateTime = bag.get("TranslateTime", Variant::makeUInt32(m_translateTime)).asUInt32();
     m_translateDelay = bag.get("TranslateDelay", Variant::makeUInt32(m_translateDelay)).asUInt32();
