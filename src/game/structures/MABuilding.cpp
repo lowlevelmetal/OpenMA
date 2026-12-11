@@ -17,10 +17,11 @@
 #include "game/mission/ResourceCache.h"
 #include "game/player/GameOptions.h"
 #include "game/structures/BuildingHoleCutter.h"
-#include "game/structures/G20Pending.h"
 #include "game/structures/MABuildingDestroyed.h"
+#include "game/weapons/MAProjectile.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
+#include "game/world/environment/MAEnvironment.h"
 #include "moe/PropertyBag.h"
 
 #include <chrono>
@@ -32,26 +33,25 @@ using engine::MoeEntity;
 using engine::SceneNode;
 using moe::Variant;
 namespace cf = corporal_flag;
-namespace pending = g20_pending;
-
 namespace {
 
 // The effects (their paths are what the resource cache is keyed by).
-constexpr const char* kGlassShatter = "\\SpecialEffects\\BD_GlassShatter\\BD_GlassShatter.cfx";            // 0x302854
-constexpr const char* kHoleSmoke = "\\SpecialEffects\\BD_HoleSmoke_MD\\BD_HoleSmoke_MD.cfx";              // 0x302910
+constexpr const char* kGlassShatter = "\\SpecialEffects\\BD_GlassShatter\\BD_GlassShatter.cfx"; // 0x302854
+constexpr const char* kHoleSmoke = "\\SpecialEffects\\BD_HoleSmoke_MD\\BD_HoleSmoke_MD.cfx";    // 0x302910
 constexpr const char* kBuildingFire = "\\SpecialEffects\\BD_BuildingFire_MD\\BD_BuildingFire_MD.cfx";
 constexpr const char* kSmokeColumn = "\\SpecialEffects\\BD_SmokeCol_MD\\BD_SmokeCol_MD.cfx";
-constexpr const char* kConcreteHit = "\\SpecialEffects\\WeaponHit_Building_LG_All\\WeaponHit_Building_LG_All.cfx";
+constexpr const char* kConcreteHit =
+    "\\SpecialEffects\\WeaponHit_Building_LG_All\\WeaponHit_Building_LG_All.cfx";
 
-constexpr std::uint32_t kMaxGlass = 6;    // SpawnGlassShatter: at most 6 per hit (CMP 5 / JA)
-constexpr std::uint32_t kMaxFire = 4;     // SpawnFire
-constexpr std::uint32_t kMaxConcrete = 6; // SpawnConcreteHit
-constexpr std::size_t kMaxHolesBefore = 20; // OnDamage: a 21st hole is the last
-constexpr std::size_t kMaxSmokes = 4;       // SpawnHoleSmoke: fewer than 4 (CMP 3 / JA)
-constexpr float kNearSmokeSq = 1000.0f;     // 0x2ecebc
-constexpr float kNearHoleSq = 25.0f;        // 0x2fd4d8
-constexpr float kAiDamageScale = 0.6f;      // 0x302a58
-constexpr float kHalfTurnDegrees = 180.0f;  // 0x2fd4dc
+constexpr std::uint32_t kMaxGlass = 6;            // SpawnGlassShatter: at most 6 per hit (CMP 5 / JA)
+constexpr std::uint32_t kMaxFire = 4;             // SpawnFire
+constexpr std::uint32_t kMaxConcrete = 6;         // SpawnConcreteHit
+constexpr std::size_t kMaxHolesBefore = 20;       // OnDamage: a 21st hole is the last
+constexpr std::size_t kMaxSmokes = 4;             // SpawnHoleSmoke: fewer than 4 (CMP 3 / JA)
+constexpr float kNearSmokeSq = 1000.0f;           // 0x2ecebc
+constexpr float kNearHoleSq = 25.0f;              // 0x2fd4d8
+constexpr float kAiDamageScale = 0.6f;            // 0x302a58
+constexpr float kHalfTurnDegrees = 180.0f;        // 0x2fd4dc
 constexpr float kDegreesToRadians = 0.017453292f; // 0x2ea128
 constexpr std::int32_t kMinFreeMemory = 0x1f4000; // CutHole
 // Corporal flag 0x8000000: the sender may cut holes (MAProjectile's
@@ -69,7 +69,8 @@ constexpr bool kHideWindowLights = false;
 // steady clock's.
 std::uint32_t tickCount() {
     using namespace std::chrono;
-    return static_cast<std::uint32_t>(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+    return static_cast<std::uint32_t>(
+        duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
 
 // The render state words 0 and 1 (+0xb0, +0xb4) with bits 0x20 and 0x200: a
@@ -78,7 +79,7 @@ void markCut(SceneNode& model) {
     engine::MaterialRenderState state = model.renderState(); // MA 0x0004c290
     state.mask |= engine::MaterialRenderState::kTwoSidedSet; // 0x20
     state.bits |= engine::MaterialRenderState::kTwoSided;    // 0x200
-    model.setRenderState(state); // slot 15
+    model.setRenderState(state);                             // slot 15
 }
 
 double gameTime() {
@@ -159,7 +160,7 @@ void MABuilding::update(std::uint32_t /*dtMs*/) {
     for (std::size_t i = 0; i < m_holeSmokes.size();) {
         SceneNode* smoke = m_holeSmokes[i];
         if (engine::mgfx::SceneNode::from(smoke)->isFinished()) { // MA 0x0020e510
-            smoke->destroyTree();                                  // slot 4
+            smoke->destroyTree();                                 // slot 4
             m_holeSmokes.erase(m_holeSmokes.begin() + static_cast<std::ptrdiff_t>(i));
         } else {
             ++i;
@@ -197,9 +198,9 @@ bool MABuilding::activate() {
                 light->setVisible(false, 1);
         }
     }
-    MoeEntity* environment = pending::MAEnvironment_get(); // MA 0x000d4ee0
+    MAEnvironment* environment = MAEnvironment::get(); // MA 0x000d4ee0
     if (environment != nullptr && m_lights != nullptr)
-        m_lights->setVisible(pending::MAEnvironment_buildingLights(*environment), 1); // +0x208
+        m_lights->setVisible(environment->isNightTime(), 1); // +0x208
     return true;
 }
 
@@ -257,10 +258,10 @@ void MABuilding::handleMessage(engine::MoeMsg& msg) {
     if (msg.type() == MADamageMsg::kType) {
         MoeEntity* sender = msg.sender() != nullptr ? static_cast<MoeEntity*>(msg.sender()) : nullptr;
         if (sender != nullptr && sender->isExactly(classId("MAProjectile")) && // 0x388db8
-            !pending::MAProjectile_playerFired(*sender)) {                    // +0x254
+            !asProjectile(&*sender)->ownerIsPlayer()) {                        // +0x254
             const X87 scaled =
-                static_cast<X87>(pending::MAProjectile_damage(*sender)) * static_cast<X87>(kAiDamageScale);
-            pending::MAProjectile_setDamage(*sender, ftolU32(scaled)); // +0x218
+                static_cast<X87>(asProjectile(&*sender)->damage()) * static_cast<X87>(kAiDamageScale);
+            asProjectile(&*sender)->setDamage(ftolU32(scaled)); // +0x218
         }
     }
     MACorporal::handleMessage(msg); // MA 0x000e8c40
@@ -307,13 +308,13 @@ void MABuilding::onDamage(const engine::MoeMsg& msg) {
     float radius = 0.0f;
     std::uint32_t amount = 0;
     if (sender->isExactly(classId("MAProjectile"))) {
-        radius = pending::MAProjectile_buildingHoleRadius(*sender); // +0x204
-        amount = pending::MAProjectile_damage(*sender);             // +0x218
+        radius = asProjectile(&*sender)->buildingHoleRadius(); // +0x204
+        amount = asProjectile(&*sender)->damage();             // +0x218
     } else {
-        radius = damage->impact.invInertia.x;                                  // msg +0x1c
-        amount = ftolU32(static_cast<X87>(damage->impact.invInertia.y));     // msg +0x20
-        if (takeDamage(static_cast<std::int32_t>(amount), nullptr)) {          // slot 23
-            MADestroyedMsg destroyed(this, this);                              // MA 0x00186ed0
+        radius = damage->impact.invInertia.x;                            // msg +0x1c
+        amount = ftolU32(static_cast<X87>(damage->impact.invInertia.y)); // msg +0x20
+        if (takeDamage(static_cast<std::int32_t>(amount), nullptr)) {    // slot 23
+            MADestroyedMsg destroyed(this, this);                        // MA 0x00186ed0
             destroyed.impact = damage->impact;
             destroyed.post(); // MA 0x00186fc0
             World& world = World::get();
@@ -339,7 +340,7 @@ void MABuilding::onDamage(const engine::MoeMsg& msg) {
     if (!cutHole(model, hole)) {
         spawnHoleSmoke(hole.position, model, forward);
         if (model != nullptr) {
-            const Mat44 inverse = model->inverseWorldMatrix(); // the world (+0x110) inverted
+            const Mat44 inverse = model->inverseWorldMatrix();        // the world (+0x110) inverted
             const Vec3 local = inverse.transformPoint(hole.position); // MA 0x001f65f0
             spawnFire(local, model);
         }
@@ -352,21 +353,22 @@ void MABuilding::onDamage(const engine::MoeMsg& msg) {
     m_holeNormal = forward;
     const engine::MoePhysicsBody* body = physicsBody();
     const float heading = body != nullptr ? body->state().heading : 0.0f; // +0x74
-    const float angle = static_cast<float>((static_cast<X87>(heading) + kHalfTurnDegrees) * kDegreesToRadians);
+    const float angle =
+        static_cast<float>((static_cast<X87>(heading) + kHalfTurnDegrees) * kDegreesToRadians);
     m_holeNormal = ma::rotateY(m_holeNormal, angle); // MA 0x00037d00 (core)
-    (void)m_holeNormal.normalize();               // MA 0x00037c50
+    (void)m_holeNormal.normalize();                  // MA 0x00037c50
     // A transform is then made from the normal and (0, 1, 0) (MA 0x001f56a0,
     // 0x001f55a0) and dropped.
     spawnHoleSmoke(hole.position, model, forward);
     if (m_interior != nullptr && (m_interior->flags() & 1) == 0)
-        pending::MABuilding_showInterior(*this, true); // MA 0x000e22c0
+        showInterior(true); // MA 0x000e22c0
     if (m_lights != nullptr && (m_lights->flags() & 1) != 0)
         m_flickerCount = GameRandom::get().randRange(2, 3);
 }
 
 // MA 0x00117680 MABuilding::OnDestroyed
 void MABuilding::onDestroyed() {
-    if (m_hasRoads) // +0x16c
+    if (m_hasRoads)           // +0x16c
         updatePathBlockers(); // MA 0x000e85c0
     if (m_destroyedBuilding == 0)
         return;
@@ -384,8 +386,8 @@ void MABuilding::onDestroyed() {
     if (engine::MoePhysicsBody* body = m_destroyed->physicsBody())
         body->setTerrainFollow(m_forceLandHeight); // MA 0x00216ff0
     if ((m_corporalFlags & cf::StaticModel) != 0) {
-        Vec3 position = this->position(); // MA 0x000e7700
-        position.y = m_initialHeight;     // +0x170
+        Vec3 position = this->position();   // MA 0x000e7700
+        position.y = m_initialHeight;       // +0x170
         m_destroyed->setPosition(position); // MA 0x000e76b0
     }
     m_destroyed->setLastAttacker(m_lastAttacker); // +0x110
@@ -408,9 +410,10 @@ bool MABuilding::cutHole(SceneNode* model, const BuildingHole& hole) {
     if (model == nullptr) // OpenMA: the original reads the model's owner unchecked
         return false;
     World& world = World::get();
-    const auto* owner = static_cast<const MoeEntity*>(model->owner()); // +0x150
+    const auto* owner = static_cast<const MoeEntity*>(model->owner());                           // +0x150
     const bool building = owner == nullptr || !owner->isExactly(classId("MABuildingDestroyed")); // 0x388da0
-    if (!building_cutter::begin(world.sceneMgr(), hole.position, model, world.shardMesh(), m_library, building)) {
+    if (!building_cutter::begin(world.sceneMgr(), hole.position, model, world.shardMesh(), m_library,
+                                building)) {
         building_cutter::end();
         return false;
     }
@@ -423,8 +426,8 @@ bool MABuilding::cutHole(SceneNode* model, const BuildingHole& hole) {
 void MABuilding::copyTransformTo(MACorporal& destroyed) {
     if (engine::MoePhysicsBody* body = destroyed.physicsBody()) {
         engine::MoeMotionState& state = body->state(); // +0x48
-        state.position = position();                    // MA 0x000e7700
-        state.heading = static_cast<float>(heading());  // MA 0x000e7760
+        state.position = position();                   // MA 0x000e7700
+        state.heading = static_cast<float>(heading()); // MA 0x000e7760
         if (m_body != nullptr) {
             state.pitch = m_body->state().pitch; // +0x78
             state.roll = m_body->state().roll;   // +0x7c
@@ -470,7 +473,7 @@ bool MABuilding::isNearHoleSmoke(const Vec3& position) const {
 // the hit point (the forward as given: the original normalizes a copy and
 // does not use it).
 void MABuilding::spawnHoleSmoke(const Vec3& hitPoint, SceneNode* model, const Vec3& forward) {
-    ResourceCache* cache = World::get().resourceCache(); // +0x58
+    ResourceCache* cache = World::get().resourceCache();                                  // +0x58
     SceneNode* smoke = cache != nullptr ? cache->instantiateEffect(kHoleSmoke) : nullptr; // MA 0x000fc680
     if (smoke == nullptr)
         return;
@@ -488,7 +491,7 @@ void MABuilding::spawnHoleSmoke(const Vec3& hitPoint, SceneNode* model, const Ve
     position.z = static_cast<float>(static_cast<X87>(hitPoint.z) + static_cast<float>(forward.z * 2.0f));
     inverse.transformPointInPlace(position); // MA 0x001f6670
     if (isNearHoleSmoke(position))
-        return; // it stays under the model, never started nor tracked
+        return;                   // it stays under the model, never started nor tracked
     smoke->setPosition(position); // slot 12
     engine::mgfx::SceneNode* fx = engine::mgfx::SceneNode::from(smoke);
     Vec3 velocity;
@@ -504,8 +507,8 @@ void MABuilding::spawnHoleSmoke(const Vec3& hitPoint, SceneNode* model, const Ve
 void MABuilding::spawnGlassShatter(const Vec3& local, SceneNode* node) {
     if (m_glassCount >= kMaxGlass)
         return;
-    if (MoeEntity* environment = pending::MAEnvironment_get()) {
-        pending::MAEnvironment_spawnBuildingFire(*environment, kGlassShatter, local, node); // MA 0x000d6ac0
+    if (MAEnvironment* environment = MAEnvironment::get()) {
+        environment->spawnBuildingFire(kGlassShatter, local, node); // MA 0x000d6ac0
         ++m_glassCount;
     }
 }
@@ -514,8 +517,8 @@ void MABuilding::spawnGlassShatter(const Vec3& local, SceneNode* node) {
 void MABuilding::spawnFire(const Vec3& local, SceneNode* node) {
     if (m_fireCount >= kMaxFire)
         return;
-    if (MoeEntity* environment = pending::MAEnvironment_get()) {
-        pending::MAEnvironment_spawnBuildingFire(*environment, kBuildingFire, local, node);
+    if (MAEnvironment* environment = MAEnvironment::get()) {
+        environment->spawnBuildingFire(kBuildingFire, local, node);
         ++m_fireCount;
     }
 }
@@ -524,8 +527,8 @@ void MABuilding::spawnFire(const Vec3& local, SceneNode* node) {
 void MABuilding::spawnConcreteHit(const Vec3& local, SceneNode* node) {
     if (m_concreteCount >= kMaxConcrete)
         return;
-    if (MoeEntity* environment = pending::MAEnvironment_get()) {
-        pending::MAEnvironment_spawnBuildingFire(*environment, kConcreteHit, local, node);
+    if (MAEnvironment* environment = MAEnvironment::get()) {
+        environment->spawnBuildingFire(kConcreteHit, local, node);
         ++m_concreteCount;
     }
 }
@@ -534,4 +537,9 @@ MABuilding* asBuilding(MoeEntity* entity) {
     return entity && entity->isKindOf(classId("MABuilding")) ? static_cast<MABuilding*>(entity) : nullptr;
 }
 
+// MA 0x000e22c0 (unnamed; OpenMA: MABuilding::ShowInterior)
+void MABuilding::showInterior(bool on) {
+    if (m_interior != nullptr)
+        m_interior->setVisible(on, 1); // MA 0x0004c180
+}
 } // namespace ma::game

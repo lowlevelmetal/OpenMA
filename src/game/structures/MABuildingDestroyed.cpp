@@ -8,9 +8,13 @@
 #include "engine/moe/MoeMsg.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/scene/SceneNode.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraNode.h"
+#include "game/frontend/PlayerProfile.h"
+#include "game/mech/MAMech.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
-#include "game/structures/G20Pending.h"
 #include "game/world/GameRandom.h"
 #include "game/world/World.h"
 #include "input/InputLayer.h"
@@ -21,8 +25,6 @@ namespace ma::game {
 using engine::MoeEntity;
 using moe::Variant;
 namespace cf = corporal_flag;
-namespace pending = g20_pending;
-
 namespace {
 
 // MA 0x001271d0's constants.
@@ -93,17 +95,17 @@ void MABuildingDestroyed::update(std::uint32_t /*dtMs*/) {
         m_ambientPlayed = true;
     }
     if (m_sourceMaxHitPoints > kShakeMinHitPoints && now < m_damageEnd) {
-        GameRandom& rng = GameRandom::get(); // MA 0x000c74a0
-        const std::span<MoeEntity* const> cameras = pending::CameraManager_cameras(); // MA 0x00011820
+        GameRandom& rng = GameRandom::get();                                    // MA 0x000c74a0
+        const std::vector<MACamera*>& cameras = CameraManager::get().cameras(); // MA 0x00011820
         X87 amplitude = static_cast<X87>(m_sourceMaxHitPoints / kShakeHitPointsPerUnit);
         if (amplitude > kShakeMaxAmplitude)
             amplitude = kShakeMaxAmplitudeF;
         const float a = static_cast<float>(amplitude + static_cast<X87>(kShakeBaseAmplitude));
-        for (MoeEntity* camera : cameras) {
-            if (camera == nullptr || !pending::MACamera_viewEnabled(*camera)) // +0xba
+        for (MACamera* camera : cameras) {
+            if (camera == nullptr || !camera->viewEnabled()) // +0xba
                 continue;
-            engine::SceneNode* node = pending::MACamera_node(*camera); // +0x9c
-            if (node == nullptr)                                       // OpenMA
+            engine::SceneNode* node = camera->renderNode(); // +0x9c
+            if (node == nullptr)                            // OpenMA
                 continue;
             const Vec3& position = node->position(); // MA 0x0004c200
             const float lo = -a;
@@ -113,15 +115,15 @@ void MABuildingDestroyed::update(std::uint32_t /*dtMs*/) {
             node->setPosition(Vec3{x, y, z}); // slot 12
             for (std::int32_t i = 0; i < static_cast<std::int32_t>(PlayerList::players().size()); ++i) {
                 MoeEntity* player = PlayerList::getPlayer(i, nullptr); // MA 0x000d2770
-                if (!player_access::isLocal(player))                  // +0xc2
+                if (!player_access::isLocal(player))                   // +0xc2
                     continue;
                 MoeEntity* vehicle = player_access::vehicle(player); // MA 0x000d2880
                 if (vehicle == nullptr)
                     continue;
                 const std::int32_t port = player_access::port(player); // MA 0x000d2390
-                bool vibration = pending::Profile_vibrationP1();      // 0x0038637d
-                if (player_access::localIndex(player) > 0)            // MA 0x000d2700
-                    vibration = pending::Profile_vibrationP2();       // 0x00384b0d
+                bool vibration = profiles::slot(0).vibration();        // 0x0038637d
+                if (player_access::localIndex(player) > 0)             // MA 0x000d2700
+                    vibration = profiles::slot(1).vibration();         // 0x00384b0d
                 std::uint32_t left = m_damageEnd - now;
                 if (left < 1)
                     left = 1;
@@ -150,7 +152,7 @@ void MABuildingDestroyed::update(std::uint32_t /*dtMs*/) {
                     nearness = kRumbleRange;
                 else if (nearness < 1.0f)
                     nearness = 1.0f;
-                if (port <= -1 || !pending::MAMech_playerRumbleOn(vehicle) || !vibration) // MA 0x000ef5c0
+                if (port <= -1 || !asMech(vehicle)->playerRumbleOn() || !vibration) // MA 0x000ef5c0
                     continue;
                 const float hi = static_cast<float>(static_cast<X87>(nearness) * kRumbleInverseRange *
                                                         static_cast<X87>(kRumbleMaxStrength) +

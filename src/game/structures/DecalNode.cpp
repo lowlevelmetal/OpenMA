@@ -3,7 +3,7 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/spatial/BoundingVolume.h"
-#include "game/structures/G20Pending.h"
+#include "game/fx/Decal.h"
 
 namespace ma::game {
 
@@ -23,8 +23,8 @@ TerrainDecalNode::~TerrainDecalNode() = default;
 bool TerrainDecalNode::updateTransforms(bool force) {
     if ((m_flags & engine::node_flags::kLocalDirty) == 0 && !force)
         return true;
-    const bool changed = g20_pending::TerrainDecal_update(m_decal); // its slot 6
-    m_world.setRow(3, m_position); // +0x140 = +0x30
+    const bool changed = static_cast<Decal*>(m_decal)->update(); // its slot 6
+    m_world.setRow(3, m_position);                               // +0x140 = +0x30
     if (m_volume != nullptr)
         m_bounds.bounds() = m_volume->bounds(); // +0xd8 = the volume's +0x04
     m_flags &= ~engine::node_flags::kLocalDirty;

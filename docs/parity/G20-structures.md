@@ -171,24 +171,21 @@ review read them in assembly and fixed what differed (rows marked fixed).
 | `Subdivider::setLists`, `resizeVertices` | `0x001a8d50`, `0x001a43f0` | verified | |
 | `midpoint` | `0x001a8b00` | fixed | x87 read: (a + b) * 0.5 per part, the position's and the normal's z sums stored as floats before halving |
 | `lerp` | `0x001a8c00` | fixed | x87 read: the position is weighted by 1 - t as the stack keeps it, the rest by its stored float (FST); in the position and normal x adds both products unrounded, y the stored first product and the unrounded second, z both stored. The first port used the float 1 - t for all and rounded no product (test `LerpWeightsThePositionUnrounded`) |
-| `TerrainDecalNode` (constructor, destructor, updateTransforms) | `0x001a8850`, `0x001a88d0`, `0x001a88b0`, `0x001a88c0`, `0x001a8900` | verified | the decal's update (G09) pending |
+| `TerrainDecalNode` (constructor, destructor, updateTransforms) | `0x001a8850`, `0x001a88d0`, `0x001a88b0`, `0x001a88c0`, `0x001a8900` | verified | the decal's update is unit G09's slot 6, called directly since the wave-4 merge |
+| `MABuilding::showInterior` | `0x000e22c0` (unnamed; filed under G15 by the plan) | verified | ported at the wave-4 merge (neither G15 nor this unit had): the INTERIOR node (+0x244), when there is one, SetVisible(on, 1); read from REA's pseudocode export (REA's live session was unavailable) |
 | `TargetRayFilter::accept` | `0x001a8990` | verified | |
 | `registerG20` | `0x002355f0`, `0x00235610`, `0x00235630`, `0x00235650`, `0x00235670`, `0x00235790`, `0x002358d0` (StaticInit_Register_*) | verified | the registrations are the registry's; the unit attaches the factories |
 
 ## Other units' functions this unit touches
 
-| Function | Owner | Use | While pending |
-| --- | --- | --- | --- |
-| `0x00011820` CameraManager::Get, MACamera +0xba/+0x9c (`0x001409f0`) | G15 | the collapse's camera shake | no cameras |
-| `0x0038637d`, `0x00384b0d` the profiles' vibration | G03 | the collapse's rumble | off |
-| `0x000ef5c0` MAMech::PlayerRumbleOn, `0x000f3cd0` +0x9ac, `0x000140b0` MAMech::SetSkin (named basic_string::assign) | G05 | rumble, the spawned mech's skin | on, "", nothing |
-| `0x0018a230` MAAIBrain +0x84 | G11 | the spawned unit's AI | nothing |
-| `0x00177200` MAWaypointGroup::ResetCursor | G13 | the spawned unit's waypoints | nothing |
-| `0x0014a6e0` MAModSubObjectSpawn +0xe0 | G23 | the spawn point's heading | 0 |
-| `0x00128ee0` MAProjectile +0x204, +0x218, +0x254 | G09 | holes, the AI's 60% | 0, false |
-| `0x00197300` TerrainDecal slot 6 | G09 | the decal node | false |
-| `0x000e22c0` (MABuilding::ShowInterior, filed under G15) | G15 | the interior shown by a hole | nothing |
-| `0x000d4ee0`, `0x000d6ac0`, +0x208 (`0x000d6e60`) MAEnvironment | G18 | lights, the hole effects | none |
+Called directly since the wave-4 merge (the unit's stub list is gone): the
+camera manager's cameras and their +0xba/+0x9c (G15, the collapse's camera
+shake), the profiles' vibration (G33's `profiles::slot`, the collapse's
+rumble), MAMech::PlayerRumbleOn, its skin +0x9ac and SetSkin 0x000140b0
+(G05), the AI brain's +0x84 (G11), MAWaypointGroup 0x00177200 (G13's
+StartRoute), MAModSubObjectSpawn +0xe0 (G23), MAProjectile +0x204, +0x218,
++0x254 (G09), the terrain decal's slot 6 (G09) and MAEnvironment's Get,
+SpawnBuildingFire and +0x208 (G18).
 
 The stubs this unit's functions replaced: unit G29's `MASpawner_SetEnabled`
 (0x00119280), units G04's and G07's `MABuildingDestroyed_damageRate`

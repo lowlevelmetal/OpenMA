@@ -323,7 +323,8 @@ integration once G05 and G13 are in.
 - MA 0x000e22c0 (unnamed, 25 bytes): if +0x244 is set, that node's
   SetVisible(arg, 1). Its only caller is MA 0x00118710, in MABuilding;
   +0x244 is the building's node (MACameraThird reads the same field). It
-  is MABuilding's, reassigned to unit G20 and not ported here.
+  is MABuilding's, reassigned to unit G20; neither unit ported it, and the
+  wave-4 merge did (`MABuilding::showInterior`, docs/parity/G20-structures.md).
 
 ## Calls into units not ported yet
 

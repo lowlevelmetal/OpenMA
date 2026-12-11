@@ -167,6 +167,10 @@ public:
     MACorporal* destroyedBuilding() const { return m_destroyed; }
     std::uint32_t collapseHoleIndex() const { return m_collapseHoleIndex; }
     engine::SceneNode* interiorNode() const { return m_interior; }
+    // MA 0x000e22c0 (unnamed; OpenMA: MABuilding::ShowInterior(on), filed
+    // under unit G15 by the plan, ported at the wave-4 merge): the INTERIOR
+    // node (+0x244), when there is one, shown or hidden (SetVisible(on, 1)).
+    void showInterior(bool on);
     engine::SceneNode* windowsNode() const { return m_windows; }
     engine::SceneNode* exteriorNode() const { return m_exterior; }
     engine::SceneNode* lightsNode() const { return m_lights; }
@@ -178,26 +182,26 @@ public:
     std::uint32_t unknown258() const { return m_unknown258; }
 
 private:
-    std::vector<BuildingHole> m_holes;        // +0x188 (MA 0x001182d0 push_back, 0x00117b30, 0x00117a30)
-    std::uint32_t m_destroyedBuilding = 0;    // +0x194 DestroyedBuilding
-    WindowCutParams m_windowCut;              // +0x198
+    std::vector<BuildingHole> m_holes;     // +0x188 (MA 0x001182d0 push_back, 0x00117b30, 0x00117a30)
+    std::uint32_t m_destroyedBuilding = 0; // +0x194 DestroyedBuilding
+    WindowCutParams m_windowCut;           // +0x198
     // +0x204..+0x213: not set by the constructor, no reader found.
-    std::uint32_t m_flickerTime = 0;          // +0x214 (GetTickCount ms)
-    std::int32_t m_flickerCount = 0;          // +0x218
-    std::uint32_t m_fireCount = 0;            // +0x21c
-    std::uint32_t m_glassCount = 0;           // +0x220
-    std::uint32_t m_concreteCount = 0;        // +0x224
-    Vec3 m_holeNormal{0.01f, 0.01f, 0.01f};   // +0x228
-    bool m_collapsePending = false;           // +0x234
-    MACorporal* m_destroyed = nullptr;        // +0x238 the MABuildingDestroyed made
-    std::uint32_t m_collapseHoleIndex = 0;    // +0x23c
+    std::uint32_t m_flickerTime = 0;        // +0x214 (GetTickCount ms)
+    std::int32_t m_flickerCount = 0;        // +0x218
+    std::uint32_t m_fireCount = 0;          // +0x21c
+    std::uint32_t m_glassCount = 0;         // +0x220
+    std::uint32_t m_concreteCount = 0;      // +0x224
+    Vec3 m_holeNormal{0.01f, 0.01f, 0.01f}; // +0x228
+    bool m_collapsePending = false;         // +0x234
+    MACorporal* m_destroyed = nullptr;      // +0x238 the MABuildingDestroyed made
+    std::uint32_t m_collapseHoleIndex = 0;  // +0x23c
     // +0x240: not set by the constructor, no reader found.
-    engine::SceneNode* m_interior = nullptr;  // +0x244 INTERIOR
-    engine::SceneNode* m_windows = nullptr;   // +0x248 WINDOWS
-    engine::SceneNode* m_exterior = nullptr;  // +0x24c EXTERIOR
-    engine::SceneNode* m_lights = nullptr;    // +0x250 LIGHTS
-    float m_unknown254 = 1.0f;                // +0x254 (no reader found)
-    std::uint32_t m_unknown258 = 0;           // +0x258 (no reader found)
+    engine::SceneNode* m_interior = nullptr;      // +0x244 INTERIOR
+    engine::SceneNode* m_windows = nullptr;       // +0x248 WINDOWS
+    engine::SceneNode* m_exterior = nullptr;      // +0x24c EXTERIOR
+    engine::SceneNode* m_lights = nullptr;        // +0x250 LIGHTS
+    float m_unknown254 = 1.0f;                    // +0x254 (no reader found)
+    std::uint32_t m_unknown258 = 0;               // +0x258 (no reader found)
     std::vector<engine::SceneNode*> m_holeSmokes; // +0x25c (MA 0x00118310 push_back)
 };
 

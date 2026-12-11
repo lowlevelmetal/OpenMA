@@ -10,12 +10,15 @@
 #include "engine/moe/MoeMsg.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/scene/SceneNode.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/ai/MAWaypointGroup.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mission/MAObjectiveType.h"
 #include "game/mission/MissionState.h"
 #include "game/mission/triggers/MATrigger.h"
-#include "game/structures/G20Pending.h"
+#include "game/subobj/MAModSubObjectSpawn.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
 
@@ -25,13 +28,11 @@ using engine::classId;
 using engine::MoeEntity;
 using engine::MoeEntityLibrary;
 using moe::Variant;
-namespace pending = g20_pending;
-
 namespace {
 
-constexpr float kRadiansToDegrees = 57.295776f;    // 0x2f6cc0
-constexpr float kReleasedSpeedCap = 1000.0f;        // 0x447a0000 (UpdateDoors)
-constexpr std::uint32_t kDefaultMaxSpawners = 10;   // Activate, without either limit
+constexpr float kRadiansToDegrees = 57.295776f;          // 0x2f6cc0
+constexpr float kReleasedSpeedCap = 1000.0f;             // 0x447a0000 (UpdateDoors)
+constexpr std::uint32_t kDefaultMaxSpawners = 10;        // Activate, without either limit
 constexpr std::uint32_t kSpawnedCorporalFlags = 0x40100; // PlaceSpawnedUnit
 constexpr std::int32_t kMaxObjectives = 10;
 
@@ -67,8 +68,8 @@ MoeEntity* cloneOnto(MoeEntityLibrary& library, const MoeEntity& src, MoeEntity*
     MoeEntity* clone = library.cloneTree(src); // MA 0x0006cd10
     if (clone == nullptr)
         return nullptr;
-    clone->attachTo(parent, true);                                                 // MA 0x00070bc0
-    engine::traversePreOrder(*clone, &MoeEntityLibrary::activateEntityCB);        // MA 0x0006d920
+    clone->attachTo(parent, true);                                         // MA 0x00070bc0
+    engine::traversePreOrder(*clone, &MoeEntityLibrary::activateEntityCB); // MA 0x0006d920
     return clone;
 }
 
@@ -138,18 +139,19 @@ void MASpawner::update(std::uint32_t dtMs) {
     MoeEntity* unit = m_library->findByUid(unitUid, true);
     if (unit == nullptr || !unit->isKindOf(classId("MACorporal")))
         return;
-    MoeEntity* spawned = World::get().spawnTemplate(m_library, unit->templateId(), true, true, false); // MA 0x000cb450
+    MoeEntity* spawned =
+        World::get().spawnTemplate(m_library, unit->templateId(), true, true, false); // MA 0x000cb450
     if (spawned == nullptr)
         return;
-    if (spawned->isExactly(classId("MAMech")))                                  // 0x387e8c
-        pending::MAMech_setSkin(*spawned, pending::MAMech_skin(*unit).c_str()); // MA 0x000140b0
+    if (spawned->isExactly(classId("MAMech")))                                            // 0x387e8c
+        static_cast<MAMech&>(*spawned).setSkin(static_cast<const MAMech&>(*unit).skin()); // MA 0x000140b0
     engine::traversePreOrder(*spawned, &MoeEntityLibrary::activateEntityCB);
 
     // The unit's sets (exactly MoeEntitySet) list the new one too.
     const std::vector<std::uint32_t> sets = unit->setMemberships(); // a copy (MA 0x000137b0)
     for (const std::uint32_t setUid : sets) {
         MoeEntity* set = m_library->findByUid(setUid, true);
-        if (set != nullptr && set->isExactly(classId("MoeEntitySet"))) // 0x368788
+        if (set != nullptr && set->isExactly(classId("MoeEntitySet")))          // 0x368788
             spawned->addSetMembership(static_cast<engine::MoeEntitySet*>(set)); // MA 0x0006e090
     }
     MAEntity* spawnedEntity = asMAEntity(spawned);
@@ -160,7 +162,7 @@ void MASpawner::update(std::uint32_t dtMs) {
         cloneOnto(*m_library, *group, spawned);
     if (const MoeEntity* waypoints = unit->findChildOfClass(classId("MAWaypointGroup"))) { // 0x389224
         if (MoeEntity* clone = m_library->cloneTree(*waypoints)) {
-            pending::MAWaypointGroup_resetCursor(*clone); // MA 0x00177200
+            (void)static_cast<MAWaypointGroup&>(*clone).startRoute(); // MA 0x00177200
             clone->attachTo(spawned, true);
         }
     }
@@ -177,7 +179,8 @@ void MASpawner::update(std::uint32_t dtMs) {
         if (clone->isKindOf(classId("MAObjectiveType"))) {
             const std::int32_t number = static_cast<MAObjectiveType*>(clone)->objectiveNumber(); // +0x98
             if (number > -1 && number < kMaxObjectives)
-                MissionState::get().objective(number).objects.push_back(spawned->uid()); // 0x3886ec + n * 0x68
+                MissionState::get().objective(number).objects.push_back(
+                    spawned->uid()); // 0x3886ec + n * 0x68
         }
         clone->attachTo(spawned, true);
         engine::traversePreOrder(*clone, &MoeEntityLibrary::activateEntityCB);
@@ -201,9 +204,10 @@ void MASpawner::update(std::uint32_t dtMs) {
         const std::uint32_t unitFlags = static_cast<MAMover*>(unit)->moverFlags();
         if (MAMover* mover = asMover(spawned)) {
             setOverrideEnable(*mover, ((unitFlags >> 1) & 1) != 0);
-            mover->setMoverFlags((mover->moverFlags() & ~mover_flag::AiEnabled) | (unitFlags & mover_flag::AiEnabled));
-            if (MAAIBrain* brain = mover->brain()) // slot 42
-                pending::MAAIBrain_setEnabled(brain, (unitFlags & mover_flag::AiEnabled) != 0); // +0x84
+            mover->setMoverFlags((mover->moverFlags() & ~mover_flag::AiEnabled) |
+                                 (unitFlags & mover_flag::AiEnabled));
+            if (MAAIBrain* brain = mover->brain())                         // slot 42
+                brain->m_awake = (unitFlags & mover_flag::AiEnabled) != 0; // +0x84
         }
     }
     m_lastSpawnedUid = spawned->uid();
@@ -251,7 +255,7 @@ bool MASpawner::preActivate() {
         MoeEntity* spawned = world.spawnTemplate(m_library, unit->templateId(), true, true, false);
         if (spawned != nullptr) {
             if (spawned->isExactly(classId("MAMech"))) // the skin assigned inline (+0x9ac)
-                pending::MAMech_setSkin(*spawned, pending::MAMech_skin(*unit).c_str());
+                static_cast<MAMech&>(*spawned).setSkin(static_cast<const MAMech&>(*unit).skin());
             m_library->preActivateTree(*spawned);   // MA 0x0006be30
             m_library->destroyEntityTree(*spawned); // MA 0x0006c840
         }
@@ -363,8 +367,9 @@ void MASpawner::placeSpawnedUnit(MoeEntity* parent, MoeEntity* unit) {
         // node (the original reads its +0xb4 through a null pointer).
         if (point != nullptr && !point->isKindOf(classId("MAModSubObjectSpawn"))) // 0x388f78
             point = nullptr;
-        engine::SceneNode* node =
-            point != nullptr ? static_cast<engine::MoeEntitySubModifier*>(point)->boundNode() : nullptr; // +0xb4
+        engine::SceneNode* node = point != nullptr
+                                      ? static_cast<engine::MoeEntitySubModifier*>(point)->boundNode()
+                                      : nullptr; // +0xb4
         if (node != nullptr) {
             const Vec3 position = node->worldPosition(); // MA 0x0004c900
             Transform world = node->worldTransform();    // MA 0x0004c220
@@ -373,8 +378,10 @@ void MASpawner::placeSpawnedUnit(MoeEntity* parent, MoeEntity* unit) {
             float roll = 0.0f;
             world.getEuler(&yaw, &pitch, &roll); // MA 0x001f5750
             body->state().position = position;   // +0x48
-            const float pointHeading = pending::MAModSubObjectSpawn_heading(*point); // +0xe0
-            body->state().heading = static_cast<float>(static_cast<X87>(yaw) * kRadiansToDegrees + pointHeading);
+            const float pointHeading =
+                static_cast<const MAModSubObjectSpawn&>(*point).subObjHeading(); // +0xe0
+            body->state().heading =
+                static_cast<float>(static_cast<X87>(yaw) * kRadiansToDegrees + pointHeading);
             atSpawnPoint = true;
         }
     }
