@@ -52,6 +52,20 @@ int countTree(const MoeEntity& e) {
     return n;
 }
 
+// The entities of the tree the level file holds: all but the weapon
+// loadouts (with their weapon groups and barrels) the units make from their
+// templates when they activate (units G08, G43), counted in `loadouts`.
+int countFileEntities(const MoeEntity& e, int& loadouts) {
+    if (e.isKindOf(engine::classId("MAWeaponLoadout"))) {
+        loadouts += countTree(e);
+        return 0;
+    }
+    int n = 1;
+    for (const MoeEntity* c = e.child(); c; c = c->sibling())
+        n += countFileEntities(*c, loadouts);
+    return n;
+}
+
 class RetailWorld : public WorldTest {
 protected:
     void TearDown() override {
@@ -175,7 +189,9 @@ TEST_F(RetailWorld, LoadActivateRunAndUnloadMission01) {
     EXPECT_FALSE(game_state::levelChangeRequested());
     root = lib->root();
     ASSERT_NE(root, nullptr);
-    EXPECT_EQ(static_cast<std::size_t>(countTree(*root)), stream->entities.size());
+    int loadouts = 0;
+    EXPECT_EQ(static_cast<std::size_t>(countFileEntities(*root, loadouts)), stream->entities.size());
+    EXPECT_GT(loadouts, 0) << "the units' weapon loadouts, made at activation";
     EXPECT_TRUE(root->hasFlag(engine::moe_flag::ExecuteEnabled));
 
     // Unload (slot 6): the tree goes, MAGameState with it.
