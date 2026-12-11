@@ -67,6 +67,7 @@ Missing table, original functions or areas nothing ports yet.
 | Sub-object modifiers A: Shield, UVAnimate, DecalStamp, MoveFX, CamShake, Spawn, MoeEFX, RotSnap, LensFilter, Show; the modifiers' vertex shaders | [G23](G23-subobj-modifiers-a.md) | game | 78 | 67 | 0 | 11 | 0 | 0 | 0 | 2 |
 | Sub-object modifiers B: the elevator, the diffuse animation, the position and rotation recoils, the position snap, the 'Mech heat sink glow, the alpha falloff | [G24](G24-subobj-modifiers-b.md) | game | 66 | 52 | 2 | 10 | 0 | 0 | 2 | 4 |
 | Sub-object modifiers C: the tree rustle, terrain hit, position, kill entity, blend, state and scale modifiers | [G25](G25-subobj-modifiers-c.md) | game | 51 | 38 | 0 | 12 | 0 | 0 | 1 | 3 |
+| Sub-object modifiers D: the collapse pieces (physics), blink, orient, rotate and sound modifiers | [G26](G26-subobj-modifiers-d.md) | game | 66 | 53 | 0 | 11 | 0 | 2 | 0 | 4 |
 | Mission root and state: MARoot, the mission variables and objectives, the statistics, the game types, the ResourceCache, the resource zones, the start and level-change points, MAGroup, MAObjectiveType, MATemplate, MarkerInfo, ArtTestEntity | [G27](G27-mission.md) | game | 117 | 89 | 0 | 24 | 0 | 1 | 3 | 1 |
 | The mission triggers: MATrigger and its timer, stat-compare, nation-radius, game-time, height, destroyed, radius and point triggers, the trigger message | [G28](G28-triggers.md) | game | 113 | 85 | 0 | 24 | 0 | 0 | 4 | 1 |
 | The actions of the level scripts: MAAction and its 19 action classes | [G29](G29-actions.md) | game | 127 | 98 | 1 | 25 | 0 | 0 | 3 | 4 |
@@ -89,7 +90,8 @@ resource caches' roots, the materials and lights, the 2D layer, text and
 movies, the scene node types and the animation manager, mgFX, the terrain,
 the App, the player and its controls, the damage chassis, the mission root
 and state, the triggers and actions, the ChatterBox, the front end's core and
-the GoGui component bases. The other records cover the engine services,
+the GoGui component bases. Wave 4 (G26) ported the collapse pieces and the
+blink, orient, rotate and sound sub-object modifiers. The other records cover the engine services,
 
 ## What a record cites
 
