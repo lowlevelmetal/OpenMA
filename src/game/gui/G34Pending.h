@@ -17,7 +17,7 @@
 // loadout (G08) the HUD bars read nothing; without the powerups (G21) the
 // powerup icon has no texture; without the active port mask (G41) the
 // controller monitor's network check finds no active port. Without units G35
-// to G37 their component classes are made as their nearest ported ancestor.
+// and G36 their component classes are made as their nearest ported ancestor.
 
 #include <cstdint>
 #include <memory>
@@ -63,23 +63,22 @@ float MAMech_Float598(MoeEntity& mech);
 std::int32_t MAWeaponLoadout_CurrentAmmo(MoeEntity* loadout, std::int32_t type);
 std::int32_t MAWeaponLoadout_MaxAmmo(MoeEntity* loadout, std::int32_t type);
 
-// --- G35 / G36 / G37: the other component classes -------------------------------------------------
+// --- G35 / G36: the other component classes -------------------------------------------------------
 // The create functions (the RuntimeClass descriptors' factories) of the
-// component classes units G35, G36 and G37 port. The forms (.ggf) hold them
+// component classes units G35 and G36 port. The forms (.ggf) hold them
 // (the main menu's MAComponentSound, the campaign's MAComponentCycle, the
 // HUD's MAComponentRadar, ...) and a form with a class the registry cannot
 // make does not load (MA 0x0002c1f0). Neutral: an object of the class's
 // nearest ancestor this unit ports (MAComponent, MAComponentDebugText,
 // MAComponentSprite, MAComponentMaskedImage, MAComponentMovie), which loads
 // the attributes they share, so the rest of the form loads and draws; plain
-// MAComponent for the texts whose words the class computes (StatText, Wep,
-// CycleSelectionText: a stand-in text would show the string table's entry
-// for their FontTextID, "NULL" for the HUD's ammunition count). G35:
-// Check, Cycle, CycleArrow, CycleMechs, CycleMission, CycleSelectionMovie,
-// CycleSelectionSprite, CycleSelectionText, List, MechSelectionProfile,
-// Slider, SliderArrow; G36: 3D, FrameRateGraph, MsnImage, MsnMovie,
-// MsnSound, RHUD, Sound, SpriteStat, StatSwipe; G37: Compass, Damage,
-// Directicator, HUDArrow, Link, Radar, StatText, TargetingModeIndicator, Wep.
+// MAComponent for the texts whose words the class computes
+// (CycleSelectionText: a stand-in text would show the string table's entry
+// for its FontTextID). G35: Check, Cycle, CycleArrow, CycleMechs,
+// CycleMission, CycleSelectionMovie, CycleSelectionSprite,
+// CycleSelectionText, List, MechSelectionProfile, Slider, SliderArrow; G36:
+// 3D, FrameRateGraph, MsnImage, MsnMovie, MsnSound, RHUD, Sound,
+// SpriteStat, StatSwipe. (Unit G37's classes are registered by registerG37.)
 std::unique_ptr<engine::RuntimeObj> MAComponentCheck_Create();
 std::unique_ptr<engine::RuntimeObj> MAComponentCycle_Create();
 std::unique_ptr<engine::RuntimeObj> MAComponentCycleArrow_Create();
@@ -101,15 +100,6 @@ std::unique_ptr<engine::RuntimeObj> MAComponentRHUD_Create();
 std::unique_ptr<engine::RuntimeObj> MAComponentSound_Create();
 std::unique_ptr<engine::RuntimeObj> MAComponentSpriteStat_Create();
 std::unique_ptr<engine::RuntimeObj> MAComponentStatSwipe_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentCompass_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentDamage_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentDirecticator_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentHUDArrow_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentLink_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentRadar_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentStatText_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentTargetingModeIndicator_Create();
-std::unique_ptr<engine::RuntimeObj> MAComponentWep_Create();
 
 // Attaches the stand-ins above as the classes' factories (registerG34). The
 // unit that ports a class deletes its stub and its line here.

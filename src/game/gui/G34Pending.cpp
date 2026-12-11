@@ -63,7 +63,7 @@ std::int32_t MAWeaponLoadout_MaxAmmo(MoeEntity* /*loadout*/, std::int32_t /*type
     return 0;
 }
 
-// --- G35 / G36 / G37 ------------------------------------------------------------------------------
+// --- G35 / G36 ------------------------------------------------------------------------------
 
 std::unique_ptr<engine::RuntimeObj> MAComponentCheck_Create() {
     MA_PENDING(0x000acc60, "MAComponentCheck::Create");
@@ -170,51 +170,6 @@ std::unique_ptr<engine::RuntimeObj> MAComponentStatSwipe_Create() {
     return MAComponentSprite::create();
 }
 
-std::unique_ptr<engine::RuntimeObj> MAComponentCompass_Create() {
-    MA_PENDING(0x000be5f0, "MAComponentCompass::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentDamage_Create() {
-    MA_PENDING(0x000c2ff0, "MAComponentDamage::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentDirecticator_Create() {
-    MA_PENDING(0x000bcf90, "MAComponentDirecticator::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentHUDArrow_Create() {
-    MA_PENDING(0x000c2700, "MAComponentHUDArrow::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentLink_Create() {
-    MA_PENDING(0x000c34b0, "MAComponentLink::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentRadar_Create() {
-    MA_PENDING(0x000bfe60, "MAComponentRadar::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentStatText_Create() {
-    MA_PENDING(0x000b5ec0, "MAComponentStatText::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentTargetingModeIndicator_Create() {
-    MA_PENDING(0x000b4a20, "MAComponentTargetingModeIndicator::Create");
-    return MAComponent::create();
-}
-
-std::unique_ptr<engine::RuntimeObj> MAComponentWep_Create() {
-    MA_PENDING(0x000b41d0, "MAComponentWep::Create");
-    return MAComponent::create();
-}
-
 void registerPendingComponentClasses(engine::Registry& registry) {
     registry.setFactory(engine::classId("MAComponentCheck"), &MAComponentCheck_Create);
     registry.setFactory(engine::classId("MAComponentCycle"), &MAComponentCycle_Create);
@@ -241,16 +196,6 @@ void registerPendingComponentClasses(engine::Registry& registry) {
     registry.setFactory(engine::classId("MAComponentSound"), &MAComponentSound_Create);
     registry.setFactory(engine::classId("MAComponentSpriteStat"), &MAComponentSpriteStat_Create);
     registry.setFactory(engine::classId("MAComponentStatSwipe"), &MAComponentStatSwipe_Create);
-    registry.setFactory(engine::classId("MAComponentCompass"), &MAComponentCompass_Create);
-    registry.setFactory(engine::classId("MAComponentDamage"), &MAComponentDamage_Create);
-    registry.setFactory(engine::classId("MAComponentDirecticator"), &MAComponentDirecticator_Create);
-    registry.setFactory(engine::classId("MAComponentHUDArrow"), &MAComponentHUDArrow_Create);
-    registry.setFactory(engine::classId("MAComponentLink"), &MAComponentLink_Create);
-    registry.setFactory(engine::classId("MAComponentRadar"), &MAComponentRadar_Create);
-    registry.setFactory(engine::classId("MAComponentStatText"), &MAComponentStatText_Create);
-    registry.setFactory(engine::classId("MAComponentTargetingModeIndicator"),
-                        &MAComponentTargetingModeIndicator_Create);
-    registry.setFactory(engine::classId("MAComponentWep"), &MAComponentWep_Create);
 }
 
 } // namespace ma::game::pendingG34
