@@ -51,6 +51,26 @@ void MACorporal_setFlag19(engine::MoeEntity* corporal, bool on) {
     MA_PENDING(0x000c6c90, "MACorporal::SetFlag19");
 }
 
+// --- G21 ---------------------------------------------------------------------------
+
+float MAEffectShield_strength(const engine::MoeEntity* shield) {
+    (void)shield;
+    MA_PENDING(0x001304a0, "MAEffectShield +0x238 (the strength)");
+    return 0.0f;
+}
+
+void MAEffectShield_setStrength(engine::MoeEntity* shield, float strength) {
+    (void)shield;
+    (void)strength;
+    MA_PENDING(0x001304a0, "MAEffectShield +0x238 (the strength, written)");
+}
+
+float MAEffectShield_hitCost(const engine::MoeEntity* shield) {
+    (void)shield;
+    MA_PENDING(0x001304a0, "MAEffectShield +0x23c (a hit's cost)");
+    return 0.0f;
+}
+
 // --- G17 ---------------------------------------------------------------------------
 
 engine::MoeEntity* MATerrain_instance() {

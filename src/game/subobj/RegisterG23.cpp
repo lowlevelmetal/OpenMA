@@ -13,13 +13,17 @@
 #include "game/subobj/MAModSubObjectDecalStamp.h"
 #include "game/subobj/MAModSubObjectMoeEFX.h"
 #include "game/subobj/MAModSubObjectMoveFX.h"
+#include "game/subobj/MAModSubObjectShield.h"
 #include "game/subobj/MAModSubObjectShow.h"
 #include "game/subobj/MAModSubObjectSpawn.h"
+#include "game/subobj/MAModSubObjectUVAnimate.h"
 
 namespace ma::game {
 
 void registerG23(engine::Registry& registry) {
     using engine::classId;
+    registry.setFactory(classId("MAModSubObjectShield"), &MAModSubObjectShield::create);
+    registry.setFactory(classId("MAModSubObjectUVAnimate"), &MAModSubObjectUVAnimate::create);
     registry.setFactory(classId("MAModSubObjectDecalStamp"), &MAModSubObjectDecalStamp::create);
     registry.setFactory(classId("MAModSubObjectMoveFX"), &MAModSubObjectMoveFX::create);
     registry.setFactory(classId("MAModSubObjectCamShake"), &MAModSubObjectCamShake::create);

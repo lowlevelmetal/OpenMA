@@ -57,6 +57,14 @@ bool Profile_vibrationP2();
 // (+0x9c). Neutral: nothing.
 void MACorporal_setFlag19(engine::MoeEntity* corporal, bool on);
 
+// --- G21: MAEffectShield -------------------------------------------------------------
+// MAEffectShield +0x238 (its strength, 0.5 at construction; local/re/maps/
+// fx.md 9.4) and +0x23c (what a hit takes from it), read on the modifier's
+// target unchecked in the original. Neutral: 0, and nothing written.
+float MAEffectShield_strength(const engine::MoeEntity* shield);
+void MAEffectShield_setStrength(engine::MoeEntity* shield, float strength);
+float MAEffectShield_hitCost(const engine::MoeEntity* shield);
+
 // --- G17: the terrain entity ---------------------------------------------------------
 // 0x00387d34: the terrain entity (MATerrain, MA 0x000debc0
 // MATerrain::MATerrain) the spawned effects are attached to; null while
