@@ -235,6 +235,41 @@ TEST(SwitchNodes, LodIsChosenByTheGameFrameNotADrawnFrame) {
     lod->destroyTree();
 }
 
+// OpenMA (frame rate, PLAN 4.11): a child a switch selects again was not
+// updated while another was shown, so its matrices are those of its last
+// selection. Select's update puts it where it is now, and that is where the
+// drawn frames start: the first blend goes from there to the next game frame,
+// not from where the child was left (a person's near LOD shown again after it
+// ran a few metres as its far one).
+TEST(SwitchNodes, ANewlySelectedChildIsDrawnFromWhereItIsNow) {
+    auto* carrier = new SceneNode(); // the moving model the LOD switch is part of
+    SwitchLODNode* lod = lodSwitch(2, 100.0f, 250.0f, 0.1f);
+    SceneNode* part = child("part");
+    lod->children()[0]->addChild(part);
+    carrier->addChild(lod);
+    carrier->updateTransforms(true);
+    lod->select(1); // the far one while the carrier runs 6 m
+    SceneNode::finishGameFrame();
+    for (int frame = 1; frame <= 3; ++frame) {
+        carrier->setPosition({2.0f * static_cast<float>(frame), 0.0f, 0.0f});
+        carrier->updateTransforms(false);
+        SceneNode::finishGameFrame();
+    }
+    EXPECT_EQ(part->world().m[3][0], 0.0f) << "not updated while not selected";
+    // The prepare pass after the game frame selects the near one again.
+    lod->select(0);
+    EXPECT_EQ(part->world().m[3][0], 6.0f);
+    EXPECT_EQ(part->drawWorld(0.5f).m[3][0], 6.0f) << "the drawn frames before the next game frame";
+    // The next game frame moves the carrier 2 m: the drawn frames blend 6 to 8.
+    carrier->setPosition({8.0f, 0.0f, 0.0f});
+    carrier->updateTransforms(false);
+    SceneNode::finishGameFrame();
+    EXPECT_EQ(part->previousWorld().m[3][0], 6.0f);
+    EXPECT_FLOAT_EQ(part->drawWorld(0.5f).m[3][0], 7.0f);
+    EXPECT_FLOAT_EQ(lod->children()[0]->drawWorld(0.5f).m[3][0], 7.0f);
+    carrier->destroyTree();
+}
+
 // MA 0x00057ad0 SwitchLODNode::CopyFrom, MA 0x00057eb0 Clone
 TEST(SwitchNodes, LodCloneCopiesDistancesAndThresholds) {
     SwitchLODNode* lod = lodSwitch(4, 30.0f, 120.0f, 0.2f);

@@ -35,7 +35,7 @@ Missing table, original functions or areas nothing ports yet.
 | The 2D layer, text and movies: the text and font managers, string tables, fonts and the text writer, the Sprite2DMgr's shapes and quads, the debug geometry and the render helper, the movie manager, Bink and sprite movies | [E06](E06-text-2d-movies.md) | engine | 115 | 103 | 4 | 8 | 0 | 0 | 0 | 5 |
 | Scene manager, scene nodes, .node loading, subject/observer | [E07](E07-scene.md) | engine | 86 | 74 | 2 | 6 | 1 | 0 | 3 | 2 |
 | Scene rendering: the scene renderer, its culling and shadows, the render queue and STLport's sort, Object3D, the scene's ray and collision queries | [E08](E08-scene-rendering.md) | engine | 81 | 68 | 0 | 10 | 1 | 0 | 2 | 2 |
-| Scene node types: switch, LOD, facing, light and camera nodes, light glows, the shadow-volume and lightmap shaders, the animation manager, controls and node | [E10](E10-scene-node-types.md) | engine | 145 | 119 | 3 | 18 | 1 | 0 | 4 | 1 |
+| Scene node types: switch, LOD, facing, light and camera nodes, light glows, the shadow-volume and lightmap shaders, the animation manager, controls and node | [E10](E10-scene-node-types.md) | engine | 146 | 119 | 3 | 18 | 1 | 0 | 5 | 1 |
 | mgFX: the effects manager, the effect sequencer that runs .cfx scripts, its clock | [E11](E11-fx-sequencer.md) | engine | 48 | 38 | 0 | 9 | 0 | 0 | 1 | 0 |
 | mgFX library: the controllers, the particle pool, the particle, node and oriented-mesh emitters, the particle shaders, the effect scene node | [E12](E12-mgfx-library.md) | engine | 111 | 96 | 0 | 12 | 0 | 0 | 3 | 2 |
 | The terrain engine: the heightfield and its samplers, the ray casts, the cells and their mesh streaming, the patches, the terrain scene node | [E13](E13-terrain.md) | engine | 80 | 68 | 5 | 5 | 0 | 0 | 2 | 3 |
@@ -81,7 +81,7 @@ Missing table, original functions or areas nothing ports yet.
 | AI states part 2: the flyers', turrets', tanks' and vehicles' states, the shared patrol, defend and follow bodies | [G42](G42-ai-states-2.md) | game | 69 | 59 | 2 | 6 | 0 | 0 | 2 | 0 |
 | Weapon groups and target lists: MAWpnGrp with its aim and targeting helpers (leads, line of fire, arcs, the AI's obstacle probes), MAWpnGrpRef, TargetList | [G43](G43-weapon-groups.md) | game | 63 | 53 | 4 | 6 | 0 | 0 | 0 | 1 |
 | d1Net, in part: CD1Net's object, the local game's set-up, the session's players and their start placement, the time limit's start | [G40](G40-d1net.md) | game | 18 | 15 | 0 | 1 | 0 | 0 | 2 | 2 |
-| All | | | 5487 | 4506 | 90 | 611 | 84 | 15 | 181 | 169 |
+| All | | | 5488 | 4506 | 90 | 611 | 84 | 15 | 182 | 169 |
 
 The original's own code is ported in the units of the port plan into the
 `engine`, `nal` and `game` modules, one record per unit

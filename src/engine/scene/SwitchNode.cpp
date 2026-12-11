@@ -97,6 +97,12 @@ bool SwitchNode::select(std::int32_t index) {
         setActiveFlag(true, m_children[static_cast<std::size_t>(index)]);
     markDirty();
     updateTransforms(false); // slot 29
+    // OpenMA (frame rate): the new child's matrices were last computed when
+    // it was last selected (a LOD the camera left long ago, a damage state
+    // not shown yet); a drawn frame would blend them from there. The update
+    // above put them where they are now, which is where they start.
+    if (index != -1 && valid(index))
+        settlePreviousWorlds(m_children[static_cast<std::size_t>(index)]);
     return true;
 }
 
@@ -108,6 +114,15 @@ void SwitchNode::setActiveFlag(bool active, SceneNode* node) {
     for (SceneNode* child = node->childNext(it, kActiveChildren); child != nullptr;
          child = node->childNext(it, kActiveChildren))
         setActiveFlag(active, child);
+}
+
+void SwitchNode::settlePreviousWorlds(SceneNode* node) {
+    node->settlePreviousWorld();
+    ChildIterator it = 0;
+    node->childBegin(it, kActiveChildren);
+    for (SceneNode* child = node->childNext(it, kActiveChildren); child != nullptr;
+         child = node->childNext(it, kActiveChildren))
+        settlePreviousWorlds(child);
 }
 
 // --- SwitchLODNode ------------------------------------------------------------------

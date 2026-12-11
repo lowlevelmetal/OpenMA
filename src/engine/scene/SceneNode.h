@@ -371,6 +371,12 @@ public:
     static void finishGameFrame();
     static std::uint32_t gameFrame();
     const Mat44& previousWorld() const { return m_previousWorld; }
+    // OpenMA (frame rate): the current world matrix is where the node starts,
+    // not a move to blend: it becomes the previous one of the game frame the
+    // changes now belong to. For a node that was not kept up to date while it
+    // was not drawn (the subtree of a switch's newly selected child), whose
+    // previous matrix is that of its last update.
+    void settlePreviousWorld();
 
     // The scene statistics (MA 0x0036839c, 0x003683a0, 0x003683a4), reset by
     // SceneMgr::ResetStats (MA 0x0004c620).

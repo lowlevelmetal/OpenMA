@@ -1031,6 +1031,12 @@ void SceneNode::keepPreviousWorld() {
     m_previousValid = m_worldComputed;
 }
 
+void SceneNode::settlePreviousWorld() {
+    m_previousFrame = g_gameFrame;
+    m_previousWorld = m_world;
+    m_previousValid = m_worldComputed;
+}
+
 Mat44 SceneNode::drawWorld(float alpha) const {
     if (m_previousFrame + 1 != g_gameFrame || !m_previousValid || isJump(m_previousWorld, m_world))
         return m_world;

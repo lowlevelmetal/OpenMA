@@ -61,11 +61,16 @@ public:
 
     // MA 0x00058150 SwitchNode::Select: when the index changes, bit 14 off
     // on the old child's subtree and on on the new one's, MarkDirty, then
-    // UpdateTransforms(false) (slot 29). Returns true.
+    // UpdateTransforms(false) (slot 29). Returns true. OpenMA (frame rate):
+    // the new child's subtree, which was not updated while another child was
+    // selected, starts where that update put it (settlePreviousWorlds).
     bool select(std::int32_t index);
     // MA 0x00057fb0 SwitchNode::SetActiveFlag: bit 14 of `node` and, through
     // the active children (mode 1), of its subtree.
     static void setActiveFlag(bool active, SceneNode* node);
+    // OpenMA (frame rate): SceneNode::settlePreviousWorld on `node` and,
+    // through the active children (mode 1), on its subtree.
+    static void settlePreviousWorlds(SceneNode* node);
 
     std::int32_t selected() const { return m_selected; }
 
