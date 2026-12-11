@@ -12,6 +12,9 @@
 #include "game/ai/states/MAStateCommon.h"
 #include "game/mech/MAMover.h"
 
+#include <bit>
+#include <cstdint>
+
 namespace ma::game {
 
 using engine::MoeAIBrainRoot;
@@ -28,7 +31,7 @@ float f(X87 v) {
     return static_cast<float>(v);
 }
 
-constexpr float kRadToDeg = 57.29578f;   // MA 0x002f6cc0
+constexpr float kRadToDeg = 57.295776f;  // MA 0x002f6cc0 (0x42652ee0)
 constexpr float kHalf = 0.5f;            // MA 0x002e9e64
 constexpr float kWideBarrelArc = 180.0f; // MA 0x002fd4dc
 constexpr float kOnTarget = 1.0f;        // MA 0x002e8dc0
@@ -37,6 +40,7 @@ constexpr float kReactionScale = 1.5f;   // MA 0x002ebfac
 constexpr float kReactionMin = 50.0f;    // push 0x42480000
 constexpr float kReactionMax = 100.0f;   // push 0x42c80000
 constexpr std::int32_t kFullTurn = 100;  // push 0x64
+static_assert(std::bit_cast<std::uint32_t>(kRadToDeg) == 0x42652ee0u);
 
 // The original asks MoeEntity::IsKindOf(MATurret) (MA 0x0006d630) and drops
 // the answer.

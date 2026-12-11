@@ -15,12 +15,12 @@ slots; the brains of unit G11 build them.
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/game/ai/states/MAStateCommon.h/.cpp` | 121 / 229 | P | the shared slot bodies, the Follow states' common update (`ai_state::followUpdate`), the danger points 0x387e90 |
-| `src/game/ai/states/MAFlyerStates.h/.cpp` | 101 / 583 | P | `MAFlyerPatrolState` (vtable 0x312a40), `MAFlyerDefendState` (0x312a78), `MAFlyerFollowState` (0x312ab0), `MAFlyerAttackState` (0x312ae8), `MAFlyerDropshipLandingState` (0x312b10) |
-| `src/game/ai/states/MATurretStates.h/.cpp` | 93 / 518 | P | `MATurretPatrolState` (0x312b90), `MATurretAttackState` (0x312bc8), `MATurretSpotlightState` (0x312bf0), `MATurretSpotlightPatrolState` (0x312c18) |
-| `src/game/ai/states/MATankStates.h/.cpp` | 81 / 640 | P | `MATankPatrolState` (0x312c7c), `MATankDefendState` (0x312cb0), `MATankFollowState` (0x312ce4), `MATankAttackState` (0x312d18) |
+| `src/game/ai/states/MAFlyerStates.h/.cpp` | 101 / 587 | P | `MAFlyerPatrolState` (vtable 0x312a40), `MAFlyerDefendState` (0x312a78), `MAFlyerFollowState` (0x312ab0), `MAFlyerAttackState` (0x312ae8), `MAFlyerDropshipLandingState` (0x312b10) |
+| `src/game/ai/states/MATurretStates.h/.cpp` | 93 / 522 | P | `MATurretPatrolState` (0x312b90), `MATurretAttackState` (0x312bc8), `MATurretSpotlightState` (0x312bf0), `MATurretSpotlightPatrolState` (0x312c18) |
+| `src/game/ai/states/MATankStates.h/.cpp` | 81 / 644 | P | `MATankPatrolState` (0x312c7c), `MATankDefendState` (0x312cb0), `MATankFollowState` (0x312ce4), `MATankAttackState` (0x312d18) |
 | `src/game/ai/states/MAVehicleStates.h/.cpp` | 49 / 135 | P | `MAVehicleDrivingState` (0x312d70), `MAVehicleFollowState` (0x312da8) |
 | `src/game/ai/states/UnpackVertex.h/.cpp` | 28 / 21 | P | 0x1a2d90, a vertex helper of the building damage code (unit G20) that lies in this unit's range |
-| `src/game/ai/states/G42Pending.h/.cpp` | 260 / 372 | O | the pending stubs into G05, G08, G10, G11, G13, G43; the brain's fields (below) |
+| `src/game/ai/states/G42Pending.h/.cpp` | 262 / 372 | O | the pending stubs into G05, G08, G10, G11, G13, G43; the brain's fields (below) |
 | `src/game/ai/states/RegisterG42.cpp`, `G42.regunit` | 11 / 1 | O | the registration (nothing to register) |
 | `src/engine/render/VectorOps.h/.cpp` (`vec3RotateY`) | | P | 0x37d00 Vec3::RotateY, a core-owned helper no unit had ported, added beside RotateX |
 | `src/game/entity/MACorporal.h` (`respondActivating`, `respondRequested`) | | O | accessors of +0x178 and +0x17c for the turret's attack |
@@ -44,8 +44,9 @@ barrel's 0x610/0x62c), the targets of the goals (the tank's evasion
 bounds the goal around the target, not the tank), and the arguments the
 compiler pushed early for a later call (the dropship's SetAltitude after a
 slot-24 call, RotateY's input before MTRandom::Next). The vtables, the two
-jump tables (0x1a2648, 0x1a7b3c) and every constant were read with
-read_bytes. The slots a class keeps (MA 0x0019fdb0, 0x0019fdc0, unit G12's
+jump tables (0x1a2648, 0x1a7b3c) and the constants were read with
+read_bytes (the radians-to-degrees factors were first written one ulp off;
+see Review). The slots a class keeps (MA 0x0019fdb0, 0x0019fdc0, unit G12's
 copies of MoeAIState's OnEnter and of its `ret 8`) are MoeAIState's in
 OpenMA.
 
@@ -63,10 +64,16 @@ their use here.
 
 ### x87
 
+The radians-to-degrees factor is the float at 0x2f6cc0, 0x42652ee0
+(57.2957763671875, written `57.295776f`), and the tank's negative one at
+0x312d6c is 0xc2652ee0; `57.29578f` would be 0x42652ee1, one ulp above.
+Each file pins the bit pattern with a `static_assert`.
+
+
 * 0x1a1750 MAFlyerAttackState::OnUpdate: the directions to the target are
   stored floats (FSTP m32 of each difference); the fire speed is
   `float((percent * 0.01f) * maxSpeed)`; the speed goes to Math::Abs as a
-  float; the heading to the target is `float(atan2(x, z) * 57.29578f)`
+  float; the heading to the target is `float(atan2(x, z) * 57.295776f)`
   (Math::Atan2, by-value float to Math::Abs); the pass reach is
   `float(Length(v) + engage * 0.7f)` with Vector3::Length's unrounded root
   and the product on the stack, the pass vector each component a float
@@ -82,11 +89,11 @@ their use here.
   polarity (`TEST AH,41h`/`5h`/`44h` with JNZ, JZ, JP, JNP read one by
   one). Atan2 and SinCos (in RotateY) are ulp-level.
 * 0x1a5330 MATurretAttackState::OnUpdate: the rest pitch
-  `float(pitch * 57.29578f)` from Transform::GetEuler; the time tests are
+  `float(pitch * 57.295776f)` from Transform::GetEuler; the time tests are
   unsigned (JC, JA); the barrel's pitch is `atan2(-rise, across)` with
   `rise` and `across` stored floats, clamped on the stack against Max and
   Min Pitch and stored `float(clamped + restPitch)`; the heading checks
-  round `headingOf * 57.29578f` to the float Math::Abs takes; the lock test
+  round `headingOf * 57.295776f` to the float Math::Abs takes; the lock test
   is `!(targetingArc * 0.5f >= |a|)` (C0, so NaN unlocks); the first shot's
   delay `float(RandFloatRange(50, 100) * 0.01f * 1.5f + gameTime)`. Atan2
   is ulp-level.
@@ -97,7 +104,7 @@ their use here.
   ulp-level.
 * 0x1a64d0 MATankAttackState::OnUpdate: as the flyer for the fire speed,
   the slow flag and the leash; the barrel's pitch `atan2(rise, across) *
-  -57.29578f` with `across = float(SqrtClamped(float(dz*dz + dx*dx)))`,
+  -57.295776f` with `across = float(SqrtClamped(float(dz*dz + dx*dx)))`,
   stored (FST) then clamped to 30 on the unrounded value or -30 on the
   stored one; the close range `25 < preferred * 0.5` on the stack; the
   facing dot products `(fz*vz + fx*vx) + vy*fy` stored (FST) and compared
@@ -141,7 +148,7 @@ RandMod(5)) and the flyer's circling side (Next) draw from MT stream B
 | `MAFlyerFollowState::onUpdate` | `0x001a29a0 MAFlyerFollowState::OnUpdate` | deviation | `followUpdate` (above) |
 | `MAFlyerAttackState::MAFlyerAttackState`, `~` | `0x001a1710`, `0x001a1730`, `0x001a1610` | verified | "Flyer Attack", priority 0 |
 | `MAFlyerAttackState::onEnter` | `0x001a1620 MAFlyerAttackState::OnEnter` | verified | mode (4, 3) |
-| `MAFlyerAttackState::onUpdate` | `0x001a1750 MAFlyerAttackState::OnUpdate` | deviation | x87 above; jump table 0x1a2648 (0 retreat 35, 1 pass, 2 retreat 75, 3 circle, 4 road path or 30 ahead, 5 hover); modes 0, 2 and 4 are not reached from here (the mode is 1, 3 or 5 at the switch). Deviation: the leash measures from the scratch vector [esp+0x10] when the defended entity is gone, as the original does; when nothing wrote it (no target) the original reads uninitialised stack, OpenMA zero |
+| `MAFlyerAttackState::onUpdate` | `0x001a1750 MAFlyerAttackState::OnUpdate` | deviation | x87 above (fixed in review: the radians-to-degrees factor, 0x42652ee0); jump table 0x1a2648 (0 retreat 35, 1 pass, 2 retreat 75, 3 circle, 4 road path or 30 ahead, 5 hover); modes 0, 2 and 4 are not reached from here (the mode is 1, 3 or 5 at the switch). Deviation: the leash measures from the scratch vector [esp+0x10] when the defended entity is gone, as the original does; when nothing wrote it (no target) the original reads uninitialised stack, OpenMA zero |
 | `MAFlyerAttackState::canRun` | `0x001a2660 MAFlyerAttackState::CanRun` | verified | scripted MAAttack target (slot 8 called, answer dropped); cloak; engage radius horizontally, disengage radius in full while attacking; slot 8 non-null |
 | `MAFlyerDropshipLandingState::MAFlyerDropshipLandingState`, `~` | `0x001a1640`, `0x001a2780`, `0x001a1660` | verified | "Flyer Dropship Landing" |
 | `MAFlyerDropshipLandingState::onEnter` | `0x001a27a0` | verified | modes 2, 0, else 4 with the goal at the body |
@@ -152,12 +159,12 @@ RandMod(5)) and the flyer's circling side (Next) draw from MT stream B
 | `MATurretPatrolState::canRun` | `0x001a1460` | verified | the common body |
 | `MATurretAttackState::MATurretAttackState`, `~` | `0x001a52f0`, `0x001a5310`, `0x001a5020` | verified | "Turret Attack", priority 0 |
 | `MATurretAttackState::onEnter` | `0x001a5030` | verified | respond state 1; the tracking fields |
-| `MATurretAttackState::onUpdate` | `0x001a5330 MATurretAttackState::OnUpdate` | verified | x87 above; FireFrom from the muzzle (CanFire(1, 0), line of fire) or the body |
+| `MATurretAttackState::onUpdate` | `0x001a5330 MATurretAttackState::OnUpdate` | fixed | x87 above (fixed in review: the radians-to-degrees factor was 0x42652ee1, the original's 0x2f6cc0 is 0x42652ee0); FireFrom from the muzzle (CanFire(1, 0), line of fire) or the body |
 | `MATurretAttackState::onExit` | `0x001a50a0` | verified | respond state 2; turret (+0x398) to 0; the barrel (+0x610) unsteered when it has a node (+0x884) |
 | `MATurretAttackState::canRun` | `0x001a5a20` | verified | cloak, Engagement Radius, else +0x196 |
 | `MATurretSpotlightState::MATurretSpotlightState`, `~` | `0x001a5ac0`, `0x001a5ae0`, `0x001a5110` | verified | "Turret Spotlight", priority 0 |
 | `MATurretSpotlightState::onEnter` | `0x001a5120` | verified | the barrel (+0x610) steered |
-| `MATurretSpotlightState::onUpdate` | `0x001a5b00` | verified | x87 above; FireEffectOnly(group, 0, 3, 1.0) instead of firing |
+| `MATurretSpotlightState::onUpdate` | `0x001a5b00` | fixed | x87 above (fixed in review: the radians-to-degrees factor, as the attack's); FireEffectOnly(group, 0, 3, 1.0) instead of firing |
 | `MATurretSpotlightState::onExit` | `0x001a5190` | verified | the turret to 0 |
 | `MATurretSpotlightState::canRun` | `0x001a51d0` | verified | no cloak test, no body test |
 | `MATurretSpotlightPatrolState::MATurretSpotlightPatrolState`, `~` | `0x001a5240`, `0x001a6010`, `0x001a5260` | verified | "Turret Spotlight Patrol" |
@@ -176,7 +183,7 @@ RandMod(5)) and the flyer's circling side (Next) draw from MT stream B
 | `MATankFollowState::onUpdate` | `0x001a7c70` | deviation | `followUpdate` (above) |
 | `MATankAttackState::MATankAttackState`, `~` | `0x001a6490`, `0x001a64b0`, `0x001a63f0` | verified | "Tank Attack", priority 0 |
 | `MATankAttackState::onEnter` | `0x001a6400` | verified | mode (4, 3); the first-shot delay reset |
-| `MATankAttackState::onUpdate` | `0x001a64d0 MATankAttackState::OnUpdate` | deviation | x87 above; jump table 0x1a7b3c (0 close in, 1 back off, 2 hold, 3 path, 4 evade); the AMS fires FireClass(aim, 4, 0, target, 0, 1.0, 1), other devices slot 43 SetDefense(1, 0); the target's body forward the original computes and drops in mode 4 is not computed. Deviation: the leash's scratch vector as in the flyer |
+| `MATankAttackState::onUpdate` | `0x001a64d0 MATankAttackState::OnUpdate` | deviation | x87 above (fixed in review: both radians-to-degrees factors, 0x42652ee0 and 0xc2652ee0 at 0x312d6c); jump table 0x1a7b3c (0 close in, 1 back off, 2 hold, 3 path, 4 evade); the AMS fires FireClass(aim, 4, 0, target, 0, 1.0, 1), other devices slot 43 SetDefense(1, 0); the target's body forward the original computes and drops in mode 4 is not computed. Deviation: the leash's scratch vector as in the flyer |
 | `MATankAttackState::canRun` | `0x001a7b50` | verified | as the flyer's with both radii in full |
 | `MAVehicleDrivingState::MAVehicleDrivingState`, `~` | `0x001a80c0`, `0x001a81c0`, `0x001a80e0` | verified | "Vehicle Driving" |
 | `MAVehicleDrivingState::onEnter` | `0x001a60e0` | verified | the common body |
@@ -228,7 +235,28 @@ spotlight's engagement; the tank closing in to 0.7 of the preferred range
 
 None: every function of the unit is ported.
 
+## Review
+
+An adversarial review re-read 25 of the unit's functions with REA against
+the port: the four on the x87 list in assembly (0x1a1750, 0x1a5330,
+0x1a5b00, 0x1a64d0: every store, comparison polarity, jump table and
+constant), the follow bodies (0x1a29a0, 0x1a7c70, 0x1a8400), the vehicle's
+0x1a81e0, 0x1a8120 and 0x1a83b0, the dropship's 0x1a2800, the flyer
+defence's 0x1a1550, the CanRun bodies 0x1a2660, 0x1a7b50 and 0x1a5a20, the
+turret's 0x1a50a0, 0x1a5120, 0x1a5190, 0x1a5270 and 0x1a6030, the tank's
+0x1a6400, the shared OnEnter bodies 0x1a61a0, 0x1a6310 and 0x1a14b0,
+UnpackVertex 0x1a2d90, and 0x37d00 Vec3::RotateY; three vtables (0x312ae8,
+0x312bc8, 0x312d18) were read to confirm the slots. Findings:
+
+* Fixed: the radians-to-degrees factor (x87 above) in the flyer's, the
+  turret's, the spotlight's and the tank's updates.
+* Documented: 0x115300 takes (unit, probe by value, out record, 1.0f, 0) in
+  that order; the stub's comment said otherwise.
+* Not this unit's (left as found): `src/engine/physics/MoePhysicsBody.cpp`
+  (`kRadToDegF`) and `src/game/mech/MAPhysicsBody.cpp` (`kRadToDeg`) also
+  write the factor as `57.29578f` (0x42652ee1) while citing 0x2f6cc0.
+
 ## Summary
 
-verified 62, fixed 0, deviation 6, inferred 1, open 0, openma 2 (71 rows;
+verified 60, fixed 2, deviation 6, inferred 1, open 0, openma 2 (71 rows;
 several rows cover more than one function); missing 0.

@@ -15,6 +15,8 @@
 #include "game/mech/MAPhysicsBody.h"
 
 #include <array>
+#include <bit>
+#include <cstdint>
 
 namespace ma::game {
 
@@ -38,8 +40,8 @@ constexpr float kStopped = std::bit_cast<float>(0x3951b717u);        // 2.0e-4f,
 constexpr float kInRange = 0.9f;                                     // MA 0x002fc334
 constexpr float kHalf = 0.5f;                                        // MA 0x002e9e64
 constexpr float kMinusHalf = -0.5f;                                  // MA 0x002ea0dc
-constexpr float kRadToDeg = 57.29578f;                               // MA 0x002f6cc0
-constexpr float kMinusRadToDeg = -57.29578f;                         // MA 0x00312d6c
+constexpr float kRadToDeg = 57.295776f;                              // MA 0x002f6cc0 (0x42652ee0)
+constexpr float kMinusRadToDeg = -57.295776f;                        // MA 0x00312d6c (0xc2652ee0)
 constexpr float kMaxPitch = 30.0f;                                   // MA 0x002e9550
 constexpr float kMinPitch = -30.0f;                                  // MA 0x00312d68
 constexpr float kMaxClose = 25.0f;                                   // MA 0x002fd4d8
@@ -64,6 +66,8 @@ constexpr float kReactionMax = 100.0f;                               // push 0x4
 constexpr float kReactionScale = 1.5f;                               // MA 0x002ebfac
 constexpr float kNodeRadius = 30.0f;                                 // push 0x41f00000
 constexpr float kPathBudgetMs = 2.0f;                                // push 0x40000000
+static_assert(std::bit_cast<std::uint32_t>(kRadToDeg) == 0x42652ee0u);
+static_assert(std::bit_cast<std::uint32_t>(kMinusRadToDeg) == 0xc2652ee0u);
 
 X87 gameTime() {
     return engine::gameTimer().gameTime(); // 0x364610

@@ -14,6 +14,9 @@
 #include "game/entity/MADummyObj.h"
 #include "game/mech/MAMover.h"
 
+#include <bit>
+#include <cstdint>
+
 namespace ma::game {
 
 using engine::MoeAIBrainRoot;
@@ -33,7 +36,7 @@ float f(X87 v) {
 constexpr float kPercent = 0.01f;                                 // MA 0x002f5c84
 constexpr float kStopped = std::bit_cast<float>(0x3951b717u);     // 2.0e-4f, MA 0x002eba28
 constexpr float kInRange = 0.9f;                                  // MA 0x002fc334
-constexpr float kRadToDeg = 57.29578f;                            // MA 0x002f6cc0
+constexpr float kRadToDeg = 57.295776f;                           // MA 0x002f6cc0 (0x42652ee0)
 constexpr float kFiringArc = 30.0f;                               // MA 0x002e9550
 constexpr float kMaxEngage = 300.0f;                              // MA 0x00304730
 constexpr float kPassRange = 0.8f;                                // MA 0x002fcba8
@@ -49,6 +52,7 @@ constexpr float kMinusHalfPi = std::bit_cast<float>(0xbfc90fdbu); // MA 0x002f89
 constexpr float kLandedEffects = 2.0f;                            // MA 0x002eaa64
 constexpr float kTakeOffAltitude = 500.0f;                        // push 0x43fa0000
 constexpr float kLandAltitude = -1500.0f;                         // push 0xc4bb8000
+static_assert(std::bit_cast<std::uint32_t>(kRadToDeg) == 0x42652ee0u);
 
 X87 gameTime() {
     return engine::gameTimer().gameTime(); // 0x364610
