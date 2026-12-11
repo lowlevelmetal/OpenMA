@@ -27,6 +27,7 @@
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentHealth.h"
 #include "game/gui/MAComponentImage.h"
+#include "game/gui/MAComponentList.h"
 #include "game/gui/MAComponentMovie.h"
 #include "game/player/GameOptions.h"
 #include "game/world/World.h"
@@ -213,7 +214,10 @@ void setFormEnabled(GoGuiForm* form, bool on) {
 
 // MA 0x00082ea0
 int listRowCount(GoGuiComponent* list) {
-    return pending::List_RowCount(list);
+    // OpenMA: 0 for a component that is no MAComponentList (the original
+    // reads its row vector unchecked).
+    const MAComponentList* l = MAComponentList::from(list);
+    return l != nullptr ? l->rowCount() : 0;
 }
 
 // MA 0x00084e60. OpenMA: nothing for a component that is no text (the

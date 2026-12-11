@@ -10,6 +10,7 @@
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/frontend/WideText.h"
 #include "game/gui/MAComponentDebugText.h"
+#include "game/gui/MAComponentList.h"
 #include "game/mission/MPGameType.h"
 #include "game/mission/actions/MAActionNationWin.h"
 #include "game/player/GameOptions.h"
@@ -84,16 +85,19 @@ void MAMenuEndMission::buildResultText() {
                     }
                 }
             }
-            if (!found) {
+            // OpenMA: no scoreboard list reads as an empty one (the original
+            // reads its rows unchecked).
+            if (const MAComponentList* board = MAComponentList::from(m_scoreboard);
+                !found && board != nullptr) {
                 bool tie = false;
-                if (pending::List_RowCount(m_scoreboard) > 1) {
-                    const std::int32_t first = wide::toInt(pending::List_GetCell(m_scoreboard, 0, 1));
-                    const std::int32_t second = wide::toInt(pending::List_GetCell(m_scoreboard, 1, 1));
+                if (board->rowCount() > 1) {
+                    const std::int32_t first = wide::toInt(board->cellText(0, 1));  // MA 0x000aaa00
+                    const std::int32_t second = wide::toInt(board->cellText(1, 1)); // MA 0x000aaa00
                     tie = first == second;
                 }
                 if (!tie) {
-                    line = said(0x7db7, pending::List_GetCell(m_scoreboard, 0, 0));
-                    pending::List_SelectRow(m_scoreboard, 0);
+                    line = said(0x7db7, board->cellText(0, 0));
+                    (void)board->rowData(0); // MA 0x000aaa70, the answer unused
                 }
             }
         } else if (winningTeam >= 0) {
@@ -116,11 +120,12 @@ void MAMenuEndMission::buildScoreboard() {
     m_scoreboard = GoGuiComponent::fromNode(node);
     const engine::GoGuiRect body = frontend::popupRect(3);
     node->setId(m_form->nextFreeId());
-    node->attachTo(m_form->root(), true); // MA 0x00022a30
-    pending::List_SetFontPath(m_scoreboard, frontend::listFontPath());
+    node->attachTo(m_form->root(), true);                         // MA 0x00022a30
+    MAComponentList* board = MAComponentList::from(m_scoreboard); // made as one just above
+    board->setFontPath(frontend::listFontPath());                 // +0x124
     m_scoreboard->setViewport({body.x, body.y + rowHeight, body.width, body.height - rowHeight});
-    pending::List_SetRowHeight(m_scoreboard, frontend::listFontHeight()); // +0x13c
-    pending::List_SetByte142(m_scoreboard, false);
+    board->setRowHeight(frontend::listFontHeight()); // +0x13c
+    board->setSelectedInRowColour(false);            // +0x142
     const int type = pending::CD1Net_GameType();
     MASingleHUDScreen::buildScoreboard(m_scoreboard, type);
     const engine::GoGuiRect top = frontend::popupRect(3);

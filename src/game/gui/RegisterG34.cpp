@@ -38,7 +38,7 @@ void registerG34(engine::Registry& registry) {
     registry.setFactory(MAComponent::staticClassId(), &MAComponent::create);
     // MA 0x002351c0 StaticInit_Register_MAComponentMaskedImage (0x34bcb8, 0x00384960)
     registry.setFactory(MAComponentMaskedImage::staticClassId(), &MAComponentMaskedImage::create);
-    // The component classes of units G35-G37 as their nearest ancestor here
+    // The component classes of units G36 and G37 as their nearest ancestor here
     // until those units land (PLAN 4.7).
     pendingG34::registerPendingComponentClasses(registry);
 }

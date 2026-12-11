@@ -101,6 +101,9 @@ public:
     static MissionHeader headerOf(engine::MoeEntity* root);
 
     const std::vector<std::uint32_t>& allowedMechs() const { return m_allowedMechs; }
+    // The editor's mode of MA 0x000b7830 MAComponentCycleMechs::Initialize
+    // (unit G35) writes the list (an STLport assignment, MA 0x000e99c0).
+    void setAllowedMechs(const std::vector<std::uint32_t>& mechs) { m_allowedMechs = mechs; }
     const std::string& missionImage() const { return m_missionImage; }
     const std::string& mapImage() const { return m_mapImage; }
     const std::string& briefingMovie() const { return m_briefingMovie; }

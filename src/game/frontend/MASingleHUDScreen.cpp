@@ -18,6 +18,7 @@
 #include "game/frontend/MenuInput.h"
 #include "game/frontend/WideText.h"
 #include "game/gui/MAComponentDebugText.h"
+#include "game/gui/MAComponentList.h"
 #include "game/mission/MPGameType.h"
 #include "game/mission/MissionState.h"
 #include "game/mission/MissionStats.h"
@@ -201,8 +202,11 @@ int compareRows(const ScoreRow& a, const ScoreRow& b) {
 // MA 0x00082f60 (named maybe_MASingleHUDScreen::Helper_82f60): a network
 // player still joining gets a row of the wait list. True (go on).
 bool addWaitingPlayer(NetPlayerRecord* record, GoGuiComponent* list) {
-    if (!pending::NetPlayerRecord_IsLeaving(record) && pending::NetPlayerRecord_IsWaiting(record))
-        pending::List_AddRow(list, pending::NetPlayerRecord_Name(record));
+    if (!pending::NetPlayerRecord_IsLeaving(record) && pending::NetPlayerRecord_IsWaiting(record)) {
+        // OpenMA: nothing for a component that is no list.
+        if (MAComponentList* l = MAComponentList::from(list))
+            l->addRow(pending::NetPlayerRecord_Name(record), nullptr, 0); // MA 0x000ac500
+    }
     return true;
 }
 
@@ -368,11 +372,12 @@ void MASingleHUDScreen::open() {
             m_scoreboard = GoGuiComponent::fromNode(node);
             const int type = pending::CD1Net_GameType();
             node->setId(m_scorePopup->nextFreeId());
-            node->attachTo(m_scorePopup->root(), true); // MA 0x00022a30
-            pending::List_SetFontPath(m_scoreboard, frontend::listFontPath());
+            node->attachTo(m_scorePopup->root(), true);                   // MA 0x00022a30
+            MAComponentList* board = MAComponentList::from(m_scoreboard); // made as one just above
+            board->setFontPath(frontend::listFontPath());                 // +0x124
             m_scoreboard->setViewport(frontend::popupRect(3));
-            pending::List_SetRowHeight(m_scoreboard, frontend::listFontHeight()); // +0x13c
-            pending::List_SetByte142(m_scoreboard, false);
+            board->setRowHeight(frontend::listFontHeight()); // +0x13c
+            board->setSelectedInRowColour(false);            // +0x142
             buildScoreboard(m_scoreboard, type);
         }
         engine::DBNode::initializeTree(m_scorePopup->root());
@@ -381,11 +386,13 @@ void MASingleHUDScreen::open() {
                                                            "menus\\multi\\multi_wait.ggf"); // MA 0x00022750
         m_waitForm->setRoot(static_cast<engine::DBNode*>(first));
         m_waitList = m_waitForm->findComponentByRefId(100); // MA 0x00068c70
-        if (m_waitList != nullptr) {                        // OpenMA: the original faults without one
-            pending::List_SetByte142(m_waitList, false);
-            pending::List_SetFontPath(m_waitList, frontend::listFontPath());
-            pending::List_SetRowHeight(m_waitList, frontend::listFontHeight());
-            pending::List_SetColumnWidth(m_waitList, 0, 200);
+        // OpenMA: the original faults without one (or writes another
+        // component's fields).
+        if (MAComponentList* wait = MAComponentList::from(m_waitList)) {
+            wait->setSelectedInRowColour(false);            // +0x142
+            wait->setFontPath(frontend::listFontPath());    // +0x124
+            wait->setRowHeight(frontend::listFontHeight()); // +0x13c
+            wait->setColumnWidth(0, 200);                   // MA 0x000aab40
         }
         engine::DBNode::initializeTree(m_waitForm->root());
     }
@@ -588,24 +595,28 @@ void MASingleHUDScreen::renderUnderlay() {
 }
 
 // MA 0x00082c30 MASingleHUDScreen::BuildScoreboard
-void MASingleHUDScreen::buildScoreboard(GoGuiComponent* list, int gameType) {
+void MASingleHUDScreen::buildScoreboard(GoGuiComponent* component, int gameType) {
+    // OpenMA: nothing for a component that is no list.
+    MAComponentList* list = MAComponentList::from(component);
+    if (list == nullptr)
+        return;
     const bool scoreLimited = mp_game_type::isScoreLimited(gameType);
     const bool grinder = mp_game_type::isGrinder(gameType);
     const auto header = [&](int column, std::uint32_t textId) {
-        pending::List_SetHeader(list, column, World::get().getText(textId)); // MA 0x000cb1e0
+        list->setHeaderText(column, World::get().getText(textId)); // MA 0x000cb1e0, MA 0x000aba90
     };
     if (mp_game_type::isTerritories(gameType)) {
-        pending::List_SetColumnWidth(list, 0, 0xb4);
-        pending::List_SetColumnWidth(list, 1, 0x50);
+        list->setColumnWidth(0, 0xb4); // MA 0x000aab40
+        list->setColumnWidth(1, 0x50);
         header(0, 0x7d1c);
         header(1, 0x7d93);
         return;
     }
-    pending::List_SetColumnWidth(list, 0, 0xeb);
-    pending::List_SetColumnWidth(list, 1, 0x46);
-    pending::List_SetColumnWidth(list, 2, 0x67);
+    list->setColumnWidth(0, 0xeb);
+    list->setColumnWidth(1, 0x46);
+    list->setColumnWidth(2, 0x67);
     if (scoreLimited || grinder)
-        pending::List_SetColumnWidth(list, 3, 0x67);
+        list->setColumnWidth(3, 0x67);
     std::uint32_t second = 0x7d44;
     std::uint32_t third = 0x7d45;
     if (scoreLimited) {
@@ -621,12 +632,16 @@ void MASingleHUDScreen::buildScoreboard(GoGuiComponent* list, int gameType) {
     if (scoreLimited || grinder)
         header(3, 0x7d45);
     if (gameType == 6)
-        pending::List_SetHeader(list, 1, u" "); // 0x002f0750
+        list->setHeaderText(1, u" "); // 0x002f0750
 }
 
 // MA 0x000840e0 MASingleHUDScreen::UpdateScoreboard
-void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
+void MASingleHUDScreen::updateScoreboard(GoGuiComponent* component, int gameType) {
     if (!GameOptions::get().isMultiplayer())
+        return;
+    // OpenMA: nothing for a component that is no list.
+    MAComponentList* list = MAComponentList::from(component);
+    if (list == nullptr)
         return;
     std::vector<ScoreRow> rows;
     std::vector<std::int32_t> teams;
@@ -650,13 +665,14 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
         std::ranges::stable_sort(teams,
                                  [](std::int32_t a, std::int32_t b) { return compareTeams(a, b) < 0; });
     }
-    pending::List_Clear(list);
+    list->clearRows(); // MA 0x000ac5e0
     if (territories) {
         for (const std::int32_t team : teams) {
-            const std::uintptr_t row = pending::List_AddRow(list, mp_game_type::teamName(team, gameType));
+            const std::int32_t row =
+                list->addRow(mp_game_type::teamName(team, gameType), nullptr, 0); // MA 0x000ac500
             const std::int32_t held = MANationStats::get(0x18, (nation::fromTeamIndex(team)));
-            pending::List_SetCell(list, row, 1, decimal(held));
-            pending::List_SetRowColour(list, row, -1);
+            list->setCellText(row, 1, decimal(held)); // MA 0x000abad0
+            list->setRowData(row, 0xffffffffu);       // MA 0x000aa960
         }
         return;
     }
@@ -679,14 +695,15 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
         std::u16string name = r.player != nullptr ? u"  " : u"";
         const std::u16string label = r.player == nullptr ? nation::teamName(nation::toTeamIndex(r.team))
                                                          : player_access::name(r.player);
-        name += label.substr(0, 0x14); // wcsncat, 20 characters
-        const std::uintptr_t row = pending::List_AddRow(list, name);
-        pending::List_SetRowColour(list, row, r.player == nullptr ? -1 : player_access::index(r.player));
+        name += label.substr(0, 0x14);                           // wcsncat, 20 characters
+        const std::int32_t row = list->addRow(name, nullptr, 0); // MA 0x000ac500
+        list->setRowData(
+            row, static_cast<std::uint32_t>(r.player == nullptr ? -1 : player_access::index(r.player)));
         const std::u16string firstText = decimal(stat(r, first));
-        pending::List_SetCell(list, row, 1, gameType == 6 ? std::u16string(u" ") : firstText);
-        pending::List_SetCell(list, row, 2, decimal(stat(r, second)));
+        list->setCellText(row, 1, gameType == 6 ? std::u16string(u" ") : firstText);
+        list->setCellText(row, 2, decimal(stat(r, second)));
         if (scoreLimited || grinder)
-            pending::List_SetCell(list, row, 3, decimal(stat(r, 5)));
+            list->setCellText(row, 3, decimal(stat(r, 5)));
     }
 }
 
@@ -694,9 +711,12 @@ void MASingleHUDScreen::updateScoreboard(GoGuiComponent* list, int gameType) {
 void MASingleHUDScreen::updateWaitList(GoGuiComponent* list) {
     if (!GameOptions::get().isMultiplayer())
         return;
-    pending::List_Clear(list);
+    // OpenMA: a component that is no list counts as an empty one.
+    MAComponentList* waiting = MAComponentList::from(list);
+    if (waiting != nullptr)
+        waiting->clearRows();                               // MA 0x000ac5e0
     pending::CD1Net_ForEachPlayer(&addWaitingPlayer, list); // MA 0x001ab570(callback, list, 2)
-    if (pending::List_RowCount(list) == 0)
+    if (waiting == nullptr || waiting->rowCount() == 0)
         g_pauseRequest = 2; // everyone is in: the start wait ends
 }
 

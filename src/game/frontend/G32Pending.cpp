@@ -49,60 +49,6 @@ void Campaign_SetFlag383a75(bool /*on*/) {
     MA_PENDING(0x0008a4e0, "MACampaignManager flag 0x00383a75");
 }
 
-// --- G35 ---------------------------------------------------------------------------------------------
-
-void List_SetColumnWidth(GoGuiComponent* /*list*/, int /*column*/, int /*width*/) {
-    MA_PENDING(0x000aab40, "MAComponentList column width");
-}
-
-void List_SetHeader(GoGuiComponent* /*list*/, int /*column*/, std::u16string_view /*text*/) {
-    MA_PENDING(0x000aba90, "MAComponentList header");
-}
-
-void List_Clear(GoGuiComponent* /*list*/) {
-    MA_PENDING(0x000ac5e0, "MAComponentList clear");
-}
-
-std::uintptr_t List_AddRow(GoGuiComponent* /*list*/, std::u16string_view /*text*/) {
-    MA_PENDING(0x000ac500, "MAComponentList add row");
-    return 0;
-}
-
-void List_SetCell(GoGuiComponent* /*list*/, std::uintptr_t /*row*/, int /*column*/,
-                  std::u16string_view /*text*/) {
-    MA_PENDING(0x000abad0, "MAComponentList set cell");
-}
-
-void List_SetRowColour(GoGuiComponent* /*list*/, std::uintptr_t /*row*/, std::int32_t /*colour*/) {
-    MA_PENDING(0x000aa960, "MAComponentList row colour");
-}
-
-std::u16string List_GetCell(GoGuiComponent* /*list*/, int /*row*/, int /*column*/) {
-    MA_PENDING(0x000aaa00, "MAComponentList get cell");
-    return {};
-}
-
-void List_SelectRow(GoGuiComponent* /*list*/, int /*row*/) {
-    MA_PENDING(0x000aaa70, "MAComponentList select row");
-}
-
-int List_RowCount(GoGuiComponent* /*list*/) {
-    MA_PENDING(0x000ac070, "MAComponentList row count ((+0x98 - +0x94) / 0x14, MA 0x00082ea0)");
-    return 0;
-}
-
-void List_SetFontPath(GoGuiComponent* /*list*/, std::string_view /*path*/) {
-    MA_PENDING(0x000ac070, "MAComponentList font path");
-}
-
-void List_SetRowHeight(GoGuiComponent* /*list*/, int /*height*/) {
-    MA_PENDING(0x000ac070, "MAComponentList +0x13c");
-}
-
-void List_SetByte142(GoGuiComponent* /*list*/, bool /*on*/) {
-    MA_PENDING(0x000ac070, "MAComponentList +0x142");
-}
-
 // --- G36 ---------------------------------------------------------------------------------------------
 
 void MsnSound_SetIndex(GoGuiComponent* /*sound*/, int /*index*/) {
