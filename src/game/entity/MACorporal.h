@@ -220,6 +220,10 @@ public:
     // MA 0x000e5920 (unnamed; OpenMA: SetWeaponBits): +0x108 takes `bits`
     // where `mask` is set; +0x10c = value.
     void setWeaponBits(std::uint32_t bits, std::uint32_t mask, std::uint32_t value);
+    // +0x108 (bit 1: a barrel fired this frame) and +0x10c (the barrel's
+    // index); the recoil modifiers' ShouldRun (unit G24) reads them.
+    std::uint32_t weaponBits() const { return m_weaponBits; }
+    std::uint32_t weaponValue() const { return m_weaponValue; }
     // MA 0x000e5dc0 (unnamed; OpenMA: ApplyShadowType)
     void applyShadowType();
     // MA 0x000e5e30 MACorporal::GetPhysicsBody

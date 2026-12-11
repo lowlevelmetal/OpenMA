@@ -270,10 +270,14 @@ TEST(RetailSubObj, Mission01CorporalsRunTheirModifierTrees) {
         EXPECT_EQ(sub->target(), corporal);
         EXPECT_TRUE(sub->activate());
         // The model is MACorporal's (pending): nothing binds, and GetNode
-        // disables the modifier.
+        // disables the modifier. The heat sink and the alpha falloff (unit
+        // G24) do not ask for their node in Reset.
         EXPECT_EQ(sub->boundNode(), nullptr);
-        EXPECT_FALSE(sub->bindPending());
-        EXPECT_FALSE(sub->enabled());
+        if (!sub->isExactly(classId("MAModMechHeatSink")) &&
+            !sub->isExactly(classId("MAModSubObjectAlphaFalloff"))) {
+            EXPECT_FALSE(sub->bindPending());
+            EXPECT_FALSE(sub->enabled());
+        }
     }
     for (int frame = 0; frame < 3; ++frame) {
         gameTimer().step(0.033, 1.0 + frame);
