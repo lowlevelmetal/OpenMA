@@ -73,7 +73,7 @@ a float or converts one: 0x0018e790 (UpdateTransform), 0x0018e560,
 | `SkyNode::setFog` | `0x0018e740 SkyNode::SetFog` | verified | the switch, the colour's four bytes in memory order (B, G, R, A), start and end |
 | `SkyNode::unlitState` | the inline code of `0x0018e670` and `0x0011af90` | verified | MaterialRenderState constructed (MA 0x0003d530), then overwritten by the node's, mask bit 0 set, bits (bits & ~2) &#124; 1 |
 | `SkyNode::skyRotation` | the function-local static `0x003894a0` (guard `0x003894e0`) | verified | identity on first use, shared by every sky node, never reset (OpenMA's tests reset it) |
-| frame rate (PLAN 4.11) | none | openma | no code of its own: the model's nodes keep their previous world matrices like any scene node, so drawn frames blend the sky with the camera it follows (see the hand-off notes for MACamera::OnViewBegin) |
+| frame rate (PLAN 4.11) | none | openma | no code of its own. The scene's update calls UpdateTransform every game frame (the node is a root child) before SceneMgr::Update ends the frame, so the model's nodes keep their previous world matrices and drawn frames blend the sky with the camera it follows. MACamera::OnViewBegin (`0x00140530`, G15, the only caller of `0x0012dd90` and `0x0011ade0`) is drawing in OpenMA: called in a drawn frame with the renderer's camera for that frame, it puts the model exactly on the drawn camera, drawn as placed (SceneNode::drawWorld does not blend a matrix recomputed after the frame ended). The roll and the wind spin then advance per drawn frame, as the original advances them per view: dormant, every shipped sky has motion and wind speed 0 |
 | `MASky::MASky` | `0x0012e3c0 MASky::MASky` | verified | no node, empty model path, scale 1, offset 0, fog colour (1, 0.5, 0.5, 0.5) from 0x0034ffe0 (alpha first), off, 200 to 500, motion 1, wind (1, 0, 0) at 0.001; flags 0xa8 set; +0x80 = 1; +0xc0-+0xcf never written |
 | `MASky::create` | `0x0012e530 MASky::Create` | verified | 0x100 bytes from "Moe\MoeEntity" in the original |
 | `MASky::~MASky` | `0x0012e5e0` (scalar deleting), `0x0012e4c0 MASky::~MASky` | verified | the string, then MAEntity's; the node is not destroyed here |
@@ -248,6 +248,27 @@ OpenGL, hidden window): its record's model and settings, a static root child
 outside the queue, the model at the camera plus (0, -60, 0) with the
 record's scale, the fog restored after the draw, and every pixel of a
 320x240 frame drawn by the sky dome.
+
+## Review
+
+Read again against the assembly (REA `procedure_assembly`) in the unit's
+review: 0x0018e790 (UpdateTransform: every store point, the axis across a
+direction with its `* 0.0f` products, both `test ah,0x44` tests entered on
+NaN, ScaleColumns 0x001f85a0 taking the scale first), 0x0018e560,
+0x0018e3c0, 0x0018ebd0, 0x0018e670, 0x0011cb20 (MACloud::Update: the stores,
+both `test ah,5` tests returning or jumping on NaN, the frame time 0x00364600
+stored as a float, the jump leaving y), 0x0011c990 (GameRandom::Get,
+RandFloatRange(min, max), GetWind(direction, speed)), 0x0011c870,
+0x0011c810, 0x0011ae10, 0x0011adb0, 0x0011af90, 0x0011b030, 0x0012ddf0,
+0x0012e200, 0x0012e290, 0x0012e2f0, 0x0012e600, 0x0012f1c0, 0x00126c40,
+0x00131a60, 0x001322a0, 0x00131c40, 0x00133300, 0x00133500, 0x00133560 and
+0x001333c0 (its class ids 0x00387d30 MATerrain, then 0x00388d10 MAGroup);
+the export of 0x0012ea50 and 0x00133cc0 for the key order and defaults.
+The vtables of SkyNode (0x003118b8, 49 slots), MACloud (0x00303060) and
+MASky2 (0x00302da0) were read with `read_bytes`; the callers of 0x0012dd90
+and 0x0011ade0 with `procedure_callers` (only 0x00140530). No difference
+from the port was found; the frame-rate note (SkyNode.h and the row above)
+was made precise about the view-begin call.
 
 ## Summary
 

@@ -16,11 +16,21 @@
 // every sky node shares. Every shipped level has both speeds 0, so the sky
 // never rotates in retail.
 //
-// Frame rate (PLAN 4.11): UpdateTransform runs in game frames (the scene's
-// update, and MACamera::OnViewBegin, unit G15, at RenderScene's place); the
-// model's nodes keep their previous world matrices like any scene node, so a
-// drawn frame between game frames draws the sky blended, consistent with the
-// blended camera it follows.
+// Frame rate (PLAN 4.11): the scene's update calls UpdateTransform every
+// game frame (the node is a root child) before SceneMgr::Update ends the game
+// frame, so the model's nodes keep their previous world matrices like any
+// scene node and a drawn frame between game frames draws the sky blended,
+// consistent with the blended camera it follows. The original calls it again
+// at every view begin (MACamera::OnViewBegin, unit G15, through
+// MASky::updateSkyTransform and MASky2::updateSkyTransform), which in OpenMA
+// is drawing and comes after the game frame has ended: made in a drawn frame
+// with the camera the renderer holds for it, that call puts the model exactly
+// on the drawn camera, and the model is drawn as placed (SceneNode::drawWorld
+// does not blend a matrix recomputed after the game frame ended). The sky's
+// own rotation (the roll by the distance from the last position, the wind
+// spin by the frame step) advances per call, as in the original (once per
+// view), so with that call it would turn faster at drawn rates above 30 Hz.
+// This is dormant: every shipped sky has MotionSpeed and WindSpeed 0.
 //
 // Slots it keeps from Object3D: 1-11, 14-18, 24-28, 30-47; slot 12 and 13
 // (SetPosition, SetRotation) are the no-op MA 0x00011b30, so code that moves
