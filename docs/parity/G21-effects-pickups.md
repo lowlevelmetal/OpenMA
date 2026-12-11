@@ -278,7 +278,9 @@ copy, activation's blast rule, the blast delay's countdown frame by frame
 (0x001312f0), the kill and direct-damage timers (0x00130b40, 0x00130860),
 the removal at the kill time, OnRemove; the cluster's keys ("InitalDelay")
 and its schedule (0x00123cf0: the initial delay, one spawn per spacing
-time, the self-deletion); the shield's constructor, activation, recharge
+time, the self-deletion) and geometry (0x00123cf0: three effects 4 apart at
+-6, -2, +2 along the right vector, the stored floats, the heading range,
+no pitch, roll or attachment); the shield's constructor, activation, recharge
 and cap (0x001304a0), its copy into the source (0x001302a0) and the walk
 callback; the rubble's damage window (0x0012fe10); the wreck's life,
 collision window, registration, fade and deletion (0x0017aee0, 0x0017b0f0,

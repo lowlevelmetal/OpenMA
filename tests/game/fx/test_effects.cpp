@@ -10,6 +10,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/moe/MoeMsg.h"
+#include "engine/physics/MoePhysicsBody.h"
 #include "game/bootstrap/RegisterAll.h"
 #include "game/entity/MACorporal.h"
 #include "game/fx/MACorporalDestroyed.h"
@@ -299,6 +300,85 @@ TEST_F(G21Effects, ClusterSpawnsOnItsSchedule) {
     EXPECT_FALSE(c->hasFlag(engine::moe_flag::PendingDelete));
     c->update(33);
     EXPECT_TRUE(c->hasFlag(engine::moe_flag::PendingDelete));
+    GameRandom::setSeedOverride(std::nullopt);
+}
+
+namespace {
+
+// A cluster that records its spawns (slot 29, MACorporal::SpawnEffect)
+// instead of instantiating templates, made by the test and entered in a
+// library's UID map.
+class SpyCluster : public MAEffectCluster {
+public:
+    struct Spawn {
+        std::uint32_t templateUid;
+        Vec3 at;
+        float heading, pitch, roll;
+        bool attach;
+        std::uint32_t attachArg;
+        Vec3 self; // the cluster's own position when it spawned
+    };
+    explicit SpyCluster(engine::MoeEntityLibrary& library) {
+        setLibrary(&library);
+        setUid(library.allocateUid());
+        library.registerUid(*this);
+    }
+    void spawnEffect(std::uint32_t templateUid, const Vec3& at, float heading, float pitch, float roll,
+                     bool attach, std::uint32_t attachArg) override {
+        spawns.push_back({templateUid, at, heading, pitch, roll, attach, attachArg, position()});
+    }
+    std::vector<Spawn> spawns;
+};
+
+} // namespace
+
+// MA 0x00123cf0 MAEffectCluster::Update (the unit's x87 review function):
+// the effects lie on a line through the cluster along its right vector,
+// (sin, 0, cos) of (heading + 90) degrees (heading 0 here), at
+// d = Number * Spacing / 2 - remaining * Spacing: three effects 4 apart fall
+// at -6, -2 and +2 along x from the cluster, each rounded to a float where
+// the original stores it; the y is the cluster's (its body falls between
+// the spawns); each takes a GameRandom heading in [0, 360), no pitch, no
+// roll, no attachment.
+TEST_F(G21Effects, ClusterSpawnsAlongItsRightVector) {
+    GameRandom::setSeedOverride(4357u);
+    SpyCluster c(library);
+    moe::PropertyBag bag;
+    bag.set("CorporalPos", Variant::makeVec3(Vec3{100.0f, 5.0f, -20.0f}));
+    bag.set("EffectUID", Variant::makeUInt32(0x1234u));
+    bag.set("NumberOfEffects", Variant::makeUInt32(3));
+    bag.set("LinearSpacing", Variant::makeFloat(4.0f));
+    bag.set("SpacingTime", Variant::makeFloat(0.5f));
+    bag.set("InitalDelay", Variant::makeFloat(1.0f));
+    ASSERT_TRUE(c.loadProperties(bag));
+    ASSERT_TRUE(c.activate());
+    if (const engine::MoePhysicsBody* body = c.physicsBody()) {
+        ASSERT_EQ(body->state().heading, 0.0f);
+    }
+
+    Timer& timer = engine::gameTimer();
+    for (const double t : {10.0, 11.25, 12.0, 12.75}) {
+        timer.reset(t);
+        c.update(33);
+    }
+    ASSERT_EQ(c.spawns.size(), 3u);
+    EXPECT_EQ(c.remaining(), 0u);
+    const float ds[3] = {-6.0f, -2.0f, 2.0f};
+    for (std::size_t i = 0; i < 3; ++i) {
+        const SpyCluster::Spawn& s = c.spawns[i];
+        EXPECT_EQ(s.templateUid, 0x1234u);
+        EXPECT_EQ(s.self.x, 100.0f) << i;
+        EXPECT_EQ(s.at.x, 100.0f + ds[i]) << i;
+        EXPECT_EQ(s.at.y, s.self.y) << i;
+        EXPECT_EQ(s.at.z, -20.0f) << i << " (cos of the rounded quarter turn is -4.4e-8)";
+        EXPECT_GE(s.heading, 0.0f);
+        EXPECT_LT(s.heading, 360.0f);
+        EXPECT_EQ(s.pitch, 0.0f);
+        EXPECT_EQ(s.roll, 0.0f);
+        EXPECT_FALSE(s.attach);
+        EXPECT_EQ(s.attachArg, 0u);
+    }
+    EXPECT_EQ(c.attachedUid(), 0u) << "each spawn detaches the cluster";
     GameRandom::setSeedOverride(std::nullopt);
 }
 
