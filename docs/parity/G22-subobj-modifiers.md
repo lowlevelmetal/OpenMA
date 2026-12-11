@@ -182,7 +182,7 @@ and is at full health. The material and mesh stand-ins are E03's
 
 | MA | Owner | Called by | Neutral value |
 | --- | --- | --- | --- |
-| `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | none |
+| `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | landed: called directly |
 | g_precipEnabled, g_precipIntensity, g_rainEffect (`0x000d4e60`, `0x000d4e30`, `0x000da690`), `0x000d4ee0 MAEnvironment::Get`, `0x000d4e00 GetDirectionalColor` | G18 | CheckRain, ApplyRainIntensity, BindVertexShaderToMeshes | false, 0, false, none |
 
 Called directly: E15's modifier bases and respond helpers, G34's ColorF::ToPackedARGB (`0x000d4ef0`), E07's SceneNode

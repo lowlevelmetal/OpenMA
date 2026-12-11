@@ -12,6 +12,9 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
 #include "engine/terrain/Terrain.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/MACamera.h"
+#include "game/camera/MACameraNode.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
 #include "game/world/Game.h"
@@ -294,10 +297,11 @@ bool BlobShadow::render(float alpha) {
     engine::SceneMgr* scene = World::get().sceneMgr();
     void* terrain = pending::Terrain_RenderObject();
     g_casters.clear();
-    for (int i = 0; i < pending::CameraManager_GetCameraCount(); ++i) {
-        void* camera = pending::CameraManager_GetCameraAt(i);
-        if (pending::Camera_Active(camera))
-            gatherCasters(scene, pending::Camera_Node(camera), g_casters);
+    CameraManager& cameras = CameraManager::get();                 // MA 0x00011820
+    for (int i = 0; i < cameras.cameraCount(); ++i) {              // MA 0x000dce30
+        const MACamera* camera = cameras.cameraAt(i);              // MA 0x000dce40
+        if (camera->viewEnabled())                                 // +0xba
+            gatherCasters(scene, camera->renderNode(), g_casters); // +0x9c
     }
     drawSpots(scene, terrain, game_state::shadowTexture(), alpha);
     return true;

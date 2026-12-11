@@ -175,7 +175,7 @@ nothing sets them.
 | `NullController::bind` | `0x00183e70 FUN_00183e70` | verified |  |
 | `NullController::readFreeCameraInput` | `0x00183eb0 NullController::ReadFreeCameraInput` | verified | actions 4, 8, 5, 10, 7, 11 |
 | `NullController::createFreeCamera` | `0x00183f90 NullController::CreateFreeCamera` | verified |  |
-| `NullController::onFrameEnd` | `0x00183fe0 NullController::Update` | verified | MACameraFree::Move pending (G15) |
+| `NullController::onFrameEnd` | `0x00183fe0 NullController::Update` | verified | MACameraFree::Move (G15) |
 | `NullController::getCamera` | `0x00184060 NullController::GetCamera` | verified | FindFreeCamera on the parent; OpenMA: none without a parent (the original reads through it) |
 | `CorporalController::CorporalController`, `~CorporalController` | `0x001840b0 VehicleController::VehicleController`, `0x00184130 FUN_00184130`, `0x00184400 FUN_00184400` | verified | 0.9f, 0.9f, 0.4f, 0.3f (0x3f666666, 0x3ecccccd, 0x3e99999a) |
 | `CorporalController::setInvertY`, `invertY` | `0x00184110 VehicleController::SetInvertY`, `0x00184120 FUN_00184120` | verified |  |

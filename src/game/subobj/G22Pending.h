@@ -53,7 +53,6 @@ class Sequencer; // unit E11
 namespace ma::game {
 
 // Classes of other units, used through pointers only until they land.
-class CameraManager;                         // G15
 class MAEnvironment;                         // G18
 class MechArmor;                             // G07
 class ResourceCache;                         // G27
@@ -62,23 +61,10 @@ using FxSequencer = engine::mgfx::Sequencer; // E11
 using FxEmitter = engine::mgfx::Emitter;     // E12
 
 // Classes of other units, used through pointers only until they land.
-class CameraManager; // G15
 class MAEnvironment; // G18
 class MechArmor;     // G07
 
 namespace pendingG22 {
-
-// --- G15: the cameras ----------------------------------------------------------------
-// MA 0x00011820 CameraManager::Get (creates it on first use). Neutral: none.
-CameraManager* CameraManager_Get();
-// CameraManager +0x00/+0x04: its list of cameras (MACamera entities).
-std::span<engine::MoeEntity* const> CameraManager_cameras(CameraManager* manager);
-// MACamera +0xba: the camera's view is enabled.
-bool MACamera_viewEnabled(const engine::MoeEntity& camera);
-// MACamera +0xa0: its position.
-Vec3 MACamera_position(const engine::MoeEntity& camera);
-// MACamera +0xb0: its far plane.
-float MACamera_farPlane(const engine::MoeEntity& camera);
 
 // --- G18: MAEnvironment and the weather globals --------------------------------------
 // g_precipEnabled 0x387d0d (MA 0x000d4e60 MAEnvironment::SetPrecipEnabled).

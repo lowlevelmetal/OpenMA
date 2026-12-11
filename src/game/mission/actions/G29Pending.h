@@ -38,12 +38,6 @@ class MAAIBrain; // G11
 namespace pendingG29 {
 
 
-// --- G15: MACamera -------------------------------------------------------------------------
-// MACamera slot 27 (+0x6c) MA 0x0013fff0 (no Ghidra function; camera.md 2):
-// StartSequenceDelayed(delay, slot, list, index).
-void MACamera_StartSequenceDelayed(engine::MoeEntity* camera, float delay, std::int32_t slot,
-                                   const std::vector<std::uint32_t>* list, std::int32_t index);
-
 // --- G20: MASpawner ------------------------------------------------------------------------
 // MA 0x00119280 (unnamed; OpenMA: MASpawner::SetEnabled).
 void MASpawner_SetEnabled(engine::MoeEntity* spawner, bool enabled);

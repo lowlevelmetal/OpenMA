@@ -235,7 +235,10 @@ TEST_F(Fixture, BindFiltersTheVehicle) {
     EXPECT_EQ(mech.vehicle(), nullptr);
     NullController null;
     null.bind(camera, nullptr, nullptr);
-    EXPECT_EQ(null.camera(), nullptr) << "a stand-in is no MACameraFree";
+    EXPECT_EQ(null.camera(), camera) << "an MACameraFree (unit G15)";
+    MoeEntity* other = make("MACamera");
+    null.bind(other, nullptr, nullptr);
+    EXPECT_EQ(null.camera(), nullptr) << "a camera that is no MACameraFree";
 }
 
 // The input pipeline (gameobj.md 7, input.md 4): MAInput posts during its

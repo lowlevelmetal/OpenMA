@@ -25,6 +25,8 @@
 #include "game/app/Launch.h"
 #include "game/app/LoadingScreen.h"
 #include "game/audio/ChatterBox.h"
+#include "game/camera/CameraManager.h"
+#include "game/camera/LoadLog.h"
 #include "game/frontend/FrontEnd.h"
 #include "game/frontend/MAFrontEndManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
@@ -111,7 +113,7 @@ bool App::sessionBegin() {
     engine::FrameHashTable::get();
     app_state::setPaused(false);
     const double startSeconds = engine::bootStopwatchSeconds(); // 0x00352418: the boot stopwatch 0x33d8d8
-    pending::CameraManager_InitPlayerCameras();                 // MA 0x00011820, 0x000dd6c0
+    CameraManager::get().initPlayerCameras();                   // MA 0x00011820, 0x000dd6c0
     GameOptions::get();                                         // MA 0x000e5620
     GameOptions::get().setMissionEndRequest(0); // +0x11c, MA 0x00216f80 // +0x11c = 0 (MA 0x00216f80)
     PlayerList::resetLives();                   // MA 0x000d2cd0            // MA 0x000d2cd0
@@ -195,7 +197,7 @@ bool App::loadLevel() {
     GameOptions::get();                                                                      // MA 0x000e5620
     const std::string logPath = "t:\\" + fileNameOf(GameOptions::get().string00()) + ".txt"; // _makepath
     mountMissionArchive();
-    pending::LoadLog_Open(log, logPath);                    // MA 0x000dd910
+    log->open(logPath);                                     // MA 0x000dd910
     PlayerList::detachVehicles((m_game->library()), false); // MA 0x000d2ef0
     engine::FrameHashTable::get();
     waitForMissionArchive();
@@ -213,8 +215,8 @@ bool App::loadLevel() {
     engine::FrameHashTable::get();
     timer.stop();
     if (m_showInitErrors)
-        pending::LoadLog_ShowEntityInitErrors(log); // MA 0x000ddca0 (World::ShowEntityInitErrors)
-    pending::LoadLog_Close(log);                    // MA 0x000dd9f0
+        World::showEntityInitErrors(log->records(), log->fileName()); // MA 0x000ddca0
+    log->close();                                                     // MA 0x000dd9f0
     (void)timer.lastSeconds();
     (void)timer.totalSeconds();
     screen.reset(); // slot 0 (1)

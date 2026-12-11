@@ -28,47 +28,10 @@ void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear (vfs)");
 }
 
-// --- G15 ----------------------------------------------------------------------------------------
-
-MoeEntity* CameraManager_FindDefaultCamera() {
-    MA_PENDING(0x000dcfe0, "CameraManager::FindDefaultCamera");
-    return nullptr;
-}
-
-void CameraManager_InitPlayerCameras() {
-    MA_PENDING(0x000dd6c0, "CameraManager::InitPlayerCameras");
-}
-
-bool MACamera_DebugEnabled(MoeEntity* /*camera*/) {
-    MA_PENDING(0x001409f0, "MACamera (+0xb8)");
-    return false;
-}
-
-float MACamera_Float(MoeEntity* /*camera*/, std::uint32_t /*offset*/) {
-    MA_PENDING(0x001409f0, "MACamera (a float field)");
-    return 0.0f;
-}
-
-LoadLog* LoadLog_Create() {
-    MA_PENDING(0x000ddc10, "the load log (0x160 bytes)");
-    return nullptr;
-}
-
-void LoadLog_Open(LoadLog* /*log*/, std::string_view /*path*/) {
-    MA_PENDING(0x000dd910, "the load log (open)");
-}
-
-void LoadLog_Close(LoadLog* /*log*/) {
-    MA_PENDING(0x000dd9f0, "the load log (close)");
-}
+// --- G17 ----------------------------------------------------------------------------------------
 
 void LoadLog_Record(LoadLog* /*log*/, MoeEntity* /*entity*/) {
     MA_PENDING(0x000de1e0, "the load log (record an entity)");
-}
-
-bool LoadLog_ShowEntityInitErrors(LoadLog* /*log*/) {
-    MA_PENDING(0x000ddc10, "the load log (its records for World::ShowEntityInitErrors)");
-    return true;
 }
 
 // --- G21, G27 -------------------------------------------------------------------------------------

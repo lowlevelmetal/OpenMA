@@ -3,6 +3,8 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "game/camera/MACameraFree.h"
+#include "game/camera/MACameraThird.h"
 #include "game/entity/MACorporal.h"
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
@@ -78,7 +80,7 @@ void PlayerController::onAltMode() {
 void PlayerController::onHeadingReset() {
     if (m_camera != nullptr && dirty(input_action::HeadingReset) && m_altMode &&
         m_events[input_action::HeadingReset].value != 0.0f && m_camera->isKindOf(classId("MACameraThird"))) {
-        pending::MACameraThird_undoHeadingOffset(m_camera);
+        static_cast<MACameraThird*>(m_camera)->undoHeadingOffset(); // MA 0x000e2570
     }
 }
 
@@ -87,7 +89,7 @@ void PlayerController::applyHeadingOffset(float direction, int id) {
     if (m_camera != nullptr && dirty(id) && m_altMode &&
         m_events[static_cast<std::size_t>(id)].value != 0.0f &&
         m_camera->isKindOf(classId("MACameraThird"))) {
-        pending::MACameraThird_addHeadingOffset(m_camera, direction);
+        static_cast<MACameraThird*>(m_camera)->addHeadingOffset(direction); // MA 0x000e3000
     }
 }
 
@@ -273,7 +275,7 @@ void NullController::onFrameEnd() {
     float e = 0.0f;
     float f = 0.0f;
     readFreeCameraInput(a, b, c, d, e, f);
-    pending::MACameraFree_move(m_camera, a, b, c, d, e, f);
+    static_cast<MACameraFree*>(m_camera)->move(a, b, c, d, e, f); // MA 0x0013ed40
 }
 
 } // namespace ma::game

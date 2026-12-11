@@ -42,29 +42,6 @@ bool Profile_invertY(int profile);
 std::int32_t Profile_stickScheme(int profile);
 std::int32_t Profile_buttonScheme(int profile);
 
-// --- G15: cameras -------------------------------------------------------------------------
-// MA 0x00011820 CameraManager::Get, then MA 0x000dce10
-// CameraManager::GetPlayerSlot(playerIndex).
-std::int32_t CameraManager_getPlayerSlot(std::int32_t playerIndex);
-// MA 0x000dd5a0 CameraManager::GetNextPlayerCamera(playerIndex)
-engine::MoeEntity* CameraManager_getNextPlayerCamera(std::int32_t playerIndex);
-// MA 0x000dd200 CameraManager::ActivateCamera(camera, slot)
-void CameraManager_activateCamera(engine::MoeEntity* camera, std::int32_t slot);
-// MACamera +0x9c (MA 0x001409f0 MACamera::MACamera): the camera's node.
-engine::SceneNode* MACamera_node(engine::MoeEntity* camera);
-// MA 0x0013ed40 MACameraFree::Move(forward, lateral, pitch, a, b, c)
-void MACameraFree_move(engine::MoeEntity* camera, float a, float b, float c, float d, float e, float f);
-// MA 0x000e2f80 MACameraThird::AddUserPitch(value)
-void MACameraThird_addUserPitch(engine::MoeEntity* camera, float value);
-// MA 0x000e2570 MACameraThird::UndoHeadingOffset
-void MACameraThird_undoHeadingOffset(engine::MoeEntity* camera);
-// MA 0x000e3000 MACameraThird::AddHeadingOffset(direction)
-void MACameraThird_addHeadingOffset(engine::MoeEntity* camera, float direction);
-// The camera message (type 0x68; MA 0x00192610
-// MACameraActiveMsg::MACameraActiveMsg, 0x1c bytes): its byte +0x18, the
-// camera became active.
-bool MACameraActiveMsg_isActive(const engine::MoeMsg& msg);
-
 // --- G43: the target list -------------------------------------------------------------------
 // MA 0x00116640 TargetList::TargetList, MA 0x001166d0 TargetList::~TargetList
 TargetList* TargetList_create();

@@ -221,7 +221,6 @@ owners replace them):
 
 | MA | What | Owner |
 | --- | --- | --- |
-| `0x000e50f0` | the material's +0xa0 (an ICF setter owned by G15; BaseMaterial's mip bias) | G15 |
 | `0x001fb900`, `0x001fcf90`, `0x001fe2a0` | mgBitmap and WinBMP::SaveBMP (SaveTextureToBMP's writer) | F:fmt (missing from the module) |
 
 ## Summary

@@ -53,23 +53,10 @@ void StreamIO_EnableOpenLog(bool on);
 void StreamIO_SetOpenLogCallback(void (*callback)(std::uint32_t mode, const char* path), std::uint32_t arg);
 void ContentCache_Clear();
 
-// --- G15: cameras, the load log ----------------------------------------------------------------
-// MA 0x00011820 CameraManager::Get, MA 0x000dcfe0 CameraManager::FindDefaultCamera, MA 0x000dd6c0
-// CameraManager::InitPlayerCameras.
-MoeEntity* CameraManager_FindDefaultCamera();
-void CameraManager_InitPlayerCameras();
-// The default camera's byte +0xb8 and its floats (MACamera, MA 0x001409f0 MACamera::MACamera): the
-// debug camera text reads them by offset.
-bool MACamera_DebugEnabled(MoeEntity* camera);
-float MACamera_Float(MoeEntity* camera, std::uint32_t offset);
-// The load log (0x352484, 0x160 bytes, constructor MA 0x000ddc10, made by MA 0x00011890
-// MissionTextFile::Get): MA 0x000dd910 Open(path), MA 0x000dd9f0 Close, MA 0x000de1e0 Record(entity) (an
-// entity that did not activate), and the records World::ShowEntityInitErrors lists.
-LoadLog* LoadLog_Create();
-void LoadLog_Open(LoadLog* log, std::string_view path);
-void LoadLog_Close(LoadLog* log);
+// --- G17: the load log's records ---------------------------------------------------------------
+// MA 0x000de1e0 (unnamed): the load log (game/camera/LoadLog.h) records an entity that did not
+// activate (its class name, the error, its template UID and UID).
 void LoadLog_Record(LoadLog* log, MoeEntity* entity);
-bool LoadLog_ShowEntityInitErrors(LoadLog* log);
 
 // --- G21, G27: mission state -------------------------------------------------------------------
 // MA 0x000cf630 (unnamed): App::Shutdown's.

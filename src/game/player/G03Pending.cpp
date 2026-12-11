@@ -23,49 +23,6 @@ std::int32_t Profile_buttonScheme(int /*profile*/) {
     return 0;
 }
 
-// --- G15 -----------------------------------------------------------------------------------------
-
-std::int32_t CameraManager_getPlayerSlot(std::int32_t /*playerIndex*/) {
-    MA_PENDING(0x000dce10, "CameraManager::GetPlayerSlot");
-    return 0;
-}
-
-MoeEntity* CameraManager_getNextPlayerCamera(std::int32_t /*playerIndex*/) {
-    MA_PENDING(0x000dd5a0, "CameraManager::GetNextPlayerCamera");
-    return nullptr;
-}
-
-void CameraManager_activateCamera(MoeEntity* /*camera*/, std::int32_t /*slot*/) {
-    MA_PENDING(0x000dd200, "CameraManager::ActivateCamera");
-}
-
-engine::SceneNode* MACamera_node(MoeEntity* /*camera*/) {
-    MA_PENDING(0x001409f0, "MACamera +0x9c (the node)");
-    return nullptr;
-}
-
-void MACameraFree_move(MoeEntity* /*camera*/, float /*a*/, float /*b*/, float /*c*/, float /*d*/, float /*e*/,
-                       float /*f*/) {
-    MA_PENDING(0x0013ed40, "MACameraFree::Move");
-}
-
-void MACameraThird_addUserPitch(MoeEntity* /*camera*/, float /*value*/) {
-    MA_PENDING(0x000e2f80, "MACameraThird::AddUserPitch");
-}
-
-void MACameraThird_undoHeadingOffset(MoeEntity* /*camera*/) {
-    MA_PENDING(0x000e2570, "MACameraThird::UndoHeadingOffset");
-}
-
-void MACameraThird_addHeadingOffset(MoeEntity* /*camera*/, float /*direction*/) {
-    MA_PENDING(0x000e3000, "MACameraThird::AddHeadingOffset");
-}
-
-bool MACameraActiveMsg_isActive(const engine::MoeMsg& /*msg*/) {
-    MA_PENDING(0x00192610, "MACameraActiveMsg +0x18 (active)");
-    return false;
-}
-
 // --- G43 -----------------------------------------------------------------------------------------
 
 TargetList* TargetList_create() {

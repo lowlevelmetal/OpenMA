@@ -88,27 +88,6 @@ std::uint32_t MAWpnGrp_BarrelTemplate(MoeEntity* group);
 // --- G13 roads ---------------------------------------------------------------------------------
 // MA 0x001206c0 (filed under G13 by the plan; GameRandom's destructor, ported here).
 
-// --- G15 cameras ---------------------------------------------------------------------------------
-// CameraManager (MA 0x00011820 CameraManager::Get, the singleton 0x352480).
-bool CameraManager_Exists();
-void CameraManager_Reset();                   // MA 0x000dd270
-void CameraManager_InitPlayerCameras();       // MA 0x000dd6c0
-void* CameraManager_FindDefaultCamera();      // MA 0x000dcfe0
-bool CameraNode_Detached(void* camera);       // +0xb8
-Vec3 CameraNode_Position(void* camera);       // SceneNode::GetPosition
-std::vector<void*> CameraManager_Cameras();   // the camera vector (begin +0, end +4)
-int CameraManager_GetCameraCount();           // MA 0x000dce30
-void* CameraManager_GetCameraAt(int index);   // MA 0x000dce40
-bool Camera_Active(void* camera);             // +0xba
-Vec3 Camera_Position(void* camera);           // +0xa0
-float Camera_Range(void* camera);             // +0xb0
-engine::SceneNode* Camera_Node(void* camera); // +0x9c
-// MACamera (MA 0x001409f0): slot 31 (+0x7c) retarget; MA 0x000e2560
-// MACameraThird::ResetUserPitch.
-void MACamera_Retarget(MoeEntity* camera);
-void MACameraThird_ResetUserPitch(MoeEntity* camera);
-// MA 0x000dd9f0 (G15): the load log's close.
-void LoadLog_Close();
 
 // --- G18 weather ------------------------------------------------------------------------------------
 // MA 0x000d4ee0 MAEnvironment::Get: whether there is one with blob shadows

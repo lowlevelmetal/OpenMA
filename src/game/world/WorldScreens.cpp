@@ -7,6 +7,8 @@
 #include "engine/text/TextManager.h"
 #include "engine/text/TextWriter.h"
 #include "engine/text/mgFont.h"
+#include "game/app/AppSingletons.h"
+#include "game/camera/LoadLog.h"
 #include "game/mission/MARoot.h"
 #include "game/player/GameOptions.h"
 #include "game/world/G02Pending.h"
@@ -152,7 +154,8 @@ bool World::showEntityInitErrors(const std::vector<EntityInitError>& errors, std
         if (pressed(*input, 4))
             startPressed = true;
         if (pressed(*input, 5)) {
-            pending::LoadLog_Close();
+            if (LoadLog* log = missionTextFile()) // ECX: the load log (0x00352484)
+                log->close();                     // MA 0x000dd9f0
             delete writer;
             return false; // the original: exit(2)
         }

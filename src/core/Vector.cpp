@@ -82,4 +82,13 @@ X87 Vec3::lengthSquared() const {
     return (static_cast<X87>(x) * x + static_cast<X87>(y) * y) + static_cast<X87>(z) * z;
 }
 
+// MA 0x00037d00 Vec3::RotateY
+Vec3 rotateY(const Vec3& v, float angle) {
+    float s = 0.0f;
+    float c = 0.0f;
+    math::sinCos(angle, &s, &c); // MA 0x001f5dc0 (the thunk of Math::SinCos)
+    return {static_cast<float>(static_cast<X87>(c) * v.x + static_cast<X87>(s) * v.z), v.y,
+            static_cast<float>(static_cast<X87>(c) * v.z - static_cast<X87>(s) * v.x)};
+}
+
 } // namespace ma

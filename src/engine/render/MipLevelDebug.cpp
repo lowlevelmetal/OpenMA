@@ -2,6 +2,7 @@
 
 #include "engine/render/E03Pending.h"
 #include "engine/render/TextureManager.h"
+#include "engine/render/materials/BaseMaterial.h"
 #include "engine/render/materials/MaterialManager.h"
 #include "engine/render/materials/mgMaterial.h"
 #include "engine/render/mgD3DRenderer.h"
@@ -104,7 +105,8 @@ mgMaterialBase* MipLevelDebug::materialFor(mgMesh* mesh) {
         }
         const std::int32_t side = width >= height ? height : width;
         const X87 bias = lodBias(0x100, static_cast<std::uint32_t>(side));
-        e03pending::materialSetFloatA0(m_material, static_cast<float>(bias));
+        // MA 0x000e50f0 (an /OPT:ICF store of +0xa0): the base material's mip bias.
+        static_cast<BaseMaterial*>(m_material)->setMipmapBias(static_cast<float>(bias));
     }
     if (meshMaterial != nullptr)
         meshMaterial->release();

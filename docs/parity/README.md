@@ -29,7 +29,7 @@ Missing table, original functions or areas nothing ports yet.
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
 | Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 69 | 54 | 0 | 9 | 2 | 0 | 4 | 2 |
 | mgSound: the sound manager, voices and their pools, sound resources, wave banks, the WAV reader, the wave-bank and WMA streams | [E02](E02-sound.md) | engine | 138 | 113 | 1 | 17 | 1 | 0 | 6 | 1 |
-| The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 84 | 2 | 2 | 2 | 0 | 4 | 2 |
+| The renderer core: the renderer and its draw path, the device wrapper and presentation, the render-state cache, render targets, vertex shaders, light indices, cameras | [E03](E03-renderer.md) | engine | 94 | 84 | 2 | 2 | 2 | 0 | 4 | 1 |
 | Textures, vertex and index data, meshes: the texture and mesh managers, the textures and their loaders, the vertex buffer pool, the five mesh classes, the fixed-function shader, the 2D layer's meshes, the resource caches' roots | [E04](E04-textures-meshes.md) | engine | 93 | 79 | 1 | 6 | 2 | 0 | 5 | 2 |
 | Materials and lights: the material manager and factory, the eight material classes, the material render state's rules, the renderer's ambient, directional, point and spot lights | [E05](E05-materials.md) | engine | 59 | 53 | 1 | 3 | 0 | 0 | 2 | 3 |
 | The 2D layer, text and movies: the text and font managers, string tables, fonts and the text writer, the Sprite2DMgr's shapes and quads, the debug geometry and the render helper, the movie manager, Bink and sprite movies | [E06](E06-text-2d-movies.md) | engine | 115 | 103 | 4 | 8 | 0 | 0 | 0 | 5 |
@@ -57,6 +57,7 @@ Missing table, original functions or areas nothing ports yet.
 | AI states part 1: the 'Mech's and the infantry's states, the steering every brain embeds | [G12](G12-ai-states-1.md) | game | 80 | 73 | 1 | 1 | 1 | 0 | 4 | 1 |
 | AI orders, waypoints and roads: MAAIGroup and its events, the follow, defend, attack and patrol behaviours, the waypoint routes, the road pieces, their definitions and joins | [G13](G13-ai-roads.md) | game | 103 | 88 | 0 | 13 | 0 | 1 | 1 | 0 |
 | The player's HUD logic and targeting: MAPlayerHUD and PlayerTargeting, the engage cone and cylinder, the target finder, the reticle and its caster | [G14](G14-hud-targeting.md) | game | 98 | 91 | 0 | 4 | 0 | 0 | 3 | 0 |
+| The cameras: the camera manager and its slots, MACamera and its fades, sequences and render camera, the third-person, first-person, spiral, pan and free cameras, the camera message, the load log | [G15](G15-cameras.md) | game | 188 | 155 | 0 | 29 | 0 | 0 | 4 | 0 |
 | Sub-object modifiers: MAModSubObject with its damage gate and node binding, the effect modifier, the four respond modifiers, the model replacement | [G22](G22-subobj-modifiers.md) | game | 87 | 68 | 0 | 17 | 0 | 0 | 2 | 3 |
 | Mission root and state: MARoot, the mission variables and objectives, the statistics, the game types, the ResourceCache, the resource zones, the start and level-change points, MAGroup, MAObjectiveType, MATemplate, MarkerInfo, ArtTestEntity | [G27](G27-mission.md) | game | 117 | 89 | 0 | 24 | 0 | 1 | 3 | 1 |
 | The mission triggers: MATrigger and its timer, stat-compare, nation-radius, game-time, height, destroyed, radius and point triggers, the trigger message | [G28](G28-triggers.md) | game | 113 | 85 | 0 | 24 | 0 | 0 | 4 | 1 |
@@ -80,7 +81,7 @@ resource caches' roots, the materials and lights, the 2D layer, text and
 movies, the scene node types and the animation manager, mgFX, the terrain,
 the App, the player and its controls, the damage chassis, the mission root
 and state, the triggers and actions, the ChatterBox, the front end's core and
-the GoGui component bases. In wave 4, G05 ported MAMech. The other records cover the engine services,
+the GoGui component bases. The other records cover the engine services,
 file formats and library replacements the units build on.
 
 ## What a record cites
