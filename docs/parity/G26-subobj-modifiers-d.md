@@ -211,7 +211,12 @@ Velocity, 240 with a Delay, 6 with angle limits, 10 with UseGravity).
 
 `tests/game/subobj/test_retail_subobj.cpp` (G22's) now limits its activation
 checks to G22's classes: with G26 registered, the trees' Rotate modifiers are
-real sub-modifiers whose Reset (the parent's) does not bind.
+real sub-modifiers whose Reset (the parent's) does not bind. G22's
+`test_subobj_modifiers.cpp` now gives its effect modifier a default mgFX
+node instead of a plain scene node: MAModSubObjectEffect casts its effect
+to an mgFX node, and the plain node was read past its end, which crashed
+`test_game` whenever earlier tests had left the heap dirty (the suite run in
+one process; ctest runs each test alone).
 
 ## Summary
 
