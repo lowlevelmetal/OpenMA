@@ -17,8 +17,11 @@
 // node, then applies the settings in a fixed order and initialises the
 // terrain; OnRemove tears it down.
 //
-// Slots it keeps from MAEntity: 0, 5-8, 11-15, 19, 21-23; the receiver's
-// slot 0 is MA 0x0011d190 (MoeEntity's HandleMessage, unit G43's copy).
+// Slots it keeps from MAEntity: 0, 5-8, 11-15, 19, 21-23. The receiver's
+// slot 0 is MA 0x0011d190 (unit G13's, shared with MARoad): MoeEntity's
+// HandleMessage (MA 0x00127bf0), then for an MADamageMsg (type 0x65) the
+// primary slot 24 with the message. MATerrain's slot 24 is empty, so the
+// port keeps MAEntity's receiver, which does the same here.
 // Slots 16-18 (MA 0x000de350 DeclareAttributes, 0x000df080 SetAttribute,
 // 0x000de6c0 GetAttribute) are the editor's and not ported; SetAttribute is
 // the only caller of Terrain::SetSize.
@@ -92,9 +95,10 @@ public:
     void onRemove() override;
     // slot 20 (+0x50) MA 0x000de340 MATerrain::GetClassInfo
     const moe::ClassInfo* classInfo() const override;
-    // slot 24 (+0x60) MA 0x00011b30 (the no-op with one argument): a slot
-    // MATerrain adds; no caller found.
-    virtual void slot24(std::uint32_t /*unused*/) {}
+    // slot 24 (+0x60) MA 0x00011b30 (the no-op with one argument): the damage
+    // hook MATerrain adds; the receiver's slot 0 (MA 0x0011d190, see above)
+    // calls it with an MADamageMsg. Empty here.
+    virtual void onDamageMessage(const engine::MoeMsg& /*msg*/) {}
 
     // --- property interface (+0x20, vtable 0x002fbad0) ---------------------------
     // slot 0 MA 0x000df550 MATerrain::SaveProperties: the settings and the
