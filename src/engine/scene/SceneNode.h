@@ -358,9 +358,14 @@ public:
 
     // OpenMA (frame rate): the world matrix to draw at `alpha` between the
     // end of the previous game frame (0) and of the last one (1). A node whose
-    // matrix did not change in the last game frame, or moved further than a
-    // jump (OpenMM2's isJump), is drawn as it is.
+    // matrix did not change in the last game frame, or whose change is a jump
+    // (isJump, its distance limit raised by twice the node's move in the game
+    // frame before, so that what keeps moving fast stays blended), is drawn as
+    // it is.
     Mat44 drawWorld(float alpha) const;
+    // Whether drawWorld blends (the node moved in the last game frame, not by
+    // a jump).
+    bool drawsBlended() const;
     // OpenMA: a game frame's scene update is done (the end of
     // SceneMgr::update); the world-matrix changes from now on are the next
     // game frame's. A node's first change in a game frame keeps its matrix as
@@ -382,9 +387,13 @@ public:
     static Stats& stats();
 
 protected:
-    // OpenMA: keeps the current world matrix as the previous one, once per
-    // game frame, before it changes.
-    void keepPreviousWorld();
+    // OpenMA: the world matrix was computed again and was `before` (no
+    // matrix yet without `hadWorld`): unless it is the same, the matrix
+    // before its first change in the game frame is kept as the previous one.
+    // A computation that changes nothing (a dirty flag a camera's controller
+    // keeps set, a view hook updating the camera's subtree) keeps the blend
+    // the last game frame's change started.
+    void keepPreviousWorld(const Mat44& before, bool hadWorld);
 
     std::int32_t m_type = static_cast<std::int32_t>(SceneNodeType::Node); // +0x1c
     std::string m_name;                                                   // +0x20
@@ -406,6 +415,7 @@ protected:
     // OpenMA (frame rate)
     Mat44 m_previousWorld;
     std::uint32_t m_previousFrame = 0;
+    float m_previousMove = 0.0f; // the distance moved in the game frame before the one m_previousWorld starts
     bool m_previousValid = false;
     bool m_worldComputed = false;
 };

@@ -185,7 +185,8 @@ bool SceneMgr::update(std::uint32_t dtMs) {
     }
     // OpenMA (frame rate): what moved in this game frame is drawn blended
     // from where it was until the next one.
-    SceneNode::finishGameFrame();
+    if (m_endsGameFrames)
+        SceneNode::finishGameFrame();
     return true;
 }
 
