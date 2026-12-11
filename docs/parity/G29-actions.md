@@ -136,7 +136,7 @@ it.
 | `MAActionDropShip::validate` | `0x00167b00` (named maybe_MAActionDropShip::PostLoad) | verified | MoeEntity's, then "DropShip Entity is not found in current database" |
 | `MAActionDropShip::typeName`, `classInfo` | `0x001674b0`, `0x00167430` | verified | "Action - DropShip TakeOff/Land" |
 | `MAActionDropShip::copyFrom` | `0x00167460` | deviation | guard |
-| `MAActionDropShip::perform` | `0x00167580 MAActionDropShip::Execute` | verified | assembly read: an MAFlyer entity takes +0x447 = take-off, +0x446 = land, +0x445 = crash (G10, pending) |
+| `MAActionDropShip::perform` | `0x00167580 MAActionDropShip::Execute` | verified | assembly read: an MAFlyer entity takes +0x447 = take-off, +0x446 = land, +0x445 = crash (unit G10's MAFlyer::setDropShipOrders) |
 | `MAActionDropShip::saveProperties`, `loadProperties` | `0x00167860`, `0x00167b60` | verified | TakeOff, Land (the 4-byte string 0x30d0ec), Crash (int32), ActionEntity (uint32) |
 | `MAActionNation::MAActionNation`, `create`, `~` | `0x00168050`, `0x001681f0 Create`, `0x00168090`, `0x00167e40` | verified | four fields 0, flag 0x8 |
 | `MAActionNation::validate` | `0x00168710` (named maybe_MAActionNation::PostLoad) | verified | the entity first ("Nation entity is not found in current database"), then the set ("Nation set does not exist") |

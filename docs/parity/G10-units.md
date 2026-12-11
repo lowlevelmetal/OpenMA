@@ -15,6 +15,7 @@ kicks over; MAElemental, the debug-driven walker.
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
 | `src/game/units/MAPerson.h/.cpp` | | P | MAPerson (0x404 bytes, 47 slots) |
+| `src/game/units/MAFlyer.h/.cpp` | | P | MAFlyer (0x448 bytes, 48 slots) |
 | `src/game/units/UnitHelpers.h/.cpp` | | P | the slot bodies the unit vtables share (0x137910, 0x137f50, 0x137980), the turret and tank track-node callbacks |
 | `src/game/units/RegisterG10.cpp`, `G10.regunit` | | P | the factories |
 | `src/game/units/G10Pending.h/.cpp` | | O | the stubs of G10's calls into code not ported yet |
@@ -27,7 +28,8 @@ Original address ranges: 0x110310-0x110397, 0x110440-0x1108bd,
 0x235570-0x2355a8, 0x235a50-0x235ac8 (113 functions).
 
 Classes (vtables read from the executable's index): MAPerson (0x301df8,
-0x301de0 at +0x98, 0x301de8 at +0x24, 0x301df0 at +0x20).
+0x301de0 at +0x98, 0x301de8 at +0x24, 0x301df0 at +0x20), MAFlyer
+(0x301fa8, 0x301f8c, 0x301f94, 0x301f9c).
 
 The brains are unit G11's: each unit's constructor builds its brain in place
 in the original (MAPerson at +0x238, the others at +0x1e4) and calls its
@@ -65,12 +67,34 @@ and the comparison polarities are noted per row.
 | (inherited) | `0x001378e0` (slot 2 of the six units and of MAEffectCluster, MAProjectile, MARubble, MAEffectShield ...) | verified | decomp: forwards to MA 0x0017ad30, MACorporal::Validate's copy: the units inherit MACorporal::validate |
 | (inherited) | `0x00110440` (receiver slot 0 of MAPerson, MATurret, MATank) | verified | decomp: MACorporal::OnMessage, then the message's type read and dropped: inherited |
 | `registerG10` | `0x00235570 StaticInit_Register_MAPerson` | verified | the class in the registry's slot 164 (B01's table); the factory attached here |
+| `MAFlyer::MAFlyer` | `0x001115f0 MAFlyer::MAFlyer` | verified | decomp: MAMover's; the brain (MA 0x0018ca70, pending); +0x3a8 = 100, +0x3ac = 0, +0x3b0..+0x3bc = 0, +0x3c0 = 0, +0x3c4 = 30, +0x3c8 = 15, +0x3cc..+0x3ce = 0, +0x3d0 = 0, +0x3d4 = 0.01; MADestroyedMsg(0, 0) at +0x3d8; MoeEntity flag 0x8; +0x444..+0x447 = 0; +0xb4 = 2 |
+| `MAFlyer::create` | `0x001122e0 MAFlyer::Create` | deviation | the C++ allocator (0x448 bytes from the "Moe\MoeEntity" heap in the original) |
+| `MAFlyer::~MAFlyer` | `0x00111370`, `0x001116f0` (scalar deleting), `0x001115e0` (observer thunk) | verified | the message's destructor, the brain's (MA 0x0018ca60, pending), MAMover's |
+| `MAFlyer::classInfo`, `typeName` | `0x00111360 MAFlyer::GetClassInfo`, `0x00111510` | verified | 0x0034c628; "Flyer" |
+| `MAFlyer::isValidParent`, `unitIsValidParent` | `0x00137910` (slot 3 of MAFlyer, MAElemental, MATank, MAVehicle, MAMech) | verified | decomp: null false, else MAMover's |
+| `MAFlyer::syncModelToBody`, `unitSyncModelToBody` | `0x00137980` (slot 21 of MAFlyer and MAElemental) | verified | decomp: MACorporal's, its answer dropped; true |
+| `MAFlyer::activate` | `0x00111710 MAFlyer::Activate` | verified | assembly: MAMover::Activate; IsPlane sets +0x3cc (IsDropShip); helicopter or +0x3cc: body +0x25e = 1, and for +0x3cc SetTerrainFollow(1), IsHelicopter cleared; brain slot 5 (pending: true); SetGravityDisabled(1); SetMaxSpeed(float(max + 10.0f)); +0x1a0 == 0.0 (ordered) takes +0x3a8; the corporal's 0x8000000. OpenMA: a missing body skips the body's calls |
+| `MAFlyer::update` | `0x00112110 MAFlyer::Update` | verified | decomp: MAMover::Update, brain slot 6 (pending), crashing and not airborne (body slot 3): MACorporal::OnMessage (MA 0x00130940) with the kept message; helicopter: 0x00111c10, else plane (+0x3cd): 0x00111f40 |
+| `MAFlyer::updateHelicopter` | `0x00111c10` (named maybe_MAFlyer::UpdateFlight) | verified | x87 review, assembly: the speed read when the cap is not 0 (dropped); yaw fraction = float(yawRate / maxRot) unless maxRot == 0.0 (NaN divides); SetTargetAngle(1, 5 (75 crashing), 1, 0.1); \|yawRate\| > 5 (ordered, else 0): SetTargetAngle(2, float(fraction * -40.0f (0x00302254)), 1, 0.3); crashing: l = FastLength3(x, 0, z) of the free velocity, k = float(-(dt * 0.03f * l) + l) (dt the double 0x00364600), below 0 (ordered) 0, (x, 0, z) normalized (MA 0x00037c50), free = (float(nx k), y, float(nz k)); else a zero sum of squares (unrounded): first frame phase = 0x3fc90fdb, centre = position, bobbing; later y = float(centre.y + Cos(phase)) (MA 0x001f5a70, ulp-level), phase = float(dt + phase); else bobbing cleared and, for a helicopter steering to angles, the signs of y - h and prev.y - h ((x - h) < 0 ordered gives -1) differ: y = h, free = 0 (h = brain +0x1ac, pending: 0) |
+| `MAFlyer::updatePlane` | `0x00111f40` | verified | assembly: the speed read (dropped); r = TurnRateLimit(velocity, 5); fraction = float(yawRate / r) when r != 0 (NaN divides), else by maxRot when that is not 0; crashing: SetTargetAngle(1, 75, 1, 0.1); airborne: \|yawRate\| > 5: float(-(70 * fraction)), else float(fraction * 0), at rate 0.3; crashing: the slowdown with 0.03 (0x0034c65c) |
+| `MAFlyer::getTargetPoint` | `0x001115a0` (slot 36) | verified | decomp: the node's world position; false without a node |
+| `MAFlyer::setTurn` | `0x00112190` (slot 44) | verified | assembly: body, not steering to an angle, airborne (slot 3): SetTurnPercent(ftol(fraction * 100.0f), 0, 0, 1) |
+| `MAFlyer::setThrottle` | `0x00112200` (slot 45) | verified | assembly: the same conditions; SetThrottlePercent(ftol(fraction * 100.0f), 1) |
+| `MAFlyer::setClimb` | `0x00112270` (slot 47) | verified | decomp: body, not steering to an angle: free velocity (0, float(value * 10), 0). Called by FlyerController::onTurn (MA 0x00184740, unit G03; its stub replaced) |
+| `MAFlyer::handleMessage` | `0x00112560` (receiver slot 0) | verified | decomp: type 0x66 to 0x00112390, others MACorporal::OnMessage |
+| `MAFlyer::startCrash` | `0x00112390` | verified | assembly: +0x88 = 0, UpdateHitPercent, +0x268 (brain +0x84) = 0 (pending), the message's +0x04..+0x18 and its 0x50-byte impact copied to +0x3d8, its sender set to the flyer (MA 0x00071670, MoeMsg::setSender added to E15's header), a unit sphere (0, 0, 0) volume on the node (SetBoundingVolume(vol, 0)), +0x444 = 1, gravity (0, -20 (0x0034c670), 0), +0x25e = 0, SetGravityDisabled(0), SetDriveEnabled(0), free velocity (vx, 0, vz). OpenMA: a missing node or body is skipped |
+| `MAFlyer::postDamage` | `0x00111a80 MAFlyer::PostDamage` | verified | assembly: no sender entity: ApplyImpact(false); exactly MAProjectile: nothing; not crashing: ApplyImpact(true); crashing: exactly MABuilding gets MADamageMsg(building, flyer) with the impact copied, +0x20 = the flyer's position (MA 0x000e7700), +0x04/+0x08/+0x0c = 5, 20, 0, sent (MA 0x00188760); then the kept message to MACorporal::OnMessage. Always MAMover::PostDamage after |
+| `MAFlyer::brain` | `0x001113f0` (slot 42 of MAFlyer, MATurret, MATank, MAVehicle) | verified | +0x1e4 |
+| `MAFlyer::copyFrom` | `0x00111520 MAFlyer::CopyFrom` | verified | decomp: +0x3a8, +0x3ac, +0x3cc, +0x3cd, +0x3ce, +0x3d0, +0x3d4 (not the heights), then MAMover's. OpenMA: guarded as MAPerson's |
+| `MAFlyer::saveProperties`, `loadProperties` | `0x00112590 MAFlyer::SaveProperties`, `0x00112b60 MAFlyer::LoadProperties` | verified | decomp: EngageRadius, MaxHeight, DefaultHeight (float, current value), IsHelicopter, IsDropShip, IsPlane, SlowToFire (int32, default 0), MaxFireSpeed, AtSpeedTime (float); then MAMover's |
+| `MAFlyer::setDropShipOrders` | (fields +0x445..+0x447) | verified | MAActionDropShip::Execute (MA 0x00167580, unit G29) writes +0x447 take-off, +0x446 land, +0x445 crash; its stub replaced |
+| `registerG10` | `0x00235590 StaticInit_Register_MAFlyer` | verified | slot 165 |
 
 ## Missing
 
 | MA | What porting it needs |
 | --- | --- |
-| `0x001103a0`, `0x001108c0`, `0x00110960` | the editor's attribute slots (not ported) |
+| `0x001103a0`, `0x001108c0`, `0x00110960`; `0x00111400`, `0x001117e0`, `0x00111940` | the editor's attribute slots (not ported) |
 
 ## Summary
 

@@ -193,7 +193,7 @@ nothing sets them.
 | `FlyerController::FlyerController`, `~FlyerController` | `0x00184670 HoverController::HoverController`, `0x00184690 FUN_00184690`, `0x001847d0 FUN_001847d0` | verified | named HoverController in the plan |
 | `FlyerController::bind` | `0x001846a0 FUN_001846a0` | verified |  |
 | `FlyerController::behaviourName` | `0x001846f0 FUN_001846f0` | verified |  |
-| `FlyerController::onTurn` | `0x00184740 HoverController::OnTurn` | verified | MAFlyer slot 47 (pending) |
+| `FlyerController::onTurn` | `0x00184740 HoverController::OnTurn` | verified | MAFlyer slot 47 (unit G10's MAFlyer::setClimb, MA 0x00112270) |
 | `MoverController::MoverController`, `~MoverController` | `0x00184f60 WalkerController::WalkerController`, `0x00184f80 FUN_00184f80`, `0x00185080 FUN_00185080` | verified | named WalkerController in the plan |
 | `MoverController::bind` | `0x00184f90 FUN_00184f90` | verified |  |
 | `MoverController::behaviourName` | `0x00184fe0 FUN_00184fe0` | verified |  |

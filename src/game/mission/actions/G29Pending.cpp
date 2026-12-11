@@ -40,12 +40,6 @@ void MAMech_Slot47(MoeEntity* /*mech*/, bool /*on*/) {
     MA_PENDING(0x000f3cd0, "MAMech slot 47 (+0xbc)");
 }
 
-// --- G10 -----------------------------------------------------------------------------------
-
-void MAFlyer_SetDropShipOrders(MoeEntity* /*flyer*/, bool /*takeOff*/, bool /*land*/, bool /*crash*/) {
-    MA_PENDING(0x001115f0, "MAFlyer +0x445..+0x447 (the drop ship's orders)");
-}
-
 // --- G15 -----------------------------------------------------------------------------------
 
 void MACamera_StartSequenceDelayed(MoeEntity* /*camera*/, float /*delay*/, std::int32_t /*slot*/,

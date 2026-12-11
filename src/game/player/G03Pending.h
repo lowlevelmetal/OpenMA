@@ -103,9 +103,7 @@ void MAPlayerHUD_setWeaponGroupInfo(MAPlayerHUD* hud, std::uint8_t info);
 TargetList* TargetList_create();
 void TargetList_destroy(TargetList* list);
 
-// --- G10: MAFlyer, MAElemental --------------------------------------------------------------
-// MAFlyer slot 47 (+0xbc) MA 0x00112270: the turn input
-void MAFlyer_slot47Turn(engine::MoeEntity* flyer, float value);
+// --- G10: MAElemental -----------------------------------------------------------------------
 // MAElemental +0x1e8 (MA 0x001379d0 MAElemental::MAElemental): the throttle
 // scale of the debug drive.
 float MAElemental_field1e8(const engine::MoeEntity* elemental);

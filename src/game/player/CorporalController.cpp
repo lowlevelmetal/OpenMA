@@ -9,6 +9,7 @@
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
 #include "game/player/MAPlayer.h"
+#include "game/units/MAFlyer.h"
 
 namespace ma::game {
 
@@ -213,7 +214,8 @@ void FlyerController::onTurn() {
     if (m_altMode || isTargetDead())
         return;
     if (dirty(action::Lateral))
-        pending::MAFlyer_slot47Turn(m_vehicle, m_events[action::Lateral].value);
+        if (MAFlyer* flyer = asFlyer(m_vehicle)) // OpenMA: the original calls through a null vehicle
+            flyer->setClimb(m_events[action::Lateral].value); // slot 47 (+0xbc), MA 0x00112270
 }
 
 // MA 0x00184780

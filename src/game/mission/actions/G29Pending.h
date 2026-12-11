@@ -12,8 +12,8 @@
 // class that owns the field; calls through another unit's vtables are cited
 // with the slot.
 //
-// What the neutral values leave working: without MAMech, MAFlyer, MASpawner
-// and MACamera (G05, G10, G15, G20) those classes are stand-ins and the
+// What the neutral values leave working: without MAMech, MASpawner and
+// MACamera (G05, G15, G20) those classes are stand-ins and the
 // actions' class tests skip them; without the AI brain (G11) the AI action
 // leaves a mover's brain alone. The World, the Game, MAGameState, MAEntity,
 // MACorporal, the Moe runtime, GameOptions, the players, MAMover and its
@@ -53,11 +53,6 @@ void MAMech_SetHeat(engine::MoeEntity* mech, float heat);
 // MAMech slot 47 (+0xbc): the jump jets on or off (MAActionAttribute's
 // "JumpJet").
 void MAMech_Slot47(engine::MoeEntity* mech, bool on);
-
-// --- G10: MAFlyer --------------------------------------------------------------------------
-// MAFlyer +0x447, +0x446, +0x445 (constructor MA 0x001115f0): the drop
-// ship's take-off, landing and crash orders.
-void MAFlyer_SetDropShipOrders(engine::MoeEntity* flyer, bool takeOff, bool land, bool crash);
 
 // --- G15: MACamera -------------------------------------------------------------------------
 // MACamera slot 27 (+0x6c) MA 0x0013fff0 (no Ghidra function; camera.md 2):

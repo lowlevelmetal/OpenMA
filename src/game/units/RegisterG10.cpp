@@ -7,12 +7,14 @@
 // class info, then the class id global) are the registry's, in their slots
 // (164, 165, 203-206).
 #include "engine/bootstrap/Registry.h"
+#include "game/units/MAFlyer.h"
 #include "game/units/MAPerson.h"
 
 namespace ma::game {
 
 void registerG10(engine::Registry& registry) {
     registry.setFactory(engine::classId("MAPerson"), &MAPerson::create);
+    registry.setFactory(engine::classId("MAFlyer"), &MAFlyer::create);
 }
 
 } // namespace ma::game

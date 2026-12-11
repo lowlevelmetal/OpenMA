@@ -129,10 +129,6 @@ void TargetList_destroy(TargetList* /*list*/) {
 
 // --- G10 -----------------------------------------------------------------------------------------
 
-void MAFlyer_slot47Turn(MoeEntity* /*flyer*/, float /*value*/) {
-    MA_PENDING(0x00112270, "MAFlyer slot 47 (the turn input)");
-}
-
 float MAElemental_field1e8(const MoeEntity* /*elemental*/) {
     MA_PENDING(0x001379d0, "MAElemental +0x1e8");
     return 0.0f;
