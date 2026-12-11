@@ -90,7 +90,7 @@ struct alignas(16) GpuFixedBlock {
     float viewport[4];     // the pass viewport: x, y, width, height (target pixels)
     float rhwViewport[4];  // the space of XYZRHW positions and point sizes
     float misc[4];         // y flip, target pixels per rhwViewport pixel, alpha reference, max point size
-    float screenOffset[4]; // x, y (rhwViewport pixels)
+    float screenOffset[4]; // x, y (rhwViewport pixels), subpixel grid (0 = off)
     float fogColor[4];
     float fogParams[4];   // start, end, density
     float pointParams[4]; // size, min, max
@@ -123,6 +123,7 @@ inline GpuFixedBlock toGpu(const FixedState& fs, std::uint32_t semantics, bool p
     g.misc[3] = maxPointSize;
     g.screenOffset[0] = fs.screenOffset.x;
     g.screenOffset[1] = fs.screenOffset.y;
+    g.screenOffset[2] = fs.subpixelGrid;
     g.fogColor[0] = fs.fog.color.x;
     g.fogColor[1] = fs.fog.color.y;
     g.fogColor[2] = fs.fog.color.z;

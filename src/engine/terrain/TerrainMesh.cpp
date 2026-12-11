@@ -223,7 +223,10 @@ bool Terrain::fillCellVertices(std::int32_t cell, VertexGroup** vertices, bool c
 
 // MA 0x000636d0 Terrain::FillCellVerticesLit (the retail path; /Od): 40-byte
 // vertices, position (+0x00), normal (+0x0c), base UV (+0x18), detail UV
-// (+0x20).
+// (+0x20). The detail UV starts at 0 in every cell, so a multiplier that
+// does not make a cell a whole number of detail tiles breaks the detail
+// pattern along the cell edges, as on the Xbox (Mission01's cliff seams:
+// TerrainDetailMult 65 makes a cell 4.0625 tiles).
 bool Terrain::fillCellVerticesLit(std::int32_t cell, VertexGroup** vertices, bool create) {
     const std::int32_t side = m_cellVerts + 1;
     if (create && m_renderer != nullptr) // OpenMA: the original assumes the renderer

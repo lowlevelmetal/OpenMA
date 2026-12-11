@@ -45,10 +45,20 @@ Every vertex is moved by the D3D library's screen-space offset, 0.53125
 back-buffer pixels right and down (MA 0x00265560 SetScreenSpaceOffset with
 the (0, 0) of the library's default state; `kScreenSpaceOffsetBias`), as the
 library moves them on all three paths (fixed function, programs through
-c[-37], pre-transformed vertices). It puts Direct3D's integer pixel centres
-on the samples at (i + 0.5): a quad whose corners the 2D layer moves by -0.5
-samples every texel inside it, so the game's point-sampled render-target
-copies (the terrain lightmap every frame) are exact.
+c[-37], pre-transformed vertices), and the moved position is cut towards
+zero to the NV2A's 1/16 pixel (`kSubpixelGrid`, from public hardware tests;
+`render::FixedState::subpixelGrid`, done in back-buffer pixels by
+`ma_finishPosition`). The 0.53125 is half a pixel and half a grid step, so
+the cut puts Direct3D's integer pixel centres exactly on the samples at
+(i + 0.5): a rectangle from 0 (`Sprite2DMgr::DrawRect`: fades, letterbox,
+menu backgrounds) starts at 0.5 and covers the first column and row by the
+top-left rule, and a quad whose corners the 2D layer moves by -0.5 starts
+at 0 and samples every texel at its centre, so the game's point-sampled
+render-target copies (the terrain lightmap every frame) are exact. Where
+the scene target is scaled, a pre-transformed position on a back-buffer
+pixel centre moves to the pixel's corner, so the 2D layer covers the
+back-buffer pixels it covers at 1x (no line along the screen's edges at any
+window size or render scale).
 
 A vertex shader wider than the stream's stride is drawn as the NV2A draws
 it: each element at its declared offset, reading into the next vertex, and

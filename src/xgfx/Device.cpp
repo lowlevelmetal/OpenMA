@@ -1038,6 +1038,9 @@ void Device::draw(std::uint32_t primitive, std::uint32_t count, std::uint32_t fi
                            m_viewport.MinZ,
                            m_viewport.MaxZ};
     c.fixed.screenOffset = m_screenSpaceOffset;
+    // The NV2A cuts the moved positions to 1/16 back-buffer pixel
+    // (kSubpixelGrid, inferred from hardware tests).
+    c.fixed.subpixelGrid = kSubpixelGrid;
     c.blendConstant = colorToVec4(m_rs[D3DRS_BLENDCOLOR]);
     for (std::uint32_t s = 0; s < kStageCount; ++s)
         if (kinds[s] != TextureKind::None && m_textures[s])
