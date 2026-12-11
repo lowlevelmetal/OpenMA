@@ -116,6 +116,11 @@ void GameMain::relaunch(std::optional<std::vector<std::byte>> launchData) {
 void GameMain::teardown() {
     if (App* app = App::instance())
         app->shutdown(); // slot 2
+    // The Game's shutdown destroyed the World and with it the renderer's
+    // textures (TextureManager::DeleteAll), the blob shadows' spot texture
+    // (0x387acc) among them; the Game's destructor (MA 0x000cba90), which the
+    // original never runs, must not release it again.
+    game_state::setBlobShadows(nullptr, false);
     App::destroyInstance();
     World::destroy();
     engine::mgD3DRenderer::destroy();
