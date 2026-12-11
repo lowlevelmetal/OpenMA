@@ -264,11 +264,4 @@ void OBBVolume_corners(const engine::BoundingVolume& /*volume*/, Vec3 (&corners)
         c = Vec3{};
 }
 
-// --- the game's file manager -----------------------------------------------------------------------
-
-bool File_exists(std::string_view /*path*/) {
-    MA_PENDING(0x00024920, "File::Exists (the game's FileManager singleton)");
-    return false;
-}
-
 } // namespace ma::game::g04_pending

@@ -353,7 +353,9 @@ const char* MAModSubObject::respondLabel(std::string& label, const char* prefix,
 bool MAModSubObject::effectFileExists(const std::string& file, std::string& error) {
     if (file.empty())
         return true;
-    const vfs::FileManager* files = pending::FileManager_Get();
+    // MA 0x00026790 FileManager::Get: the World's default file manager
+    // (OpenMA: set by the application; none skips the check).
+    const vfs::FileManager* files = World::defaultFileManager();
     if (files && !files->exists(file)) { // MA 0x00024920 File::Exists
         // Formatted into the debug text buffer (MA 0x00200d70) and copied.
         error = "Effect file '" + file + "' does not exist";

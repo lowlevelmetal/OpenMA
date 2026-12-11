@@ -31,7 +31,7 @@ three class registrations 0x235400, 0x2354f0, 0x2364f0.
 | `src/game/entity/Nation.h/.cpp` | 39 / 51 | P | the team table and the nations' names |
 | `src/game/entity/RegisterG04.cpp`, `G04.regunit` | 20 / 1 | P | the factories |
 | `src/game/entity/G04Types.h` | 54 | O | forward declarations and the data stand-ins of other units' records |
-| `src/game/entity/G04Pending.h/.cpp` | 205 / 353 | O | the unit's `MA_PENDING` stubs |
+| `src/game/entity/G04Pending.h/.cpp` | 156 / 267 | O | the unit's `MA_PENDING` stubs |
 | `tests/game/entity/test_entity.cpp` | 327 | O | unit tests (no data) |
 | `tests/game/entity/test_retail_corporal.cpp` | 167 | O | Mission01's corporals against their records |
 
@@ -121,7 +121,7 @@ the Approach helper); comparisons keep the original's polarity (the `TEST AH,
 | `MACorporal::saveProperties` | `0x000eb690 MACorporal::SaveProperties` | verified | 33 keys in the original's order; physics from the info or, once it exists, the body |
 | `MACorporal::loadProperties` | `0x000ecee0 MACorporal::LoadProperties` | verified | defaults: the current value, except CorporalForceLandHeight and CorporalGameCritical (0), the strings Corporal3DObj and CorporalMTB (""), the physics values (0, gravity -10); MechTopples, IsCombustible and DontExecuteOrPoseExecute read with AsBool; CorporalShadowType 0 clears CorporalCastShadows; +0x16e and +0x170 from the result |
 | `MACorporal::copyFrom` | `0x000eab80 MACorporal::CopyFromTemplate` | verified | position and heading without keepIdentity; flag 0x400 in the editor, else for all but MAPerson; strings when the objects differ; physics between info and body in the four combinations. OpenMA copies only MAEntity's part from a non-corporal (a stand-in) |
-| `MACorporal::validate` | `0x000ea350 MACorporal::Validate` | verified | parent required and of the five classes (exactly); the three templates in the template library; a model without a node fails unless the parent is a spawner and the file exists (File::Exists pending, see below) |
+| `MACorporal::validate` | `0x000ea350 MACorporal::Validate` | verified | parent required and of the five classes (exactly); the three templates in the template library; a model without a node fails unless the parent is a spawner and the file exists (File::Exists on the World's default file manager, see below) |
 | `MACorporal::isValidParent` | `0x000e6750`, `0x00126cd0` (an identical copy in nine subclasses' slot 3) | verified | |
 | `MACorporal::createPhysicsBody`, `physicsBody` | `0x000e6350 MACorporal::CreatePhysicsBody`, `0x000e5e30 MACorporal::GetPhysicsBody` | verified | an MAPhysicsBody (G07: constructor with no owner, then SetOwner) takes the physics info, which is then freed; gravity (0, g, 0); the getter answers +0xa0 |
 | `setPosition`, `position`, `heading`, `setHeading` | `0x000e76b0`, `0x000e7700 GetPosition`, `0x000e7760 GetHeading`, `0x000e7790` | verified | the info until the body exists |
@@ -213,10 +213,13 @@ the target's address): G03
 (the weapon loadout), G25 (MAModSubObjectState's flags), G09/G20/G21 (the
 damage sources' fields, MAEffect::AttachTo, wrecks, power-up drops),
 G17/G18/E13 (the terrain, the environment), G11/G13 (the
-path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). Two foundation pieces are stubbed for want of an
-owner: File::Exists (0x00024920, vfs's `FileManager::exists`, needs the
-game's file-manager singleton, unit G01's App) and the OBB corner points
-(0x001f71e0, core's, not ported yet; E07 stubs it too).
+path database, the road parser), E06 (the marker shapes; their meshes are E04's, called directly). One foundation
+piece is stubbed for want of an owner: the OBB corner points (0x001f71e0,
+core's, not ported yet; E07 stubs it too). File::Exists (0x00024920, vfs's
+`FileManager::exists`) asks the game's file manager, the World's default
+one (`World::defaultFileManager`, which the application sets, as G27's
+MARoot does), since the stub sweep after wave 3; nothing exists without
+one.
 
 The network game's slots 4-6 (MA 0x000c7370, 0x000c7350, 0x000c7330, through
 the World's wrappers) take the argument lists G04's callers push (the

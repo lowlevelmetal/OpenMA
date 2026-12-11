@@ -6,13 +6,6 @@
 
 namespace ma::game::pendingG22 {
 
-// --- vfs ---------------------------------------------------------------------------
-
-vfs::FileManager* FileManager_Get() {
-    MA_PENDING(0x00026790, "FileManager::Get");
-    return nullptr;
-}
-
 // --- G05 ---------------------------------------------------------------------------
 
 bool MAMech_resourceActive(engine::MoeEntity& mech, std::int32_t type) {

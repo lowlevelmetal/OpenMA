@@ -68,11 +68,6 @@ class MechArmor;     // G07
 
 namespace pendingG22 {
 
-// --- vfs: the file manager singleton (foundation, missing) --------------------------
-// MA 0x00026790 FileManager::Get: the vfs foundation has no singleton (the
-// port passes file managers explicitly). Neutral: none.
-vfs::FileManager* FileManager_Get();
-
 // --- G05: MAMech --------------------------------------------------------------------
 // MA 0x000ef020 (unnamed): whether the resource (1..7) is in use this frame
 // (the byte MAMech +0x4c0 + type).

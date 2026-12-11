@@ -153,10 +153,4 @@ void RoadDef_parseRoadsSection(std::vector<RoadNode*>& nodes, std::uint32_t owne
 // corners of an OBB volume's world box.
 void OBBVolume_corners(const engine::BoundingVolume& volume, Vec3 (&corners)[8]);
 
-// --- the game's file manager ------------------------------------------------------------------
-// MA 0x00024920 File::Exists through the game's FileManager singleton (the
-// App's, unit G01; vfs::FileManager::exists ports the function): false
-// while no singleton is reachable.
-bool File_exists(std::string_view path);
-
 } // namespace ma::game::g04_pending

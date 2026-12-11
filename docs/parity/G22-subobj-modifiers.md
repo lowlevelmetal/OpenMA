@@ -13,7 +13,7 @@ the shader binding of the Shield and UVAnimate modifiers).
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/game/subobj/MAModSubObject.h/.cpp` | 203 / 413 | M | MAModSubObject (0xe0 bytes, 30 slots, the node listener at +0xc4), StepClamp, PrecacheEffect, BindVertexShaderToMeshes; OpenMA: the shared bodies of the respond labels and the effect-file check, the listener's detach in the destructor |
+| `src/game/subobj/MAModSubObject.h/.cpp` | 203 / 436 | M | MAModSubObject (0xe0 bytes, 30 slots, the node listener at +0xc4), StepClamp, PrecacheEffect, BindVertexShaderToMeshes; OpenMA: the shared bodies of the respond labels and the effect-file check, the listener's detach in the destructor |
 | `src/game/subobj/MAModSubObjectEffect.h/.cpp` | 155 / 275 | P | MAModSubObjectEffect (0x130 bytes) |
 | `src/game/subobj/MASubObjRespondEffect.h/.cpp` | 84 / 150 | P | MASubObjRespondEffect (0xf4 bytes) |
 | `src/game/subobj/MASubObjRespondSound.h/.cpp` | 99 / 137 | P | MASubObjRespondSound (0x100 bytes) |
@@ -21,7 +21,7 @@ the shader binding of the Shield and UVAnimate modifiers).
 | `src/game/subobj/MASubObjRespondTranslate.h/.cpp` | 92 / 160 | P | MASubObjRespondTranslate (0x108 bytes) |
 | `src/game/subobj/MAModModelReplace.h/.cpp` | 59 / 77 | P | MAModModelReplace (0xa0 bytes, 25 slots) |
 | `src/game/subobj/RegisterG22.cpp`, `G22.regunit` | 32 / 1 | P | the seven classes' factories |
-| `src/game/subobj/G22Pending.h/.cpp` | 151 / 244 | O | the stubs of G22's calls into code not ported yet |
+| `src/game/subobj/G22Pending.h/.cpp` | 113 / 105 | O | the stubs of G22's calls into code not ported yet |
 | `tests/game/subobj/*` | 1139 | O | unit tests; `test_retail_subobj.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x120700-0x120795, 0x120940-0x120be0,
@@ -97,7 +97,7 @@ state of its own.
 | `MAModSubObject::precacheEffect` | `0x00149520 MAModSubObject::PrecacheEffect` (slot 11 of Effect, RespondEffect, MoveFX, TerrainHit) | verified | the World's ResourceCache::PreloadEffect for a non-empty file, and'ed with the parent's PreActivate (0x11690, true). The World's +0x28 read first is dropped |
 | `MAModSubObject::bindVertexShaderToMeshes` | `0x00145f00` (named MAModSubObject::BindVertexShaderToMeshes; called by Shield 0x146100 and UVAnimate 0x146ca0, unit G23) | deviation | assembly read: `this` is the G23 modifier, whose colour +0xe0 and flag +0xea are parameters here. The global light colour (World +0x14's SceneMgr::GetGlobalLightColor), the environment's directional colour packed (white in the editor); for an Object3D each mesh (GetMesh, AddRef'd) gets the shader (slot 7), its +0x2c resource released, its material's diffuse (slot 9) becomes the colour as it is with the flag, else per B, G, R clamp(diffuse + global/2 + directional/2 - 128); material and mesh released. OpenMA: without the World's scene manager the global colour is 0, without an environment the directional colour 0 (uninitialised in the original) |
 | `MAModSubObject::respondLabel` | the common body of `0x00143070`, `0x00143980`, `0x00144a20`, `0x001456b0` | openma | one helper for the four copies (rows below) |
-| `MAModSubObject::effectFileExists` | the common body of `0x00121170`, `0x00142f40` | deviation | "Effect file '%s' does not exist" (formatted by 0x200d70 and copied). File::Exists asks the file manager singleton (0x26790 FileManager::Get), which the vfs foundation lacks: without it the check passes (the original would ask the host drive) |
+| `MAModSubObject::effectFileExists` | the common body of `0x00121170`, `0x00142f40` | deviation | "Effect file '%s' does not exist" (formatted by 0x200d70 and copied). File::Exists asks the file manager singleton (0x26790 FileManager::Get): the World's default file manager (`World::defaultFileManager`, set by the application) since the stub sweep after wave 3; without one the check passes (the original always has one) |
 | `MAModSubObjectEffect::MAModSubObjectEffect` | `0x00120f40` | verified | assembly read: the byte +0x104 is 1, +0xf0 and every other field 0; +0x12c is not set by the original (Reset clears it), 0 here |
 | `MAModSubObjectEffect::create` | `0x001210a0 MAModSubObjectEffect::Create` | deviation | allocator (above) |
 | `MAModSubObjectEffect::~MAModSubObjectEffect` | `0x00121030`, `0x00121150`, `0x00121010` (listener slot 0) | verified | |
@@ -186,7 +186,6 @@ and is at full health. The material and mesh stand-ins are E03's
 | `0x00011820 CameraManager::Get`, its list (`0x000dd470`), MACamera +0xba, +0xa0, +0xb0 (`0x001409f0`) | G15 | IsNearAnyCamera | none |
 | g_precipEnabled, g_precipIntensity, g_rainEffect (`0x000d4e60`, `0x000d4e30`, `0x000da690`), `0x000d4ee0 MAEnvironment::Get`, `0x000d4e00 GetDirectionalColor` | G18 | CheckRain, ApplyRainIntensity, BindVertexShaderToMeshes | false, 0, false, none |
 | `0x0011d640`, `0x0011eff0` (the Variant / Transform conversions) | G13 | Rotate's Save/LoadProperties | None; identity Euler |
-| `0x00026790 FileManager::Get` | vfs foundation (no singleton) | the effect-file checks | none |
 
 Called directly: E15's modifier bases and respond helpers, G34's ColorF::ToPackedARGB (`0x000d4ef0`), E07's SceneNode
 (FindByHash, the Subject's observers, SetPosition, SetRotation, AddChild,

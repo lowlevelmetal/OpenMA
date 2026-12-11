@@ -23,6 +23,7 @@
 #include "game/subobj/MAModSubObject.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
+#include "vfs/FileManager.h"
 
 #include <cstring>
 #include <format>
@@ -37,6 +38,14 @@ namespace pending = g04_pending;
 namespace cf = corporal_flag;
 
 namespace {
+
+// MA 0x00024920 File::Exists on the game's file manager (the original's
+// FileManager singleton, MA 0x00026790; OpenMA: the World's default one,
+// which the application sets). Nothing exists without one.
+bool fileExists(const std::string& path) {
+    const vfs::FileManager* files = World::defaultFileManager();
+    return files != nullptr && files->exists(path);
+}
 
 // MA 0x002ea128: degrees to radians as the float the code multiplies by.
 constexpr float kDegToRad = 0.017453292f;
@@ -407,7 +416,7 @@ bool MACorporal::validate(void* context, std::string& error) {
             error = "MACorporal object does not have a 3d object";
             return false;
         }
-        if (!pending::File_exists(m_modelPath)) {
+        if (!fileExists(m_modelPath)) {
             error = std::format("Spawner corporeal 3D Object file is not found '{}'", m_modelPath);
             return false;
         }
@@ -697,7 +706,7 @@ bool MACorporal::loadRoadNodes() {
         if (dot != std::string::npos && (slash == std::string::npos || dot > slash))
             road.resize(dot);
         road += ".road";
-        if (pending::File_exists(road)) {
+        if (fileExists(road)) {
             m_hasRoads = true;
             constexpr bool kToolsBuild = false; // MA 0x005254b4
             if (kToolsBuild)
