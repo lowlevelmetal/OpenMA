@@ -67,7 +67,7 @@ void MAMech_prepareLimb(engine::MoeEntity* mech, engine::MoeEntity* limb);
 // limb was lost.
 void MAWeaponLoadout_c6110(engine::MoeEntity* loadout);
 
-// --- G09/G10/G20/G21: fields of the damage sources and other classes ---------------------
+// --- G10/G20/G21: fields of the damage sources and other classes -------------------------
 // MAEffect (constructor MA 0x001309f0): +0x190 splash damage, +0x220 direct
 // damage, +0x22c the player index of its source.
 std::uint32_t MAEffect_splashDamage(const engine::MoeEntity* e);

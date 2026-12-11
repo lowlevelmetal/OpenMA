@@ -96,7 +96,7 @@ void MAWeaponLoadout_setClassEffects(engine::MoeEntity* loadout, std::int32_t gr
 // marks the target node).
 std::uint32_t MAModSubObjectState_flags(const engine::MoeEntity* modifier);
 
-// --- G09/G20/G21: fields of the damage sources ---------------------------------------------
+// --- G20/G21: fields of the damage sources -------------------------------------------------
 // MABuildingDestroyed (constructor MA 0x00126fd0) +0x194 and
 // MACorporalDestroyed (constructor MA 0x0017aca0) +0x190: damage per second.
 float MABuildingDestroyed_damageRate(const engine::MoeEntity* e);

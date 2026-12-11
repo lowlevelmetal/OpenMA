@@ -8,11 +8,12 @@
 // search for "MA_PENDING(0x<address>".
 //
 // What the neutral values leave working: without the AI brains (G11) no unit
-// is a threat to the music controller. Without the decal manager (G09) the
-// blob shadows draw nothing; without MAEnvironment (G18) their alpha stays
-// 0.3. The World, MACorporal, the sound manager, the scene nodes, the
-// renderer, GameOptions and the players, MAMover and MARoot (units G02, G03,
-// G04, G07, G27, E02, E07, E03) are called directly.
+// is a threat to the music controller. The blob shadows' conforming decals
+// (unit G09) draw nothing until the decal node (unit G20) and the terrain
+// (unit G17) land; without MAEnvironment (G18) their alpha stays 0.3. The
+// World, MACorporal, the sound manager, the scene nodes, the renderer,
+// GameOptions and the players, MAMover, MARoot and the decal manager (units
+// G02, G03, G04, G07, G27, G09, E02, E07, E03) are called directly.
 
 #include "core/Vector.h"
 

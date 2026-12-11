@@ -18,10 +18,11 @@
 // own message comes back (OnImpact) it spawns its hit and death effects,
 // goes off as a blast and is deleted.
 //
-// Slots it keeps from MAMover: 0, 2, 3, 5, 6, 8, 11-13, 15, 19, 22-46 (slot
+// Slots it keeps from MAMover: 0, 2, 3, 5, 6, 8, 12, 13, 15, 19, 22-46 (slot
 // 10, MA 0x001286f0, is an /OPT:ICF jump to MACorporal's OnRemove, which it
-// inherits). Slots 16-18 (MA 0x00105760 DeclareAttributes and the editor's
-// Set/GetAttribute) are the editor's and not ported.
+// inherits). Slots 16-18 are its own editor functions (MA 0x00128700
+// DeclareAttributes, 0x00129210 SetAttribute, 0x001296a0 GetAttribute), not
+// ported (the editor layer).
 
 #include "core/Math.h"
 #include "game/mech/MAMover.h"

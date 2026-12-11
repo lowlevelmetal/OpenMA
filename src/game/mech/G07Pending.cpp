@@ -69,7 +69,7 @@ void MAWeaponLoadout_c6110(MoeEntity* /*loadout*/) {
     MA_PENDING(0x000c6110, "MAWeaponLoadout (weapon groups after a lost limb)");
 }
 
-// --- G09/G10/G20/G21 -----------------------------------------------------------------------------
+// --- G10/G20/G21 ---------------------------------------------------------------------------------
 
 std::uint32_t MAEffect_splashDamage(const MoeEntity* /*e*/) {
     MA_PENDING(0x001309f0, "MAEffect +0x190 (splash damage)");
