@@ -166,9 +166,11 @@ bool MAWpnGrp_hasLineOfFire(const Vec3& from, const Vec3& to, MACorporal* shoote
 bool MAWpnGrp_isTargetCloaked(MACorporal* shooter, MACorporal* target, bool attacking);
 // MA 0x001144d0 (unnamed; OpenMA: IsWithinEvasionArc)(unit, target, degrees)
 bool isWithinEvasionArc(MACorporal* unit, MACorporal* target, float degrees);
-// MA 0x00115300 MAWpnGrp::SelectTarget(unit, probe, a, b, out) (a low
-// confidence name; here a probe of the space along `probe`): true when it
-// hits something, `hitDistance` the record's +0x20.
+// MA 0x00115300 MAWpnGrp::SelectTarget (a low confidence name; here a probe
+// of the space along `probe`). The original's arguments are (unit, probe by
+// value, out record, a = 1.0f, b = 0) in that order (MA 0x001a77d5-0x001a7821);
+// OpenMA passes the record's +0x20 as `hitDistance` last. True when it hits
+// something.
 bool MAWpnGrp_selectTarget(MACorporal* unit, const Vec3& probe, float a, std::int32_t b, float* hitDistance);
 // MAWpnGrp (constructor MA 0x001132f0) +0xb9: the group fires from the
 // unit's body.
