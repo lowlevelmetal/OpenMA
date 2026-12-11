@@ -18,7 +18,11 @@
 // frames gives the camera the node's world matrix blended by the drawn
 // frame's alpha (SceneNode::drawWorld), and EndView puts the game frame's
 // pose back; at alpha 1 it is the local transform, exactly as the original.
-// Lens and viewport are the current ones.
+// Lens and viewport are the current ones. The blend is skipped only when the
+// node's position or rotation was set after its world matrix was last
+// computed (the local pose is then newer than either matrix): a controller
+// keeps the node dirty without moving it (every camera with a fade overlay
+// or letterbox bars has one), so the dirty flag does not tell.
 
 #include "engine/scene/RenderItem.h"
 #include "engine/scene/SceneNode.h"
@@ -114,6 +118,7 @@ private:
     std::list<CameraController*> m_controllers;      // +0x174
     std::int32_t m_controllerCount = 0;              // +0x178
     bool m_viewBlended = false;                      // OpenMA (frame rate): BeginView gave a blended pose
+    bool m_poseMoved = false;                        // OpenMA (frame rate): set since last computed
 };
 
 } // namespace ma::engine
