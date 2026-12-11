@@ -70,9 +70,9 @@ void MAActionAI::apply(MoeEntity* target) {
         return;
     }
     if (target->isKindOf(action_ids::MAMover())) {
-        void* ai = pendingG29::MAMover_Slot42(target); // slot 42 (+0xa8)
-        if (ai != nullptr && pendingG29::MAMoverSlot42_AiEnabled(ai) != m_enable)
-            pendingG29::MAMoverSlot42_SetAiEnabled(ai, m_enable);
+        MAAIBrain* brain = static_cast<MAMover*>(target)->brain(); // slot 42 (+0xa8)
+        if (brain != nullptr && pendingG29::MAAIBrain_AiEnabled(brain) != m_enable)
+            pendingG29::MAAIBrain_SetAiEnabled(brain, m_enable);
         return;
     }
     if (target->isKindOf(action_ids::MATrigger()))

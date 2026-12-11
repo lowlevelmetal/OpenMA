@@ -1,8 +1,8 @@
 #include "game/mission/actions/MAActionRemoveEntity.h"
 
 #include "engine/moe/MoeEntitySet.h"
+#include "game/mech/MAMessages.h"
 #include "game/mission/actions/ActionClassIds.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
 #include "moe/PropertyBag.h"
 
@@ -71,7 +71,9 @@ void MAActionRemoveEntity::removeOne(MoeEntity* entity) {
     if (entity == nullptr)
         return;
     if (m_showKillEffect && entity->isKindOf(action_ids::MACorporal())) {
-        pendingG29::MADestroyedMsg_Post(entity, this, m_showKillEffect); // MA 0x00186ed0, 0x00186fc0
+        MADestroyedMsg msg(entity, this); // MA 0x00186ed0 (and MA 0x00186f40 at the end)
+        msg.flag18 = m_showKillEffect;    // +0x18
+        msg.post();                       // MA 0x00186fc0
         return;
     }
     entity->setPendingDelete(true); // MA 0x0006d6a0

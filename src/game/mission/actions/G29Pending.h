@@ -7,19 +7,18 @@
 // replaces the stub's callers with the real call and deletes the stub;
 // search for "MA_PENDING(0x<address>".
 //
-// Reads and writes of another unit's fields (MAMover +0x18c, MAMech +0x598,
-// ...) are stubbed the same way and cited with the constructor of the class
-// that owns the field; calls through another unit's vtables are cited with
-// the slot.
+// Reads and writes of another unit's fields (MAMech +0x598, MAAIBrain
+// +0x84, ...) are stubbed the same way and cited with the constructor of the
+// class that owns the field; calls through another unit's vtables are cited
+// with the slot.
 //
-// What the neutral values leave working: without MATrigger (G28) no trigger
-// has a triggering entity, so the actions that act on it ("use the trigger's
-// nation", StatInc's player, Attribute without targets) do nothing; without
-// MAMover, MAMech, MAFlyer, MASpawner and MACamera (G05, G07, G10, G15, G20)
-// those classes are stand-ins and the actions' class tests skip them; without
-// the ChatterBox (G30) sound actions play nothing (handle 0). The World, the
-// Game, MAGameState, MAEntity, MACorporal and the Moe runtime (units G02, G04,
-// E15) are called directly.
+// What the neutral values leave working: without MAMech, MAFlyer, MASpawner
+// and MACamera (G05, G10, G15, G20) those classes are stand-ins and the
+// actions' class tests skip them; without the AI brain (G11) the AI action
+// leaves a mover's brain alone. The World, the Game, MAGameState, MAEntity,
+// MACorporal, the Moe runtime, GameOptions, the players, MAMover and its
+// messages, the triggers and the ChatterBox (units G02, G03, G04, G07, G28,
+// G30, E15) are called directly.
 
 #include "core/Math.h"
 
@@ -34,42 +33,15 @@ class SceneNode;
 
 namespace ma::game {
 
-class ChatterBox;      // G30
-class Game;            // G02 (its pointer is GameOptions +0x124, unit G03)
-class MAGameState;     // G02
-class MusicController; // G30
+class MAAIBrain; // G11
 
 namespace pendingG29 {
 
-// --- G28: the triggers ----------------------------------------------------------------------
-// MATriggerPoint +0x90 (constructor MA 0x00175150): the point's position.
-// Neutral: the origin.
-Vec3 MATriggerPoint_Position(engine::MoeEntity* trigger);
-
-// --- G03: players and game options ---------------------------------------------------------
-// GameOptions (MA 0x000e5620 GameOptions::Get, constructor MA 0x000e52d0)
-// +0x11c: the game condition (0 none, 1 failure, 2 success, 3 done), written
-// through MA 0x00216f80 (an ICF "+0x11c" setter named
-// MoePhysicsBody::SetMaxAccel).
-void GameOptions_SetGameCondition(std::int32_t condition);
-
-// --- G07: MAMover, MAGameState's tracked list, the destroyed message ------------------------
-// MAMover slot 42 (+0xa8): the mover's AI object (its +0x84 is "AI
-// Enabled"). Neutral: none.
-void* MAMover_Slot42(engine::MoeEntity* mover);
-bool MAMoverSlot42_AiEnabled(void* object);
-void MAMoverSlot42_SetAiEnabled(void* object, bool enabled);
-// MAMover +0x18c "Base Accuracy" (constructor MA 0x00105ca0). Neutral: 0.
-float MAMover_Accuracy(engine::MoeEntity* mover);
-// MAMover +0x1a0 "Engagement Radius".
-void MAMover_SetEngageRadius(engine::MoeEntity* mover, float radius);
-// MAMover slot 43 (+0xac) MA 0x00107320: the defensive system on or off
-// (mech.md 1.2).
-void MAMover_Slot43(engine::MoeEntity* mover, bool on, std::int32_t arg);
-// MA 0x00186ed0 MADestroyedMsg::MADestroyedMsg(receiver, sender), its +0x18
-// byte set, MA 0x00186fc0 MADestroyedMsg::Post, MA 0x00186f40 (the
-// destructor).
-void MADestroyedMsg_Post(engine::MoeEntity* receiver, engine::MoeEntity* sender, bool flag18);
+// --- G11: the AI brain ---------------------------------------------------------------------
+// MAAIBrain +0x84 (constructor MA 0x0018a230): the brain runs (MAMover's "AI
+// Enabled"); MAMover's slot 42 hands the brain out. Neutral: false.
+bool MAAIBrain_AiEnabled(MAAIBrain* brain);
+void MAAIBrain_SetAiEnabled(MAAIBrain* brain, bool enabled);
 
 // --- G05: MAMech ---------------------------------------------------------------------------
 // MAMech +0x598 (the heat) and +0x590 (the heat capacity), constructor MA
@@ -96,11 +68,6 @@ void MACamera_StartSequenceDelayed(engine::MoeEntity* camera, float delay, std::
 // --- G20: MASpawner ------------------------------------------------------------------------
 // MA 0x00119280 (unnamed; OpenMA: MASpawner::SetEnabled).
 void MASpawner_SetEnabled(engine::MoeEntity* spawner, bool enabled);
-
-// --- G30: sound events and music -----------------------------------------------------------
-// MA 0x000d2060 ChatterBox::PlayEvent(name, owner, flag). Neutral: handle 0.
-std::uint32_t ChatterBox_PlayEvent(ChatterBox* chatter, const char* name, engine::MoeEntity* owner,
-                                   std::int32_t flag);
 
 } // namespace pendingG29
 } // namespace ma::game

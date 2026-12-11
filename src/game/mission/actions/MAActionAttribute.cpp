@@ -109,14 +109,15 @@ void MAActionAttribute::apply(MoeEntity* entity) {
     switch (m_modifier) {
     case 0: // Accuracy: MA 0x00105bd0 with float(+0x18c + delta)
         if (entity->isKindOf(action_ids::MAMover())) {
-            const float accuracy = static_cast<float>(static_cast<X87>(pendingG29::MAMover_Accuracy(entity)) +
-                                                      static_cast<X87>(m_delta));
-            static_cast<MAMover*>(entity)->setBaseAccuracy(accuracy); // MA 0x00105bd0
+            auto* mover = static_cast<MAMover*>(entity);
+            const float accuracy =
+                static_cast<float>(static_cast<X87>(mover->baseAccuracy()) + static_cast<X87>(m_delta));
+            mover->setBaseAccuracy(accuracy); // MA 0x00105bd0
         }
         return;
     case 1: // Engage Radius: +0x1a0 = delta
         if (entity->isKindOf(action_ids::MAMover()))
-            pendingG29::MAMover_SetEngageRadius(entity, m_delta);
+            static_cast<MAMover*>(entity)->setEngageRadius(m_delta);
         return;
     case 2: // Heat: (frame step * delta + heat), stored as a float, clamped
         if (entity->isKindOf(action_ids::MAMech())) {
@@ -138,7 +139,7 @@ void MAActionAttribute::apply(MoeEntity* entity) {
         return;
     case 5: // Defense: MAMover slot 43 (+0xac)
         if (entity->isKindOf(action_ids::MAMover()))
-            pendingG29::MAMover_Slot43(entity, m_delta != 0.0f, 0);
+            static_cast<MAMover*>(entity)->setDefense(m_delta != 0.0f, false);
         return;
     case 6: // Loadout upgrade level: MA 0x000e96d0 with ftol(delta - 1)
         if (entity->isKindOf(action_ids::MACorporal()) && isUpgradeLevel(m_delta)) {

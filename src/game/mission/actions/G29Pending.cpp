@@ -9,50 +9,15 @@ namespace ma::game::pendingG29 {
 
 using engine::MoeEntity;
 
-// --- G28 -----------------------------------------------------------------------------------
+// --- G11 -----------------------------------------------------------------------------------
 
-Vec3 MATriggerPoint_Position(MoeEntity* /*trigger*/) {
-    MA_PENDING(0x00175150, "MATriggerPoint +0x90 (the position)");
-    return Vec3{};
-}
-
-// --- G03 -----------------------------------------------------------------------------------
-
-void GameOptions_SetGameCondition(std::int32_t /*condition*/) {
-    MA_PENDING(0x000e5620, "GameOptions::Get (+0x11c the game condition)");
-}
-
-// --- G07 -----------------------------------------------------------------------------------
-
-void* MAMover_Slot42(MoeEntity* /*mover*/) {
-    MA_PENDING(0x00105ca0, "MAMover slot 42 (+0xa8)");
-    return nullptr;
-}
-
-bool MAMoverSlot42_AiEnabled(void* /*object*/) {
-    MA_PENDING(0x00105ca0, "MAMover slot 42 object +0x84 (AI enabled)");
+bool MAAIBrain_AiEnabled(MAAIBrain* /*brain*/) {
+    MA_PENDING(0x0018a230, "MAAIBrain +0x84 (AI enabled)");
     return false;
 }
 
-void MAMoverSlot42_SetAiEnabled(void* /*object*/, bool /*enabled*/) {
-    MA_PENDING(0x00105ca0, "MAMover slot 42 object +0x84 (AI enabled), written");
-}
-
-float MAMover_Accuracy(MoeEntity* /*mover*/) {
-    MA_PENDING(0x00105ca0, "MAMover +0x18c (the base accuracy)");
-    return 0.0f;
-}
-
-void MAMover_SetEngageRadius(MoeEntity* /*mover*/, float /*radius*/) {
-    MA_PENDING(0x00105ca0, "MAMover +0x1a0 (the engagement radius)");
-}
-
-void MAMover_Slot43(MoeEntity* /*mover*/, bool /*on*/, std::int32_t /*arg*/) {
-    MA_PENDING(0x00107320, "MAMover slot 43 (+0xac)");
-}
-
-void MADestroyedMsg_Post(MoeEntity* /*receiver*/, MoeEntity* /*sender*/, bool /*flag18*/) {
-    MA_PENDING(0x00186ed0, "MADestroyedMsg::MADestroyedMsg / Post");
+void MAAIBrain_SetAiEnabled(MAAIBrain* /*brain*/, bool /*enabled*/) {
+    MA_PENDING(0x0018a230, "MAAIBrain +0x84 (AI enabled), written");
 }
 
 // --- G05 -----------------------------------------------------------------------------------
@@ -92,14 +57,6 @@ void MACamera_StartSequenceDelayed(MoeEntity* /*camera*/, float /*delay*/, std::
 
 void MASpawner_SetEnabled(MoeEntity* /*spawner*/, bool /*enabled*/) {
     MA_PENDING(0x00119280, "MASpawner::SetEnabled");
-}
-
-// --- G30 -----------------------------------------------------------------------------------
-
-std::uint32_t ChatterBox_PlayEvent(ChatterBox* /*chatter*/, const char* /*name*/, MoeEntity* /*owner*/,
-                                   std::int32_t /*flag*/) {
-    MA_PENDING(0x000d2060, "ChatterBox::PlayEvent");
-    return 0;
 }
 
 } // namespace ma::game::pendingG29

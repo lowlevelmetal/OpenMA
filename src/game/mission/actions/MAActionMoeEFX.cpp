@@ -4,8 +4,8 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/entity/MACorporal.h"
 #include "game/mission/actions/ActionClassIds.h"
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
+#include "game/mission/triggers/MATriggerPoint.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
 
@@ -80,12 +80,12 @@ void MAActionMoeEFX::perform(MoeEntity* source) {
     if (terrain != nullptr)
         effect->attachTo(terrain, true);
     // MA 0x000e5e30 MACorporal::GetPhysicsBody. OpenMA: a stand-in effect, or
-    // a corporal without a body (MAPhysicsBody, unit G07, pending), has none.
+    // a corporal without a body, has none (the original writes through it).
     MACorporal* corporal = asCorporal(effect);
     if (corporal == nullptr)
         return;
     if (engine::MoePhysicsBody* body = corporal->physicsBody())
-        body->state().position = pendingG29::MATriggerPoint_Position(source); // +0x48 = trigger +0x90
+        body->state().position = static_cast<MATriggerPoint*>(source)->point(); // +0x48 = trigger +0x90
     corporal->setCorporalFlags(corporal->corporalFlags() & ~corporal_flag::StaticModel);
 }
 

@@ -23,20 +23,20 @@ mission variables, ending the mission, changing level.
 | `src/game/mission/actions/MAActionNation.h/.cpp` | 71 / 129 | P | MAActionNation (0x84), SetEntityNation |
 | `src/game/mission/actions/MAActionPopupMenu.h/.cpp` | 65 / 72 | P | MAActionPopupMenu (0x80), the message 2 payload |
 | `src/game/mission/actions/MAActionMissionVariableSet.h/.cpp` | 49 / 67 | P | MAActionMissionVariableSet (0x7c) |
-| `src/game/mission/actions/MAActionRemoveEntity.h/.cpp` | 70 / 110 | P | MAActionRemoveEntity (0x80), RemoveOne |
-| `src/game/mission/actions/MAActionMoeEFX.h/.cpp` | 60 / 103 | P | MAActionMoeEFX (0x78) |
+| `src/game/mission/actions/MAActionRemoveEntity.h/.cpp` | 70 / 113 | P | MAActionRemoveEntity (0x80), RemoveOne |
+| `src/game/mission/actions/MAActionMoeEFX.h/.cpp` | 60 / 104 | P | MAActionMoeEFX (0x78) |
 | `src/game/mission/actions/MAActionCamera.h/.cpp` | 60 / 76 | P | MAActionCamera (0x84) |
-| `src/game/mission/actions/MAActionAI.h/.cpp` | 64 / 112 | P | MAActionAI (0x80) |
+| `src/game/mission/actions/MAActionAI.h/.cpp` | 64 / 115 | P | MAActionAI (0x80) |
 | `src/game/mission/actions/MAActionResponse.h/.cpp` | 63 / 103 | P | MAActionResponse (0x80) |
-| `src/game/mission/actions/MAActionGameCondition.h/.cpp` | 50 / 60 | P | MAActionGameCondition (0x84) |
+| `src/game/mission/actions/MAActionGameCondition.h/.cpp` | 50 / 63 | P | MAActionGameCondition (0x84) |
 | `src/game/mission/actions/MAActionLights.h/.cpp` | 61 / 112 | P | MAActionLights (0x7c), ApplyLightAction |
 | `src/game/mission/actions/MAActionSound.h/.cpp` | 77 / 124 | P | MAActionSound (0x84), the interruptible sound list 0x389168 |
 | `src/game/mission/actions/MAActionMovie.h/.cpp` | 55 / 75 | P | MAActionMovie (0x8c) |
 | `src/game/mission/actions/MAActionNewZone.h/.cpp` | 52 / 66 | P | MAActionNewZone (0x80) |
-| `src/game/mission/actions/MAActionAttribute.h/.cpp` | 86 / 202 | P | MAActionAttribute (0x84), Apply |
+| `src/game/mission/actions/MAActionAttribute.h/.cpp` | 86 / 206 | P | MAActionAttribute (0x84), Apply |
 | `src/game/mission/actions/ActionClassIds.h` | 38 | P | the class-id globals the actions test against |
 | `src/game/mission/actions/RegisterG29.cpp`, `G29.regunit` | 63 / 1 | P | the 20 classes' factories |
-| `src/game/mission/actions/G29Pending.h/.cpp` | 149 / 180 | O | the stubs of G29's calls into code not ported yet |
+| `src/game/mission/actions/G29Pending.h/.cpp` | 73 / 62 | O | the stubs of G29's calls into code not ported yet |
 | `tests/game/actions/*` | 1129 | O | unit tests; `test_retail_actions.cpp` is gated on `OPENMA_GAME_DATA` |
 
 Original address ranges: 0x104490-0x104525, 0x104640-0x1046fe,
@@ -120,7 +120,7 @@ it.
 | `MAActionSwitchModel::MAActionSwitchModel`, `create`, `~` | `0x00165df0`, `0x00165fc0 Create`, `0x00165e20`, `0x00165cd0` | verified | the three fields 0, flag 0x8 |
 | `MAActionSwitchModel::typeName`, `classInfo` | `0x00165d40`, `0x00165cc0` | verified | "Action - Switch Model" |
 | `MAActionSwitchModel::copyFrom` | `0x00165cf0` | deviation | three fields unless keepIdentity; guard |
-| `MAActionSwitchModel::perform` | `0x00165f40 MAActionSwitchModel::Execute` | verified | assembly read: the index is the own one, or with m_bUseNation and an MAEntity source Nation::ToTeamIndex(source +0x90); the entity must be a corporal whose node (+0xa8) has type 7: SwitchNode::Select (E10, pending) |
+| `MAActionSwitchModel::perform` | `0x00165f40 MAActionSwitchModel::Execute` | verified | assembly read: the index is the own one, or with m_bUseNation and an MAEntity source Nation::ToTeamIndex(source +0x90); the entity must be a corporal whose node (+0xa8) has type 7: SwitchNode::Select (E10) |
 | `MAActionSwitchModel::saveProperties`, `loadProperties` | `0x001660a0`, `0x001662b0` | verified | m_nEntityID (uint32), m_nSwitchIndex, m_bUseNation (int32, kept as an int) |
 | `MAActionBroadcast::MAActionBroadcast`, `create`, `~` | `0x00166600`, `0x00166720 Create`, `0x00166640`, `0x001664f0` | verified | text id 0, 3 seconds, flag 0x8 (review: the assembly stores +0x74 = 0; it is not left unset) |
 | `MAActionBroadcast::typeName`, `classInfo` | `0x00166550`, `0x001664e0` | verified | "Action - Broadcast msg" |
@@ -142,7 +142,7 @@ it.
 | `MAActionNation::validate` | `0x00168710` (named maybe_MAActionNation::PostLoad) | verified | the entity first ("Nation entity is not found in current database"), then the set ("Nation set does not exist") |
 | `MAActionNation::typeName`, `classInfo` | `0x00167eb0`, `0x00167e30` | verified | "Action - Nation Set" |
 | `MAActionNation::copyFrom` | `0x00167e60` | deviation | guard |
-| `MAActionNation::setEntityNation` | `0x001682d0` (unnamed) | deviation | assembly read: MAGameState::Get first; a player with a vehicle stands for it (GetVehicle asked twice); a new side nation (not 0, not 5) appends the UID (+0x28) to MAGameState's tracked list (0x107430, G07, pending), an old side nation forgets it (0x181fe0); then +0x90. OpenMA: a vehicle that stands in for a class not ported yet has no nation to change |
+| `MAActionNation::setEntityNation` | `0x001682d0` (unnamed) | deviation | assembly read: MAGameState::Get first; a player with a vehicle stands for it (GetVehicle asked twice); a new side nation (not 0, not 5) appends the UID (+0x28) to MAGameState's tracked list (0x107430, G07), an old side nation forgets it (0x181fe0); then +0x90. OpenMA: a vehicle that stands in for a class not ported yet has no nation to change |
 | `MAActionNation::perform` | `0x00168600 MAActionNation::Execute` | verified | assembly read: the trigger nation as NationWin's; the set's MAEntity members, then the entity |
 | `MAActionNation::saveProperties`, `loadProperties` | `0x00168360`, `0x001687b0` | verified | AISet, ActionEntity (uint32), Nation, m_bUseTriggerNation (int32) |
 | `MAActionPopupMenu::MAActionPopupMenu`, `create`, `~` | `0x00168b60`, `0x00168d70 Create`, `0x00168b90`, `0x00168a90` | verified | both ids 0, +0x7c set, flag 0x8 |
@@ -153,21 +153,21 @@ it.
 | `MAActionMissionVariableSet::MAActionMissionVariableSet`, `create`, `~` | `0x001692f0`, `0x00169410 Create`, `0x00169320`, `0x00169170` | deviation | flag 0x8; the original leaves the two fields unset (whatever the pool held; assembly read); OpenMA sets 0 and false, which shows only when a record lacks a key |
 | `MAActionMissionVariableSet::typeName`, `classInfo` | `0x001691d0`, `0x00169160` | verified | "Action - Set Mission Variable" |
 | `MAActionMissionVariableSet::copyFrom` | `0x00169190` | deviation | both fields whatever keepIdentity says; guard |
-| `MAActionMissionVariableSet::perform` | `0x001692d0 MAActionMissionVariableSet::Execute` | verified | 0 <= variable < 30: the byte 0x388670 + variable = state (G27's array, pending) |
+| `MAActionMissionVariableSet::perform` | `0x001692d0 MAActionMissionVariableSet::Execute` | verified | 0 <= variable < 30: the byte 0x388670 + variable = state (G27's array) |
 | `MAActionMissionVariableSet::saveProperties`, `loadProperties` | `0x001694e0`, `0x00169660` | verified | MissionVariableSet, VariableState (int32) |
 | `MAActionRemoveEntity::MAActionRemoveEntity`, `create`, `~` | `0x00169a30`, `0x00169c00 Create`, `0x00169a60`, `0x00169800` | verified | UIDs 0, ShowKillEffect, flag 0x8 |
 | `MAActionRemoveEntity::validate` | `0x00169ef0` | verified | the entity first, then the set ("Remove entity is not found in current database", "Remove entity set is not found in current database") |
 | `MAActionRemoveEntity::typeName`, `classInfo` | `0x00169870`, `0x001697f0` | verified | "Action Remove Entity" |
 | `MAActionRemoveEntity::replaceSetMember` | `0x00169a00` | verified | `replaceTargetUids` |
 | `MAActionRemoveEntity::copyFrom` | `0x00169820` | deviation | without keepIdentity the UIDs and **ShowKillEffect = src's entity UID != 0** (the original reads +0x78 for +0x7c: kept); guard |
-| `MAActionRemoveEntity::removeOne` | `0x00169950` (unnamed) | verified | assembly read: ShowKillEffect and a corporal: an MADestroyedMsg from this action, its +0x18 byte the flag, posted (G07, pending); otherwise SetPendingDelete(1) |
+| `MAActionRemoveEntity::removeOne` | `0x00169950` (unnamed) | verified | assembly read: ShowKillEffect and a corporal: an MADestroyedMsg from this action, its +0x18 byte the flag, posted (G07's MADestroyedMsg, called directly); otherwise SetPendingDelete(1) |
 | `MAActionRemoveEntity::perform` | `0x00169b80 MAActionRemoveEntity::Execute` | verified | both looked up first; the entity, then the set's members |
 | `MAActionRemoveEntity::saveProperties`, `loadProperties` | `0x00169ce0`, `0x00169f90` | verified | ActionSet, ActionEntity (uint32), ShowKillEffect (int32) |
 | `MAActionMoeEFX::MAActionMoeEFX`, `create`, `~` | `0x0016a2b0`, `0x0016a4b0 Create`, `0x0016a2e0`, `0x0016a1d0` | verified | no effect, flag 0x8 |
 | `MAActionMoeEFX::typeName`, `classInfo` | `0x0016a230`, `0x0016a1c0` | verified | "Action Moe EFX" |
 | `MAActionMoeEFX::preActivate` | `0x0016a300` (named maybe_MAActionMoeEFX::OnRemove; it is slot 11, PreActivate) | verified | assembly read: the World's +0x14 read (dropped); with an effect id the template spawned (scene nodes, loadouts, not activated); an MAEffect is pre-activated (the answer kept, via 0x6be30, whose return E15 now passes on) and destroyed; no spawn or no MAEffect: false (a non-effect is left alive, as in the original); and-ed with the base's true (0x1433e0) |
 | `MAActionMoeEFX::copyFrom` | `0x0016a1f0` | deviation | the id whatever keepIdentity says; guard |
-| `MAActionMoeEFX::perform` | `0x0016a410 MAActionMoeEFX::Execute` | deviation | assembly read: an id and an MATriggerPoint source: spawn and activate; attached last under FindFirstOfClass(library root, MATerrain); body +0x48 = trigger +0x90 (G28, pending); corporal flag 0x1000 cleared. OpenMA: no terrain entity (a stand-in until it is ported) or no body leaves those steps out where the original would crash |
+| `MAActionMoeEFX::perform` | `0x0016a410 MAActionMoeEFX::Execute` | deviation | assembly read: an id and an MATriggerPoint source: spawn and activate; attached last under FindFirstOfClass(library root, MATerrain); body +0x48 = trigger +0x90 (MATriggerPoint's point, G28, read directly); corporal flag 0x1000 cleared. OpenMA: no terrain entity (a stand-in until it is ported) or no body leaves those steps out where the original would crash |
 | `MAActionMoeEFX::saveProperties`, `loadProperties` | `0x0016a580`, `0x0016a660` | verified | "Moe Effect ID" (uint32) |
 | `MAActionCamera::MAActionCamera`, `create`, `~` | `0x0016a8d0`, `0x0016a970 Create`, `0x0016aa50`, `0x0016a910` | verified | delay 0, empty list, flag 0x8 |
 | `MAActionCamera::typeName`, `classInfo` | `0x0016a780 MAActionCamera::GetTypeName`, `0x0016a740` | verified | "Action - Activate Camera" |
@@ -179,7 +179,7 @@ it.
 | `MAActionAI::validate` | `0x0016b3e0` | verified | "AI Entity is not found in current database", "AI enable/disable set does not exist" |
 | `MAActionAI::typeName`, `classInfo` | `0x0016ad40`, `0x0016acc0` | verified | "Action - Entity Enable/Disable" |
 | `MAActionAI::copyFrom` | `0x0016acf0` | deviation | guard |
-| `MAActionAI::apply`, `perform` | `0x0016af80 MAActionAI::Execute` | verified | assembly read: per target, MASpawner SetEnabled (0x119280, G20), else MAMover: slot 42's object +0x84 written only when it differs (G07), else MATrigger SetEnabled (0x1759a0, G28); the set's members, then the entity (all pending) |
+| `MAActionAI::apply`, `perform` | `0x0016af80 MAActionAI::Execute` | verified | assembly read: per target, MASpawner SetEnabled (0x119280, G20), else MAMover: slot 42 (G07's `brain`, called directly) answers the brain, whose +0x84 is written only when it differs (MAAIBrain, G11, pending), else MATrigger SetEnabled (0x1759a0, G28); the set's members, then the entity |
 | `MAActionAI::saveProperties`, `loadProperties` | `0x0016b1d0`, `0x0016b480` | verified | AISet (uint32), EnableAI (int32), ActionEntity (uint32) |
 | `MAActionResponse::MAActionResponse`, `create`, `~` | `0x0016b800`, `0x0016ba30 Create`, `0x0016b830`, `0x0016b6c0` | verified | UIDs 0, activate, flag 0x8 |
 | `MAActionResponse::validate` | `0x0016bd20` | verified | "AI Entity is not found in current database" (the AI action's text, in the original too), "Response set does not exist" |
@@ -190,7 +190,7 @@ it.
 | `MAActionGameCondition::MAActionGameCondition`, `create`, `~` | `0x0016c1a0`, `0x0016c270 Create`, `0x0016c320`, `0x0016c210` | verified | condition 0, an empty string at +0x78 (no reader), flag 0x8 |
 | `MAActionGameCondition::typeName`, `classInfo` | `0x0016c040`, `0x0016bff0` | verified | "Action - Game Conditions" |
 | `MAActionGameCondition::copyFrom` | `0x0016c000` | deviation | the condition whatever keepIdentity says; guard |
-| `MAActionGameCondition::perform` | `0x0016c0f0 MAActionGameCondition::Execute` | verified | GameOptions::Get() +0x11c = condition, through the ICF setter 0x216f80 (G03, pending) |
+| `MAActionGameCondition::perform` | `0x0016c0f0 MAActionGameCondition::Execute` | verified | GameOptions::Get() +0x11c = condition, through the ICF setter 0x216f80 (G03's `setMissionEndRequest`, called directly) |
 | `MAActionGameCondition::saveProperties`, `loadProperties` | `0x0016c340`, `0x0016c420` | verified | GameCondition (int32) |
 | `MAActionLights::MAActionLights`, `create`, `~` | `0x0016c6c0`, `0x0016c840 Create`, `0x0016c700`, `0x0016c510` | verified | no set, action 2, flag 0x8 |
 | `MAActionLights::validate` | `0x0016caa0` | verified | "Light set does not exist" |
@@ -203,7 +203,7 @@ it.
 | `MAActionSound::validate` | `0x0016d140` (named maybe_MAActionSound::PostLoad) | verified | assembly read: with a name, the error "Sound event not available '<name>'" when ChatterBox::HasEvent answers **true** (0xd1670 answers whether the event map holds the name: the check is inverted in the executable, kept; no runtime caller) |
 | `MAActionSound::typeName`, `classInfo` | `0x0016cca0`, `0x0016cc90` | verified | "Action Sound" |
 | `MAActionSound::copyFrom` | `0x0016d0d0` | deviation | the name always (unless the same object), the flags unless keepIdentity; guard |
-| `MAActionSound::stopInterruptibleSounds` | `0x0016ce10 MAActionSound::StopInterruptibleSounds` | verified | each handle stopped (ChatterBox::Get per handle), the list emptied (G30, pending) |
+| `MAActionSound::stopInterruptibleSounds` | `0x0016ce10 MAActionSound::StopInterruptibleSounds` | verified | each handle stopped (ChatterBox::Get per handle), the list emptied (G30) |
 | `MAActionSound::perform` | `0x0016d010 MAActionSound::Execute` | deviation | assembly read: with a name: interrupting stops the list; stopping the music disables GameOptions +0x124 (the Game)'s music controller (+0x88); PlayEvent(name, null, 0); an interruptible handle is appended. OpenMA: the music step waits for the game options (G03): nothing until then |
 | `MAActionSound::interruptibleSounds` | the static vector 0x389168 | openma | accessor |
 | `MAActionSound::saveProperties`, `loadProperties` | `0x0016d2e0`, `0x0016d570` | fixed | SoundEvent (string of the characters, 0x2bb70; loaded up to the first NUL), InterruptableSound, InterruptsOtherSound, StopsMusic (int32). Review (assembly read): unlike every other action, the three flags load with the constant defaults 1, 1 and 0, not the members' values; the port used the members and now uses the constants |
@@ -215,7 +215,7 @@ it.
 | `MAActionNewZone::MAActionNewZone`, `create`, `~` | `0x0016dfb0`, `0x0016e110 Create`, `0x0016e1c0`, `0x0016e020` | verified | empty name, flag 0x8 |
 | `MAActionNewZone::typeName`, `classInfo` | `0x0016df00`, `0x0016ded0` | verified | "Action New Zone" |
 | `MAActionNewZone::copyFrom` | `0x0016e1e0` | deviation | the name whatever keepIdentity says; guard |
-| `MAActionNewZone::perform` | `0x0016e080 MAActionNewZone::Execute` | verified | PlayerList::GetPlayer(0, null) with a vehicle (asked twice): Game::RequestLevelChange(name's characters, vehicle) (G03 pending; the request is G02's) |
+| `MAActionNewZone::perform` | `0x0016e080 MAActionNewZone::Execute` | verified | PlayerList::GetPlayer(0, null) with a vehicle (asked twice): Game::RequestLevelChange(name's characters, vehicle) (G03; the request is G02's) |
 | `MAActionNewZone::saveProperties`, `loadProperties` | `0x0016e290`, `0x0016e340` | verified | NextMission (a string of the whole STL string, 0x2c950; loaded up to the first NUL) |
 | `MAActionAttribute::MAActionAttribute`, `create`, `~` | `0x0016e600`, `0x0016ea10 Create`, `0x0016e640`, `0x0016e430` | verified | four fields 0, flag 0x8 |
 | `MAActionAttribute::validate` | `0x0016ee60` | verified | assembly read: entity, set, then modifier 6 needs the delta's bits 0x40000000 or 0x40400000 ("Minimum Weapon Upgrade Level must be set to 2 or 3!") |
@@ -254,15 +254,9 @@ moe's Variant and PropertyBag.
 
 | MA | What | Needs |
 | --- | --- | --- |
-| `0x00175980`, `0x001759a0`, MATriggerPoint +0x90 | the triggering entity, trigger enabling, the point's position: the actions that read the trigger do nothing until it lands | unit G28 |
-| `0x000d2770`, `0x000d2880`, `0x000e5850`, GameOptions +0x11c / +0x124 | players, stats, the game condition, the Game for the music | unit G03 |
-| `0x00103100`, `0x00103150`, the mission variables 0x388670 | global stats and mission variables | unit G27 |
-| `0x00107430`, `0x00105bd0`, MAMover slots 42 / 43 and +0x18c / +0x1a0, `0x00186ed0` | movers' AI, accuracy, engagement, defence; the destroyed message; the tracked list | unit G07 |
+| MAAIBrain +0x84 (`0x0018a230`) | the AI action's brain switch | unit G11 |
 | `0x000ef050`, MAMech +0x590 / +0x598 and slot 47 | heat and jump jets | unit G05 |
 | MAFlyer +0x445..+0x447, `0x0013fff0`, `0x00119280` | drop ships, camera sequences, spawners | units G10, G15, G20 |
-| `0x000d2220`, `0x000d2060`, `0x000d1290`, `0x000d1670`, `0x00181570` | sound events and the music | unit G30 |
-| `0x00058150` | the switch node's selection | unit E10 |
-| App::HandleMessage 0, 1, 2 | the receivers of the broadcast, movie and popup messages | unit G01 |
 | `dumpState` (port plan 4.5) | field dumps in offset order | a `core::StateWriter` |
 
 ## Tests
@@ -316,4 +310,4 @@ tracked-entity change in G02 is confirmed by MAAIBrain::GatherTargets
 
 127 rows (covering the 237 ported functions): verified 98, fixed 1,
 deviation 25, inferred 0, open 0, openma 3; not ported 4 (editor), not code
-1; missing 9.
+1; missing 4.

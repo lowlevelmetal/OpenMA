@@ -1,7 +1,7 @@
 #include "game/mission/actions/MAActionGameCondition.h"
 
-#include "game/mission/actions/G29Pending.h"
 #include "game/mission/actions/MAAction.h"
+#include "game/player/GameOptions.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -43,7 +43,9 @@ const moe::ClassInfo* MAActionGameCondition::classInfo() const {
 
 // MA 0x0016c0f0 MAActionGameCondition::Execute
 void MAActionGameCondition::perform(MoeEntity* /*source*/) {
-    pendingG29::GameOptions_SetGameCondition(m_condition); // MA 0x000e5620, MA 0x00216f80
+    // MA 0x000e5620 GameOptions::Get; +0x11c through MA 0x00216f80 (an
+    // /OPT:ICF "+0x11c" setter).
+    GameOptions::get().setMissionEndRequest(m_condition);
 }
 
 // MA 0x0016c340 MAActionGameCondition::SaveProperties

@@ -11,6 +11,7 @@
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
+#include "game/mech/MAMover.h"
 #include "game/mission/actions/MAAction.h"
 #include "game/mission/actions/MAActionAI.h"
 #include "game/mission/actions/MAActionAttribute.h"
@@ -32,6 +33,7 @@
 #include "game/mission/actions/MAActionStatInc.h"
 #include "game/mission/actions/MAActionSwitchModel.h"
 #include "game/mission/triggers/MATriggerTimer.h"
+#include "game/player/GameOptions.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
 #include "moe/PropertyBag.h"
@@ -487,7 +489,7 @@ TEST(Actions, NationChangesSetAndEntity) {
 }
 
 // MA 0x00169b80 MAActionRemoveEntity::Execute and MA 0x00169950 RemoveOne:
-// a corporal with ShowKillEffect is sent a destroyed message (pending); any
+// a corporal with ShowKillEffect is sent a destroyed message; any
 // other entity, and every entity without ShowKillEffect, is marked for
 // deletion, the entity first, then the set's members.
 TEST(Actions, RemoveEntityMarksForDeletion) {
@@ -505,7 +507,6 @@ TEST(Actions, RemoveEntityMarksForDeletion) {
     EXPECT_EQ(lib.pendingDeletes()[0], lone->uid());
     EXPECT_EQ(lib.pendingDeletes()[1], m1->uid());
     EXPECT_FALSE(corporal->hasFlag(moe_flag::PendingDelete));
-    EXPECT_TRUE(pending::wasReported(0x00186ed0));
     action->setShowKillEffect(false);
     action->setEntityUid(0);
     action->perform(nullptr);
@@ -676,12 +677,13 @@ TEST(Actions, AIDispatchesByClass) {
     game::test::g29::registerUnits();
     MoeEntityLibrary lib;
     FakeEntity spawner("MASpawner");
-    FakeEntity mover("MAMech"); // kind of MAMover
+    // A mover (unit G07) without a brain (MAMover's slot 42 answers none; the
+    // brains are unit G11's): the action leaves it alone.
+    auto* mover = makeAs<MAMover>(lib, "MAMover");
     MATriggerTimer trigger;
     join(lib, spawner);
-    join(lib, mover);
     join(lib, trigger);
-    MoeEntitySet* set = makeSet(lib, {&spawner, &mover});
+    MoeEntitySet* set = makeSet(lib, {&spawner, mover});
     MAActionAI action;
     join(lib, action);
     action.setSetUid(set->uid());
@@ -689,7 +691,7 @@ TEST(Actions, AIDispatchesByClass) {
     action.setEnable(true);
     action.perform(nullptr);
     EXPECT_TRUE(pending::wasReported(0x00119280));
-    EXPECT_TRUE(pending::wasReported(0x00105ca0));
+    EXPECT_EQ(mover->brain(), nullptr);
     EXPECT_TRUE(trigger.enabled());
 }
 
@@ -786,7 +788,8 @@ TEST(Actions, MoeEFXPreloadsItsEffect) {
 }
 
 // MA 0x00166e80, 0x001692d0, 0x0016c0f0, 0x0016e080, 0x00167580: the
-// actions whose effects live in units not ported yet reach their stubs.
+// actions whose effects live in units not ported yet reach their stubs (the
+// game condition is GameOptions' +0x11c, unit G03).
 TEST(Actions, PendingTargetsAreReached) {
     game::test::g29::registerUnits();
     MoeEntityLibrary lib;
@@ -803,7 +806,8 @@ TEST(Actions, PendingTargetsAreReached) {
     MAActionGameCondition cond;
     cond.setCondition(2);
     cond.perform(nullptr);
-    EXPECT_TRUE(pending::wasReported(0x000e5620));
+    EXPECT_EQ(GameOptions::get().missionEndRequest(), 2); // +0x11c
+    GameOptions::get().setMissionEndRequest(0);
 
     MAActionNewZone zone;
     zone.setNextMission("\\Missions\\Mission02.wdf");
