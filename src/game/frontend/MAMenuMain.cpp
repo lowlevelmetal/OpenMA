@@ -11,6 +11,7 @@
 #include "game/frontend/G32Pending.h"
 #include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
+#include "game/frontend/SaveGames.h"
 #include "game/player/GameOptions.h"
 
 namespace ma::game {
@@ -116,11 +117,12 @@ std::uint32_t MAMenuMain::onActivate(engine::GoGuiComponent* component) {
 
 // MA 0x00084ae0 MAMenuMain::HasEnoughFreeSpace
 bool MAMenuMain::hasEnoughFreeSpace() {
-    if (pending::SaveDrive_HasSaveGame()) // XFindFirstSaveGame("U:\\"), XFindClose
+    if (!savegames::list().empty()) // XFindFirstSaveGame("U:\\"), XFindClose (OpenMA's save store)
         return true;
+    if (const std::optional<std::uint64_t> saves = savegames::freeBytes();
+        saves && *saves < kMinimumFreeBytes)
+        return false; // GetDiskFreeSpaceExA("U:\\")
     std::uint64_t free = 0;
-    if (pending::Drive_FreeBytes("U:\\", &free) && free < kMinimumFreeBytes)
-        return false;
     if (pending::Drive_FreeBytes("T:\\", &free) && free < kMinimumFreeBytes)
         return false;
     return true;
