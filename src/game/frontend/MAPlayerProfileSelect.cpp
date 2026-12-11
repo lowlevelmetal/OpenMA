@@ -16,6 +16,7 @@
 #include "game/frontend/PlayerProfile.h"
 #include "game/frontend/SaveGames.h"
 #include "game/frontend/WideText.h"
+#include "game/gui/MAComponentCycle.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/mission/MARoot.h"
 #include "game/world/World.h"
@@ -104,15 +105,15 @@ GoGuiComponent* findBarrel(engine::GoGuiForm* form) {
 // original adds them without checking for a barrel.
 bool listSaves(GoGuiComponent* barrel) {
     if (barrel != nullptr)
-        pending::Cycle_Clear(barrel); // MA 0x000bc4a0
+        static_cast<MAComponentCycle*>(barrel)->clear(); // MA 0x000bc4a0
     bool any = false;
     for (const std::u16string& name : savegames::list()) {
         if (barrel != nullptr)
-            pending::Cycle_AddItem(barrel, name, 0, 0, true); // MA 0x000bc360
+            static_cast<MAComponentCycle*>(barrel)->addItem(name, 0, 0, true); // MA 0x000bc360
         any = true;
     }
     if (barrel != nullptr)
-        pending::Cycle_Helper_b8340(barrel);
+        static_cast<MAComponentCycle*>(barrel)->selectFirst();
     return any;
 }
 
@@ -145,7 +146,7 @@ void showProfileInfoOf(GoGuiComponent* focus, const ProfileInfoComponents& info)
     // A MoeEntityLibrary on the stack for the mission's header.
     if (!isCycle(focus))
         return;
-    const std::u16string name = pending::Cycle_GetSelectedText(focus);
+    const std::u16string name = static_cast<MAComponentCycle*>(focus)->selectedText();
     if (!MACampaignManager::loadProfile(name, 0)) {
         // No profile: the first picture shown, the others hidden, the texts 0x42.
         for (std::size_t i = 0; i < info.difficulty.size(); ++i)
@@ -287,7 +288,7 @@ std::uint32_t MAPlayerProfileCampaignSelect::update() {
         return MACampaignManager::staticClassId(); // 0x003839e8
     }
     if (m_focus != nullptr && isCycle(m_focus)) {
-        const std::u16string name = pending::Cycle_GetSelectedText(m_focus);
+        const std::u16string name = static_cast<MAComponentCycle*>(m_focus)->selectedText();
         if (!name.empty() && name != g_shownName) {
             showProfileInfo();
             g_shownName = name;
@@ -346,7 +347,7 @@ std::uint32_t MAPlayerProfileCampaignSelect::onActivate(GoGuiComponent* componen
     launch::store().remove("mission_sel");
     launch::store().remove("mi");
     if (component != nullptr && isCycle(component)) {
-        const std::u16string name = pending::Cycle_GetSelectedText(component);
+        const std::u16string name = static_cast<MAComponentCycle*>(component)->selectedText();
         if (!name.empty()) {
             if (MACampaignManager::loadProfile(name, 0)) {
                 MACampaignManager::setProfileName(name, 0);
@@ -453,7 +454,7 @@ std::uint32_t MAPlayerProfileSelect::onActivate(GoGuiComponent* component) {
         return MAGoGuiDispatch::onActivate(component);
     }
     if (component != nullptr && isCycle(component)) {
-        const std::u16string name = pending::Cycle_GetSelectedText(component);
+        const std::u16string name = static_cast<MAComponentCycle*>(component)->selectedText();
         if (!name.empty()) {
             if (MACampaignManager::loadProfile(name, 0))
                 return MAPlayerSetupEdit::staticClassId(); // 0x00383fe0
@@ -470,7 +471,7 @@ std::uint32_t MAPlayerProfileSelect::update() {
     PopupStyle style = smallBoxStyle();
     World::get();
     if (m_focus != nullptr && isCycle(m_focus)) {
-        const std::u16string name = pending::Cycle_GetSelectedText(m_focus);
+        const std::u16string name = static_cast<MAComponentCycle*>(m_focus)->selectedText();
         if (name != profiles::name(0).view()) {
             showProfileInfo();
             profiles::name(0).assign(name); // wcscpy(0x00384078, name)
@@ -485,7 +486,7 @@ std::uint32_t MAPlayerProfileSelect::update() {
         return MAGoGuiDispatch::update();
     if (!savegames::list().empty()) {
         // "<0x7e0c>\n<the selected name>", A and B to answer.
-        const std::u16string selected = pending::Cycle_GetSelectedText(m_barrel);
+        const std::u16string selected = static_cast<MAComponentCycle*>(m_barrel)->selectedText();
         std::u16string question = World::get().getText(0x7e0c);
         question += u"\n";
         question += selected;

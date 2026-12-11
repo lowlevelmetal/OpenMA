@@ -5,6 +5,7 @@
 #include "game/gui/G37Pending.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
 
@@ -72,8 +73,7 @@ bool MAComponentWep::update() {
     } else {
         // MA 0x000c5c90 on the loadout; MA 0x00200d70 formats "%d" (0x0052b09c)
         // into the debug text buffer, which SetTextA copies.
-        const std::int32_t ammo =
-            pending::MAWeaponLoadout_CurrentAmmo(loadout, corporal->selectedWeaponGroup());
+        const std::int32_t ammo = asWeaponLoadout(loadout)->groupCurrentAmmo(corporal->selectedWeaponGroup());
         setTextA(std::format("{}", ammo));
     }
     decideTypingDone(); // OpenMA: the frame-rate split of the text's Render

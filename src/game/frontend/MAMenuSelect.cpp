@@ -8,6 +8,8 @@
 #include "game/frontend/G33Pending.h"
 #include "game/frontend/MACampaignManager.h"
 #include "game/frontend/MenuInput.h"
+#include "game/gui/MAComponentCycle.h"
+#include "game/mech/MAMech.h"
 #include "game/player/GameOptions.h"
 #include "game/world/Game.h"
 #include "game/world/World.h"
@@ -68,7 +70,7 @@ void MAMenuMechSelect::open() {
     m_barrel = nullptr;
     if (m_focus != nullptr && componentIsA(m_focus, "MAComponentCycleMechs")) { // 0x003845dc
         m_barrel = m_focus;
-        pending::Cycle_Helper_b8340(m_barrel);
+        static_cast<MAComponentCycle*>(m_barrel)->selectFirst();
     }
 }
 
@@ -77,8 +79,8 @@ void MAMenuMechSelect::onAccept(GoGuiComponent* component) {
     if (component == nullptr || !componentIsA(component, "MAComponentCycleMechs"))
         return;
     m_barrel = component;
-    GameOptions::get().setPlayerMechUid(
-        0, static_cast<std::uint32_t>(pending::Cycle_GetSelectedIndex(component)));
+    GameOptions::get().setPlayerMechUid(0, static_cast<std::uint32_t>(static_cast<std::int32_t>(
+                                               static_cast<MAComponentCycle*>(component)->selectedId())));
 }
 
 // MA 0x000a3e00 MAMenuMechSelect::Update
@@ -91,8 +93,8 @@ std::uint32_t MAMenuMechSelect::update() {
             m_yPressed = true;
         }
     } else if (menu_input::released(y) && m_barrel != nullptr) {
-        GameOptions::get().setPlayerMechUid(
-            0, static_cast<std::uint32_t>(pending::Cycle_GetSelectedIndex(m_barrel)));
+        GameOptions::get().setPlayerMechUid(0, static_cast<std::uint32_t>(static_cast<std::int32_t>(
+                                                   static_cast<MAComponentCycle*>(m_barrel)->selectedId())));
         return MAMenuMechStats::staticClassId(); // 0x00383d98
     }
     return command;
@@ -142,7 +144,8 @@ void MAMenuMechStats::open() {
         engine::MoeEntity* mech = global != nullptr ? global->findByUid(uid, true) : nullptr; // MA 0x0006bf50
         // MoeEntity::IsKindOf(MAMech), its answer unused; +0x4bc read
         // regardless (OpenMA: a missing 'Mech gives type 0).
-        const std::int32_t type = mech != nullptr ? pending::MAMech_MechType(mech) : 0;
+        const std::int32_t type =
+            mech != nullptr ? (asMech(mech) != nullptr ? asMech(mech)->mechType() : 0) : 0;
         char path[64];
         std::snprintf(path, sizeof path, "menus\\MechStat\\MechStat%.2d.ggf", type);
         g_mechStatsForm = path;
@@ -206,7 +209,8 @@ void MAMenuNewMission::onAccept(GoGuiComponent* component) {
         return;
     GameOptions& options = GameOptions::get();
     char path[260];
-    std::snprintf(path, sizeof path, "\\Missions\\%s.wdf", pending::Cycle_SelectedName(component).c_str());
+    std::snprintf(path, sizeof path, "\\Missions\\%s.wdf",
+                  static_cast<MAComponentCycle*>(component)->selectedTextA().c_str());
     options.setString00(path); // +0x00
     if (Game* game = options.game())
         game->loadMissionHeader(path); // MA 0x000ce2c0

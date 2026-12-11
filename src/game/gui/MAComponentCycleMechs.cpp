@@ -9,6 +9,7 @@
 #include "fmt/EnginePath.h"
 #include "fmt/MissionTables.h"
 #include "game/gui/G35Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/mission/MARoot.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
@@ -81,7 +82,7 @@ std::uint32_t MAComponentCycleMechs::mechNameText(std::uint32_t templateUid) {
     // name of type 0.
     if (mech == nullptr)
         return kMechNameText;
-    return static_cast<std::uint32_t>(pending::MAMech_MechType(*mech)) + kMechNameText;
+    return static_cast<std::uint32_t>(static_cast<MAMech&>(*mech).mechType()) + kMechNameText;
 }
 
 // MA 0x000b7830 MAComponentCycleMechs::Initialize
@@ -124,7 +125,7 @@ bool MAComponentCycleMechs::initialize() {
             engine::MoeEntity* mech = templates->findByUid(uid, true); // MA 0x0006bf50
             if (!isMech(mech))
                 continue;
-            const std::int32_t type = pending::MAMech_MechType(*mech); // +0x4bc
+            const std::int32_t type = static_cast<MAMech&>(*mech).mechType(); // +0x4bc
             // MA 0x0021c700 TextManager::GetString. OpenMA: an empty name
             // without a text manager.
             const char16_t* name =

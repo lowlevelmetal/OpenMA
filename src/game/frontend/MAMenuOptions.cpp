@@ -5,6 +5,7 @@
 #include "engine/gogui/GoGuiComponent.h"
 #include "engine/gogui/GoGuiForm.h"
 #include "game/frontend/G33Pending.h"
+#include "game/gui/MAComponentCycle.h"
 
 namespace ma::game {
 
@@ -13,7 +14,8 @@ namespace pending = g33_pending;
 // MA 0x00099aa0 MACampaignMenuMain::OnActivate
 std::uint32_t barrelOrButtonCommand(engine::GoGuiComponent* component) {
     if (component != nullptr && component->isKindOf(engine::classId("MAComponentCycle"))) { // 0x003845f8
-        const std::int32_t value = pending::Cycle_GetSelectedIndex(component);
+        const std::int32_t value =
+            static_cast<std::int32_t>(static_cast<MAComponentCycle*>(component)->selectedId());
         if (value != 0)
             return static_cast<std::uint32_t>(value);
     }

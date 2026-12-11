@@ -10,10 +10,12 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
 #include "engine/sprite/Sprite2DMgr.h"
+#include "game/ai/MAAIBrain.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
 #include "game/gui/G37Pending.h"
 #include "game/gui/MAComponentMovie.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mission/MPGameType.h"
 #include "game/mission/MissionState.h"
@@ -275,7 +277,7 @@ bool MAComponentRadar::classifyObject(engine::MoeEntity& entity, MAComponentRada
     if (GameOptions::get().isMultiplayer() && isMech && parent != nullptr &&
         parent->isExactly(class_ids::MAPlayer())) { // +0x84; MA 0x0006d670
         // A player's 'Mech in a network game.
-        if (pending::MAMech_Type(entity) == kMechType16)
+        if (static_cast<MAMech&>(entity).mechType() == kMechType16)
             return true;
         const bool freeForAll = mp_game_type::isFreeForAll(pending::CD1Net_GameType()); // MA 0x000fe0c0
         style = &radar.m_styles[kEnemyMech];
@@ -294,8 +296,8 @@ bool MAComponentRadar::classifyObject(engine::MoeEntity& entity, MAComponentRada
             if (isFlyer) {
                 style = &radar.m_styles[kFriendlyFlyer];
                 category = kFriendlyFlyer;
-            } else if (isMech && pending::MAMech_Type(entity) != kMechType15) {
-                if (pending::MAMech_Type(entity) == kMechType16)
+            } else if (isMech && static_cast<MAMech&>(entity).mechType() != kMechType15) {
+                if (static_cast<MAMech&>(entity).mechType() == kMechType16)
                     return true;
                 style = &radar.m_styles[kFriendlyMech];
                 category = kFriendlyMech;
@@ -309,12 +311,12 @@ bool MAComponentRadar::classifyObject(engine::MoeEntity& entity, MAComponentRada
             // An enemy shows only while its brain (MAMover slot 42) is
             // alerted (+0x84).
             MAAIBrain* brain = mover->brain();
-            if (brain == nullptr || !pending::MAAIBrain_IsAlerted(*brain))
+            if (brain == nullptr || !brain->m_awake)
                 return true;
             if (isFlyer) {
                 style = &radar.m_styles[kEnemyFlyer];
                 category = kEnemyFlyer;
-            } else if (isMech && pending::MAMech_Type(entity) != kMechType15) {
+            } else if (isMech && static_cast<MAMech&>(entity).mechType() != kMechType15) {
                 style = &radar.m_styles[kEnemyMech];
                 category = kEnemyMech;
             } else {
@@ -432,10 +434,10 @@ bool MAComponentRadar::render() {
     const X87 bodyHeading = body != nullptr ? static_cast<X87>(body->state().heading) : 0.0;
     auto heading = static_cast<float>(bodyHeading * kDegToRad);
     if (vehicle->isKindOf(class_ids::MAMech())) {
-        if (pending::MAMech_Legs(*vehicle) != 0) // +0x4b0
-            heading = static_cast<float>(pending::MAMech_GetTorsoTwist(*vehicle) * kDegToRad +
+        if (static_cast<MAMech&>(*vehicle).torsoNode() != nullptr) // +0x4b0
+            heading = static_cast<float>(static_cast<MAMech&>(*vehicle).torsoTwist() * kDegToRad +
                                          static_cast<X87>(heading) + static_cast<X87>(kPi)); // MA 0x000f09f0
-        else if (pending::MAMech_Type(*vehicle) == kMechType16)                              // +0x4bc
+        else if (static_cast<MAMech&>(*vehicle).mechType() == kMechType16)                   // +0x4bc
             heading = static_cast<float>(static_cast<X87>(heading) + static_cast<X87>(kPi));
     }
     if (animate) {

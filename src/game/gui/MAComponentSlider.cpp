@@ -10,10 +10,13 @@
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MenuInput.h"
 #include "game/gui/G35Pending.h"
+#include "game/gui/MAComponentLink.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MABarrel.h"
 #include "game/world/GameClassIds.h"
 #include "input/Channels.h"
 #include "moe/PropertyBag.h"
@@ -286,9 +289,9 @@ bool MAComponentSlider::update() {
                 m_reference = 0.0f;
                 break;
             }
-            const MechArmor* armor = pending::MAMech_Armor(*vehicle); // +0x1e4
-            // OpenMA: a mech without armour (while MAMech, unit G05, is
-            // pending) has a maximum of 0.
+            const MechArmor* armor = static_cast<MAMech&>(*vehicle).armor(); // +0x1e4
+            // OpenMA: a mech without armour (MAMech's armour
+            // is never null; the original reads it unchecked) has a maximum of 0.
             const std::int32_t maximum = armor != nullptr ? armor->maxHitPoints(0) : 0; // MA 0x00104e70
             if (maximum != 0)
                 m_reference = static_cast<float>(static_cast<X87>(armor->hitPoints(0)) /
@@ -301,14 +304,14 @@ bool MAComponentSlider::update() {
         break;
     case kJumpJets:
         if (isMech && hitPoints != 0)
-            m_reference = static_cast<float>(static_cast<X87>(pending::MAMech_Float50c(*vehicle)) /
-                                             static_cast<X87>(pending::MAMech_Float514(*vehicle)));
+            m_reference = static_cast<float>(static_cast<X87>(static_cast<MAMech&>(*vehicle).fuel()) /
+                                             static_cast<X87>(static_cast<MAMech&>(*vehicle).jumpDuration()));
         break;
     case kHeat:
-        if (isMech && hitPoints != 0 && pending::MAMech_MechType(*vehicle) != 0x16) {
+        if (isMech && hitPoints != 0 && static_cast<MAMech&>(*vehicle).mechType() != 0x16) {
             const X87 limit =
-                static_cast<X87>(pending::MAMech_Float590(*vehicle)) * static_cast<X87>(kHeatMargin);
-            const X87 heat = pending::MAMech_Float598(*vehicle);
+                static_cast<X87>(static_cast<MAMech&>(*vehicle).heatMax()) * static_cast<X87>(kHeatMargin);
+            const X87 heat = static_cast<MAMech&>(*vehicle).heat();
             // `test ah, 0x41`: the limit unless it is greater than the heat.
             const X87 shown = limit > heat ? heat : limit;
             if (!(limit == 0.0)) // `test ah, 0x44 / jnp`: skipped when equal
@@ -317,8 +320,9 @@ bool MAComponentSlider::update() {
         break;
     case kDefensePercent:
         if (hitPoints != 0)
-            m_reference = static_cast<float>(static_cast<X87>(pending::DefensePercent(player->index())) *
-                                             static_cast<X87>(kPercent)); // MA 0x00109b00, +0xa8
+            m_reference = static_cast<float>(
+                static_cast<X87>(static_cast<std::int32_t>(MABarrel::playerCharge(player->index()))) *
+                static_cast<X87>(kPercent)); // MA 0x00109b00, +0xa8
         else
             m_reference = 0.0f;
         break;
@@ -395,7 +399,8 @@ bool MAComponentSliderArrow::initialize() {
     if (!MAComponentSprite::initialize())
         return false;
     // MA 0x000c32f0 + MA 0x000c3380 (unit G37) with the slider class 0x00384554.
-    m_linked = pending::FindLinkedComponent(m_form, MAComponentSlider::staticClassId(), m_linkedId);
+    m_linked = (MAComponentLink::setLinkClassFilter(MAComponentSlider::staticClassId()),
+                MAComponentLink::findLinked(m_form, m_linkedId));
     return true;
 }
 

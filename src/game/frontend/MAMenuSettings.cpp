@@ -7,6 +7,8 @@
 #include "engine/sound/SoundMgr.h"
 #include "game/frontend/G33Pending.h"
 #include "game/frontend/PlayerProfile.h"
+#include "game/gui/MAComponentCycle.h"
+#include "game/gui/MAComponentSlider.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/GlobalSettings.h"
 #include "game/world/World.h"
@@ -73,7 +75,7 @@ void MAMenuVolume::bindSlider(GoGuiComponent* c) {
     m_sliders[i] = c;
     // FILD the volume, FMUL the float 1/65535, FSTP the float argument.
     const X87 position = static_cast<X87>(m_volumes[i]) * static_cast<X87>(kInverseScale);
-    pending::Slider_SetPosition(c, static_cast<float>(position)); // MA 0x000a8990
+    static_cast<MAComponentSlider*>(c)->setValueSnapped(static_cast<float>(position)); // MA 0x000a8990
 }
 
 // MA 0x000a3110 (named maybe_MAMenuVolume::BindSliders)
@@ -131,15 +133,13 @@ void MAMenuVolume::onAccept(GoGuiComponent* /*component*/) {
 // MA 0x000a2f40 MAMenuVolume::Update (assembly read)
 std::uint32_t MAMenuVolume::update() {
     for (std::size_t i = 0; i < kVolumeTypes.size(); ++i) {
-        // The slider's float (ST0) times 65535.0f, then _ftol2. OpenMA: a
-        // missing slider changes nothing (the original reads it unchecked),
-        // nor does one whose class is still pending.
+        // The slider's float (ST0, MA 0x000a8980) times 65535.0f, then
+        // _ftol2. OpenMA: a missing slider changes nothing (the original
+        // reads it unchecked).
         if (m_sliders[i] == nullptr)
             continue;
-        const std::optional<float> position = pending::Slider_GetValue(m_sliders[i]);
-        if (!position)
-            continue;
-        const std::int32_t volume = ftol32(static_cast<X87>(*position) * static_cast<X87>(kVolumeScale));
+        const float position = static_cast<MAComponentSlider*>(m_sliders[i])->value();
+        const std::int32_t volume = ftol32(static_cast<X87>(position) * static_cast<X87>(kVolumeScale));
         if (volume != m_volumes[i]) {
             m_volumes[i] = volume;
             if (m_sound != nullptr)
@@ -225,19 +225,19 @@ void MAMenuControllerConfig::initWidget(GoGuiComponent* c) {
     World& world = World::get();
     if (tab == 1) {
         m_thumbstickBarrel = c;
-        pending::Cycle_Clear(c);
-        pending::Cycle_AddItem(c, world.getText(0x65), 0, -1, true); // Normal
-        pending::Cycle_AddItem(c, world.getText(0x66), 1, -1, true); // Southpaw
+        static_cast<MAComponentCycle*>(c)->clear();
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0x65), 0, -1, true); // Normal
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0x66), 1, -1, true); // Southpaw
         m_thumbsticks = static_cast<std::int32_t>(profiles::slot(0).thumbstickLayout());
-        pending::Cycle_SetSelected(c, m_thumbsticks, true);
+        (void)static_cast<MAComponentCycle*>(c)->setSelected(m_thumbsticks, true);
     } else if (tab == 2) {
         m_buttonBarrel = c;
-        pending::Cycle_Clear(c);
-        pending::Cycle_AddItem(c, world.getText(0x72), 0, -1, true); // Normal
-        pending::Cycle_AddItem(c, world.getText(0x73), 1, -1, true); // Alternate
-        pending::Cycle_AddItem(c, world.getText(0x74), 2, -1, true); // Wacky
+        static_cast<MAComponentCycle*>(c)->clear();
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0x72), 0, -1, true); // Normal
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0x73), 1, -1, true); // Alternate
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0x74), 2, -1, true); // Wacky
         m_buttons = static_cast<std::int32_t>(profiles::slot(0).buttonLayout());
-        pending::Cycle_SetSelected(c, m_buttons, true);
+        (void)static_cast<MAComponentCycle*>(c)->setSelected(m_buttons, true);
     }
 }
 
@@ -265,9 +265,10 @@ void MAMenuControllerConfig::updateDiagram() {
 // MA 0x000a34b0 MAMenuControllerConfig::Update
 std::uint32_t MAMenuControllerConfig::update() {
     if (m_thumbstickBarrel != nullptr)
-        m_thumbsticks = pending::Cycle_GetSelectedIndex(m_thumbstickBarrel);
+        m_thumbsticks =
+            static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_thumbstickBarrel)->selectedId());
     if (m_buttonBarrel != nullptr)
-        m_buttons = pending::Cycle_GetSelectedIndex(m_buttonBarrel);
+        m_buttons = static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_buttonBarrel)->selectedId());
     updateDiagram();
     return MAGoGuiDispatch::update();
 }
@@ -346,16 +347,16 @@ void MAMenuControllerOptions::initWidget(GoGuiComponent* c) {
     World& world = World::get();
     if (tab == 1) {
         m_invertBarrel = c;
-        pending::Cycle_Clear(c);
-        pending::Cycle_AddItem(c, world.getText(0xba), 0, -1, true); // NO
-        pending::Cycle_AddItem(c, world.getText(0xb9), 1, -1, true); // YES
-        pending::Cycle_SetSelected(c, m_invertY ? 1 : 0, true);
+        static_cast<MAComponentCycle*>(c)->clear();
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0xba), 0, -1, true); // NO
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0xb9), 1, -1, true); // YES
+        (void)static_cast<MAComponentCycle*>(c)->setSelected(m_invertY ? 1 : 0, true);
     } else if (tab == 2) {
         m_vibrationBarrel = c;
-        pending::Cycle_Clear(c);
-        pending::Cycle_AddItem(c, world.getText(0xba), 0, -1, true);
-        pending::Cycle_AddItem(c, world.getText(0xb9), 1, -1, true);
-        pending::Cycle_SetSelected(c, m_vibration ? 1 : 0, true);
+        static_cast<MAComponentCycle*>(c)->clear();
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0xba), 0, -1, true);
+        static_cast<MAComponentCycle*>(c)->addItem(world.getText(0xb9), 1, -1, true);
+        (void)static_cast<MAComponentCycle*>(c)->setSelected(m_vibration ? 1 : 0, true);
     }
 }
 
@@ -370,10 +371,13 @@ void MAMenuControllerOptions::bindBarrels(GoGuiComponent* first) {
 // MA 0x000a3730 MAMenuControllerOptions::Update
 std::uint32_t MAMenuControllerOptions::update() {
     if (m_invertBarrel != nullptr)
-        m_invertY = pending::Cycle_GetSelectedIndex(m_invertBarrel) != 0;
+        m_invertY =
+            static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_invertBarrel)->selectedId()) != 0;
     if (m_vibrationBarrel != nullptr) {
-        m_vibration = pending::Cycle_GetSelectedIndex(m_vibrationBarrel) != 0;
-        m_footVibration = pending::Cycle_GetSelectedIndex(m_vibrationBarrel) != 0;
+        m_vibration =
+            static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_vibrationBarrel)->selectedId()) != 0;
+        m_footVibration =
+            static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_vibrationBarrel)->selectedId()) != 0;
     }
     return MAGoGuiDispatch::update();
 }

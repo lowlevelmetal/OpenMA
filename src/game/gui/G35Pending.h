@@ -38,30 +38,10 @@ class MechArmor; // G07
 namespace pendingG35 {
 
 // --- G37: MAComponentLink's form search --------------------------------------------------------
-// MA 0x000c32f0 (named MAComponentLink::Helper_c32f0) sets the class the
-// search accepts (0x00384950, 0 for any), MA 0x000c3380 (named
-// MAComponentLink::Helper_c3380) walks the form's nodes (+0x30, +0x40) for
-// the first component that is not a GoGuiRootComponent, is of that class
-// and has the tab id. Neutral: none.
-engine::GoGuiComponent* FindLinkedComponent(engine::DBNodeDB* form, std::uint32_t classId,
-                                            std::uint32_t tabId);
 
 // --- G05: MAMech's fields ------------------------------------------------------------------------
-// MAMech (MA 0x000f3cd0, the class's constructor): +0x4bc the mech type
-// (0x16 has no charged weapon), +0x1e4 the armour (MechArmor, called
-// directly), +0x50c and +0x514 the jump jets' charge and capacity, +0x590
-// and +0x598 the heat values. Neutral: 0, none.
-std::int32_t MAMech_MechType(engine::MoeEntity& mech);
-MechArmor* MAMech_Armor(engine::MoeEntity& mech);
-float MAMech_Float50c(engine::MoeEntity& mech);
-float MAMech_Float514(engine::MoeEntity& mech);
-float MAMech_Float590(engine::MoeEntity& mech);
-float MAMech_Float598(engine::MoeEntity& mech);
 
 // --- G08: the defense percentages ----------------------------------------------------------------
-// MA 0x00109b00 (unnamed): the player index's entry of the table 0x00388b38
-// (0 outside the player list). Neutral: 0.
-std::int32_t DefensePercent(std::int32_t playerIndex);
 
 // --- XAPI: FindFirstFileA / FindNextFileA --------------------------------------------------------
 // MA 0x0001b50a FindFirstFileA and MA 0x0001b617 FindNextFileA (XAPI,

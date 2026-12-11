@@ -7,6 +7,7 @@
 #include "game/gui/G37Pending.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MAWeaponLoadout.h"
 #include "moe/PropertyBag.h"
 
 #include <format>
@@ -130,13 +131,13 @@ bool MAComponentStatText::updateAmmo(float* fraction) {
         return true;
     }
     const std::int32_t group = corporal->selectedWeaponGroup();
-    if (pending::MAWeaponLoadout_MaxAmmo(loadout, group) == 0) { // MA 0x000c5d30
+    if (asWeaponLoadout(loadout)->groupMaxAmmo(group) == 0) { // MA 0x000c5d30
         setTextA("");
         return true;
     }
-    const std::int32_t current = pending::MAWeaponLoadout_CurrentAmmo(loadout, group); // MA 0x000c5c90
-    const auto currentF = static_cast<float>(current);                                 // FILD, FSTP
-    const std::int32_t maximum = pending::MAWeaponLoadout_MaxAmmo(loadout, group);
+    const std::int32_t current = asWeaponLoadout(loadout)->groupCurrentAmmo(group); // MA 0x000c5c90
+    const auto currentF = static_cast<float>(current);                              // FILD, FSTP
+    const std::int32_t maximum = asWeaponLoadout(loadout)->groupMaxAmmo(group);
     *fraction = static_cast<float>(static_cast<X87>(currentF) / static_cast<X87>(maximum));
     // The original branches on the fraction being 0 and sets the same text
     // either way: "%d" (0x0052b09c) of the current ammunition (MA 0x00200d70).

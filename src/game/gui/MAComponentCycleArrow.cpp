@@ -6,6 +6,7 @@
 #include "game/gui/G35Pending.h"
 #include "game/gui/MAComponentCycle.h"
 #include "game/gui/MAComponentCycleMechs.h"
+#include "game/gui/MAComponentLink.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
@@ -59,7 +60,8 @@ bool MAComponentCycleArrow::initialize() {
     if (!MAComponentSprite::initialize())
         return false;
     // MA 0x000c32f0 + MA 0x000c3380 (unit G37) with the barrel class 0x003845f8.
-    m_linked = pending::FindLinkedComponent(m_form, MAComponentCycle::staticClassId(), m_linkedId);
+    m_linked = (MAComponentLink::setLinkClassFilter(MAComponentCycle::staticClassId()),
+                MAComponentLink::findLinked(m_form, m_linkedId));
     return true;
 }
 

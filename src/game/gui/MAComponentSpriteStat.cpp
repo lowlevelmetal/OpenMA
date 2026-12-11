@@ -5,12 +5,15 @@
 #include "engine/movie/Movie.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MAEntity.h"
-#include "game/gui/G36Pending.h"
 #include "game/gui/StatMath.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWeaponLoadout.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
 
@@ -18,7 +21,6 @@
 
 namespace ma::game {
 
-namespace pending = pendingG36;
 using stat_math::div32;
 using stat_math::mul32;
 
@@ -159,9 +161,9 @@ bool MAComponentSpriteStat::update() {
         switch (m_statType) {
         case kArmor:
             if (vehicle->isKindOf(class_ids::MAMech())) {
-                // OpenMA: a 'Mech without armour (while MAMech, unit G05, is
-                // pending) reads a maximum of 0.
-                const MechArmor* armor = pending::MAMech_Armor(*vehicle);
+                // OpenMA: a 'Mech without armour (MAMech's armour
+                // is never null; the original reads it unchecked) reads a maximum of 0.
+                const MechArmor* armor = static_cast<MAMech&>(*vehicle).armor();
                 const std::int32_t maximum = armor != nullptr ? armor->maxHitPoints(0) : 0; // MA 0x00104e70
                 if (maximum != 0) {
                     frame = div32(mul32(armor->hitPoints(0), frames), maximum); // MA 0x00104eb0
@@ -185,10 +187,10 @@ bool MAComponentSpriteStat::update() {
             break;
         case kJumpJetRecharge:
             if (vehicle->isKindOf(class_ids::MAMech()) && hitPoints(*vehicle) != 0) {
-                const float duration = pending::MAMech_JumpJetDuration(*vehicle);
+                const float duration = static_cast<MAMech&>(*vehicle).jumpDuration();
                 // The fraction is stored before the duration is tested.
                 value =
-                    static_cast<float>(static_cast<X87>(pending::MAMech_JumpJetFuel(*vehicle)) / duration);
+                    static_cast<float>(static_cast<X87>(static_cast<MAMech&>(*vehicle).fuel()) / duration);
                 // FCOMP 0.0f, `test ah, 0x44 / jnp`: skipped when ordered equal.
                 if (!(duration == 0.0f))
                     frame = ftol32(static_cast<X87>(frames) * static_cast<X87>(value));
@@ -196,9 +198,9 @@ bool MAComponentSpriteStat::update() {
             break;
         case kHeat:
             if (vehicle->isKindOf(class_ids::MAMech()) && hitPoints(*vehicle) != 0) {
-                const float maximumHeat = pending::MAMech_MaxHeat(*vehicle);
+                const float maximumHeat = static_cast<MAMech&>(*vehicle).heatMax();
                 const X87 scaled = static_cast<X87>(maximumHeat) * static_cast<X87>(kHeatScale); // unrounded
-                const X87 heat = pending::MAMech_Heat(*vehicle);
+                const X87 heat = static_cast<MAMech&>(*vehicle).heat();
                 const X87 shown = (scaled > heat) ? heat : scaled; // `test ah, 0x41`: scaled unless greater
                 if (!(scaled == 0.0)) {
                     value = static_cast<float>(shown / static_cast<X87>(maximumHeat));
@@ -211,17 +213,17 @@ bool MAComponentSpriteStat::update() {
             engine::MoeEntity* loadout = corporal != nullptr ? corporal->weaponLoadout() : nullptr; // +0xbc
             if (loadout == nullptr) {
                 m_shown = false; // the frame and the flash still run
-            } else if (engine::MoeEntity* group = pending::MAWeaponLoadout_SelectedGroup(
-                           *loadout, corporal->selectedWeaponGroup())) { // MA 0x000c5180, +0x104
-                frame = stat_math::add32(mul32(pending::MAWpnGrp_Int9c(*group), 3),
-                                         pending::MAWpnGrp_UpgradeLevel(*group)); // +0x9c * 3 + +0xb0
+            } else if (engine::MoeEntity* group = asWeaponLoadout(&*loadout)->findGroup(
+                           corporal->selectedWeaponGroup())) { // MA 0x000c5180, +0x104
+                frame = stat_math::add32(mul32(asWpnGrp(&*group)->barrelClassName(), 3),
+                                         asWpnGrp(&*group)->upgradeLevel()); // +0x9c * 3 + +0xb0
             }
             break;
         }
         case kChargedWeapon:
             if (hitPoints(*vehicle) != 0) {
-                const std::int32_t percent =
-                    pending::ChargedWeaponPercent(player->index()); // MA 0x00109b00, +0xa8
+                const std::int32_t percent = static_cast<std::int32_t>(
+                    MABarrel::playerCharge(player->index())); // MA 0x00109b00, +0xa8
                 value = static_cast<float>(static_cast<X87>(percent) * static_cast<X87>(kPercent));
                 frame = ftol32(static_cast<X87>(frames) * static_cast<X87>(value));
             }
@@ -230,7 +232,7 @@ bool MAComponentSpriteStat::update() {
             m_componentFlags &= ~kVisible;
             MACorporal* corporal = asCorporal(*vehicle);
             engine::MoeEntity* loadout = corporal != nullptr ? corporal->weaponLoadout() : nullptr; // +0xbc
-            if (loadout != nullptr && pending::MAWeaponLoadout_SelectedGroup(*loadout, 3) != nullptr) {
+            if (loadout != nullptr && asWeaponLoadout(&*loadout)->findGroup(3) != nullptr) {
                 m_componentFlags |= kVisible;
                 frame = 0;
             }

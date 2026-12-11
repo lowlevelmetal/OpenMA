@@ -14,6 +14,7 @@
 #include "game/frontend/MACampaignMovie.h"
 #include "game/frontend/MAMenuMissionBriefing.h"
 #include "game/frontend/SaveGames.h"
+#include "game/gui/MAComponentCycle.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentImage.h"
 #include "game/player/GameOptions.h"
@@ -532,7 +533,7 @@ void MACampaignManager::populateMissionSelect() {
     }
     if (m_barrelList == nullptr)
         return;
-    pending::Cycle_Clear(m_barrelList);
+    static_cast<MAComponentCycle*>(m_barrelList)->clear();
     // The original also formats "\Missions\<file>" here and copies
     // L"Unknown Level" into the item text, then overwrites it.
     std::u16string itemText = u"Unknown Level";
@@ -542,7 +543,7 @@ void MACampaignManager::populateMissionSelect() {
     for (std::int32_t i = 0; i < profile.recordCount(); ++i) {
         lookupMissionTitle(profile.recordFile(i), &title, &number); // the outputs carry over when not found
         itemText = textOf(title);
-        pending::Cycle_AddItem(m_barrelList, itemText, i + 1, i + 1, true);
+        static_cast<MAComponentCycle*>(m_barrelList)->addItem(itemText, i + 1, i + 1, true);
         if (i == 0) {
             if (m_picture != nullptr)
                 setPicture(m_picture, number);
@@ -557,12 +558,12 @@ void MACampaignManager::populateMissionSelect() {
             setPicture(m_picture, number);
         if (m_description != nullptr)
             setDescription(m_description, title, number);
-        pending::Cycle_AddItem(m_barrelList, itemText, 0, 0, true);
-        pending::Cycle_Helper_b8340(m_barrelList);
-        pending::Cycle_SetSelected(m_barrelList, 0, true);
+        static_cast<MAComponentCycle*>(m_barrelList)->addItem(itemText, 0, 0, true);
+        static_cast<MAComponentCycle*>(m_barrelList)->selectFirst();
+        (void)static_cast<MAComponentCycle*>(m_barrelList)->setSelected(0, true);
     } else {
-        pending::Cycle_Helper_b8340(m_barrelList);
-        pending::Cycle_SetSelected(m_barrelList, 1, true);
+        static_cast<MAComponentCycle*>(m_barrelList)->selectFirst();
+        (void)static_cast<MAComponentCycle*>(m_barrelList)->setSelected(1, true);
     }
 }
 
@@ -572,7 +573,8 @@ std::uint32_t MACampaignManager::update() {
         if (m_next != 0)
             return m_next;
     } else if (m_barrel != nullptr) {
-        const std::int32_t index = pending::Cycle_GetSelectedIndex(m_barrel);
+        const std::int32_t index =
+            static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_barrel)->selectedId());
         if (index != g_lastSelection) {
             g_lastSelection = index;
             std::string file;
@@ -757,7 +759,7 @@ std::uint32_t MACampaignManager::onActivate(GoGuiComponent* component) {
     g_replay = false;
     if (m_barrel == nullptr)
         return MAGoGuiDispatch::onActivate(component); // MA 0x001a9f80
-    std::int32_t index = pending::Cycle_GetSelectedIndex(m_barrel);
+    std::int32_t index = static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_barrel)->selectedId());
     if (index != 0) {
         index = index - 1 < 0 ? 0 : index - 1;
         g_section = profile1().recordSection(index);

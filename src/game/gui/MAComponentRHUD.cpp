@@ -3,8 +3,9 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgTexture.h"
-#include "game/gui/G36Pending.h"
+#include "game/gui/MAComponentDamage.h"
 #include "game/gui/StatMath.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
@@ -15,13 +16,11 @@
 
 namespace ma::game {
 
-namespace pending = pendingG36;
-
 namespace {
 
 // The texture drawn over the component (MA 0x000c2e60, unit G37's).
 void drawBand(engine::GoGuiComponent& component, engine::mgTexture* texture, const Rgba8& colour) {
-    pending::MAComponentDamage_DrawTexture(component, texture, colour.data());
+    (void)MAComponentDamage::drawPartOn(component, texture, colour);
 }
 
 // A level clamped to 0-10 (the original's SETLE / DEC / AND and compares).
@@ -135,16 +134,16 @@ void MAComponentRHUD::findMech() {
 std::int32_t MAComponentRHUD::heatLevel() const {
     if (m_mech == nullptr)
         return kNoMechHeat;
-    return clampLevel(pending::MAMech_HeatPercent(*m_mech) / 10);
+    return clampLevel(static_cast<MAMech&>(*m_mech).heatPercent() / 10);
 }
 
 // The armour level of MA 0x000b2170: hit points * 10 / maximum (location 0).
 std::int32_t MAComponentRHUD::armorLevel() const {
     if (m_mech == nullptr)
         return kNoMechArmor;
-    // OpenMA: no armour (while MAMech, unit G05, is pending) or a maximum of
+    // OpenMA: no armour (never the case for an MAMech) or a maximum of
     // 0 (a divide error in the original) gives level 0.
-    const MechArmor* armor = pending::MAMech_Armor(*m_mech);
+    const MechArmor* armor = static_cast<MAMech&>(*m_mech).armor();
     const std::int32_t maximum = armor != nullptr ? armor->maxHitPoints(0) : 0; // MA 0x00104e70
     if (maximum == 0)
         return 0;

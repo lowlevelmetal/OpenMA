@@ -89,6 +89,12 @@ public:
     std::int32_t chassis() const { return m_chassis; }
     engine::mgTexture* texture(std::size_t part) const { return m_textures[part]; }
 
+    // The same as drawPart with `component` as ECX: MAComponentRHUD (unit
+    // G36) calls the function on itself; it reads only the component's
+    // viewport.
+    static bool drawPartOn(const engine::GoGuiComponent& component, engine::mgTexture* texture,
+                           const Rgba8& colour);
+
 private:
     // MA 0x000c2e60 (named MAComponentDamage::Helper_c2e60; OpenMA:
     // DrawPart): the whole texture into the viewport in `colour`, blending

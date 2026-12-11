@@ -8,6 +8,7 @@
 #include "game/frontend/G33Pending.h"
 #include "game/frontend/MACampaignManager.h"
 #include "game/frontend/PlayerProfile.h"
+#include "game/gui/MAComponentCycle.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/world/World.h"
 
@@ -209,13 +210,13 @@ void MAPlayerDifficultySelect::classify(GoGuiComponent* c) {
         if (tab != 1)
             return;
         m_barrel = c;
-        pending::Cycle_Clear(c);
+        static_cast<MAComponentCycle*>(c)->clear();
         World::get();
-        pending::Cycle_AddItem(c, World::get().getText(0x28e), 0, -1, true); // GREEN
-        pending::Cycle_AddItem(c, World::get().getText(0x28f), 1, -1, true); // REGULAR
-        pending::Cycle_AddItem(c, World::get().getText(0x290), 2, -1, true); // VETERAN
-        pending::Cycle_AddItem(c, World::get().getText(0x291), 3, -1, true); // ELITE
-        pending::Cycle_SetSelected(c, m_selected, true);
+        static_cast<MAComponentCycle*>(c)->addItem(World::get().getText(0x28e), 0, -1, true); // GREEN
+        static_cast<MAComponentCycle*>(c)->addItem(World::get().getText(0x28f), 1, -1, true); // REGULAR
+        static_cast<MAComponentCycle*>(c)->addItem(World::get().getText(0x290), 2, -1, true); // VETERAN
+        static_cast<MAComponentCycle*>(c)->addItem(World::get().getText(0x291), 3, -1, true); // ELITE
+        (void)static_cast<MAComponentCycle*>(c)->setSelected(m_selected, true);
     } else if (c->classId() == engine::classId("MAComponentDebugText")) { // 0x00383a80
         if (tab == 2)
             m_description = c;
@@ -237,7 +238,8 @@ void MAPlayerDifficultySelect::classifyTree(GoGuiComponent* first) {
 void MAPlayerDifficultySelect::showPicture() {
     if (m_barrel == nullptr)
         return;
-    const std::int32_t index = pending::Cycle_GetSelectedIndex(m_barrel);
+    const std::int32_t index =
+        static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_barrel)->selectedId());
     for (std::size_t i = 0; i < m_pictures.size(); ++i)
         setVisibleFlag(m_pictures[i], index == static_cast<std::int32_t>(i));
 }
@@ -245,9 +247,11 @@ void MAPlayerDifficultySelect::showPicture() {
 // MA 0x00098120 MAPlayerDifficultySelect::Update
 std::uint32_t MAPlayerDifficultySelect::update() {
     if (m_barrel != nullptr) {
-        m_selected = pending::Cycle_GetSelectedIndex(m_barrel);
+        m_selected = static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_barrel)->selectedId());
         if (m_description != nullptr)
-            setText(m_description, pending::Cycle_GetSelectedIndex(m_barrel) + 0x29b); // slot 22
+            setText(m_description,
+                    static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_barrel)->selectedId()) +
+                        0x29b); // slot 22
         showPicture();
     }
     return MAGoGuiDispatch::update();
@@ -263,9 +267,10 @@ void MAPlayerDifficultySelect::open() {
         classifyTree(root != nullptr ? GoGuiComponent::fromNode(root->child()) : nullptr);
     }
     if (m_barrel != nullptr)
-        pending::Cycle_SetSelected(m_barrel, m_selected, true);
+        (void)static_cast<MAComponentCycle*>(m_barrel)->setSelected(m_selected, true);
     if (m_barrel != nullptr && m_description != nullptr)
-        setText(m_description, pending::Cycle_GetSelectedIndex(m_barrel) + 0x29b);
+        setText(m_description,
+                static_cast<std::int32_t>(static_cast<MAComponentCycle*>(m_barrel)->selectedId()) + 0x29b);
     showPicture();
     MAGoGuiDispatch::open();
     focusFirstComponent();

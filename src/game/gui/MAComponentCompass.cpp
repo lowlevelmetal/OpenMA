@@ -9,6 +9,7 @@
 #include "game/entity/MACorporal.h"
 #include "game/gui/G37Pending.h"
 #include "game/gui/MAComponentImage.h"
+#include "game/mech/MAMech.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/GameClassIds.h"
@@ -156,9 +157,10 @@ X87 MAComponentCompass::headingAngle() {
     const engine::MoePhysicsBody* body = corporal != nullptr ? corporal->physicsBody() : nullptr;
     const X87 heading = body != nullptr ? static_cast<X87>(body->state().heading) : 0.0;
     const auto angle = static_cast<float>(static_cast<X87>(kMinusHalfPi) - heading * kDegToRad);
-    if (m_vehicle->isKindOf(class_ids::MAMech()) && pending::MAMech_Legs(*m_vehicle) != 0) // +0x4b0
+    if (m_vehicle->isKindOf(class_ids::MAMech()) &&
+        static_cast<MAMech&>(*m_vehicle).torsoNode() != nullptr) // +0x4b0
         return static_cast<X87>(angle) -
-               pending::MAMech_GetTorsoTwist(*m_vehicle) * kDegToRad; // MA 0x000f09f0
+               static_cast<MAMech&>(*m_vehicle).torsoTwist() * kDegToRad; // MA 0x000f09f0
     return angle;
 }
 

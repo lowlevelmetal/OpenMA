@@ -5,6 +5,7 @@
 #include "engine/render/mgTexture.h"
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/gui/G37Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
@@ -123,7 +124,7 @@ bool MAComponentDamage::render() {
     drawPart(m_textures[0], kBodyColour);
     if (m_mech == nullptr)
         return true;
-    const MechArmor* armor = pending::MAMech_Armor(*m_mech); // +0x1e4
+    const MechArmor* armor = static_cast<MAMech&>(*m_mech).armor(); // +0x1e4
     if (armor == nullptr)
         return true;
     for (std::int32_t part = 1; part < static_cast<std::int32_t>(kParts); ++part) {
@@ -190,11 +191,16 @@ void MAComponentDamage::refreshMech() {
     if (vehicle == nullptr || !vehicle->isKindOf(class_ids::MAMech()))
         return;
     m_mech = vehicle;
-    m_chassis = pending::MAMech_Type(*vehicle); // +0x4bc
+    m_chassis = static_cast<MAMech&>(*vehicle).mechType(); // +0x4bc
 }
 
 // MA 0x000c2e60 (assembly)
 bool MAComponentDamage::drawPart(engine::mgTexture* texture, const Rgba8& colour) const {
+    return drawPartOn(*this, texture, colour);
+}
+
+bool MAComponentDamage::drawPartOn(const engine::GoGuiComponent& component, engine::mgTexture* texture,
+                                   const Rgba8& colour) {
     if (texture == nullptr)
         return false;
     engine::Sprite2DMgr* sprites = engine::Sprite2DMgr::get(); // MA 0x000111d0 SpriteBatch::Get
@@ -202,7 +208,7 @@ bool MAComponentDamage::drawPart(engine::mgTexture* texture, const Rgba8& colour
     std::int32_t height = 0;
     texture->getSize(&width, &height); // slot 3
     const std::int32_t source[4] = {0, 0, width, height};
-    sprites->drawTexture(texture, source, rectInts(viewport()).data(), packColour(colour),
+    sprites->drawTexture(texture, source, rectInts(component.viewport()).data(), packColour(colour),
                          1); // MA 0x00048d00
     return true;
 }

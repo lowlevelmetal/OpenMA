@@ -7,6 +7,7 @@
 #include "fmt/EnginePath.h"
 #include "game/gui/G35Pending.h"
 #include "game/gui/MAComponentCycle.h"
+#include "game/gui/MAComponentLink.h"
 #include "moe/PropertyBag.h"
 
 #include <cstdio>
@@ -21,7 +22,8 @@ namespace {
 // component of the form with the tab id, of the barrel class
 // (0x003845f8).
 engine::GoGuiComponent* findBarrel(engine::GoGuiForm* form, std::uint32_t tabId) {
-    return pending::FindLinkedComponent(form, MAComponentCycle::staticClassId(), tabId);
+    return (MAComponentLink::setLinkClassFilter(MAComponentCycle::staticClassId()),
+            MAComponentLink::findLinked(form, tabId));
 }
 
 // The component as a barrel (RuntimeObj::IsKindOf with 0x003845f8), null

@@ -3,17 +3,17 @@
 #include "engine/bootstrap/Registry.h"
 #include "engine/movie/Movie.h"
 #include "game/entity/MAEntity.h"
-#include "game/gui/G36Pending.h"
 #include "game/gui/StatMath.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
+#include "game/weapons/MABarrel.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
 
 namespace ma::game {
 
-namespace pending = pendingG36;
 using stat_math::div32;
 using stat_math::mul32;
 
@@ -74,9 +74,9 @@ std::int32_t MAComponentStatSwipe::statValue(engine::MoeEntity& vehicle, std::in
     switch (m_statType) {
     case kArmor:
         if (vehicle.isKindOf(class_ids::MAMech())) {
-            // OpenMA: a 'Mech without armour (while MAMech, unit G05, is
-            // pending) reads a maximum of 0.
-            const MechArmor* armor = pending::MAMech_Armor(vehicle);
+            // OpenMA: a 'Mech without armour (MAMech's armour
+            // is never null; the original reads it unchecked) reads a maximum of 0.
+            const MechArmor* armor = static_cast<MAMech&>(vehicle).armor();
             const std::int32_t maximum = armor != nullptr ? armor->maxHitPoints(0) : 0; // MA 0x00104e70
             if (maximum != 0)
                 return div32(mul32(armor->hitPoints(0), size), maximum); // MA 0x00104eb0
@@ -92,17 +92,17 @@ std::int32_t MAComponentStatSwipe::statValue(engine::MoeEntity& vehicle, std::in
         return 0;
     case kJumpJetRecharge:
         if (vehicle.isKindOf(class_ids::MAMech())) {
-            const float duration = pending::MAMech_JumpJetDuration(vehicle);
+            const float duration = static_cast<MAMech&>(vehicle).jumpDuration();
             // FCOM 0.0f, `test ah, 0x44 / jnp`: skipped when ordered equal.
             if (!(duration == 0.0f))
-                return ftol32(static_cast<X87>(pending::MAMech_JumpJetFuel(vehicle)) / duration *
+                return ftol32(static_cast<X87>(static_cast<MAMech&>(vehicle).fuel()) / duration *
                               static_cast<X87>(size));
         }
         return 0;
     case kHeat:
         if (vehicle.isKindOf(class_ids::MAMech())) {
-            const X87 maximum = pending::MAMech_MaxHeat(vehicle);
-            const X87 heat = pending::MAMech_Heat(vehicle);
+            const X87 maximum = static_cast<MAMech&>(vehicle).heatMax();
+            const X87 heat = static_cast<MAMech&>(vehicle).heat();
             const X87 shown = (maximum > heat) ? heat : maximum; // `test ah, 0x41`: max unless greater
             if (!(maximum == 0.0))
                 return ftol32(static_cast<X87>(size) / maximum * shown);
@@ -110,7 +110,8 @@ std::int32_t MAComponentStatSwipe::statValue(engine::MoeEntity& vehicle, std::in
         return 0;
     case kChargedWeapon:
         // The magic-number division by 100 truncates toward zero.
-        return mul32(pending::ChargedWeaponPercent(playerIndex), size) / 100; // MA 0x00109b00
+        return mul32(static_cast<std::int32_t>(MABarrel::playerCharge(playerIndex)), size) /
+               100; // MA 0x00109b00
     default:
         return 0;
     }

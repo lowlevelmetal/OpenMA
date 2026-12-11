@@ -6,6 +6,7 @@
 #include "engine/sprite/Sprite2DMgr.h"
 #include "game/gui/G37Pending.h"
 #include "game/gui/MAComponentMovie.h"
+#include "game/hud/MAPlayerHUD.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
 #include "moe/PropertyBag.h"
@@ -131,7 +132,7 @@ void MAComponentTargetingModeIndicator::readMode() {
     MAPlayer* player = PlayerList::local(static_cast<std::int32_t>(m_playerId)); // MA 0x000d2e70
     if (player == nullptr || player->hud() == nullptr)                           // +0xf4
         return;
-    m_mode = pending::MAPlayerHUD_TargetingMode(*player->hud());
+    m_mode = player->hud()->selectedGroup();
 }
 
 } // namespace ma::game
