@@ -29,7 +29,7 @@ void Particle::resetPrevious(std::uint32_t frame) {
 
 Particle Particle::drawState(float alpha, std::uint32_t frame) const {
     Particle out = *this;
-    if (!(alpha < 1.0f) || previousFrame != frame)
+    if (!(alpha < 1.0f) || previousFrame + 1 != frame)
         return out;
     const float t = alpha < 0.0f ? 0.0f : alpha;
     out.position = blend(previousPosition, position, t);

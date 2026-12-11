@@ -507,8 +507,10 @@ std::uint32_t runModalMessageBox(engine::GoGuiDispatch* owner, const std::option
     do {
         for (;;) {
             if (ownFrames || g_modalHook == nullptr) {
-                engine::gameTimer().tick(true, App::midFrameClock()); // MA 0x0001f280 Timer::Tick(1)
-                engine::mem::newFrame();                              // MA 0x0001e860
+                // MA 0x0001f280 Timer::Tick(1). OpenMA: on the game frames'
+                // clock (App::midFrameClock), not the real one.
+                engine::gameTimer().tick(true, App::midFrameClock());
+                engine::mem::newFrame(); // MA 0x0001e860
                 if (input != nullptr)
                     input->update(true);
                 ChatterBox::get()->update(); // MA 0x000d2220, 0x000d13a0 // MA 0x000d2220, MA 0x000d13a0

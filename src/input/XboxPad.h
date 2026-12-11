@@ -66,6 +66,9 @@ public:
 
     // The port's last report (XINPUT_STATE.Gamepad, +0x08 of its block).
     const XInputGamepad& state(int port) const;
+    // OpenMA (frame rate): how many polls have read the source, so that its
+    // owner can tell whether a game frame read the reports it left.
+    std::uint64_t polls() const { return m_polls; }
     struct Motors {
         std::uint16_t left = 0;
         std::uint16_t right = 0;
@@ -103,6 +106,7 @@ private:
     std::uint32_t m_inserted = 0;          // 0x366d44
     std::uint32_t m_removed = 0;           // 0x366d40
     bool m_initialised = false;            // 0x366ecc bit 0
+    std::uint64_t m_polls = 0;             // OpenMA: polls()
 };
 
 } // namespace ma::input

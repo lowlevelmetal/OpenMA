@@ -511,13 +511,15 @@ TEST(FxParticle, DrawStateBlendsOnlyTheLastGameFrame) {
     p.position = {2.0f, 4.0f, 6.0f};
     p.size = 3.0f;
     p.color[kAlpha] = 200;
-    const Particle half = p.drawState(0.5f, frame);
+    // Drawn after that game frame ended (SceneNode::finishGameFrame).
+    const Particle half = p.drawState(0.5f, frame + 1);
     EXPECT_EQ(half.position, (Vec3{1.0f, 2.0f, 3.0f}));
     EXPECT_EQ(half.size, 2.0f);
     EXPECT_EQ(half.color[kAlpha], 150);
     // Alpha 1, or a state not kept in the last game frame: as it is.
-    EXPECT_EQ(p.drawState(1.0f, frame).position, p.position);
-    EXPECT_EQ(p.drawState(0.5f, frame + 1).position, p.position);
+    EXPECT_EQ(p.drawState(1.0f, frame + 1).position, p.position);
+    EXPECT_EQ(p.drawState(0.5f, frame).position, p.position);
+    EXPECT_EQ(p.drawState(0.5f, frame + 2).position, p.position);
 }
 
 } // namespace

@@ -138,11 +138,13 @@ controllers laid out like the Xbox controller, a settings page).
   `OPENMA_DEBUG_SEED`; `OPENMA_DEBUG_NET_LOCAL=<pad mask>`: a direct launch
   of a multiplayer map is set up as a local game of those pads, as the
   split-screen menus would, where the original's direct launch makes no
-  player), off unless set. A playback runs one game frame per drawn frame,
-  so two runs of a recording (on two backends, with or without screenshots)
-  show the same game frame at the same frame number;
-  `OPENMA_DEBUG_GAME_TRACE=<file>` writes a line per game frame to check
-  that they played the same game.
+  player; `OPENMA_DEBUG_DISPLAY_RATE` (a synthetic display schedule, `<hz>`
+  or `unlimited`) and `OPENMA_DEBUG_FRAME_LOG` (per game frame state hashes,
+  per drawn frame camera and 'Mech; see `docs/framerate.md`)), off unless
+  set. A playback runs one game frame per drawn frame, so two runs of a
+  recording (on two backends, with or without screenshots) show the same
+  game frame at the same frame number; `OPENMA_DEBUG_GAME_TRACE=<file>`
+  writes a line per game frame to check that they played the same game.
 - Errors: no exceptions in `src/`; failures return `bool`, `std::optional`
   or a null pointer and fill an optional `std::string* error`. Log with a
   lower-case subsystem prefix (`log::info("vfs: ...")`).

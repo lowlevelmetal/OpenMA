@@ -167,11 +167,14 @@ public:
     static void setHost(AppHost* host);
     static AppHost* host();
     // OpenMA: MA 0x0001c5f0 FrameClock::Now as Timer::Tick (MA 0x0001f280)
-    // reads it in the middle of a game frame (EnterFrontEnd, a modal dialog's
-    // own frames, the entity error screen): the host's GameClock reading plus
-    // the real time since the game frame began (the real clock without a
-    // host), through the input recorder, which replaces it with the
-    // recording's clock while one plays back.
+    // reads it for blocking work in the middle of a game frame (EnterFrontEnd,
+    // a modal dialog's own frames, the entity error screen): the host's
+    // GameClock reading plus the real time since the game frame began (the
+    // real clock without a host), through the input recorder, which replaces
+    // it with the recording's clock while one plays back. The game frames'
+    // clock and this one are one time base, so the timer never sees a step
+    // between two clocks; the host's clock goes on from the latest reading
+    // taken (GameClock::resumeAt).
     static double midFrameClock();
 
     // --- vtable 0x002e846c --------------------------------------------------------
@@ -239,7 +242,9 @@ public:
     // loop (and the work between loops). With `draw` the pass draws and
     // presents at the original's places, exactly the original's frame (the
     // GameClock's Original mode, the last game frame before a picture);
-    // without it the drawing is left to drawFrame.
+    // without it the drawing is left to drawFrame. It ends the blending's
+    // game frame (SceneNode::finishGameFrame): what any part of it moved is
+    // drawn blended from where it was until the next one.
     void gameFrame(double frameClock, bool draw);
     // One drawn frame: unless the last game frame drew it already, what the
     // last pass draws, blended by `alpha` between the previous game frame and

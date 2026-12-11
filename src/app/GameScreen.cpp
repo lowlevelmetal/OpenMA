@@ -13,6 +13,7 @@
 // mounted from there by the game) and a folder of the user's data as T: (the
 // title's saves and settings); the profiles' save games (the Xbox's U:) live
 // in the user data's U folder.
+#include "app/FrameTiming.h"
 #include "app/Screens.h"
 #include "core/Log.h"
 #include "core/Paths.h"
@@ -23,6 +24,7 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "game/app/App.h"
 #include "game/app/AppHost.h"
+#include "game/app/FrameLog.h"
 #include "game/app/GameMain.h"
 #include "game/app/Launch.h"
 #include "game/frontend/PlayerProfile.h"
@@ -37,12 +39,14 @@
 #include "vfs/FileManager.h"
 #include "vfs/GameSource.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
 #include <format>
 #include <fstream>
 #include <memory>
+#include <utility>
 
 namespace ma::app {
 namespace {
@@ -135,18 +139,34 @@ public:
         m_clock.setPaused(ctx.gamePaused);
         // A recording playing back (OPENMA_DEBUG_INPUT_PLAYBACK, the original's
         // /Si) is the game's clock: one game frame per drawn frame (lockstep).
+        // Not under a synthetic display schedule (OPENMA_DEBUG_DISPLAY_RATE,
+        // docs/framerate.md): its frame times are the same in every run, so the
+        // game frames come at the same drawn frames all the same, and the
+        // frame-rate harness plays a recording back to blend the drawn frames
+        // between its game frames at the schedule's rate.
         const input::InputRecorder& recorder = ctx.pads.layer().recorder();
-        m_clock.setLockstep(recorder.isPlayback());
+        const bool scheduled = timing::DisplaySchedule::fromEnvironment().has_value();
+        m_clock.setLockstep(recorder.isPlayback() && !scheduled);
+        // Blocking work in the last game frames (a modal dialog's own frames,
+        // the loading screen's) ran the real time it took on frames of its
+        // own: it is not run again as game frames.
+        if (std::exchange(m_blocked, false))
+            dt = std::min(dt, engine::GameClock::kFrameSeconds);
         m_clock.advance(dt);
+        if (!m_clock.paused())
+            m_simTime += dt;
         const bool original = m_clock.mode() == engine::GameClock::Mode::Original;
         while (m_clock.pendingFrames() > 0) {
             const bool last = m_clock.pendingFrames() == 1;
             m_frameStart = platform::nowSeconds();
+            m_lastReading = 0.0;
             m_main->gameFrame(m_clock.beginGameFrame(), original && last);
+            m_clock.resumeAt(m_lastReading);
             m_trace.frame(appFrame, m_clock.gameFrames());
+            game::frame_log::gameFrame(m_clock.gameFrames()); // OPENMA_DEBUG_FRAME_LOG
             // The recorder decides on its first FrameClock::Now, in a game
             // frame: a playback that starts there drops the other frames due.
-            if (!m_clock.lockstep() && recorder.isPlayback())
+            if (!m_clock.lockstep() && !scheduled && recorder.isPlayback())
                 m_clock.setLockstep(true);
         }
     }
@@ -162,22 +182,37 @@ public:
         if (!m_main)
             return;
         m_main->drawFrame(static_cast<float>(m_clock.alpha()));
+        if (game::frame_log::enabled()) // OPENMA_DEBUG_FRAME_LOG
+            game::frame_log::drawnFrame(++m_drawnFrames, platform::nowSeconds(), m_simTime,
+                                        m_clock.gameFrames(), m_clock.alpha());
     }
 
     // --- game::AppHost -------------------------------------------------------------------
     render::Device* rhi() override { return &m_ctx.device(); }
 
-    double frameClockNow() override { return m_clock.now() + (platform::nowSeconds() - m_frameStart); }
+    double frameClockNow() override {
+        const double reading = m_clock.now() + (platform::nowSeconds() - m_frameStart);
+        m_lastReading = std::max(m_lastReading, reading);
+        return reading;
+    }
 
     // The RHI frame is ended (the game's Present closed its pass) and the
     // next begun, the window's events handled in between (a request to quit
-    // is kept for the application's loop).
+    // is kept for the application's loop). Such pictures come at most at the
+    // original's rate (a modal dialog's frames each run input, menus and
+    // sound, as the console's did once per picture; the loading screen's
+    // come every tenth of a second).
     void pictureOutsideDrawFrame() override {
         if (!m_frame)
             return;
+        m_blocked = true;
         render::Device& dev = m_ctx.device();
         dev.beginOverlay({0, 0, 0, 1});
         dev.endOverlay();
+        if (const double since = platform::nowSeconds() - m_lastOutsidePicture;
+            since >= 0.0 && since < engine::GameClock::kFrameSeconds)
+            platform::sleepPrecise(engine::GameClock::kFrameSeconds - since);
+        m_lastOutsidePicture = platform::nowSeconds();
         dev.endFrame();
         // The next frame must begin (the application's loop goes on drawing in
         // it): while the window is minimised the events are waited for, as the
@@ -208,9 +243,16 @@ private:
     engine::GameClock m_clock;
     std::unique_ptr<game::GameMain> m_main;
     double m_frameStart = 0.0;
-    bool m_frame = false; // an RHI frame is open
+    double m_lastReading = 0.0;        // the latest frameClockNow() of the game frame
+    double m_lastOutsidePicture = 0.0; // when the last picture outside the drawn frames was presented
+    bool m_blocked = false;            // pictures were presented outside the drawn frames
+    bool m_frame = false;              // an RHI frame is open
     std::uint64_t m_appFrames = 0;
     GameTrace m_trace;
+    // The frame-rate log's (OPENMA_DEBUG_FRAME_LOG): the real time told to the
+    // clock while it ran, the frames drawn.
+    double m_simTime = 0.0;
+    std::uint64_t m_drawnFrames = 0;
 };
 
 } // namespace

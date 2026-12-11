@@ -47,6 +47,9 @@ enum : std::int32_t { kCullNone = 0, kCullClockwise = 1, kCullCounterClockwise =
 // OpenMA (frame rate): see SceneRenderer::setPrepareItems.
 bool g_prepareItems = true;
 
+// OpenMA debugging aid: see SceneRenderer::lastDrawnView.
+SceneRenderer::DrawnView g_lastDrawnView;
+
 RenderItem* renderItemOf(SceneNode* node) {
     void* item = nullptr;
     if (!node->getInterface(1, &item))
@@ -167,6 +170,12 @@ bool SceneRenderer::setShadowColor(const std::uint8_t* bgra) {
 // MA 0x00050080 SceneRenderer::RenderView
 bool SceneRenderer::renderView(SceneNode* root, SDS* sds, SceneNode* camera) {
     static_cast<CameraNode*>(camera)->beginView(); // slot 47
+    if (const mgD3DCamera* d3d = d3dCamera(camera)) { // OpenMA: the frame-rate log's record
+        d3d->position(&g_lastDrawnView.position);
+        g_lastDrawnView.view = *d3d->viewMatrix();
+        g_lastDrawnView.alpha = RenderItem::drawAlpha();
+        ++g_lastDrawnView.count;
+    }
     m_visible.clear();
     collectVisible(sds, cameraFrustum(camera), m_visible);
     m_debugPass = false;
@@ -213,6 +222,10 @@ bool SceneRenderer::prepareView(SDS* sds, SceneNode* camera) {
 
 bool SceneRenderer::prepareItems() {
     return g_prepareItems;
+}
+
+const SceneRenderer::DrawnView& SceneRenderer::lastDrawnView() {
+    return g_lastDrawnView;
 }
 
 void SceneRenderer::setPrepareItems(bool prepare) {

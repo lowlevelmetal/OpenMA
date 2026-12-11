@@ -22,6 +22,11 @@ struct JumpLimits {
     float distance = 10.0f; // world units in one game frame (300 per second at 30 Hz)
     float angle = 1.6f;     // radians
 };
+// OpenMA: SceneNode::drawWorld adds this many times the node's move in the
+// game frame before to the distance limit (a node keeps being blended as long
+// as its move at most doubles, plus the limit, from one game frame to the
+// next).
+inline constexpr float kJumpSpeedFactor = 2.0f;
 bool isJump(const Mat44& from, const Mat44& to, const JumpLimits& limits = {});
 
 } // namespace ma::engine

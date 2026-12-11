@@ -155,7 +155,10 @@ So OpenMA separates the two halves of the original frame:
   - particle positions and sizes
   - time-driven sprite and UV animation
 
-  Menus and the HUD show the state of the last game frame.
+  Menus and the HUD show the state of the last game frame. The input is
+  sampled every drawn frame and read every game frame: what a game frame
+  reads covers every drawn frame since the game frame before (the mouse's
+  speed over that time, every button held in it).
 
 While an input recording plays back (`OPENMA_DEBUG_INPUT_PLAYBACK`, the
 original's /Si switch, which replaces the frame clock with the recording's)
@@ -169,7 +172,12 @@ seeds the game RNG) reads the recording's clock while one plays back.
 `OPENMA_DEBUG_GAME_TRACE` writes the game state of each game frame to compare
 two runs. What still follows real time in a playback is what followed it on
 the console: the sounds' playback (a sound event whose sample has ended starts
-its next one) and the movies.
+its next one) and the movies. Under a synthetic display schedule
+(`OPENMA_DEBUG_DISPLAY_RATE`, [framerate.md](framerate.md)) a playback does
+not run in lockstep: the schedule's frame times are the same in every run, so
+the game frames come at the same drawn frames all the same, and the
+frame-rate harness plays a recording back precisely to blend the drawn frames
+between its game frames at the schedule's rate.
 
 The clock is `engine::GameClock` (`src/engine/core/GameClock.h`): each
 drawn frame tells it the real time that passed (`advance`), the game frames
@@ -177,21 +185,33 @@ due run one by one (`beginGameFrame` returns the virtual clock's reading,
 which the ported `Timer::Tick` takes as the original's `FrameClock()`), and
 the drawing reads `alpha`. It runs up to four game frames per drawn frame;
 further behind, one with all the real time. In the Original mode the due
-frames are rounded to the nearest whole number (pictures paced at the
-cadence, 30000/1001 a second, run one game frame each) and `alpha` is 1. While
-OpenMA's own pause holds (the settings page, the window in the background) it
-stands still; the game's pause is the game's and its frames go on.
+frames are rounded to the nearest whole number (the frame limiter paces the
+pictures at the cadence, 30000/1001 a second, so each runs one game frame)
+and `alpha` is 1. While OpenMA's own pause holds (the settings page, the
+window in the background) it stands still; the game's pause is the game's
+and its frames go on. With vsync the real time a drawn frame reports is given
+out in whole refresh periods (`platform::VsyncPacer`), as the pictures are
+shown. Blocking work inside a game frame (a modal dialog's own frames, the
+loading screen) reads the same clock plus the real time since the game frame
+began; the clock goes on from its last reading.
+
+How this was measured, what was found and fixed, and the development aids
+for it (`OPENMA_DEBUG_DISPLAY_RATE`, `OPENMA_DEBUG_FRAME_LOG`) are in
+[framerate.md](framerate.md).
 
 Scene nodes keep the world matrix they had before their first change in a
 game frame next to the current one and draw `SceneNode::drawWorld(alpha)`
-(unit E07); culling and the game read the current matrix. `SceneMgr::update`
-ends the nodes' game frame (`SceneNode::finishGameFrame`); the frame driver
-must also end the game frames in which the scene update does not run (the
-game paused), or draw them at alpha 1, so that the last moves are not
-blended again. A switch updates only its selected child, so a child it
-selects again (a LOD, a damage state) starts where Select's update puts it
-(`SceneNode::settlePreviousWorld`) rather than blending from where it was
-left.
+(unit E07); culling and the game read the current matrix. A computation that
+gives the same matrix is no change. The frame driver ends the nodes' game
+frame after each whole game frame (`App::gameFrame`,
+`SceneNode::finishGameFrame`), so that what moves after the scene's update
+(the effects' update, the Execute pass) blends too, and a game frame without
+a scene update (the game paused) ends as well, so that the last moves are not
+blended again. A move far beyond the node's previous one (a teleport, a
+respawn) is drawn as it is. A switch updates only its selected child, so a
+child it selects again (a LOD, a damage state) starts where Select's update
+puts it (`SceneNode::settlePreviousWorld`) rather than blending from where it
+was left.
 
 The original's cull pass is not only drawing: a LOD switch picks its child
 there and an animation node wakes up there (its next scene update samples

@@ -81,6 +81,7 @@ void XboxPad::completeRequests() {
 void XboxPad::pollDevices() {
     // A request made last frame has completed by now (completeRequests).
     completeRequests();
+    ++m_polls;
 
     // MA 0x00027980 XboxPad::PollDevices. XGetDeviceChanges: what was
     // plugged in or pulled out since the last call.

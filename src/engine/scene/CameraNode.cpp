@@ -65,6 +65,7 @@ bool CameraNode::getInterface(std::int32_t id, void** out) {
 // MA 0x00056710 CameraNode::SetPosition
 void CameraNode::setPosition(const Vec3& position) {
     SceneNode::setPosition(position);
+    m_poseMoved = true;
     if (m_camera != nullptr)
         m_camera->setPosition(position); // slot 1
 }
@@ -72,6 +73,7 @@ void CameraNode::setPosition(const Vec3& position) {
 // MA 0x00056730 CameraNode::SetRotation
 void CameraNode::setRotation(const Transform& rotation) {
     SceneNode::setRotation(rotation);
+    m_poseMoved = true;
     if (m_camera != nullptr)
         m_camera->setTransform(m_rotation); // slot 2
 }
@@ -82,6 +84,7 @@ void CameraNode::setRotation(const Transform& rotation) {
 // that answers true marks the node dirty, once.
 bool CameraNode::computeWorldMatrix() {
     const bool computed = SceneNode::computeWorldMatrix();
+    m_poseMoved = false; // OpenMA (frame rate): the world matrix has the local pose
     bool marked = false;
     for (auto it = m_controllers.begin(); it != m_controllers.end();) {
         CameraController* controller = *it;
@@ -109,9 +112,11 @@ void CameraNode::beginView() {
     if (m_camera == nullptr) // OpenMA: no renderer (tests)
         return;
     // OpenMA (frame rate): between game frames the blended world matrix of
-    // the node, unless the node changed since its world matrix was last
-    // computed (then its local transform is newer than either matrix).
-    m_viewBlended = RenderItem::drawAlpha() < 1.0f && (m_flags & kLocalDirty) == 0;
+    // the node, unless its position or rotation was set since its world
+    // matrix was last computed (then its local transform is newer than either
+    // matrix). Not the dirty flag: the controllers keep it set (see the
+    // header).
+    m_viewBlended = RenderItem::drawAlpha() < 1.0f && !m_poseMoved;
     if (m_viewBlended) {
         const Mat44 world = RenderItem::drawnWorld(*this);
         Transform rotation;
@@ -163,6 +168,7 @@ bool CameraNode::worldToScreen(const Vec3& point, Vec2* out) const {
 void CameraNode::lookAt(const Vec3& target) {
     const Vec3 direction{target.x - m_position.x, target.y - m_position.y, target.z - m_position.z};
     m_rotation.setDirectionUp(direction, Vec3{0.0f, 1.0f, 0.0f}); // MA 0x001f55a0
+    m_poseMoved = true;
     if (m_camera != nullptr)
         m_camera->setTransform(m_rotation); // slot 2
 }

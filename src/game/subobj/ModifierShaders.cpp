@@ -8,7 +8,6 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgVertexShader.h"
 #include "engine/scene/RenderItem.h"
-#include "engine/scene/SceneNode.h"
 
 #include <bit>
 
@@ -120,10 +119,12 @@ bool ShieldShader::apply() {
     renderer->setVertexShaderConstant(5, c5, 1);
     renderer->setVertexShaderConstant(0x10, c16, 1);
     // The scroll advances by the game timer's frame time (0x00364600).
-    // OpenMA (frame rate, PLAN 4.11): once per game frame, at its first
-    // Apply, and drawn blended from the previous game frame's offsets (the
-    // original advances on every Apply: once per frame and mesh at 30 Hz).
-    if (const std::uint32_t frame = engine::SceneNode::gameFrame(); frame != m_advanceFrame) {
+    // OpenMA (frame rate, PLAN 4.11): once per game frame (per tick of the
+    // timer, so that a game frame's own drawing and the drawn frames after it
+    // count as one), at its first Apply, and drawn blended from the previous
+    // game frame's offsets (the original advances on every Apply: once per
+    // frame and mesh at 30 Hz).
+    if (const std::uint32_t frame = engine::gameTimer().totalFrames(); frame != m_advanceFrame) {
         m_advanceFrame = frame;
         m_prevUOffset = m_uOffset;
         m_prevVOffset = m_vOffset;
@@ -209,7 +210,7 @@ bool UVAnimateShader::apply() {
     renderer->setVertexShaderConstant(0x11, c17, 1);
     // OpenMA (frame rate): advanced once per game frame and drawn blended,
     // as ShieldShader::apply does.
-    if (const std::uint32_t frame = engine::SceneNode::gameFrame(); frame != m_advanceFrame) {
+    if (const std::uint32_t frame = engine::gameTimer().totalFrames(); frame != m_advanceFrame) {
         m_advanceFrame = frame;
         m_prevUOffset = m_uOffset;
         m_prevVOffset = m_vOffset;

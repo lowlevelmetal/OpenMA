@@ -11,6 +11,7 @@
 #include "fmt/IniFile.h"
 #include "fmt/Scan.h"
 
+#include <cstring>
 #include <optional>
 
 namespace ma::engine {
@@ -27,7 +28,8 @@ mem::Heap* g_sceneNodeHeap = nullptr;
 SceneNode::Stats g_stats;
 
 // OpenMA (frame rate): the game frame whose world-matrix changes are being
-// made (SceneNode::finishGameFrame counts them).
+// made (SceneNode::finishGameFrame, called after each game frame, counts
+// them).
 std::uint32_t g_gameFrame = 1;
 
 // The ray of a query record (+0x04 origin, +0x10 direction), which the
@@ -514,7 +516,8 @@ bool SceneNode::updateChildren(bool force) {
 // MA 0x0004c9d0 SceneNode::ComputeWorldMatrix: world = local x parent world
 // (row vectors), the root left out; the accumulated scale and render state.
 bool SceneNode::computeWorldMatrix() {
-    keepPreviousWorld();
+    const Mat44 before = m_world; // OpenMA (frame rate): see keepPreviousWorld
+    const bool hadWorld = m_worldComputed;
     const bool identity = (m_rotation.flags() & Transform::kIdentity) != 0;
     if (identity && (m_flags & kUnitScale) != 0) {
         // No rotation and a unit scale: only the position moves the parent's
@@ -547,6 +550,7 @@ bool SceneNode::computeWorldMatrix() {
         }
     }
     m_worldComputed = true;
+    keepPreviousWorld(before, hadWorld);
     if (m_parent == nullptr) {
         m_accumRenderState = m_renderState;
         m_worldScale = m_scale;
@@ -1021,24 +1025,40 @@ std::uint32_t SceneNode::gameFrame() {
     return g_gameFrame;
 }
 
-void SceneNode::keepPreviousWorld() {
-    if (m_previousFrame == g_gameFrame)
+void SceneNode::keepPreviousWorld(const Mat44& before, bool hadWorld) {
+    if (m_previousFrame == g_gameFrame || (hadWorld && std::memcmp(&before, &m_world, sizeof before) == 0))
         return;
+    // The move of the game frame before, when the node moved in it.
+    m_previousMove = m_previousFrame + 1 == g_gameFrame && m_previousValid
+                         ? (before.row(3) - m_previousWorld.row(3)).length()
+                         : 0.0f;
     m_previousFrame = g_gameFrame;
-    m_previousWorld = m_world;
+    m_previousWorld = before;
     // A node computed for the first time has no previous matrix to blend
     // from: it is drawn where it is.
-    m_previousValid = m_worldComputed;
+    m_previousValid = hadWorld;
+}
+
+bool SceneNode::drawsBlended() const {
+    if (m_previousFrame + 1 != g_gameFrame || !m_previousValid)
+        return false;
+    // A projectile gains a few units a frame on 10 to 50 (300 to 1500 units a
+    // second); a teleport, a respawn or a node taken again from a pool moves
+    // far more than it did the frame before.
+    JumpLimits limits;
+    limits.distance += kJumpSpeedFactor * m_previousMove;
+    return !isJump(m_previousWorld, m_world, limits);
 }
 
 void SceneNode::settlePreviousWorld() {
     m_previousFrame = g_gameFrame;
     m_previousWorld = m_world;
+    m_previousMove = 0.0f; // a start, not a move: nothing raises the jump limit
     m_previousValid = m_worldComputed;
 }
 
 Mat44 SceneNode::drawWorld(float alpha) const {
-    if (m_previousFrame + 1 != g_gameFrame || !m_previousValid || isJump(m_previousWorld, m_world))
+    if (!drawsBlended())
         return m_world;
     return blendTransform(m_previousWorld, m_world, alpha);
 }

@@ -103,7 +103,7 @@ private:
     float m_strength = 1.0f;                                     // +0x34
     Vec3 m_hitDirection{};                                       // +0x38 (not set by the constructor)
     // OpenMA (frame rate): the offsets of the previous game frame and the
-    // game frame they were last advanced in.
+    // game frame (the timer's tick count) they were last advanced in.
     float m_prevUOffset = 0.0f;
     float m_prevVOffset = 0.0f;
     std::uint32_t m_advanceFrame = ~0u;

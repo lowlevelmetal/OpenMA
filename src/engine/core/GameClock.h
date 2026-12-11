@@ -114,6 +114,12 @@ public:
     // when a frame ran early).
     double accumulated() const { return m_accumulated; }
 
+    // Blocking work inside the last game frame (a modal dialog's own frames,
+    // which read the frame clock as the game frame's reading plus the real
+    // time since) took the clock up to `reading`: the virtual clock goes on
+    // from there, so that the timer never sees it step back.
+    void resumeAt(double reading);
+
     // Starts again: no time accumulated, no frame due, the virtual clock at 0.
     void reset();
 

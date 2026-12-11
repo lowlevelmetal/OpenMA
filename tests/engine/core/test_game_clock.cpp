@@ -227,3 +227,18 @@ TEST(GameClock, LockstepRunsOneGameFramePerDrawnFrame) {
         EXPECT_EQ(clock.advance(F * 0.7), 1);
     }
 }
+
+// Blocking work inside a game frame (a modal dialog's own frames) read the
+// clock past the virtual one: the next game frame goes on from that reading,
+// one cadence step later, never back; a reading behind it changes nothing.
+TEST(GameClock, ResumesAfterBlockingWork) {
+    GameClock clock;
+    clock.advance(F);
+    const double first = clock.beginGameFrame();
+    clock.resumeAt(first + 5.0);
+    EXPECT_EQ(clock.now(), first + 5.0);
+    clock.advance(F);
+    EXPECT_EQ(clock.beginGameFrame(), first + 5.0 + F);
+    clock.resumeAt(1.0);
+    EXPECT_EQ(clock.now(), first + 5.0 + F);
+}

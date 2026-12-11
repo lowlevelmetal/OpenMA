@@ -169,7 +169,7 @@ retail test plays all 30 animations of the Cougar through the node.
 | `getInterface` | slot 10 `0x000566e0` | verified | 3 |
 | `setPosition`, `setRotation` | slots 12, 13 `0x00056710`, `0x00056730` | verified | SceneNode's, then the camera's slot 1 / slot 2 (with the node's rotation) |
 | `computeWorldMatrix` | slot 35 `0x00056970` | verified | SceneNode's; each enabled controller's slot 4: false erases the list entry (no Release, the count kept), true MarkDirty once |
-| `beginView` | slot 47 `0x00056790 CameraNode::BeginView` | deviation | the local position (slot 1) and rotation (slot 2), renderer slot 36; OpenMA (frame rate): below alpha 1, when the node is not dirty, the blended world matrix instead, put back by EndView |
+| `beginView` | slot 47 `0x00056790 CameraNode::BeginView` | deviation | the local position (slot 1) and rotation (slot 2), renderer slot 36; OpenMA (frame rate): below alpha 1, unless the position or rotation was set since the world matrix was computed (SetPosition, SetRotation, LookAt; not the dirty flag, which a controller keeps set: docs/framerate.md 3.2), the blended world matrix instead, put back by EndView |
 | `endView`, `applyControllers` | slot 48 `0x00056900` (a copy of), `0x000568c0 CameraNode::ApplyControllers` | verified | each enabled controller's slot 5 with the camera; true |
 | `setLens`, `setViewport`, `screenToRay`, `worldToScreen` | `0x00056750`, `0x00056760`, `0x00056770`, `0x00056780` | verified | jumps to the camera's slots 4, 5, 13, 14 |
 | `lookAt` | `0x00056850 CameraNode::LookAt` | verified | read in assembly: (target - position) as floats, up (0, 1, 0), SetPosDir (`0x001f55a0`) on the rotation, the camera's slot 2; not dirty |
@@ -306,9 +306,11 @@ of the game frame its changes belong to (tests/engine/scene
 `SwitchNodes.ANewlySelectedChildIsDrawnFromWhereItIsNow`). A select made in
 a game frame before its scene update starts the child where the frame
 starts, and the update's move is blended from there. A select made after the
-scene update, as the prepare pass's SelectLOD is, belongs to the next game
-frame: until that frame the drawn frames show the new child at its game-frame
-matrix, up to one game frame's move ahead of its blended carrier. That is
+scene update, as the prepare pass's SelectLOD is, comes after the update's
+move (the game frame ends after all of it, App::gameFrame): the new child
+starts at its game-frame matrix, and until the next game frame the drawn
+frames show it there, up to one game frame's move ahead of its blended
+carrier. That is
 left as it is: of the 2210 `.node` files in the retail packages only four
 have a SWITCH, the people's LOD switches at 100 units, where one game frame
 of a person's run is a pixel or two.

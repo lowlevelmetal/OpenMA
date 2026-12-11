@@ -95,7 +95,9 @@ public:
     // MA 0x0004b670 SceneMgr::AddToScene: SetDynamic on the tree, then a
     // child of the root. The second argument is not used.
     bool addToScene(SceneNode* node, std::uint32_t unused, bool dynamic);
-    // MA 0x0004b6a0 SceneMgr::Update
+    // MA 0x0004b6a0 SceneMgr::Update. OpenMA (frame rate): it does not end
+    // the blending's game frame; the frame driver does, after the whole game
+    // frame (SceneNode::finishGameFrame).
     bool update(std::uint32_t dtMs);
     // MA 0x0004b840 SceneMgr::Render
     void render();
