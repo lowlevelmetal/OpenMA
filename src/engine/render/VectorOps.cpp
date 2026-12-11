@@ -31,6 +31,21 @@ void vec3RotateX(const Vec3& in, float angle, Vec3& out) {
     out.z = static_cast<float>(z);
 }
 
+// MA 0x00037d00 Vec3::RotateY (the plan files it with core; it is the
+// renderer translation unit's like RotateX): the products of the input
+// (c z, s x, s z, c x) unrounded, x' = s z + c x and z' = c z - s x stored.
+void vec3RotateY(const Vec3& in, float angle, Vec3& out) {
+    float s = 0.0f;
+    float c = 0.0f;
+    math::sinCos(angle, &s, &c); // MA 0x001f5dc0
+    const X87 y = in.y;
+    const X87 z = static_cast<X87>(c) * in.z - static_cast<X87>(s) * in.x;
+    const X87 x = static_cast<X87>(s) * in.z + static_cast<X87>(c) * in.x;
+    out.x = static_cast<float>(x);
+    out.y = static_cast<float>(y);
+    out.z = static_cast<float>(z);
+}
+
 // MA 0x00038180 Matrix4::SetIdentity
 void setIdentity(Mat44& m) {
     m = Mat44::identity();

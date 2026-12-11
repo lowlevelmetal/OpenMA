@@ -33,10 +33,6 @@ class MAAIBrain; // G11
 
 namespace ma::game::pendingG30 {
 
-// --- G11: the AI brain --------------------------------------------------------------------
-// MAAIBrain +0x84 (MA 0x0018a230 MAAIBrain::MAAIBrain, unit G11): whether
-// the brain is alerted. Neutral: false.
-bool AIBrain_IsAlerted(MAAIBrain* brain);
 
 // --- G18: MAEnvironment --------------------------------------------------------------------
 // MA 0x000d4ee0 MAEnvironment::Get (0x387d00; MA 0x000d6e60 its
@@ -55,15 +51,9 @@ void* DecalMgr_StampConforming(void* decalMgr, const Ray& ray, engine::MoeEntity
 // 0x00387d34: the terrain entity (MA 0x000debc0 MATerrain::MATerrain, unit
 // G17). Neutral: none.
 engine::MoeEntity* TerrainEntity();
-// MA 0x0018d870 (unnamed; in unit G11's range): the decal's node (+4), when
-// it has one, made visible or hidden (SceneNode::SetVisible(on, 1)).
-void ShadowDecal_SetVisible(void* decal, bool visible);
 // The decal's slot 2 (+0x08; the conforming decal DecalMgr::StampConforming
 // makes, ConformingTerrainDecal, MA 0x00196610, unit G09): its position
 // (+0x10) set to the ray origin again and its node marked dirty.
 void ShadowDecal_Place(void* decal, const Vec3& origin);
-// MA 0x0018d890 (unnamed; in unit G11's range): the decal's node, when it has
-// one, through its render-item interface (+0x160) slot 1.
-void ShadowDecal_Draw(void* decal);
 
 } // namespace ma::game::pendingG30

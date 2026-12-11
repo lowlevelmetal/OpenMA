@@ -33,10 +33,6 @@ void MACorporal_SetFlag19(MoeEntity* /*corporal*/, bool /*on*/) {
     MA_PENDING(0x000c6c90, "MACorporal +0x9c bit 19 (0xc6c90)");
 }
 
-float MAAIBrain_Radius(const MAAIBrain* /*brain*/) {
-    MA_PENDING(0x0018a230, "MAAIBrain +0x188");
-    return {};
-}
 
 bool MAMech_Slot58(MoeEntity* /*mech*/) {
     MA_PENDING(0x000f3cd0, "MAMech slot 58 (+0xe8)");

@@ -4,6 +4,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "game/ai/MAAIBrain.h"
 #include "game/mech/MAMover.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -131,8 +132,8 @@ bool MAGameState::isNearActiveCamera(MoeEntity* entity, float radius) {
         if (MAAIBrain* brain = mover->brain()) { // slot 42 (+0xa8)
             // Widened only when the brain's radius is greater (ordered); the
             // slot is asked again for the value.
-            if (pending::MAAIBrain_Radius(brain) > radius)
-                radius = pending::MAAIBrain_Radius(mover->brain());
+            if (brain->m_radius > radius) // MAAIBrain +0x188
+                radius = mover->brain()->m_radius;
         }
     }
     if (!pending::CameraManager_Exists())

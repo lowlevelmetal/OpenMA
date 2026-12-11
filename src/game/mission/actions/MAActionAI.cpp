@@ -1,6 +1,7 @@
 #include "game/mission/actions/MAActionAI.h"
 
 #include "engine/moe/MoeEntitySet.h"
+#include "game/ai/MAAIBrain.h"
 #include "game/mech/MAMover.h"
 #include "game/mission/actions/ActionClassIds.h"
 #include "game/mission/actions/G29Pending.h"
@@ -71,8 +72,8 @@ void MAActionAI::apply(MoeEntity* target) {
     }
     if (target->isKindOf(action_ids::MAMover())) {
         MAAIBrain* brain = static_cast<MAMover*>(target)->brain(); // slot 42 (+0xa8)
-        if (brain != nullptr && pendingG29::MAAIBrain_AiEnabled(brain) != m_enable)
-            pendingG29::MAAIBrain_SetAiEnabled(brain, m_enable);
+        if (brain != nullptr && brain->m_awake != m_enable) // MAAIBrain +0x84
+            brain->m_awake = m_enable;
         return;
     }
     if (target->isKindOf(action_ids::MATrigger()))

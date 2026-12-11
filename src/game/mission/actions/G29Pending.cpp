@@ -9,16 +9,6 @@ namespace ma::game::pendingG29 {
 
 using engine::MoeEntity;
 
-// --- G11 -----------------------------------------------------------------------------------
-
-bool MAAIBrain_AiEnabled(MAAIBrain* /*brain*/) {
-    MA_PENDING(0x0018a230, "MAAIBrain +0x84 (AI enabled)");
-    return false;
-}
-
-void MAAIBrain_SetAiEnabled(MAAIBrain* /*brain*/, bool /*enabled*/) {
-    MA_PENDING(0x0018a230, "MAAIBrain +0x84 (AI enabled), written");
-}
 
 // --- G05 -----------------------------------------------------------------------------------
 

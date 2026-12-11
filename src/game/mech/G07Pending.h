@@ -95,14 +95,6 @@ float MATurret_engageRadius(const engine::MoeEntity* turret);
 // of zone-less ground and from being pushed (a boat's, by its use).
 bool MATank_field8a5(const engine::MoeEntity* tank);
 
-// --- G11: the AI brain ---------------------------------------------------------------------------
-// MAAIBrain +0x84 (class of unit G11): the brain runs (MAMover's "AI
-// Enabled").
-void MAAIBrain_setEnabled(MAAIBrain* brain, bool enabled);
-// MA 0x0018ac50 MAAIBrain::NotifyAttacker(arg)
-void MAAIBrain_notifyAttacker(MAAIBrain* brain, std::uint32_t arg);
-// MAAIBrain +0x100: the brain's mode; 0 while pending.
-std::int32_t MAAIBrain_mode(const MAAIBrain* brain);
 
 // --- G17/E13: the terrain and its zones -------------------------------------------------------
 // MA 0x000de590 MATerrain::GetHeight(position): 0 while pending.

@@ -135,20 +135,6 @@ bool MATank_field8a5(const MoeEntity* /*tank*/) {
     return false;
 }
 
-// --- G11 -----------------------------------------------------------------------------------------
-
-void MAAIBrain_setEnabled(MAAIBrain* /*brain*/, bool /*enabled*/) {
-    MA_PENDING(0x0018a230, "MAAIBrain +0x84 (enabled)");
-}
-
-void MAAIBrain_notifyAttacker(MAAIBrain* /*brain*/, std::uint32_t /*arg*/) {
-    MA_PENDING(0x0018ac50, "MAAIBrain::NotifyAttacker");
-}
-
-std::int32_t MAAIBrain_mode(const MAAIBrain* /*brain*/) {
-    MA_PENDING(0x0018a230, "MAAIBrain +0x100 (mode)");
-    return 0;
-}
 
 // --- G17/E13 -------------------------------------------------------------------------------------
 

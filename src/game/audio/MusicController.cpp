@@ -7,6 +7,7 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/spatial/SDS.h"
+#include "game/ai/MAAIBrain.h"
 #include "game/audio/ChatterBox.h"
 #include "game/audio/G30Pending.h"
 #include "game/entity/MACorporal.h"
@@ -80,7 +81,7 @@ std::int32_t MusicController::threatWeight(void* object, engine::MoeEntity* vehi
     auto* mover = static_cast<MAMover*>(unit);
     if (mover->brain() == nullptr)
         return 0;
-    if (!pending::AIBrain_IsAlerted(mover->brain()))
+    if (!mover->brain()->m_awake) // MAAIBrain +0x84
         return 0;
     if (unit->isKindOf(engine::classId("MATank")))
         return 3;

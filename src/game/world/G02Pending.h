@@ -78,9 +78,6 @@ void MAPlayerHUD_Draw(MAPlayerHUD* hud);
 // --- G05, G08, G11: MACorporal's subclasses, weapons, brains --------------------------------------
 // MA 0x000c6c90 (G08): MACorporal +0x9c bit 19.
 void MACorporal_SetFlag19(MoeEntity* corporal, bool on);
-// MAAIBrain +0x188 (constructor MA 0x0018a230, unit G11): the radius
-// IsNearActiveCamera widens to (the brain is MAMover's slot 42).
-float MAAIBrain_Radius(const MAAIBrain* brain);
 // MAMech slot 58 (+0xe8).
 bool MAMech_Slot58(MoeEntity* mech);
 // MAMech (MA 0x000f3cd0 MAMech::MAMech): the armour (+0x1e4; null while

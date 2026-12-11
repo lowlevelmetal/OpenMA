@@ -8,6 +8,7 @@
 #include "engine/physics/MoePhysicsBody.h"
 #include "engine/render/MaterialRenderState.h"
 #include "engine/scene/SceneNode.h"
+#include "game/ai/MAAIBrain.h"
 #include "game/audio/ChatterBox.h"
 #include "game/mech/G07Pending.h"
 #include "game/mech/MAPhysicsBody.h"
@@ -262,7 +263,7 @@ bool MAMover::activate() {
     if (!MACorporal::activate()) // MA 0x000eeb20
         return false;
     if (brain() != nullptr)
-        pending::MAAIBrain_setEnabled(brain(), (m_moverFlags & mf::AiEnabled) != 0);
+        brain()->m_awake = (m_moverFlags & mf::AiEnabled) != 0; // MAAIBrain +0x84
     if (m_nation != 5 && m_nation != 0)
         trackEntityUid(MAGameState::get(), m_uid); // MA 0x000cbff0
     if (isExactly(classId("MATurret")))
@@ -323,7 +324,7 @@ void MAMover::postDamage(const engine::MoeMsg& msg) {
     if (sender != nullptr && sender->isKindOf(classId("MAProjectile"))) {
         m_cloakAlpha = kCloakHitAlpha;
         if (ai != nullptr)
-            pending::MAAIBrain_notifyAttacker(ai, pending::MAProjectile_field228(sender));
+            ai->notifyAttacker(pending::MAProjectile_field228(sender)); // MA 0x0018ac50
     }
     pushOffBlocker(sender);
     MACorporal::postDamage(msg);

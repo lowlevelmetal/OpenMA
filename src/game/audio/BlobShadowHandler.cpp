@@ -7,10 +7,22 @@
 #include "engine/render/mgD3DRenderer.h"
 #include "engine/render/mgMaterialBase.h"
 #include "engine/scene/SceneNode.h"
+#include "game/ai/DecalBase.h"
 #include "game/audio/G30Pending.h"
 #include "game/entity/MACorporal.h"
 
 namespace ma::game {
+
+namespace {
+
+// The blob shadow's decal (MACorporal +0x184): a conforming decal of unit
+// G09, whose base is the decals' DecalBase (vtable 0x0031185c, unit G11)
+// at its start.
+DecalBase* decalOf(void* decal) {
+    return static_cast<DecalBase*>(decal);
+}
+
+} // namespace
 
 namespace pending = pendingG30;
 
@@ -62,7 +74,7 @@ bool BlobShadowHandler::handleShadow(engine::SceneNode* node, const Vec3& lightD
     if (technique != engine::SceneRenderer::kProjectedShadow) {
         // Another technique: the corporal's decal hidden.
         if (corporal != nullptr && corporal->shadowDecal() != nullptr)
-            pending::ShadowDecal_SetVisible(corporal->shadowDecal(), false); // MA 0x0018d870
+            decalOf(corporal->shadowDecal())->setVisible(false); // MA 0x0018d870
         return false;
     }
     // The original asks whether the owner is an MACorporal and ignores the
@@ -93,10 +105,10 @@ bool BlobShadowHandler::handleShadow(engine::SceneNode* node, const Vec3& lightD
             return true;
         corporal->setShadowDecal(decal);
     }
-    pending::ShadowDecal_SetVisible(decal, true); // MA 0x0018d870
-    pending::ShadowDecal_Place(decal, origin);    // the decal's slot 2 (+0x08, MA 0x00196610)
-    pending::ShadowDecal_Draw(decal);             // MA 0x0018d890
-    pending::ShadowDecal_SetVisible(decal, false);
+    decalOf(decal)->setVisible(true);          // MA 0x0018d870
+    pending::ShadowDecal_Place(decal, origin); // the decal's slot 2 (+0x08, MA 0x00196610)
+    decalOf(decal)->draw();                    // MA 0x0018d890
+    decalOf(decal)->setVisible(false);
     return true;
 }
 

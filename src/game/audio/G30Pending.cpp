@@ -6,12 +6,6 @@
 
 namespace ma::game::pendingG30 {
 
-// --- G11 ---------------------------------------------------------------------------
-
-bool AIBrain_IsAlerted(MAAIBrain* /*brain*/) {
-    MA_PENDING(0x0018a230, "MAAIBrain +0x84 (alerted)");
-    return false;
-}
 
 // --- G18 ---------------------------------------------------------------------------
 
@@ -43,16 +37,8 @@ engine::MoeEntity* TerrainEntity() {
     return nullptr;
 }
 
-void ShadowDecal_SetVisible(void* /*decal*/, bool /*visible*/) {
-    MA_PENDING(0x0018d870, "decal: its node's SetVisible");
-}
-
 void ShadowDecal_Place(void* /*decal*/, const Vec3& /*origin*/) {
     MA_PENDING(0x00196610, "ConformingTerrainDecal slot 2 (+0x08, placed again)");
-}
-
-void ShadowDecal_Draw(void* /*decal*/) {
-    MA_PENDING(0x0018d890, "decal: its node's render item, slot 1");
 }
 
 } // namespace ma::game::pendingG30
