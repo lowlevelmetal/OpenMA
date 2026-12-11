@@ -16,7 +16,7 @@ check box.
 | `src/game/gui/MAComponentCycleSelection.h/.cpp` | 226 / 333 | P | 0x000a6c90-0x000a6f11, 0x000a7030-0x000a70e5, 0x000a7140-0x000a7467, 0x000a7570-0x000a77e7, 0x000a7840-0x000a7bea, 0x000a7ca0-0x000a7d47, 0x000a7da0-0x000a7e53, vtables 0x2f50c8, 0x2f5218, 0x2f5388 |
 | `src/game/gui/MAComponentCycleArrow.h/.cpp` | 143 / 173 | P | 0x000ad590-0x000ad878, 0x000ad950-0x000adbc0, 0x000b7080-0x000b7354, 0x000b7450-0x000b75b4, vtables 0x2f60b0, 0x2f7590 |
 | `src/game/gui/MAComponentSlider.h/.cpp` | 220 / 432 | P | 0x000a7e60-0x000a8158, 0x000a82b0-0x000a83d1, 0x000a8460-0x000a8606, 0x000a8880-0x000a914d, 0x000a9400-0x000a992a, 0x000a9c10-0x000aa1dd, vtables 0x2f56e0, 0x2f54e8 |
-| `src/game/gui/MAComponentList.h/.cpp` | 207 / 404 | P | 0x000aa1e0-0x000ac7cf, vtable 0x2f5db0 |
+| `src/game/gui/MAComponentList.h/.cpp` | 209 / 405 | P | 0x000aa1e0-0x000ac7cf, vtable 0x2f5db0 |
 | `src/game/gui/MAComponentCheck.h/.cpp` | 102 / 144 | P | 0x000ac7d0-0x000ac8b6, 0x000ac9b0-0x000accde, 0x000ad040-0x000ad583, 0x000a8d40, vtable 0x2f5fc8 |
 | `src/game/gui/RegisterG35.cpp`, `G35.regunit` | 47 / 1 | P | 0x00234d80-0x00234e73, 0x00235000-0x00235013, 0x00235040-0x00235093 |
 | `src/game/gui/G35Pending.h/.cpp` | 77 / 64 | O | the pending stubs (PLAN 4.7) |
@@ -258,7 +258,7 @@ checked. Nothing depends on FSIN/FCOS/FPATAN.
 | `drawCell` | `0x000aa2d0` (assembly) | verified | x87: the icon colour's bytes the low bytes of ftol(v[3..0] x 255.0f); icon (texture slot 3 size) centred, the row's height square unless +0x140 is clear; the highlight behind the rest; the text in the given colour, the writer's colour restored |
 | (same) | | deviation | no text drawn without a writer (the original calls through null) |
 | `drawRow`, `drawRows`, `clampForDraw`, `render` | `0x000aa5a0`, `0x000aa680`, `0x000aa7d0` | verified | a row without cells takes no height; the selected row in the rows' colour unless +0x142 is clear; in the editor's form mode two outlines (0x00 0xff 0xff 0x80, the second inset by 2 at the top left only) |
-| `update` | slot 14: `0x0008b690` (GoGuiComponent's) | openma | frame-rate split: the clamps of 0x000aa680 at the end of update for a drawn list |
+| `update` | slot 14: `0x0008b690` (shared with MAComponentHealth::Update: GoGuiComponent's `0x00011690` as a bool) | openma | frame-rate split: the clamps of 0x000aa680 at the end of update for a drawn list |
 | (replaced) | `0x000aaaf0`, `0x000aad50`, `0x000aad90`, `0x000aae10`, `0x000aae40`, `0x000aaf70`, `0x000aaff0`, `0x000ab050`, `0x000ab140`, `0x000ab220`, `0x000ab2af`, `0x000ab2d0`, `0x000ab3fb`, `0x000ab430`, `0x000ab4c0`, `0x000abbf0`, `0x000abc50`, `0x000abd80`, `0x000abdb0`, `0x000abe40`, `0x000ac010`, `0x000ac2d0`, `0x000ac3fb`, `0x000ac4b0` | verified | STLport vector and wstring code: std::vector, std::u16string |
 
 ### MAComponentCheck

@@ -23,8 +23,9 @@
 // (no rows above the first when all fit) and drops a selection past the last
 // row, which the screens read in game frames; OpenMA does that at the end of
 // update for a list the form draws (MAComponent::isDrawnByForm), and Render
-// (drawn frames) draws with the same values. Slot 14 is GoGuiComponent's in
-// the original (MA 0x0008b690).
+// (drawn frames) draws with the same values. The original's slot 14 is the
+// shared body MA 0x0008b690 (MAComponentHealth::Update's), which answers
+// GoGuiComponent's Update (MA 0x00011690) as a bool.
 
 #include "game/gui/MAComponent.h"
 
@@ -98,8 +99,9 @@ public:
     // in the editor's form mode two outlines only; else the header row (when
     // shown) and the rows from the first shown that fit.
     bool render() override;
-    // slot 14 (+0x38): OpenMA (the original's is GoGuiComponent's, MA
-    // 0x0008b690): GoGuiComponent's, then Render's clamps (see above).
+    // slot 14 (+0x38): OpenMA (the original's is the shared MA 0x0008b690,
+    // GoGuiComponent's MA 0x00011690 as a bool): GoGuiComponent's, then
+    // Render's clamps (see above).
     bool update() override;
     // slot 15 (+0x3c) MA 0x000aa240 MAComponentList::GetHelpText.
     const char* helpText() const override { return "Displays a list of items (supports multiple columns)"; }

@@ -392,7 +392,8 @@ bool MAComponentList::render() {
     return true;
 }
 
-// OpenMA (slot 14; the original's MA 0x0008b690 is GoGuiComponent's Update)
+// OpenMA (slot 14; the original's is the shared MA 0x0008b690, which answers
+// GoGuiComponent's Update, MA 0x00011690)
 bool MAComponentList::update() {
     if (!GoGuiComponent::update())
         return false;
