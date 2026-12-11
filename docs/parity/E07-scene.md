@@ -13,7 +13,7 @@ Maps: `local/re/maps/scene.md` 1-4, `vtables.md` 7.1, `census.md` 4.10.
 
 | File | Lines | Class | Covers |
 | --- | --- | --- | --- |
-| `src/engine/scene/SceneNode.h/.cpp` | 413 / 1040 | M | SceneNodeBase and SceneNode (P); the frame-rate blend (O) |
+| `src/engine/scene/SceneNode.h/.cpp` | 444 / 1068 | M | SceneNodeBase and SceneNode (P); the frame-rate blend (O) |
 | `src/engine/scene/RootNode.h/.cpp` | 42 / 40 | P | RootNode |
 | `src/engine/scene/SceneNodeFactory.h/.cpp` | 79 / 214 | P | SceneNodeFactory, `.node` loading |
 | `src/engine/scene/SceneMgr.h/.cpp` | 206 / 401 | P | SceneMgr, SceneMgrObserver, SceneRenderer::RenderViews (0x501b0) |
@@ -58,7 +58,7 @@ SceneNode::Unlink` (SceneNode slot 3).
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `SceneNode::SceneNode` | `0x0004e440 SceneNode::SceneNode` | verified | type 2, flags 0x653f, `Transform::SetIdentityEuler`, scale and world scale 1, world identity; the two render states (E05's constructor); the embedded world sphere is E18's `SphereVolume` (`0x001fa8d0` SphereVolumeDefault) |
+| `SceneNode::SceneNode` | `0x0004e440 SceneNode::SceneNode` | verified | type 2, flags 0x653f, `Transform::SetIdentityEuler`, scale and world scale 1, world identity; the two render states (E05's constructor); the embedded world sphere is E18's `SphereVolume` (`0x001fa8d0` SphereVolumeDefault). OpenMA: the node's creation order (`serial`), which the render queue's sorts compare where the original compares node addresses (E08) |
 | `SceneNodeBase::~SceneNodeBase` | `0x0004e110`, `0x0004e160` (deleting) | verified | the children are not freed |
 | `SceneNode::~SceneNode` | `0x0004e180`, `0x0004e2d0` (deleting), `0x0004e260` (the Subject's thunk) | verified | Destroyed (2) to the observers, then the volume freed; no detach, no children freed |
 | `SceneNode::operator new` | `0x0004b5c0 SceneNode::operator new` | deviation | the "SceneMgr\SceneNode" heap is created on first use with flag 0x1000 (E01's `mem::createHeap`); the memory is the C++ allocator's |

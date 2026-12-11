@@ -164,15 +164,22 @@ While an input recording plays back (`OPENMA_DEBUG_INPUT_PLAYBACK`, the
 original's /Si switch, which replaces the frame clock with the recording's)
 the clock runs in lockstep: every drawn frame runs exactly one game frame,
 whatever real time passed, as the original ran one recorded frame per
-presented picture. A playback then reaches the same game frame at the same
-drawn frame on any machine and backend, however slowly the frames are drawn
-(screenshots being saved, a slower backend), and the game's other clocks
+presented picture. Lockstep starts with the first drawn frame, at every
+frame cap: the recorder reads its file when it is set, before the first
+`FrameClock::Now` decides the mode (`app::timing::playbackLockstep`), so the
+n-th drawn frame runs the n-th game frame and `OPENMA_DEBUG_SHOT_FRAMES`
+numbers the same pictures on every machine. A playback then reaches the same
+game frame at the same drawn frame on any machine and backend, however slowly
+the frames are drawn (screenshots being saved, a slower backend), and the
+game's other clocks
 follow the recording too: GetTickCount (`game::World::tickCount`, which
-seeds the game RNG) reads the recording's clock while one plays back.
-`OPENMA_DEBUG_GAME_TRACE` writes the game state of each game frame to compare
-two runs. What still follows real time in a playback is what followed it on
-the console: the sounds' playback (a sound event whose sample has ended starts
-its next one) and the movies. Under a synthetic display schedule
+seeds the game RNG) and Bink's clock, which decides when a movie's next frame
+is due (`engine::BinkMovie::setClockOverride`; on the console both read the
+performance counter behind the game's own clock), read the recording's clock
+while one plays back. `OPENMA_DEBUG_GAME_TRACE` writes the game state of each
+game frame to compare two runs. What still follows real time in a playback is
+the sounds' playback (a sound event whose sample has ended starts its next
+one), as it did on the console. Under a synthetic display schedule
 (`OPENMA_DEBUG_DISPLAY_RATE`, [framerate.md](framerate.md)) a playback does
 not run in lockstep: the schedule's frame times are the same in every run, so
 the game frames come at the same drawn frames all the same, and the

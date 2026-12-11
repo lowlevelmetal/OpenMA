@@ -19,6 +19,10 @@
 #include <optional>
 #include <string_view>
 
+namespace ma::input {
+class InputRecorder;
+}
+
 namespace ma::app::timing {
 
 // OpenMA debugging aid (not in MA, docs/framerate.md): a synthetic display
@@ -47,6 +51,20 @@ private:
     std::uint32_t m_state = 0x2545f491u;
     std::uint64_t m_frame = 0;
 };
+
+// OpenMA debugging aid (not in MA): whether the game screen's GameClock runs
+// in lockstep, one game frame per drawn frame (docs/architecture.md, "Frame
+// rate"). It does while an input recording plays back
+// (OPENMA_DEBUG_INPUT_PLAYBACK, the original's /Si), from the first drawn
+// frame on: the recorder has read its file (playbackActive) before the
+// first FrameClock::Now decides the mode, so the n-th drawn frame runs the
+// n-th game frame however long the machine takes to start, at every frame
+// cap. Not under a synthetic display schedule (OPENMA_DEBUG_DISPLAY_RATE,
+// `scheduled`): its frame times are the same in every run, so the game
+// frames come at the same drawn frames all the same, and the frame-rate
+// harness plays a recording back to blend the drawn frames between its game
+// frames at the schedule's rate.
+bool playbackLockstep(const input::InputRecorder& recorder, bool scheduled);
 
 // Whether OPENMA_DEBUG_TIMING or OPENMA_DEBUG_HITCHES is set (read once).
 bool enabled();

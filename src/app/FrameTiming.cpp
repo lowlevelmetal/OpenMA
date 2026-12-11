@@ -2,6 +2,7 @@
 #include "app/FrameTiming.h"
 
 #include "core/Log.h"
+#include "input/Recorder.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -139,6 +140,10 @@ double DisplaySchedule::next() {
         return 0.045;
     m_state = m_state * 1664525u + 1013904223u;
     return 0.002 + static_cast<double>((m_state >> 8) % 8000u) * 1e-6;
+}
+
+bool playbackLockstep(const input::InputRecorder& recorder, bool scheduled) {
+    return recorder.playbackActive() && !scheduled;
 }
 
 bool enabled() { return timingOn() || hitchesOn(); }

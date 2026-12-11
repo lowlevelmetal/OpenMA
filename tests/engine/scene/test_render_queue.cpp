@@ -13,7 +13,9 @@
 
 #include <gtest/gtest.h>
 
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -28,12 +30,14 @@ const void* fakeKey(std::uintptr_t value) {
     return reinterpret_cast<const void*>(value);
 }
 
+// The fake keys stand for meshes made in the order of their values.
 RenderQueueItem item(SceneNode* node, float distSq, std::int32_t meshCount = 100, const void* key = nullptr) {
     RenderQueueItem i;
     i.node = node;
     i.distSq = distSq;
     i.meshCount = meshCount;
     i.key = key;
+    i.keySerial = reinterpret_cast<std::uintptr_t>(key);
     return i;
 }
 
@@ -62,20 +66,26 @@ TEST(RenderQueue, ConstructorDefaults) {
     EXPECT_GE(queue.transparentItems().capacity(), 256u);
 }
 
-// MA 0x0005a2a0, 0x0005a320, 0x0005a3d0: the three comparisons.
+// MA 0x0005a2a0, 0x0005a320, 0x0005a3d0: the three comparisons. Where the
+// original compares addresses (a node's, a mesh's), OpenMA compares the
+// order they were made in (SceneNode::serial, mgMesh::serial), the same in
+// every run.
 TEST(RenderQueue, TheStrategiesCompareAsTheOriginal) {
-    SceneNode low;
-    SceneNode high;
-    SceneNode* lo = &low < &high ? &low : &high;
-    SceneNode* hi = &low < &high ? &high : &low;
+    SceneNode older;
+    SceneNode newer;
+    ASSERT_LT(older.serial(), newer.serial());
+    SceneNode* lo = &older;
+    SceneNode* hi = &newer;
     EXPECT_TRUE(FrontToBackSort::before(item(hi, 1), item(lo, 2)));
     EXPECT_FALSE(FrontToBackSort::before(item(hi, 2), item(lo, 2)));
-    // Back to front: farther first; within 0.001 the higher address first.
+    // Back to front: farther first; within 0.001 the higher address first
+    // (OpenMA: the node made later).
     EXPECT_TRUE(BackToFrontSort::before(item(lo, 3), item(hi, 2)));
     EXPECT_TRUE(BackToFrontSort::before(item(hi, 2.0f), item(lo, 2.0005f)));
     EXPECT_FALSE(BackToFrontSort::before(item(lo, 2.0005f), item(hi, 2.0f)));
     EXPECT_TRUE(BackToFrontSort::before(item(lo, 2.002f), item(hi, 2.0f)));
-    // By mesh: the count (signed), the first mesh's address, the distance.
+    // By mesh: the count (signed), the first mesh's address (OpenMA: the
+    // order the meshes were made in), the distance.
     EXPECT_TRUE(ByMeshSort::before(item(lo, 9, 1, fakeKey(0x20)), item(lo, 1, 2, fakeKey(0x10))));
     EXPECT_TRUE(ByMeshSort::before(item(lo, 9, 1, fakeKey(0x10)), item(lo, 1, 1, fakeKey(0x20))));
     EXPECT_TRUE(ByMeshSort::before(item(lo, 1, 1, fakeKey(0x10)), item(lo, 9, 1, fakeKey(0x10))));
@@ -121,6 +131,7 @@ TEST(RenderQueue, SubmitMeasuresTheSquaredDistance) {
     EXPECT_EQ(queue.opaqueItems()[0].distSq, 25.0f);
     EXPECT_EQ(queue.opaqueItems()[0].meshCount, 100);
     EXPECT_EQ(queue.opaqueItems()[0].key, nullptr);
+    EXPECT_EQ(queue.opaqueItems()[0].keySerial, 0u);
     auto* object = new Object3D(nullptr);
     mgMesh* first = new IndexedTriangleListMesh(nullptr); // unit E04's, kept alive by the test
     mgMesh* second = new IndexedTriangleListMesh(nullptr);
@@ -133,6 +144,8 @@ TEST(RenderQueue, SubmitMeasuresTheSquaredDistance) {
     ASSERT_EQ(queue.opaqueItems().size(), 2u);
     EXPECT_EQ(queue.opaqueItems()[1].meshCount, 2);
     EXPECT_EQ(queue.opaqueItems()[1].key, first);
+    EXPECT_EQ(queue.opaqueItems()[1].keySerial, first->serial()); // OpenMA
+    EXPECT_LT(first->serial(), second->serial());
     EXPECT_EQ(queue.opaqueItems()[1].distSq, 14.0f);
     object->destroyTree();
 }
@@ -195,7 +208,7 @@ TEST(RenderQueue, FlushDrawsByMeshThenTheLightmapPassThenTheTerrain) {
 }
 
 // MA 0x000565b0 RenderQueue::FlushSortedAlpha: back to front, within 0.001
-// the higher node address first.
+// the higher node address first (OpenMA: the node made later).
 TEST(RenderQueue, FlushSortedAlphaDrawsBackToFront) {
     DrawLog log;
     RenderQueue queue(nullptr);
@@ -209,10 +222,30 @@ TEST(RenderQueue, FlushSortedAlphaDrawsBackToFront) {
     queue.addItem(item(&twinB, 20.0f));
     queue.addItem(item(&mid, 25));
     EXPECT_TRUE(queue.flushSortedAlpha());
-    const bool aHigher = std::greater<const SceneNode*>{}(&twinA, &twinB);
-    const std::string first = aHigher ? "render twinA" : "render twinB";
-    const std::string second = aHigher ? "render twinB" : "render twinA";
-    EXPECT_EQ(log.entries,
-              (std::vector<std::string>{"render far", "render mid", first, second, "render near"}));
+    EXPECT_EQ(log.entries, (std::vector<std::string>{"render far", "render mid", "render twinB", "render twinA",
+                                                     "render near"}));
     EXPECT_TRUE(queue.transparentItems().empty());
+}
+
+// OpenMA: the tie-break of the alpha list follows the order the nodes were
+// made in, wherever the allocator put them. It compared their addresses, as
+// the original does: an explosion's emitters share their effect's position,
+// and in two runs of one input recording their blending order changed with
+// the host's heap (docs/parity/E08-scene-rendering.md).
+TEST(RenderQueue, AlphaTiesDoNotDependOnAddresses) {
+    DrawLog log;
+    RenderQueue queue(nullptr);
+    std::array<std::optional<ItemNode>, 2> slots;
+    slots[1].emplace("first", &log); // made first, at the higher address
+    slots[0].emplace("second", &log);
+    ASSERT_GT(static_cast<SceneNode*>(&*slots[1]), static_cast<SceneNode*>(&*slots[0]));
+    for (std::optional<ItemNode>& node : slots)
+        node->transparent = true;
+    for (const bool firstAdded : {true, false}) {
+        log.entries.clear();
+        queue.addItem(item(&*slots[firstAdded ? 1 : 0], 20.0f));
+        queue.addItem(item(&*slots[firstAdded ? 0 : 1], 20.0004f));
+        EXPECT_TRUE(queue.flushSortedAlpha());
+        EXPECT_EQ(log.entries, (std::vector<std::string>{"render second", "render first"}));
+    }
 }

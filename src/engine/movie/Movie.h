@@ -9,11 +9,12 @@
 //
 // A movie is drawn through the 2D layer (Sprite2DMgr::drawTexturedRect) into
 // its rectangle, in its colour and blend mode. A Bink movie decodes into a
-// texture of its ImageType on Bink's own clock (real time; the video
-// module's player stands in for RAD's library, docs/parity/video.md); a
-// sprite movie steps its frames on the game clock (Timer's game time,
-// 0x00364610). Frame rate (PLAN 4.11): both update in game frames and draw
-// in drawn frames; a sprite movie's frame is the last game frame's.
+// texture of its ImageType on Bink's own clock (real time, see
+// BinkMovie::setClockOverride; the video module's player stands in for
+// RAD's library, docs/parity/video.md); a sprite movie steps its frames on
+// the game clock (Timer's game time, 0x00364610). Frame rate (PLAN 4.11):
+// both update in game frames and draw in drawn frames; a sprite movie's
+// frame is the last game frame's.
 //
 // Textures are unit E04's: while they are pending, a Bink movie fails to
 // open (it needs its texture) and a sprite movie's frames do not load.
@@ -22,7 +23,9 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -171,6 +174,25 @@ public:
     // 0 when the format is not one a movie can use.
     static std::uint32_t copyFormatFor(std::uint32_t imageFormat, std::uint32_t* openFlags);
 
+    // OpenMA: Bink's clock, the time BinkWait measures a movie's frames by
+    // (RADTimerRead, MA 0x002cde80: the console's performance counter in
+    // whole milliseconds, which never steps back; the game's own clock,
+    // MA 0x0001f070 Clock::Seconds behind FrameClock::Now, reads the same
+    // counter). OpenMA's is the process's steady clock, unless a clock set
+    // here gives a reading (seconds): then movies follow that. The game
+    // screen sets one that gives the input recording's frame clock while a
+    // recording plays back (OPENMA_DEBUG_INPUT_PLAYBACK), as GetTickCount
+    // does then (game::World::tickCount), so that a playback shows the same
+    // movie frames and ends its movies at the same game frames in every run
+    // and on every backend (a development aid: the original's Bink went on
+    // reading the counter during a /Si playback). A movie counts no time
+    // over an update in which the clock it reads changes. An empty function
+    // clears it.
+    using ClockOverride = std::function<std::optional<double>()>;
+    static void setClockOverride(ClockOverride clock);
+    // The clock update() reads now (seconds); `overridden` tells whose.
+    static double clockSeconds(bool* overridden = nullptr);
+
     // OpenMA: state for tests and the HUD.
     video::Movie* player() const { return m_bink.get(); }
     mgTexture* texture() const { return m_texture; }
@@ -180,6 +202,9 @@ public:
     const std::vector<std::uint32_t>& trackIds() const { return m_trackIds; }
     std::array<std::int32_t, 4> rect() const { return {m_x, m_y, m_w, m_h}; }
     bool decodesEveryUpdate() const { return m_decodeEveryUpdate; }
+    // OpenMA, for tests: plays on `player` without a texture (Open without
+    // the renderer's part).
+    void setPlayerForTest(std::unique_ptr<video::Movie> player);
 
 private:
     MovieManager* m_manager;                                     // +0x04
@@ -199,10 +224,12 @@ private:
     std::int32_t m_trackCount = 0;                               // +0x38
     std::array<std::uint16_t, 8> m_trackVolumes;                 // +0x3c
     std::array<std::uint8_t, 4> m_color{0x80, 0x80, 0x80, 0x80}; // +0x4c
-    // OpenMA: the track ids of the first pass (Bink keeps them), and the
-    // real time of the last update (Bink's clock).
+    // OpenMA: the track ids of the first pass (Bink keeps them), and Bink's
+    // clock at the last update (none yet after Open and Play) and whether it
+    // was the override's (setClockOverride).
     std::vector<std::uint32_t> m_trackIds;
-    double m_lastUpdateSeconds = -1.0;
+    std::optional<double> m_lastUpdateSeconds;
+    bool m_lastUpdateOverridden = false;
 };
 
 class SpriteMovie : public Movie {

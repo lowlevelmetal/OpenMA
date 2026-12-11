@@ -388,6 +388,14 @@ public:
     // previous matrix is that of its last update.
     void settlePreviousWorld();
 
+    // OpenMA: the order the scene nodes were made in (1 for the first one of
+    // the process). The render queue's sorts break a tie by it where the
+    // original compares the nodes' addresses (RenderQueue.h): the console's
+    // heap gave the same addresses in every run, the host's allocator does
+    // not, so the order of the effects drawn at the same distance changed
+    // from run to run.
+    std::uint64_t serial() const { return m_serial; }
+
     // The scene statistics (MA 0x0036839c, 0x003683a0, 0x003683a4), reset by
     // SceneMgr::ResetStats (MA 0x0004c620).
     struct Stats {
@@ -429,6 +437,8 @@ protected:
     float m_previousMove = 0.0f; // the distance moved in the game frame before the one m_previousWorld starts
     bool m_previousValid = false;
     bool m_worldComputed = false;
+    // OpenMA (serial())
+    std::uint64_t m_serial = 0;
 };
 
 } // namespace ma::engine

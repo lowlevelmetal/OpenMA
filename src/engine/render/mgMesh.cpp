@@ -53,8 +53,14 @@ void mgMesh::operator delete(void* p) noexcept {
     ::operator delete(p);
 }
 
+// OpenMA (serial()).
+std::uint64_t mgMesh::nextSerial() {
+    static std::uint64_t made = 0;
+    return ++made;
+}
+
 // MA 0x000416f0 (the list push MA 0x0003a050)
-mgMesh::mgMesh(MeshManager* manager) : CachedResource(manager), m_manager(manager) {
+mgMesh::mgMesh(MeshManager* manager) : CachedResource(manager), m_manager(manager), m_serial(nextSerial()) {
     if (manager != nullptr) // OpenMA: a mesh made without a manager (tests)
         m_node = manager->add(this);
 }

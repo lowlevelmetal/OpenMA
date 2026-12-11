@@ -10,8 +10,6 @@
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneShaders.h"
 
-#include <functional>
-
 namespace ma::engine {
 
 namespace {
@@ -67,11 +65,18 @@ BackToFrontSort::BackToFrontSort() {
 
 // MA 0x0005a320 BackToFrontSort::InsertStep (the comparison): the difference
 // is stored as a float before Math::Abs; within 0.001 (a double) the node
-// with the higher address goes first.
+// with the higher address goes first. OpenMA: the node made later goes first
+// (SceneNode::serial). The original's tie-break follows its heap, which gave
+// the same addresses in every run of the console; the host's allocator gives
+// other addresses in every run and on every backend, so the effects drawn at
+// one distance (an explosion's emitters share their sequencer's position)
+// blended in a different order each time. Which of two nodes the console's
+// heap put higher is not known in general: "made later" is an inference that
+// keeps the order the same in every run.
 bool BackToFrontSort::before(const RenderQueueItem& a, const RenderQueueItem& b) {
     const float diff = a.distSq - b.distSq;
     if (math::abs(diff) < kSameDistance)
-        return std::greater<const SceneNode*>{}(a.node, b.node);
+        return a.node->serial() > b.node->serial();
     return a.distSq > b.distSq;
 }
 
@@ -88,11 +93,14 @@ ByMeshSort::ByMeshSort() {
 // MA 0x0005a3d0 ByMeshSort::InsertStep (the comparison, also out of line as
 // MA 0x00059600): the mesh count
 // (signed), then the first mesh's address (unsigned), then the distance.
+// OpenMA: the first mesh's serial (mgMesh::serial, 0 for none, as the null
+// address is the lowest) in place of its address, for the reason
+// BackToFrontSort::before gives; the meshes still group as by address.
 bool ByMeshSort::before(const RenderQueueItem& a, const RenderQueueItem& b) {
     if (a.meshCount != b.meshCount)
         return a.meshCount < b.meshCount;
-    if (a.key != b.key)
-        return std::less<const void*>{}(a.key, b.key);
+    if (a.keySerial != b.keySerial)
+        return a.keySerial < b.keySerial;
     return a.distSq < b.distSq;
 }
 
@@ -150,8 +158,10 @@ void RenderQueue::submit(SceneNode* node, SceneNode* camera) {
         item.meshCount = static_cast<std::int32_t>(object->meshes().size());
         mgMesh* first = object->mesh(0);
         item.key = first;
-        if (first != nullptr)
-            first->release(); // slot 29
+        if (first != nullptr) {
+            item.keySerial = first->serial(); // OpenMA
+            first->release();                 // slot 29
+        }
     } else {
         item.meshCount = 100;
         item.key = nullptr;

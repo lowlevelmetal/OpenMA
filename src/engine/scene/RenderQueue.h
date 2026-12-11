@@ -31,6 +31,9 @@ struct RenderQueueItem {
     float distSq = 0.0f;        // +0x4 squared distance to the camera
     std::int32_t meshCount = 0; // +0x8 an Object3D's mesh count, 100 for other nodes
     const void* key = nullptr;  // +0xc an Object3D's first mesh (compared as an address), else null
+    // OpenMA: the key mesh's mgMesh::serial() (0 without one), which the "by
+    // mesh" sort compares in place of the address.
+    std::uint64_t keySerial = 0;
 };
 
 // The sort strategy (abstract base vtable 0x2ec0c0, one slot) and its name.
@@ -72,7 +75,8 @@ public:
 };
 
 // vtable 0x2ec0e8, "Back to front": farther first, ties within 0.001 by the
-// node's address.
+// node's address (OpenMA: by the order the nodes were made in, the later
+// first; see `before`).
 class BackToFrontSort final : public SortStrategy {
 public:
     // MA 0x000562b0 BackToFrontSort::BackToFrontSort
@@ -83,8 +87,8 @@ public:
     static bool before(const RenderQueueItem& a, const RenderQueueItem& b);
 };
 
-// vtable 0x2ec0fc, "By mesh": fewer meshes first, then by first mesh, then
-// nearer first.
+// vtable 0x2ec0fc, "By mesh": fewer meshes first, then by first mesh (its
+// address; OpenMA: the order the meshes were made in), then nearer first.
 class ByMeshSort final : public SortStrategy {
 public:
     // MA 0x00056330 ByMeshSort::ByMeshSort

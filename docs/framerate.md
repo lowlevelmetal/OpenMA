@@ -132,8 +132,8 @@ and the runs at different display rates are comparable frame for frame
 gamepads do not reach a playback from its first poll to its end
 (architecture.md, "Frame rate"), so the window's focus and a key held during
 the run change nothing. A playback otherwise
-runs in lockstep, one game frame per drawn frame at alpha 1 (architecture.md,
-"Frame rate"); under `OPENMA_DEBUG_DISPLAY_RATE` it does not: the schedule's
+runs in lockstep, one game frame per drawn frame at alpha 1, from the first
+drawn frame on (architecture.md, "Frame rate"); under `OPENMA_DEBUG_DISPLAY_RATE` it does not: the schedule's
 frame times are the same in every run, so they decide how many game frames
 each drawn frame runs, and the drawn frames between them are blended. A run
 of a recording on the real clock (without the variable) is in lockstep, so

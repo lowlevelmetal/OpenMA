@@ -19,6 +19,8 @@
 #include <bit>
 #include <chrono>
 #include <cstring>
+#include <optional>
+#include <utility>
 
 namespace ma::engine {
 
@@ -41,7 +43,10 @@ std::uint32_t unsignedOf(std::int32_t v) {
     return static_cast<std::uint32_t>(v);
 }
 
-// Bink's clock (OpenMA: the process's steady clock in seconds).
+// Bink's clock (BinkMovie::setClockOverride): the process's steady clock in
+// seconds, unless the override gives a reading.
+BinkMovie::ClockOverride g_clockOverride;
+
 double realSeconds() {
     using namespace std::chrono;
     return duration<double>(steady_clock::now().time_since_epoch()).count();
@@ -330,6 +335,7 @@ bool BinkMovie::close() {
     m_w = 0;
     m_y = 0;
     m_x = 0;
+    m_lastUpdateSeconds.reset(); // OpenMA: the next movie's clock starts afresh
     return true;
 }
 
@@ -375,7 +381,7 @@ bool BinkMovie::play(bool loop) {
     m_playing = true;
     m_looping = loop;
     m_bink->setLooping(loop);
-    m_lastUpdateSeconds = -1.0;
+    m_lastUpdateSeconds.reset();
     return true;
 }
 
@@ -491,16 +497,41 @@ bool BinkMovie::setVolume(std::int32_t volume) {
     return true;
 }
 
+// OpenMA (see the header).
+void BinkMovie::setClockOverride(ClockOverride clock) {
+    g_clockOverride = std::move(clock);
+}
+
+void BinkMovie::setPlayerForTest(std::unique_ptr<video::Movie> player) {
+    m_bink = std::move(player);
+    m_lastUpdateSeconds.reset();
+}
+
+// OpenMA: RADTimerRead's place (MA 0x002cde80), in seconds.
+double BinkMovie::clockSeconds(bool* overridden) {
+    std::optional<double> reading;
+    if (g_clockOverride)
+        reading = g_clockOverride();
+    if (overridden != nullptr)
+        *overridden = reading.has_value();
+    return reading.has_value() ? *reading : realSeconds();
+}
+
 // MA 0x00206d90 BinkMovie::Update
 bool BinkMovie::update() {
     if (m_bink == nullptr)
         return false;
     // Bink's clock: the time since the last update (OpenMA's player keeps
     // the movie's own clock; BinkWait, BinkDoFrame and BinkNextFrame are its
-    // advance, which decodes every frame that has become due).
-    const double now = realSeconds();
-    const double elapsed = m_lastUpdateSeconds < 0.0 ? 0.0 : now - m_lastUpdateSeconds;
+    // advance, which decodes every frame that has become due). Nothing when
+    // the clock read changed (setClockOverride), and never back.
+    bool overridden = false;
+    const double now = clockSeconds(&overridden);
+    double elapsed = 0.0;
+    if (m_lastUpdateSeconds.has_value() && overridden == m_lastUpdateOverridden)
+        elapsed = std::max(0.0, now - *m_lastUpdateSeconds);
     m_lastUpdateSeconds = now;
+    m_lastUpdateOverridden = overridden;
     bool decoded = false;
     if (m_decodeEveryUpdate) {
         if (!m_bink->paused())
