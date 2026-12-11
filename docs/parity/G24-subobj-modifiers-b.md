@@ -108,7 +108,7 @@ original 30 Hz shows; blending them belongs with the shader (unit G23).
 | `MAModSubObjPosRecoil::update` | `0x001510c0 MAModSubObjPosRecoil::Tick` (slot 7) | verified | x87: assembly read: the parent's tick 0x122570; triggered: SnapOut; else with ShouldRun false and recoiling: SnapInstant1 to the rest at once, else along -SnapTo normalized (0x37c50) by frameDt * SnapSpeed (x's step unrounded, y and z rounded), at the rest when 0x150e80(float(cur - rest), SnapTo) says so; the node takes the position when there is one |
 | `MAModSubObjPosRecoil::activate` | `0x001507b0 MAModSubObjPosRecoil::Reset` | verified | with a node, the rest and current position are its position |
 | `MAModSubObjPosRecoil::copyFrom` | `0x001509c0` | deviation | without keepIdentity: SnapTo, both speeds, both instants, BarrelBits; guard as above |
-| `MAModSubObjPosRecoil::isActiveNow` | `0x001509a0 MAModSubObjPosRecoil::Update` | verified | in the window: triggered; the window's answer returned |
+| `MAModSubObjPosRecoil::isActiveNow` | `0x001509a0 MAModSubObjPosRecoil::Update` | fixed | assembly read: in the window: triggered; true either way (AL is set to 1 before the branch). The first port returned the window's answer (unobservable: the callers drop it) |
 | `MAModSubObjPosRecoil::shouldRun` | `0x00150930 MAModSubObjPosRecoil::ShouldRun` | verified | an MACorporal target (IsKindOf 0x387df4): +0x108 bit 1 (fired this frame) and BarrelBits & (1 << (+0x10c & 31)); any other target or none: MAModSubObject's gate. Reads G04's MACorporal (accessors added) |
 | `MAModSubObjPosRecoil::saveProperties`, `loadProperties` | `0x00151250`, `0x00151630` | verified | SnapTo (vec3), SnapSpeed, SnapSpeed2 (float), SnapInstant1, SnapInstant2 (bool), BarrelBits (uint32) |
 | `MAModSubObjPosRecoil::signCrossed` | `0x00150e80` (named MAModSubObjPosRecoil::SignCrossed) | verified | x87: assembly read: (f*c + e*b) + d*a unrounded, true when <= 0 (NaN: false) |
@@ -118,7 +118,7 @@ original 30 Hz shows; blending them belongs with the shader (unit G23).
 | `MAModSubObjRotRecoil::update` | `0x00152ca0 MAModSubObjRotRecoil::Tick` | verified | x87: assembly read: the parent's tick 0x122570; triggered: SnapOut; else with ShouldRun false and recoiling: SnapInstant1 to the rest, else easeToward(rest, SnapSpeed), at the rest when Vector3::Length (0x37c20) of float(rest - cur) is below 0.0872665f or 0x151d60(rest - cur, -SnapTo); then ApplyAngles |
 | `MAModSubObjRotRecoil::activate`, `resetAngles` | `0x00151ac0 MAModSubObjRotRecoil::Reset` (also MAModSubObjRotSnap's slot 9, unit G23) | verified | the parent's; with a node, the rest angles are GetEuler of the node's own transform (radians) and the current angles copy them. `resetAngles` takes the fields so that G23's RotSnap can call the same function |
 | `MAModSubObjRotRecoil::copyFrom` | `0x00151dd0 MAModSubObjRotRecoil::CopyFrom` | deviation | without keepIdentity: SnapTo, both speeds, both instants, BarrelBits and the axis switches; guard as above |
-| `MAModSubObjRotRecoil::isActiveNow` | `0x00151db0 MAModSubObjRotRecoil::Update` | verified | in the window: triggered |
+| `MAModSubObjRotRecoil::isActiveNow` | `0x00151db0 MAModSubObjRotRecoil::Update` | fixed | assembly read: in the window: triggered; true either way, as the position recoil's (the first port returned the window's answer) |
 | `MAModSubObjRotRecoil::shouldRun` | `0x00151cf0 MAModSubObjRotRecoil::ShouldRun` | verified | as the position recoil's (BarrelBits at +0x114) |
 | `MAModSubObjRotRecoil::saveProperties`, `loadProperties` | `0x00152ea0`, `0x00153450` | verified | saved SnapTo, SnapSpeed, SnapSpeed2, BarrelBits, SnapInstant1, SnapInstant2, EnableX, EnableY, EnableZ; loaded SnapTo, the speeds, the instants, the axes, BarrelBits |
 | `MAModSubObjRotRecoil::applyAngles` | `0x001529d0 MAModSubObjRotRecoil::ApplyAngles` | verified | x87: assembly read: without a node false; GetEuler of a copy of the node's rotation; each enabled axis float(cur * 0.0174532924f); SetEuler2 on a fresh transform; slot 13. The rest angles are radians while SnapTo and the current angles are degrees: the original mixes the units (only a node at rest away from zero shows it) |
@@ -192,7 +192,8 @@ the exact form; the recoil ShouldRun on an MACorporal (fired bit, barrel
 index mod 32, BarrelBits 0x1f8c); the position recoil's snap out along
 SnapTo normalized (first step and the arrival on frame 10) and return, and
 the instant forms; the rotation recoil's Reset, trigger, snap, ApplyAngles
-with an axis disabled, and the return; the position snap and its return to
+with an axis disabled, and the return; both recoils' Update answering
+true in and out of the time window; the position snap and its return to
 the origin; the heat sink at Test Heat Percent (colour R 0xe0, G 0x4f, B 0,
 the pulse's clamp and sign flip, the unbinding outside the window); the
 alpha falloff's delayed, ping-pong and looping factor; both
@@ -208,5 +209,5 @@ binding check skips them).
 
 ## Summary
 
-66 rows (covering the 119 functions): verified 54, fixed 0, deviation 10,
+66 rows (covering the 119 functions): verified 52, fixed 2, deviation 10,
 inferred 0, open 0, openma 2; not ported 21 (editor); missing 4.

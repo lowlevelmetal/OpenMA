@@ -109,10 +109,9 @@ const char* MAModSubObjPosRecoil::targetLabel() const {
 
 // MA 0x001509a0 MAModSubObjPosRecoil::Update
 bool MAModSubObjPosRecoil::isActiveNow() {
-    const bool active = MAModSubObject::isActiveNow(); // MA 0x00122590
-    if (active)
+    if (MAModSubObject::isActiveNow()) // MA 0x00122590
         m_triggered = true;
-    return active;
+    return true;
 }
 
 // MA 0x00150930 MAModSubObjPosRecoil::ShouldRun

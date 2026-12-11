@@ -100,10 +100,9 @@ const char* MAModSubObjRotRecoil::targetLabel() const {
 
 // MA 0x00151db0 MAModSubObjRotRecoil::Update
 bool MAModSubObjRotRecoil::isActiveNow() {
-    const bool active = MAModSubObject::isActiveNow(); // MA 0x00122590
-    if (active)
+    if (MAModSubObject::isActiveNow()) // MA 0x00122590
         m_triggered = true;
-    return active;
+    return true;
 }
 
 // MA 0x00151cf0 MAModSubObjRotRecoil::ShouldRun

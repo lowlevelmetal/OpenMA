@@ -677,6 +677,36 @@ TEST(SubObjModifiersB, RotRecoilSnapsTheAnglesAndReturns) {
     EXPECT_EQ(m.current(), m.rest());
 }
 
+// MA 0x001509a0 and MA 0x00151db0 (Update): outside the time window the
+// recoil is not triggered, and the answer is true in and out of the window.
+TEST(SubObjModifiersB, RecoilUpdateAnswersTrue) {
+    setGameTime(3000);
+    step33();
+    SceneNode node;
+    MoeEntityLibrary lib;
+    PosRecoilProbe pos;
+    pos.join(lib);
+    pos.bindTo(&node);
+    RotRecoilProbe rot;
+    rot.join(lib);
+    rot.bindTo(&node);
+    for (MAModSubObject* m : {static_cast<MAModSubObject*>(&pos), static_cast<MAModSubObject*>(&rot)}) {
+        m->setTimingFlags(MoeEntityModifier::kUseStartTime);
+        m->setStartTime(100000);
+        ASSERT_TRUE(m->activate());
+        EXPECT_TRUE(m->isActiveNow());
+    }
+    EXPECT_FALSE(pos.triggered());
+    EXPECT_FALSE(rot.triggered());
+    for (MAModSubObject* m : {static_cast<MAModSubObject*>(&pos), static_cast<MAModSubObject*>(&rot)}) {
+        m->setStartTime(0);
+        ASSERT_TRUE(m->activate());
+        EXPECT_TRUE(m->isActiveNow());
+    }
+    EXPECT_TRUE(pos.triggered());
+    EXPECT_TRUE(rot.triggered());
+}
+
 // MA 0x00153f70 (Update: snap to SnapTo), MA 0x00153e30 (Tick: ease back to
 // +0xec, the parent's origin, within 0.0872665) and MA 0x00153ae0 (Reset).
 TEST(SubObjModifiersB, PosSnapSnapsAndEasesBackToTheOrigin) {

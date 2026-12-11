@@ -64,7 +64,8 @@ public:
     const char* targetLabel() const override;
     // slot 22: MA 0x00069c50 (the default help text, inherited).
     // slot 23 (+0x5c) MA 0x00151db0 MAModSubObjRotRecoil::Update: in the time
-    // window the modifier is triggered. Answers the window's answer.
+    // window the modifier is triggered. True either way (the window's
+    // answer is not returned).
     bool isActiveNow() override;
     // slot 24 (+0x60) MA 0x00151cf0 MAModSubObjRotRecoil::ShouldRun: for an
     // MACorporal target, whether it fired this frame (+0x108 bit 1) with a
