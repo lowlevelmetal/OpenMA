@@ -359,3 +359,28 @@ stub (`LoadLog_Record`); `LoadLog::records()` is where it appends.
 188 rows (covering the 181 functions and the body without a function):
 verified 155, fixed 0, deviation 29, inferred 0, open 0,
 openma 4; reassigned 1 (G20); missing 0.
+
+## Review
+
+An independent review re-read these functions with REA against the port
+(assembly where floats are stored or compared): 0x000e3110
+MACameraThird::UpdateView (every store, the three rays and the listener),
+0x000e2690 Activate, 0x000e41e0 MakeBlockersTransparent, 0x000e2ae0
+DebugCameraInput, 0x000e2f80 AddUserPitch, 0x000e3000 AddHeadingOffset,
+0x000e3bb0 ConfigureForMech (the viewport's width at +0x8), 0x000e25b0
+CopyFrom, 0x000e3f00 the constructor's values; 0x0013fcd0 RotateToward,
+0x001408d0 Update, 0x001400c0 ArmFadeOut, 0x001406e0 UpdateFadeIn,
+0x001407f0 UpdateFadeOut, 0x0013fac0 EnableView, 0x00140120 Activate,
+0x00140460 OnRemove, 0x0013ff30 DrawOwnerHUDMarkers, 0x00140cb0
+SaveProperties (the packed colour), 0x00141780 LoadProperties (the key
+order), the body 0x0013fff0 from its bytes; 0x0013dba0
+MACameraPan::UpdateView, 0x0013d440 Evaluate, 0x0013d580 SegmentLength,
+0x0013d660 ArcLength, 0x0013d6d0 ParamAtLength, 0x0013da50
+MoveAlongSpline, 0x0013d2e0 MoveToWaypoint, 0x0013cf70 DebugCameraInput,
+0x0013cec0 OnSubjectDestroyed, 0x0013e170 Activate (the basis);
+0x000e0bb0 MACameraSpiral::UpdateView, 0x000e1ad0
+MACameraFirst::UpdateView, 0x0013ed40 MACameraFree::Move; 0x000dceb0
+GetSlotViewport, 0x000dd110 DisablePlayerSlots, 0x000dd5a0
+GetNextPlayerCamera, 0x000dd640 SetPlayerCamera, 0x000dd7a0 RestoreSlot;
+0x00037d00 Vec3::RotateY; the six primary vtables (slots 0-31) and the
+constants they load. No difference from the verdicts above was found.
