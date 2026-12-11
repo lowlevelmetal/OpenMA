@@ -68,12 +68,22 @@ immediates 1e38f (0x7e967699), 5.0f (0x40a00000), 8100, 33, 0x200000d.
 
 Frame rate (PLAN 4.11): the emitters' updates run in game frames, untouched.
 Each particle keeps its drawn state of the previous game frame (captured as
-UpdateParticles reaches it, reset at birth) and the renderers draw
-`Particle::drawState(RenderItem::drawAlpha(), SceneNode::gameFrame())`: the
-last game frame's state exactly at alpha 1 (the Original mode) or when the
-particle was not updated in the last game frame (a paused game), otherwise
+UpdateParticles reaches it, reset at birth, with the game frame it was born
+in) and the renderers draw `Emitter::drawnParticle`, worked out once per
+drawing by `Emitter::drawnFrame(RenderItem::drawAlpha())`: the last game
+frame's state exactly at alpha 1 (the Original mode), otherwise
+`Particle::drawState(alpha, SceneNode::gameFrame())` (as it is when the
+particle was not updated in the last game frame, a paused game; else
 positions, sizes and rotations lerped and the colour bytes lerped and
-rounded. The frame driver ends the game frame after the whole game frame
+rounded), and with the effect's node (the sequencer's owner) drawn at
+alpha: a particle born in the last game frame, which has no state of the
+game frame before, is drawn where it is relative to the node (it moves with
+what emitted it over that game frame instead of showing up a game frame's
+move ahead of it: the Cougar's MD_Coolant_Glow sprites, docs/framerate.md
+3.11), and an attached particle (parameter 0x2a, which UpdateParticle moves
+with the effect) is drawn on the drawn node, so that it stays with the node
+when the node is drawn otherwise than its game frames' positions blended (a
+jump, a node drawn on its parent). The frame driver ends the game frame after the whole game frame
 (App::gameFrame), so a particle updated in the last game frame carries the
 `SceneNode::gameFrame()` before the drawing's. The type-1 emitter's nodes are
 scene nodes, blended by the scene: they follow their particles in the
@@ -219,7 +229,7 @@ frame (docs/framerate.md 3.10). Nothing in a game frame reads the blend.
 
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
-| `Particle::keepPrevious`, `resetPrevious`, `drawState` | none | openma | the frame-rate blend of the drawn state (see above) |
+| `Particle::keepPrevious`, `resetPrevious`, `drawState`, `bornFrame`; `Emitter::drawnFrame`, `drawnParticle` | none | openma | the frame-rate blend of the drawn state, newborn and attached particles drawn with the effect's drawn node (see above) |
 | `SceneNode::from` | none | openma | the cast the game's effect callers make |
 | `Emitter::addStat`, `setStat`, the null-sequencer guards | none | openma | an emitter or effect node made without a sequencer or manager (the unit tests) reads zeros and counts into nothing; the original always has one |
 

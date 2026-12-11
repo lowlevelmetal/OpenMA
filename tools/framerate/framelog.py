@@ -6,6 +6,8 @@
   framelog.py view <log>...                      the 'Mech's motion in the drawn view (camera-relative jitter)
   framelog.py pacing <log>...                    the drawn frames' real pacing and game frames per drawn frame
   framelog.py jumps <log>...                     the nodes drawn unblended (moves over the jump limits)
+  framelog.py parts <log>... [--match <text>]    the player vehicle's parts and particles in its drawn frame
+                                                 (logged with OPENMA_DEBUG_FRAME_LOG_PARTS): how evenly they move
 
 Options: --from <game frame> --to <game frame> limit the drawn frames looked at (default 1250-2400, the walk of
 the scenario tools/framerate/mkplay.py writes).
@@ -13,9 +15,12 @@ the scenario tools/framerate/mkplay.py writes).
 The log's lines (src/game/app/FrameLog.h):
   G <game frame> t=<ms> dt=<ms> ent=<hash>/<n> scene=<hash>/<n> rnd=<hash> moved=<n> jumps=<n> longest=<d>
     cam=<x y z> mech=<x y z>
-   J type=<t> name=<n> parent=<n> move=<d> from=<x y z> to=<x y z> rows=<a>/<b>     (one per unblended move)
+   J type=<t> name=<n> parent=<n> move=<d> from=<x y z> to=<x y z> rows=<a>/<b> drawn=on-parent|as-is
+                                                                      (one per unblended move)
   D <drawn frame> wall=<s> sim=<s> gf=<game frames> a=<alpha> views=<n> va=<alpha> cam=<x y z> fwd=<x y z>
     mech=<x y z> mfwd=<x y z> mview=<x y z> torso=<x y z> tfwd=<x y z>
+   N <serial>:<name> <x y z>                (a part, light or effect node, in the vehicle's drawn frame)
+   P <serial>:<effect>/<emitter> <id> <age> <x y z>   (a particle of an effect under the vehicle, the same)
 """
 import math
 import re
@@ -165,18 +170,76 @@ def jumps(paths, lo, hi):
         count = {}
         for gf, line in js:
             if lo <= gf <= hi:
-                key = ' '.join(line.split()[1:4])
+                drawn = re.search(r' drawn=(\S+)', line)
+                key = ' '.join(line.split()[1:4]) + (' ' + drawn.group(1) if drawn else '')
                 count[key] = count.get(key, 0) + 1
         print(f'{path}: {sum(count.values())} unblended moves')
         for key, n in sorted(count.items(), key=lambda kv: -kv[1])[:20]:
             print(f'  {n:6d} {key}')
 
 
+def parts(paths, lo, hi, match=None):
+    """Each part and particle under the player's vehicle where it is drawn, in the vehicle's drawn frame: a part
+    moving with the vehicle stays put there (or moves smoothly, animated), a particle moves smoothly. Between two
+    game frames a blended state moves at a constant speed, so its speed (units per second of the drawn time) changes
+    little from drawn frame to drawn frame; a part or particle that steps at the game frames' 30 Hz while the
+    vehicle is drawn blended leads it by up to a game frame's move and falls back at each game frame, a change of
+    speed of about that move over a drawn frame's time. Per name (particles per effect and emitter): the tracks,
+    the samples, and the mean, p99 and max of that change (|v(t+1) - v(t)|, units/s). Steps over 10 units and
+    places over 100 units from the vehicle (a node not placed yet) are left out."""
+    for path in paths:
+        tracks = {}  # key -> list of (drawn index, drawn time, (x, y, z))
+        gf, drawn, tau = 0, 0, 0.0
+        for line in open(path):
+            if line.startswith('D '):
+                p = line.split()
+                drawn = int(p[1])
+                gf = int(next(x for x in p if x.startswith('gf=')).split('=')[1])
+                alpha = float(next(x for x in p if x.startswith('a=')).split('=')[1])
+                tau = (gf - 1 + alpha) * T  # the game time drawn
+            elif not (lo <= gf <= hi):
+                continue
+            elif line.startswith(' N '):
+                p = line.split()
+                key = ('N', ' '.join(p[1:-3]))  # names may hold spaces
+                tracks.setdefault(key, []).append((drawn, tau, tuple(map(float, p[-3:]))))
+            elif line.startswith(' P '):
+                p = line.split()
+                key = ('P', ' '.join(p[1:-5]), p[-5])
+                tracks.setdefault(key, []).append((drawn, tau, tuple(map(float, p[-3:]))))
+        by_name = {}
+        for key, rows in tracks.items():
+            name = key[1].split(':', 1)[1] if ':' in key[1] else key[1]
+            if match and match not in name:
+                continue
+            entry = by_name.setdefault((key[0], name), {'tracks': 0, 'dv': []})
+            entry['tracks'] += 1
+            for (i0, t0, a), (i1, t1, b), (i2, t2, c) in zip(rows, rows[1:], rows[2:]):
+                # a placement (a node attached before its matrix is computed, drawn where it was: at the world's
+                # origin, far from the vehicle) is no jitter
+                if (i1 != i0 + 1 or i2 != i1 + 1 or not (t1 > t0 and t2 > t1) or norm(sub(b, a)) >= 10
+                        or norm(sub(c, b)) >= 10 or max(norm(a), norm(b), norm(c)) >= 100):
+                    continue
+                v0 = tuple(x / (t1 - t0) for x in sub(b, a))
+                v1 = tuple(x / (t2 - t1) for x in sub(c, b))
+                entry['dv'].append(norm(sub(v1, v0)))
+        print(f'{path}: change of the drawn speed in the vehicle\'s frame (units/s) from drawn frame to drawn frame')
+        for (kind, name), e in sorted(by_name.items(), key=lambda kv: -max(kv[1]['dv'], default=0)):
+            dv = sorted(e['dv'])
+            if not dv:
+                continue
+            print(f'  {kind} {name:60s} tracks={e["tracks"]:5d} n={len(dv):7d} mean={sum(dv) / len(dv):8.3f} '
+                  f'p99={dv[len(dv) * 99 // 100]:8.3f} max={dv[-1]:8.3f}')
+
+
 def main(argv):
-    lo, hi, args = 1250, 2400, []
+    lo, hi, args, match = 1250, 2400, [], None
     i = 0
     while i < len(argv):
-        if argv[i] == '--from':
+        if argv[i] == '--match':
+            match = argv[i + 1]
+            i += 2
+        elif argv[i] == '--from':
             lo = int(argv[i + 1])
             i += 2
         elif argv[i] == '--to':
@@ -185,11 +248,15 @@ def main(argv):
         else:
             args.append(argv[i])
             i += 1
-    commands = {'compare': compare, 'smooth': smooth, 'view': view, 'pacing': pacing, 'jumps': jumps}
+    commands = {'compare': compare, 'smooth': smooth, 'view': view, 'pacing': pacing, 'jumps': jumps,
+                'parts': parts}
     if len(args) < 2 or args[0] not in commands:
         print(__doc__)
         return 2
-    commands[args[0]](args[1:], lo, hi)
+    if args[0] == 'parts':
+        parts(args[1:], lo, hi, match)
+    else:
+        commands[args[0]](args[1:], lo, hi)
     return 0
 
 

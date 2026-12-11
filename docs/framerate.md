@@ -53,10 +53,10 @@ one and draws the blend by alpha; nothing computed for drawing feeds back.
 
 | Drawn state | Where | How |
 | --- | --- | --- |
-| Scene nodes (models, bones, lights, effects' nodes, sky, decals) | `SceneNode::drawWorld` (E07), `RenderItem::drawnWorld` | the world matrix before its first change in a game frame is kept (a game frame being all of it, ended by `App::gameFrame`: the scene's update and what moves after it, section 3.10); drawing blends it with the current one (positions lerped, orientations slerped, scales lerped; OpenMM2's `blendTransform`). Each node blends its own world matrix (children are not re-derived from blended parents; for rigid parts the difference is the chord against the arc of a rotation, a few millimetres). A move over the jump limits is drawn as it is. |
+| Scene nodes (models, bones, lights, effects' nodes, sky, decals) | `SceneNode::drawWorld` (E07), `RenderItem::drawnWorld` | the world matrix before its first change in a game frame is kept (a game frame being all of it, ended by `App::gameFrame`: the scene's update and what moves after it, section 3.10); drawing blends it with the current one (positions lerped, orientations slerped, scales lerped; OpenMM2's `blendTransform`). Each node blends its own world matrix (children are not re-derived from blended parents; for rigid parts the difference is the chord against the arc of a rotation, a few millimetres). A node whose move is over the jump limits (a fan turning 133 degrees a game frame) or that has nothing to blend from (computed for the first time, a switch's child selected again) is drawn on its parent: its place on the parent as the game frame left it, on the parent's drawn matrix (section 3.11); under the root, or under a parent drawn as it is (a teleport), it is drawn as it is. |
 | Animated models | `AnimNode` (E10) | the pose is the game frame's; the bone nodes' world matrices blend |
 | Cameras | `CameraNode::beginView` (E10) | the view is the camera node's blended world matrix; `endView` puts the game frame's pose back, so `WorldToScreen` and the frustum the game reads stay the game frame's |
-| Particles | `Particle::drawState` (E12) | each particle's previous position, size, rotation and colour |
+| Particles | `Emitter::drawnParticle` (E12) | each particle's previous position, size, rotation and colour (`Particle::drawState`); a particle born in the last game frame is drawn where it is relative to the effect's drawn node, and an attached one (parameter 0x2a) on the effect's drawn node (section 3.11) |
 | Flipbook materials | `AnimatedMaterial` (E05) | drawn at the game time blended by alpha (`App::drawFrame` sets it) |
 | Tree rustle, UV scroll, shield shaders | `ModifierShaders` (G23) | the blended game time or scroll offsets |
 | Blob shadows | `BlobShadow::render` | the casters' blended positions |
@@ -149,6 +149,8 @@ python3 tools/framerate/framelog.py compare orig.log b60.log b144.log bunl.log
 python3 tools/framerate/framelog.py smooth b144.log
 python3 tools/framerate/framelog.py view b144.log
 python3 tools/framerate/framelog.py jumps b144.log
+OPENMA_DEBUG_FRAME_LOG_PARTS=1 ...            # the same run, with the player 'Mech's parts logged
+python3 tools/framerate/framelog.py parts b144.log
 python3 tools/framerate/framelog.py pacing r0vs.log     # a run on the real clock
 ```
 
@@ -160,6 +162,18 @@ the drawn velocity is constant inside a game interval (a linear blend's is);
 should hardly move: any back-and-forth there is camera-relative jitter);
 `jumps` lists what is drawn unblended; `pacing` the drawn frames' intervals
 and the game frames per drawn frame.
+
+`OPENMA_DEBUG_FRAME_LOG_PARTS=1` adds after each D line where the player's
+vehicle's parts are drawn (every model part, light and effect node the cull
+pass draws, and every particle of its effects, numbered as they are born) in
+the vehicle's drawn frame; set to a node's name instead (`Vmil_Karnov_Body`)
+it follows every node of that name. `parts` measures how the drawn speed of
+each changes from drawn frame to drawn frame (units per second of the drawn
+time): what moves with the vehicle, or on its own smoothly, changes its speed
+little; what is drawn where the game frame put it while the vehicle is drawn
+blended leads it by up to a game frame's move and falls back at each game
+frame, a change of about that move over a drawn frame's time. A J line's
+`drawn` says whether an unblended node is drawn on its parent or as it is.
 
 The automated part is `RetailFrameRate.Mission01GameFramesAreTheSameAtEveryDisplayRate`
 (`tests/game/app/test_retail_frame_rate.cpp`): Mission01's first 150 game
@@ -392,6 +406,103 @@ uncapped schedule, the camera and 'Mech measurements of 3.2 are unchanged,
 and `RetailFrameRate` checks that each game frame ends exactly one blending
 game frame and a drawn frame none.
 
+### 3.11 Parts and effects that did not move with the 'Mech (the Cougar's blue fans and coolant glow)
+
+The maintainer saw blue lights on top of the Cougar jitter while it walked
+at 144 Hz. The draw trace and `OPENMA_DEBUG_XGFX_SKIP` (`mech_blue_fan`,
+`MD_Coolant`) name them: the two fans on the torso's top deck, `Cgr_lfan`
+and `Cgr_rfan` (their material `mech_blue_fan`, a blue dotted disc), and
+the coolant glow below the back of the torso, `MD_Coolant_Glow.cfx`, which
+cougar.mtb's MAModSubObjectEffect puts on `CoolantFlushFXDummyR` and `L`:
+additive point sprites in blue (red 0, green 35, blue 75), 25 a second,
+0.45 s each, attached (parameter 0x2a: they move with the effect, MA
+0x0020f640). The light glows of the Cougar (`cougar_li0`-`li3`, `lig`: red,
+white and green) were already drawn from their blended nodes.
+
+Two causes:
+
+* **The fans** spin at 69.81 radians a second (cougar.mtb's
+  MAModSubObjectRotate), 133 degrees a game frame: over the jump limit's 92
+  degrees (a slerp could not tell the way round), so each fan was drawn as
+  the game frame left it, its position included, while the torso it sits on
+  was drawn blended: up to a game frame's walk (about 1 unit) ahead of the
+  'Mech, snapping back at every game frame. The same rule drew the Karnov's
+  and the other aircraft's propellers (`Prop01`, `Prop02`), the muzzle
+  flashes put on a hardpoint as a weapon fires (`Root Node` under
+  `Weapon_ltorso`, its flash, glow and pin light, computed for the first
+  time) and every node put on a moving parent ahead of it for a game frame.
+  `SceneNode::drawWorld` now draws such a node (a jump, or nothing to blend
+  from) on its parent: world times the inverse of the parent's world matrix
+  (its place on the parent as the game frame left it) times the parent's
+  drawn matrix. The fans keep the original's 30 Hz spin (each game frame's
+  angle), on the blended torso. A teleport moves the parent too and is
+  still drawn as it is; a switch's child selected again starts on its
+  parent the same way (it was drawn a game frame ahead before).
+* **The coolant glow's newborn sprites.** A particle has no state of the
+  game frame before its birth, so it was drawn where it was born for its
+  first game frame: where the effect is at the game frame, a game frame's
+  move ahead of the blended dummy, sliding back to its place over 33 ms
+  (measured: a new sprite at age 0 moves 0.77 model units backward relative
+  to the 'Mech during its first game frame, then follows it). The newest
+  sprites are the brightest (alpha 30 fading to 0). `Emitter::drawnParticle`
+  now draws a particle born in the last game frame where it is relative to
+  the effect's drawn node (it moves with what emitted it over that game
+  frame, as it sat relative to the emitter in the original's picture; for a
+  trail from a moving emitter, a missile's smoke, the newest puffs no longer
+  appear ahead of it), and an attached particle on the effect's drawn node,
+  so that it stays with the node also when the node is drawn otherwise than
+  its game frames' positions blended (a jump, a node drawn on its parent).
+  Older particles of an emitter that is not attached are left in the world
+  as before. At alpha 1 every particle is the game frame's.
+
+Mission01, the scenario of section 2, game frames 1250-2400, Vulkan; the
+change of the drawn speed in the 'Mech's drawn frame from drawn frame to
+drawn frame (units per second, `framelog.py parts`; the torso is the
+reference of a part that moves with the 'Mech):
+
+| Part (144 Hz) | before: mean / p99 / max | after: mean / p99 / max |
+| --- | ---: | ---: |
+| `Cgr_lfan` (fan) | 44.8 / 220.9 / 410.0 | 0.96 / 7.8 / 18.8 |
+| `Cgr_rfan` (fan) | 44.5 / 216.3 / 408.3 | 0.97 / 7.9 / 22.1 |
+| `MD_Coolant_Glow` sprites (2328) | 1.22 / 15.0 / 57.0 | 0.95 / 8.0 / 26.7 |
+| `Pulse LaserFire L1 Glow` (muzzle flash) | 2.24 / 29.9 / 43.3 | 0.82 / 6.8 / 38.4 |
+| `cougar_li0` (light glow) | 1.01 / 8.1 / 22.2 | 1.01 / 8.1 / 22.2 |
+| `Cgr_torso` (reference) | 0.91 / 7.4 / 18.9 | 0.91 / 7.4 / 18.9 |
+
+| Part (uncapped schedule) | before: mean / p99 / max | after: mean / p99 / max |
+| --- | ---: | ---: |
+| `Cgr_lfan` (fan) | 45.0 / 361.7 / 658.1 | 0.97 / 8.1 / 28.7 |
+| `MD_Coolant_Glow` sprites | 1.19 / 14.5 / 63.3 | 0.94 / 8.2 / 29.4 |
+| `Pulse LaserFire L1 Glow` (muzzle flash) | 2.08 / 29.1 / 36.2 | 0.79 / 7.8 / 34.1 |
+| `Cgr_torso` (reference) | 0.92 / 7.6 / 28.8 | 0.92 / 7.6 / 28.8 |
+
+The other vehicles of the run, with `OPENMA_DEBUG_FRAME_LOG_PARTS` set to
+their body's name (all game frames, 144 Hz), the propellers against the
+body they turn on:
+
+| Part | before: mean / p99 / max | after: mean / p99 / max |
+| --- | ---: | ---: |
+| Karnov `Prop01` (3 aircraft) | 0.175 / 0.444 / 79.2 | 0.010 / 0.066 / 1.98 |
+| Karnov `Prop02` | 0.175 / 0.359 / 93.0 | 0.010 / 0.064 / 1.61 |
+| Karnov `Vmil_Karnov_Body` (reference) | 0.009 / 0.057 / 0.111 | the same |
+| `MainBody`'s `Prop01` (2 aircraft) | 0.354 / 18.3 / 56.0 | 0.030 / 0.083 / 0.121 |
+| `MainBody` (reference) | 0.030 / 0.083 / 0.120 | the same |
+
+(The Karnov's propellers turn close to the jump limit, so they change
+between blended and drawn on the body; their largest change is that of the
+chord against the arc.) Of the 3659 unblended moves of the 144 Hz walk,
+3163 are now drawn on their parent (the fans, propellers, muzzle flashes,
+the infantry's weapons; a hit's flash on its hit node, which is placed in
+the world and drawn as it is, stays where it is); the 496 others are under
+the root (the projectiles' hits, node particles, the camera's cut). The
+game frames' hashes are the same as before for Original 29.97, 144 Hz and
+the uncapped schedule (2450 game frames, 0 differing), and
+`RetailDrawnParts` (`tests/engine/fx/test_retail_drawn_parts.cpp`: the
+Cougar's model, its fans and coolant glow walking and turning, five drawn
+frames per game frame) measures the same thing headless: before, the fans'
+speed changed by 154 units a second and the newborn sprites' by 31, against
+the torso's 0.1; after, 0.1 and 0.5.
+
 ## 4. Not changed (noted for later)
 
 * The players' names over vehicles (network games only, MA 0x00185c20) are
@@ -405,6 +516,14 @@ game frame and a drawn frame none.
 * Alpha comes from the time at the frame's start; the picture is presented
   after the frame's work. At uncapped rates the frames that run a game frame
   are about 2 ms longer, an offset the next frame corrects.
+* The fans and propellers spin in the original's 30 Hz steps (133 degrees
+  a game frame for the Cougar's fans), on a blended model: a slerp cannot
+  tell the way round past 180 degrees, and the original's picture is that
+  stepping.
+* A point or spot light's renderer light (not the fake lights of the
+  'Mechs) is placed at its node's game-frame position when its world matrix
+  is computed (LightNode::ApplyTransform), so a light carried by a moving
+  unit lights the scene up to a game frame ahead of where it is drawn.
 * In the scenario's game frames 1301-1302 the player's 'Mech turns 24
   degrees in one game frame as the left stick's turn starts with the torso
   twisted (in every mode, Original included): a game-side behaviour to check

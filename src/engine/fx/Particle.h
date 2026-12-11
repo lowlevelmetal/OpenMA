@@ -32,12 +32,15 @@ struct Particle {
     std::uint8_t color[4] = {}; // +0x54 blue, green, red, alpha
 
     // OpenMA (frame rate): the drawn state at the end of the previous game
-    // frame, and the game frame (SceneNode::gameFrame()) it was kept in.
+    // frame, and the game frame (SceneNode::gameFrame()) it was kept in; the
+    // game frame the particle was born in (Emitter::drawnParticle draws a
+    // particle with its emitter over that game frame).
     Vec3 previousPosition;
     float previousSize = 0.0f;
     Vec3 previousRotation;
     std::uint8_t previousColor[4] = {};
     std::uint32_t previousFrame = 0;
+    std::uint32_t bornFrame = 0;
 
     // OpenMA: keeps the drawn state as the previous one (the start of a game
     // frame's update of this particle).

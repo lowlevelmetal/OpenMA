@@ -131,12 +131,11 @@ void OrientedMeshEmitter::renderMeshes() {
         camera->position(&eye); // slot 6
     }
     bool drawn = false;
-    const float alpha = RenderItem::drawAlpha();
-    const std::uint32_t frame = SceneNode::gameFrame();
+    const DrawnFrame drawnAt = drawnFrame(RenderItem::drawAlpha()); // OpenMA (frame rate)
     for (const Particle* p : m_particles) {
         if (p == nullptr) // OpenMA: the original reads through a hole
             continue;
-        const Particle d = p->drawState(alpha, frame); // OpenMA (frame rate)
+        const Particle d = drawnParticle(*p, drawnAt); // OpenMA (frame rate)
         addStat(SequencerStat::OrientedDrawn, 1);
         if (shader != nullptr) { // OpenMA: the shader is made with the model; the original assumes it
             shader->setPosition(d.position);

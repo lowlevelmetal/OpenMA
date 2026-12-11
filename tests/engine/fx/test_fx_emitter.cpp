@@ -11,10 +11,12 @@
 #include "engine/core/GameTimer.h"
 #include "engine/core/Memory.h"
 #include "engine/fx/Controller.h"
+#include "engine/fx/Manager.h"
 #include "engine/fx/NodeParticleEmitter.h"
 #include "engine/fx/OrientedMeshEmitter.h"
 #include "engine/fx/ParticleEmitter.h"
 #include "engine/fx/ParticleModule.h"
+#include "engine/fx/Sequencer.h"
 #include "engine/scene/SceneNode.h"
 
 #include <gtest/gtest.h>
@@ -520,6 +522,78 @@ TEST(FxParticle, DrawStateBlendsOnlyTheLastGameFrame) {
     EXPECT_EQ(p.drawState(1.0f, frame + 1).position, p.position);
     EXPECT_EQ(p.drawState(0.5f, frame).position, p.position);
     EXPECT_EQ(p.drawState(0.5f, frame + 2).position, p.position);
+}
+
+// OpenMA (frame rate, docs/framerate.md 3.11): between two game frames a
+// particle born in the last one (which has no state of the game frame
+// before) is drawn with the effect's node that emitted it, where it is
+// relative to the node, instead of where the game frame put it, a game
+// frame's move ahead of the drawn node (the MD_Coolant_Glow sprites on a
+// walking Cougar); an attached particle (parameter 0x2a) is drawn on the
+// node too, also when the node jumps. Older particles of an emitter that is
+// not attached stay where they are in the world.
+TEST(FxEmitter, ParticlesAreDrawnWithTheEffectsNode) {
+    auto module = makeModule();
+    for (const bool attached : {true, false}) {
+        SCOPED_TRACE(attached);
+        Manager manager;
+        auto* sequencer = new Sequencer(&manager);
+        auto* node = new engine::SceneNode(); // the effect's node
+        sequencer->setOwnerNode(node);
+        auto e = std::make_unique<TestEmitter>(sequencer, nullptr, nullptr, module.get());
+        e->set(param::kRate, 30.0f); // one particle a game frame
+        e->set(param::kLifetime, 10.0f);
+        e->set(param::kSize, 1.0f);
+        e->set(param::kAttached, attached ? 1.0f : 0.0f);
+        gameTimer().reset(0.0);
+        gameTimer().step(1.0 / 30.0, 1.0);
+        // A game frame: the node moves to z (the fx node feeds its world
+        // position to the sequencer, MA 0x0020e910), the emitter updates.
+        std::uint32_t t = 0;
+        const auto gameFrame = [&](float z) {
+            node->setPosition({0.0f, 0.0f, z});
+            node->updateTransforms(false);
+            sequencer->position() = node->worldPosition();
+            t += 33;
+            e->update(t);
+            engine::SceneNode::finishGameFrame();
+        };
+        node->updateTransforms(true);
+        for (int frame = 0; frame < 4; ++frame)
+            gameFrame(static_cast<float>(frame)); // 1 unit a game frame
+        ASSERT_EQ(e->particles().size(), 4u);
+        const Particle* newborn = e->particles().back();
+        const Vec3 nodeNow = node->world().row(3);
+        for (const float alpha : {0.0f, 0.25f, 0.5f, 0.75f}) {
+            SCOPED_TRACE(alpha);
+            const Emitter::DrawnFrame f = e->drawnFrame(alpha);
+            const Vec3 nodeDrawn = node->drawWorld(alpha).row(3);
+            EXPECT_EQ(nodeDrawn.z, 2.0f + alpha);
+            for (const Particle* p : e->particles()) {
+                const Vec3 drawn = e->drawnParticle(*p, f).position;
+                if (attached || p == newborn) {
+                    // Where it is relative to the node, on the drawn node.
+                    EXPECT_NEAR(drawn.z - nodeDrawn.z, p->position.z - nodeNow.z, 1e-6f);
+                } else {
+                    EXPECT_EQ(drawn.z, p->position.z) << "a particle left behind in the world";
+                }
+            }
+        }
+        // At alpha 1, the game frame's state.
+        EXPECT_EQ(e->drawnParticle(*newborn, e->drawnFrame(1.0f)).position, newborn->position);
+        if (attached) {
+            // The node jumps 1000 units: drawn where it lands, its attached
+            // particles with it (not blended across the jump).
+            gameFrame(1000.0f);
+            EXPECT_FALSE(node->drawsBlended());
+            const Emitter::DrawnFrame f = e->drawnFrame(0.5f);
+            for (const Particle* p : e->particles())
+                EXPECT_NEAR(e->drawnParticle(*p, f).position.z, p->position.z, 1e-3f);
+        }
+        e.reset();
+        delete sequencer;
+        node->destroyTree();
+    }
 }
 
 } // namespace

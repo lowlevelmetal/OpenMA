@@ -142,6 +142,31 @@ public:
     // a jitter in the spawn box (three rand()).
     void initSpawnPosition(Vec3& position);
 
+    // OpenMA (frame rate, PLAN 4.11): where a drawn frame at `alpha` shows
+    // the particles, worked out once per drawing from the effect's node (the
+    // sequencer's owner) and applied to each particle by drawnParticle.
+    struct DrawnFrame {
+        float alpha = 1.0f;
+        std::uint32_t frame = 0; // SceneNode::gameFrame() when drawing
+        bool blended = false;    // alpha < 1: between two game frames
+        Vec3 newbornShift;       // the node drawn at alpha less the node at the last game frame
+        Vec3 attachedShift;      // the node drawn at alpha less its game frames' positions blended
+    };
+    DrawnFrame drawnFrame(float alpha) const;
+    // OpenMA (frame rate): the state to draw of particle `p`: its own two
+    // game frames blended (Particle::drawState), and between game frames
+    //   * a particle born in the last game frame (which has no state of the
+    //     game frame before) drawn where it is relative to the effect's drawn
+    //     node: it moves with the node that emitted it over that game frame
+    //     instead of showing up a game frame's move ahead of it;
+    //   * an attached particle (parameter 0x2a: it moves with the effect,
+    //     updateParticle) drawn on the effect's drawn node: its place
+    //     relative to the node blended, so that it stays with the node when
+    //     the node is drawn otherwise than its game frames' positions blended
+    //     (a jump drawn as it is, a node drawn on its parent).
+    // At alpha 1 the particle as the game frame left it (the original's).
+    Particle drawnParticle(const Particle& p, const DrawnFrame& f) const;
+
     Sequencer* sequencer() const { return m_sequencer; }
     ParticleModule* module() const { return m_module; }
     const std::deque<Particle*>& particles() const { return m_particles; }

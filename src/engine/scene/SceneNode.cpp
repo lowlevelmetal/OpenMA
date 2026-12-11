@@ -1052,17 +1052,33 @@ bool SceneNode::drawsBlended() const {
     return !isJump(m_previousWorld, m_world, limits);
 }
 
+bool SceneNode::drawsOnParent() const {
+    return m_previousFrame + 1 == g_gameFrame && m_parent != nullptr &&
+           m_parent->type() != SceneNodeType::Root && !drawsBlended();
+}
+
 void SceneNode::settlePreviousWorld() {
     m_previousFrame = g_gameFrame;
     m_previousWorld = m_world;
-    m_previousMove = 0.0f; // a start, not a move: nothing raises the jump limit
-    m_previousValid = m_worldComputed;
+    m_previousMove = 0.0f;   // a start, not a move: nothing raises the jump limit
+    m_previousValid = false; // nothing to blend from: drawn on its parent
 }
 
 Mat44 SceneNode::drawWorld(float alpha) const {
-    if (!drawsBlended())
+    if (drawsBlended())
+        return blendTransform(m_previousWorld, m_world, alpha);
+    if (!drawsOnParent())
         return m_world;
-    return blendTransform(m_previousWorld, m_world, alpha);
+    // world = local x parent world (computeWorldMatrix): the local matrix
+    // the game frame left, on the parent's drawn matrix. A parent drawn as
+    // it is (or one whose matrix has no inverse) leaves the node as it is.
+    const Mat44 parentDrawn = m_parent->drawWorld(alpha);
+    if (std::memcmp(&parentDrawn, &m_parent->m_world, sizeof parentDrawn) == 0)
+        return m_world;
+    Mat44 toParent = m_parent->m_world;
+    if (toParent.invert() == 0.0)
+        return m_world;
+    return (m_world * toParent) * parentDrawn;
 }
 
 } // namespace ma::engine
