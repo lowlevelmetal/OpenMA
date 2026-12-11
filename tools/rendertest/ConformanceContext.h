@@ -174,6 +174,7 @@ private:
 // both backends.
 void caseXgfxLighting(Ctx& c);
 void caseXgfxStages(Ctx& c);
+void caseXgfxUnsetStages(Ctx& c);
 void caseXgfxFog(Ctx& c);
 void caseXgfxStencil(Ctx& c);
 void caseXgfxPoints(Ctx& c);

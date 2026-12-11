@@ -83,7 +83,8 @@ struct FixedPixelKey {
     // One past the last stage that runs: the stages run from firstStage up
     // to the first COLOROP DISABLE.
     std::uint32_t stageEnd() const;
-    // bit n: stage n reads its texture or texture coordinates.
+    // bit n: stage n reads its texture or texture coordinates (an operation
+    // of the stage reads the texture: operationReadsTexture).
     std::uint8_t stagesUsingTextures() const;
 };
 
@@ -96,6 +97,17 @@ struct FixedPixelKey {
 // PointSpriteMesh's pass parameter) and leaves stages 0-2 as the previous
 // draw set them.
 inline constexpr std::uint8_t kPointSpriteFirstStage = 3;
+
+// Whether a texture stage operation (colour or alpha) reads the stage's
+// texture, as the D3D library maps its arguments to combiner inputs (MA
+// 0x00270ed0): through an argument it uses (SELECTARG1 arg1, SELECTARG2
+// arg2, MULTIPLYADD and LERP all three, DISABLE and BUMPENVMAP* none, the
+// others arg1 and arg2) that is D3DTA_TEXTURE, or as its blend factor
+// (BLENDTEXTUREALPHA, BLENDTEXTUREALPHAPM; PREMODULATE on the first stage).
+// When the stage has no texture set, such an operation passes CURRENT on (MA
+// 0x00270e30; FixedFunction.cpp passOnExpr) instead of reading one.
+bool operationReadsTexture(std::uint8_t op, std::uint8_t arg0, std::uint8_t arg1, std::uint8_t arg2,
+                           bool firstStage);
 
 VertexPart fixedVertexPart(const FixedVertexKey& key);
 PixelPart fixedPixelPart(const FixedPixelKey& key);

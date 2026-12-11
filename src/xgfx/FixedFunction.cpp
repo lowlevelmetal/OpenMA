@@ -52,19 +52,52 @@ std::uint32_t FixedPixelKey::stageEnd() const {
     return n;
 }
 
+// The arguments each operation reads are those the D3D library's texture-stage
+// combiner setup (MA 0x00270ed0, its jump table at 0x00271448 indexed by the
+// operation) maps to combiner inputs through MA 0x00270e30.
+bool operationReadsTexture(std::uint8_t op, std::uint8_t arg0, std::uint8_t arg1, std::uint8_t arg2,
+                           bool firstStage) {
+    auto texture = [](std::uint8_t arg) { return (arg & D3DTA_SELECTMASK) == D3DTA_TEXTURE; };
+    switch (op) {
+    case D3DTOP_DISABLE:
+    case D3DTOP_BUMPENVMAP:
+    case D3DTOP_BUMPENVMAPLUMINANCE:
+        return false; // CURRENT (the diffuse colour on the first stage) times 1
+    case D3DTOP_SELECTARG1:
+        return texture(arg1);
+    case D3DTOP_SELECTARG2:
+        return texture(arg2);
+    case D3DTOP_BLENDTEXTUREALPHA:
+    case D3DTOP_BLENDTEXTUREALPHAPM:
+        return true; // the texture's alpha is the blend factor
+    case D3DTOP_PREMODULATE:
+        return firstStage || texture(arg1); // arg1 times the texture on the first stage, else arg1
+    case D3DTOP_MULTIPLYADD:
+    case D3DTOP_LERP:
+        return texture(arg0) || texture(arg1) || texture(arg2);
+    default:
+        return texture(arg1) || texture(arg2);
+    }
+}
+
+namespace {
+
+bool stageReadsTexture(const StageKey& k, bool firstStage) {
+    if (operationReadsTexture(k.colorOp, k.colorArg0, k.colorArg1, k.colorArg2, firstStage))
+        return true;
+    // DOTPRODUCT3 sets no alpha operation: its dot product is the alpha.
+    return k.colorOp != D3DTOP_DOTPRODUCT3 &&
+           operationReadsTexture(k.alphaOp, k.alphaArg0, k.alphaArg1, k.alphaArg2, firstStage);
+}
+
+} // namespace
+
 std::uint8_t FixedPixelKey::stagesUsingTextures() const {
     std::uint8_t mask = 0;
     const std::uint32_t n = stageEnd();
-    for (std::uint32_t s = firstStage; s < n; ++s) {
-        const StageKey& k = stages[s];
-        bool uses = false;
-        for (std::uint8_t a : {k.colorArg0, k.colorArg1, k.colorArg2, k.alphaArg0, k.alphaArg1, k.alphaArg2})
-            uses = uses || (a & D3DTA_SELECTMASK) == D3DTA_TEXTURE;
-        for (std::uint8_t op : {k.colorOp, k.alphaOp})
-            uses = uses || op == D3DTOP_BLENDTEXTUREALPHA || op == D3DTOP_BLENDTEXTUREALPHAPM;
-        if (uses)
+    for (std::uint32_t s = firstStage; s < n; ++s)
+        if (stageReadsTexture(stages[s], s == firstStage))
             mask |= static_cast<std::uint8_t>(1u << s);
-    }
     return mask;
 }
 
@@ -300,7 +333,7 @@ std::string argExpr(std::uint8_t arg, std::uint32_t stage) {
 
 // An operation on the args x0, x1, x2 (vec4 variables) for component `c`
 // (".rgb" or ".a").
-std::string opExpr(std::uint8_t op, const char* c, std::uint32_t stage) {
+std::string opExpr(std::uint8_t op, const char* c, std::uint32_t stage, bool firstStage) {
     const std::string x0 = std::string("x0") + c, x1 = std::string("x1") + c, x2 = std::string("x2") + c;
     const bool alpha = c[1] == 'a';
     auto lerp = [&](const std::string& f) { return std::format("{0} * {2} + {1} * (1.0 - {2})", x1, x2, f); };
@@ -336,7 +369,9 @@ std::string opExpr(std::uint8_t op, const char* c, std::uint32_t stage) {
     case D3DTOP_BLENDTEXTUREALPHAPM:
         return std::format("{} + {} * (1.0 - pTex{}.a)", x1, x2, stage);
     case D3DTOP_PREMODULATE:
-        return x1; // (inferred: not used by the game)
+        // MA 0x00270ed0: arg1 times the texture on the first stage, arg1 on
+        // the others (not used by the game).
+        return firstStage ? std::format("{} * pTex{}{}", x1, stage, c) : x1;
     case D3DTOP_MODULATEALPHA_ADDCOLOR:
         return alpha ? x1 : std::format("{} + x1.a * {}", x1, x2);
     case D3DTOP_MODULATECOLOR_ADDALPHA:
@@ -357,6 +392,35 @@ std::string opExpr(std::uint8_t op, const char* c, std::uint32_t stage) {
     }
 }
 
+// The result of an operation that reads the texture of a stage with no
+// texture set (component `c`, ".rgb" or ".a"). The D3D library maps such a
+// stage's D3DTA_TEXTURE to no register (MA 0x00270e30: register code -1,
+// which, OR'd into the input word and shifted to the argument's place, fills
+// its A field with 0xff), and its texture-stage setup (MA 0x00270ed0) then
+// replaces that part's whole input word with A = CURRENT (the diffuse colour
+// on the first stage), B = 1, C = D = 0. The output word stays the
+// operation's: its scale and bias (MODULATE2X, MODULATE4X, ADDSIGNED,
+// ADDSIGNED2X), DOTPRODUCT3's dot product (here CURRENT . 1, also the alpha)
+// and the RESULTARG register. So the stage passes CURRENT on: the texture is
+// never read, and no colour (white or otherwise) stands for it.
+std::string passOnExpr(std::uint8_t op, const char* c) {
+    const std::string cur = std::string("pCur") + c;
+    switch (op) {
+    case D3DTOP_MODULATE2X:
+        return "2.0 * " + cur;
+    case D3DTOP_MODULATE4X:
+        return "4.0 * " + cur;
+    case D3DTOP_ADDSIGNED:
+        return cur + " - 0.5";
+    case D3DTOP_ADDSIGNED2X:
+        return "2.0 * (" + cur + " - 0.5)";
+    case D3DTOP_DOTPRODUCT3:
+        return c[1] == 'a' ? cur : "vec3(pCur.r + pCur.g + pCur.b)";
+    default:
+        return cur;
+    }
+}
+
 } // namespace
 
 PixelPart fixedPixelPart(const FixedPixelKey& k) {
@@ -367,6 +431,8 @@ PixelPart fixedPixelPart(const FixedPixelKey& k) {
     const std::uint32_t n = k.stageEnd();
     for (std::uint32_t st = k.firstStage; st < n; ++st) {
         const StageKey& sk = k.stages[st];
+        const bool first = st == k.firstStage;
+        const bool unset = sk.texture == TextureKind::None;
         switch (sk.texture) {
         case TextureKind::Tex2D:
             s += std::format("    vec4 pTex{0} = texture(maTex{0}, ma_spriteCoord(xT{0}.xy / xT{0}.w * "
@@ -377,13 +443,18 @@ PixelPart fixedPixelPart(const FixedPixelKey& k) {
             s += std::format("    vec4 pTex{0} = texture(maTex{0}, xT{0}.xyz);\n", st);
             break;
         default:
-            s += std::format("    vec4 pTex{} = vec4(1.0);\n", st);
-            break; // no texture: white (inferred)
+            // No texture set: an operation reading it passes CURRENT on
+            // instead (passOnExpr), so this value is never used.
+            s += std::format("    vec4 pTex{} = vec4(0.0);\n", st);
+            break;
         }
         s += std::format("    {{ // stage {}\n", st);
         s += std::format("        vec4 x0 = {};\n        vec4 x1 = {};\n        vec4 x2 = {};\n",
                          argExpr(sk.colorArg0, st), argExpr(sk.colorArg1, st), argExpr(sk.colorArg2, st));
-        s += std::format("        vec3 rgb = {};\n", opExpr(sk.colorOp, ".rgb", st));
+        const bool colorPassesOn =
+            unset && operationReadsTexture(sk.colorOp, sk.colorArg0, sk.colorArg1, sk.colorArg2, first);
+        s += std::format("        vec3 rgb = {};\n", colorPassesOn ? passOnExpr(sk.colorOp, ".rgb")
+                                                                   : opExpr(sk.colorOp, ".rgb", st, first));
         if (sk.colorOp == D3DTOP_DOTPRODUCT3) {
             // DOTPRODUCT3 replicates its result to alpha too.
             s += "        float alpha = rgb.r;\n";
@@ -392,7 +463,11 @@ PixelPart fixedPixelPart(const FixedPixelKey& k) {
         } else {
             s += std::format("        x0 = {};\n        x1 = {};\n        x2 = {};\n",
                              argExpr(sk.alphaArg0, st), argExpr(sk.alphaArg1, st), argExpr(sk.alphaArg2, st));
-            s += std::format("        float alpha = {};\n", opExpr(sk.alphaOp, ".a", st));
+            const bool alphaPassesOn =
+                unset && operationReadsTexture(sk.alphaOp, sk.alphaArg0, sk.alphaArg1, sk.alphaArg2, first);
+            s += std::format("        float alpha = {};\n", alphaPassesOn
+                                                                ? passOnExpr(sk.alphaOp, ".a")
+                                                                : opExpr(sk.alphaOp, ".a", st, first));
         }
         // Each stage's result is clamped to 0..1 (inferred).
         s += std::format("        {} = clamp(vec4(rgb, alpha), 0.0, 1.0);\n    }}\n",

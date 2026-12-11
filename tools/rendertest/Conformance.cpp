@@ -1667,6 +1667,7 @@ const Case kCases[] = {
     {"builtin", caseBuiltin, 0.002},
     {"xgfx-lighting", caseXgfxLighting, 0.002},
     {"xgfx-stages", caseXgfxStages, 0.002},
+    {"xgfx-unset-stages", caseXgfxUnsetStages, 0.002},
     {"xgfx-fog", caseXgfxFog, 0.002},
     {"xgfx-stencil", caseXgfxStencil, 0.002},
     {"xgfx-points", caseXgfxPoints, 0.005},

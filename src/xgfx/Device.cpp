@@ -1210,9 +1210,10 @@ void Device::traceDraw(std::uint32_t primitive, std::uint32_t count, std::uint32
                                          x->Format(), x->Width(), x->Height(), x->GetLevelCount(),
                                          x->IsCube() ? " cube" : "", x->renderTarget() ? " target" : "")
                            : std::string("none"),
-                         (stagesUsed & (1u << s)) == 0   ? "unused"
-                         : kinds[s] == TextureKind::None ? "used, unbound (reads white)"
-                                                         : "used");
+                         (stagesUsed & (1u << s)) == 0 ? "unused"
+                         : kinds[s] == TextureKind::None
+                             ? "used, unbound (its operations pass CURRENT on, MA 0x00270e30)"
+                             : "used");
     }
     t += std::format("  z {} write {} func {} cull {} fill {} shade {} zbias {} colorwrite {:x}\n",
                      rs[D3DRS_ZENABLE], rs[D3DRS_ZWRITEENABLE], rs[D3DRS_ZFUNC], rs[D3DRS_CULLMODE],

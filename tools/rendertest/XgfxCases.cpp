@@ -671,6 +671,132 @@ void caseXgfxStages(Ctx& c) {
     x.Present();
 }
 
+// Texture stages that read a texture where none is set. The D3D library maps
+// such a stage's D3DTA_TEXTURE to no register (MA 0x00270e30) and its stage
+// setup (MA 0x00270ed0) then makes that part of the stage CURRENT * 1 (the
+// diffuse colour on the first stage) with the operation's scale and bias: the
+// stage passes CURRENT on, nothing reads white.
+void caseXgfxUnsetStages(Ctx& c) {
+    xgfx::Device& x = c.xgfx();
+    const D3DCOLOR clear = D3DCOLOR_ARGB(255, 0, 0, 96);
+    beginXgfx(x, clear);
+    x.SetRenderState(D3DRS_LIGHTING, 0);
+    x.SetRenderState(D3DRS_ZENABLE, 0);
+    x.SetVertexShader(kFvfXV);
+    auto disableFrom = [&](std::uint32_t first) {
+        for (std::uint32_t s = first; s < 4; ++s) {
+            x.SetTextureStageState(s, D3DTSS_COLOROP, D3DTOP_DISABLE);
+            x.SetTextureStageState(s, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+        }
+    };
+    auto stageOp = [&](std::uint32_t s, std::uint32_t op, std::uint32_t arg1, std::uint32_t arg2) {
+        for (auto [o, a1, a2] : {std::array{D3DTSS_COLOROP, D3DTSS_COLORARG1, D3DTSS_COLORARG2},
+                                 std::array{D3DTSS_ALPHAOP, D3DTSS_ALPHAARG1, D3DTSS_ALPHAARG2}}) {
+            x.SetTextureStageState(s, o, op);
+            x.SetTextureStageState(s, a1, arg1);
+            x.SetTextureStageState(s, a2, arg2);
+        }
+    };
+    // A leaf texture: the left column opaque green, the right one transparent.
+    const D3DCOLOR leaf = D3DCOLOR_ARGB(255, 60, 200, 40);
+    xgfx::Texture* tex = argbTexture(c, 2, 2, D3DFMT_A8R8G8B8, {leaf, 0, leaf, 0});
+    if (!tex)
+        return;
+    x.SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+    x.SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
+    x.SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    x.SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+
+    // 1. Mission01's leaf cards (MA 0x00042630 AnimatedMaterial::SetupCrossfade
+    // leaves stages 1 and 2 on, the point sprites before them stage 3): stage
+    // 0 MODULATE2X texture x diffuse, stage 1 BLENDFACTORALPHA (TEXTURE,
+    // CURRENT) and stage 3 MODULATE2X (TEXTURE, DIFFUSE) without textures,
+    // stage 2 MODULATE2X (CURRENT, DIFFUSE). Stages 1 and 3 pass CURRENT on,
+    // stage 3 doubled: 8 T V^2, the transparent texels transparent, where
+    // white textures drew an opaque grey square (2 V).
+    const D3DCOLOR diffuse = D3DCOLOR_ARGB(124, 59, 59, 59);
+    x.SetTexture(0, tex);
+    stageOp(0, D3DTOP_MODULATE2X, D3DTA_TEXTURE, D3DTA_DIFFUSE);
+    stageOp(1, D3DTOP_BLENDFACTORALPHA, D3DTA_TEXTURE, D3DTA_CURRENT);
+    stageOp(2, D3DTOP_MODULATE2X, D3DTA_CURRENT, D3DTA_DIFFUSE);
+    stageOp(3, D3DTOP_MODULATE2X, D3DTA_TEXTURE, D3DTA_DIFFUSE);
+    x.SetRenderState(D3DRS_TEXTUREFACTOR, 0x82828282u);
+    x.SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+    x.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    x.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    x.SetRenderState(D3DRS_ALPHATESTENABLE, 1);
+    x.SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
+    x.SetRenderState(D3DRS_ALPHAREF, 0);
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(32, 32, 96, 96, diffuse));
+    {
+        const std::array<float, 4> t = float4Of(leaf), v = float4Of(diffuse);
+        std::array<float, 4> r{};
+        for (std::size_t i = 0; i < 4; ++i) {
+            const float s0 = std::min(2.0f * t[i] * v[i], 1.0f);
+            const float s2 = std::min(2.0f * s0 * v[i], 1.0f);
+            r[i] = std::min(2.0f * s2, 1.0f);
+        }
+        const Rgbf bg = rgbfOf(clear);
+        const float a = r[3];
+        c.probeXgfx(
+            56, 80,
+            rgbOf(Rgbf{r[0] * a + bg.r * (1 - a), r[1] * a + bg.g * (1 - a), r[2] * a + bg.b * (1 - a)}),
+            "leaf card: unset stages 1 and 3 pass CURRENT on", 3);
+        c.probeXgfx(104, 80, rgbOf(bg), "leaf card: transparent texel stays transparent", 2);
+    }
+    x.SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    x.SetRenderState(D3DRS_ALPHATESTENABLE, 0);
+    x.SetTexture(0, nullptr);
+    disableFrom(1);
+
+    // 2. SELECTARG1 TEXTURE on the first stage without a texture: the diffuse
+    // colour.
+    const D3DCOLOR d2 = D3DCOLOR_ARGB(255, 200, 40, 90);
+    stageSelect(x, 0, D3DTA_TEXTURE, D3DTA_TEXTURE);
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(192, 32, 96, 96, d2));
+    c.probeXgfx(240, 80, rgbOf(rgbfOf(d2)), "first stage without a texture: the diffuse colour", 2);
+
+    // 3. The pass-on keeps the operation's output scale: MODULATE4X (TEXTURE,
+    // TFACTOR) without a texture is 4 x CURRENT, whatever the factor.
+    const D3DCOLOR d3 = D3DCOLOR_ARGB(255, 40, 30, 20);
+    stageSelect(x, 0, D3DTA_DIFFUSE, D3DTA_DIFFUSE);
+    stageOp(1, D3DTOP_MODULATE4X, D3DTA_TEXTURE, D3DTA_TFACTOR);
+    x.SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(255, 0, 0, 0));
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(352, 32, 96, 96, d3));
+    {
+        const Rgbf d = rgbfOf(d3);
+        c.probeXgfx(400, 80, rgbOf(Rgbf{4 * d.r, 4 * d.g, 4 * d.b}),
+                    "MODULATE4X without a texture: 4 x CURRENT", 3);
+    }
+
+    // 4. ... and its bias: ADDSIGNED2X (TEXTURE, TFACTOR) is 2 (CURRENT - 0.5).
+    const D3DCOLOR d4 = D3DCOLOR_ARGB(255, 230, 180, 140);
+    stageOp(1, D3DTOP_ADDSIGNED2X, D3DTA_TEXTURE, D3DTA_TFACTOR);
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(512, 32, 96, 96, d4));
+    {
+        const Rgbf d = rgbfOf(d4);
+        c.probeXgfx(560, 80, rgbOf(Rgbf{2 * (d.r - 0.5f), 2 * (d.g - 0.5f), 2 * (d.b - 0.5f)}),
+                    "ADDSIGNED2X without a texture: 2 (CURRENT - 0.5)", 3);
+    }
+
+    // 5. BLENDTEXTUREALPHA without a texture: CURRENT, not arg1 (a white
+    // texture's alpha of 1 would select the factor's red).
+    const D3DCOLOR d5 = D3DCOLOR_ARGB(255, 30, 60, 90);
+    stageOp(1, D3DTOP_BLENDTEXTUREALPHA, D3DTA_TFACTOR, D3DTA_CURRENT);
+    x.SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(255, 255, 0, 0));
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(32, 192, 96, 96, d5));
+    c.probeXgfx(80, 240, rgbOf(rgbfOf(d5)), "BLENDTEXTUREALPHA without a texture: CURRENT", 2);
+
+    // 6. An argument the operation does not read is not looked at: SELECTARG2
+    // (TEXTURE, TFACTOR) without a texture selects the factor.
+    stageOp(1, D3DTOP_SELECTARG2, D3DTA_TEXTURE, D3DTA_TFACTOR);
+    x.SetRenderState(D3DRS_TEXTUREFACTOR, D3DCOLOR_ARGB(255, 20, 220, 120));
+    drawUP(x, D3DPT_TRIANGLESTRIP, xrect(192, 192, 96, 96, d5));
+    c.probeXgfx(240, 240, Rgb{20, 220, 120}, "SELECTARG2 reads only arg2", 2);
+    disableFrom(1);
+    x.Present();
+}
+
 void caseXgfxFog(Ctx& c) {
     xgfx::Device& x = c.xgfx();
     beginXgfx(x, D3DCOLOR_ARGB(255, 0, 0, 0));
