@@ -27,6 +27,7 @@
 #include "fmt/MissionTables.h"
 #include "game/audio/BlobShadowHandler.h"
 #include "game/audio/ChatterBox.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MechArmor.h"
 #include "game/mission/MissionState.h"
@@ -740,14 +741,15 @@ void World::playYouAreIt(std::int32_t player, bool refill) {
     // location's hit points back to its maximum (MA 0x00104e30
     // MechArmor::SetCurHP of 0x00104e70 GetMaxHP, locations 0-5); with
     // locations 3 and 2 alive (0x00104eb0 GetCurHP not 0) the destroyed-arm
-    // bytes +0x8a5 and +0x8a4 are cleared.
-    MechArmor* armor = pending::MAMech_Armor(vehicle);
+    // bytes +0x8a5 and +0x8a4 (the legs' gimp flags, unit G05) are cleared.
+    MAMech* mech = asMech(vehicle);
+    MechArmor* armor = mech != nullptr ? mech->armor() : nullptr;
     if (armor == nullptr || armor->owner() == nullptr)
         return;
     for (std::int32_t location = 0; location < MechArmor::LocationCount; ++location)
         armor->setHitPoints(location, armor->maxHitPoints(location));
     if (armor->hitPoints(3) != 0 && armor->hitPoints(2) != 0)
-        pending::MAMech_ClearArmFlags(vehicle);
+        mech->clearLegGimps();
 }
 
 // MA 0x000c8790. The "it" player's vehicle becomes objective 0 of the
@@ -810,8 +812,8 @@ std::uint32_t World::netSendKill(MoeEntity* victim, std::uint16_t b, MoeEntity* 
 std::uint32_t World::netSendDefense(MoeEntity* mover, std::uint8_t on) { // MA 0x000c72d0
     return m_netGame != nullptr ? m_netGame->sendDefense(mover, on) : 0;
 }
-std::uint32_t World::netSlot9(std::uint32_t a, std::int32_t b) { // MA 0x000c72f0
-    return m_netGame != nullptr ? m_netGame->slot9(a, b) : 0;
+std::uint32_t World::netSlot9(MoeEntity* mech, MoeEntity* powerUp) { // MA 0x000c72f0
+    return m_netGame != nullptr ? m_netGame->slot9(mech, powerUp) : 0;
 }
 std::uint32_t World::netSendSpawnEffect() { // MA 0x000c7310
     return m_netGame != nullptr ? m_netGame->sendSpawnEffect() : 0;

@@ -22,6 +22,7 @@
 #include "game/audio/ChatterBox.h"
 #include "game/entity/G04Pending.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/mech/MAMover.h"
 #include "game/mech/MAPhysicsBody.h"
@@ -437,7 +438,7 @@ void MACorporal::onDamageMessage(const engine::MoeMsg& msg) {
             World::get().netSendDestroyed(this, 1, 1, 0, -1, -1); // MA 0x000c7330
             return;
         }
-        if (pending::MAMech_type(this) == 0x16)
+        if (static_cast<MAMech*>(this)->mechType() == mech_type::Special22) // +0x4bc
             return;
     }
     const MADamageMsg& fields = damageFields(msg);
@@ -508,7 +509,8 @@ void MACorporal::applyDamage(const engine::MoeMsg& msg, bool wasAlive, bool isAl
     // The receiver is this corporal (the message's +0x10).
     MoeEntity* receiver = entityOf(msg.receiver());
     if (fields.direct && sender && sender->isExactly(classId("MAMech")) &&
-        pending::MAMech_field500(sender) > 1.0f && pending::MAMech_playerIndex(sender) >= 0 && receiver &&
+        static_cast<MAMech*>(sender)->movingTime() > 1.0f &&
+        static_cast<MAMech*>(sender)->playerIndex() >= 0 && receiver &&
         ((receiver->isKindOf(classId("MATank")) && !pending::MATank_field8a5(receiver)) ||
          receiver->isKindOf(classId("MAVehicle")) || receiver->isKindOf(classId("MAFlyer")) ||
          receiver->isKindOf(classId("MAMech"))) &&
@@ -1281,7 +1283,7 @@ void MACorporal::setWeaponTrigger(const void* input, void* hud, std::int32_t gro
     if (!m_weaponLoadout)
         return;
     std::uint32_t mode = pending::MAWeaponLoadout_c64e0(m_weaponLoadout, input, group, arg);
-    if (isExactly(classId("MAMech")) && pending::MAMech_isDown(this))
+    if (isExactly(classId("MAMech")) && static_cast<MAMech*>(this)->isDown())
         mode = 2;
     // The trigger value is the float at +4 of the input.
     float value = 0;

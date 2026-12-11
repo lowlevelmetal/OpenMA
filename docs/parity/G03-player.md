@@ -335,15 +335,16 @@ values while pending), G15 (the camera manager, MACameraFree::Move,
 MACameraThird's pitch and heading offset, the camera message's byte, the
 camera's node), G14 (the HUD's constructor and slots 0, 1, 3, 4, 6, 8, 17,
 22, 23 and +0xe4), G43 (the target list), G30 (ChatterBox::PlayEvent,
-IsEventPlaying), G10 (MAFlyer slot 47, MAElemental +0x1e8), G05 (MAMech
-slots 49-58, its move-input test 0x000f0b40 and fields, the armour +0x1e4).
+IsEventPlaying), G10 (MAFlyer slot 47, MAElemental +0x1e8), MAMech's
+slots 49-58, its move-input test 0x000f0b40 and fields (the armour +0x1e4)
+are called directly since unit G05 landed.
 MAMover's slots 43-46 and MechArmor (G07) and MARoot's MissionType (G27)
 are called directly since the stub sweep after wave 3.
 
 OpenMA: while the HUD is pending a player's HUD is null and counts as made
-(so AttachController does not remake the controller every frame); the
-mech's legs are pending, so `MechController::UpdateMovement` stops at its
-legs test until unit G05 lands.
+(so AttachController does not remake the controller every frame). What
+this record calls the mech's legs (+0x23c, +0x4b0) is MAMech's torso body
+(unit G05).
 
 Changes to other units' code at this unit (hand-off):
 

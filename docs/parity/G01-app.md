@@ -142,7 +142,7 @@ boots the executable again. OpenMA's application owns the frame (docs/architectu
 ## Calls into other units (pending stubs, `src/game/app/G01Pending.cpp`)
 
 E13 (the terrain's size; the terrain global is G17's), the file layer (StreamIO's open log,
-ContentCache::Clear: missing from vfs), G05 (the mech's skin), G08 (the loadouts' flag), G15 (the camera
+ContentCache::Clear: missing from vfs), G08 (the loadouts' flag), G15 (the camera
 manager, the cameras' debug values, the load log), G21, G33 (the campaign), G40/G41/N03 (the network).
 Each stub cites its target (or the class's constructor for a field). Since G01 landed, G02's MAGame
 makes its transition screen with LoadingScreen directly. After wave 3 the stubs to E06 (the sprite
@@ -154,7 +154,7 @@ messages go to `MASingleHUDScreen::queueMessage` directly.
 
 | Original | Owner | What porting it needs |
 | --- | --- | --- |
-| Everything behind the pending stubs | E13, G05, G08, G15, G17, G21, G33, G40, G41, N03 | the units that port the classes; `MA_PENDING(0x<address>` finds the callers. Until E06's text manager lands, App::Init stops at the game's Init (World::InitTextManager) and the game shows main's failed-Init picture. |
+| Everything behind the pending stubs | E13, G08, G15, G17, G21, G33, G40, G41, N03 | the units that port the classes; `MA_PENDING(0x<address>` finds the callers. Until E06's text manager lands, App::Init stops at the game's Init (World::InitTextManager) and the game shows main's failed-Init picture. |
 | `0x000242f0 StreamIO::EnableOpenLog`, `0x00024300 StreamIO::SetOpenLogCallback`, `0x00025d30 ContentCache::Clear` | vfs | the stream layer's open log and the content cache (files.md Missing). |
 
 ## Tests

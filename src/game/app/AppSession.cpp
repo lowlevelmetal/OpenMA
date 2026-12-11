@@ -29,6 +29,7 @@
 #include "game/frontend/MAFrontEndManager.h"
 #include "game/frontend/MAGoGuiDispatch.h"
 #include "game/frontend/MASingleHUDScreen.h"
+#include "game/mech/MAMech.h"
 #include "game/mission/ArtTestEntity.h"
 #include "game/mission/MARoot.h"
 #include "game/mission/MissionState.h"
@@ -284,10 +285,12 @@ void App::preloadMechTemplate(engine::MoeEntityLibrary* library, std::uint32_t t
     if (mech == nullptr) // OpenMA: the original goes on with it
         return;
     (void)mech->isExactly(engine::classId("MAMech")); // the answer is not used
-    if (skinIndex >= 0)
-        pending::MAMech_GetMultiplayerSkinName(mech, skinIndex); // MA 0x000f4eb0
-    else
-        pending::MAMech_SetSkinName(mech, skin); // +0x9ac
+    if (MAMech* m = asMech(mech)) {                   // OpenMA: the original treats any template as a mech
+        if (skinIndex >= 0)
+            m->setMultiplayerSkin(skinIndex); // MA 0x000f4eb0
+        else
+            m->setSkin(skin); // +0x9ac
+    }
     World::loadMTBsInTree(*mech);                // MA 0x000c7f80
     world.attachWeaponLoadoutsTree(*mech);       // MA 0x000cb6a0
     entity_access::clonePowerupDrops(mech);      // MA 0x000e8570
@@ -308,12 +311,13 @@ void App::loadSinglePlayerLoadouts() {
         engine::MoeEntity* vehicle = library->findInUidMap(vehicleUid);
         if (vehicle == nullptr || !vehicle->isKindOf(engine::classId("MAMech")))
             continue;
-        const std::string skin = pending::MAMech_SkinName(vehicle); // +0x9ac
+        const std::string skin = asMech(vehicle)->skin(); // +0x9ac
         const std::uint32_t templateUid = playerMechTemplate(i);
         m_game->spawnPlayerVehicle(i, false, templateUid, true); // MA 0x000cd6b0
         engine::MoeEntity* spawned = library->findInUidMap(vehicleUid);
         if (spawned != nullptr) { // OpenMA: the original uses it unchecked
-            pending::MAMech_SetSkinName(spawned, skin);
+            if (MAMech* m = asMech(spawned)) // OpenMA: the original assumes a mech
+                m->setSkin(skin);            // +0x9ac
             engine::traversePreOrder(*spawned, [](engine::MoeEntity& e) { return activateEntityCB(e); });
         }
         player_access::destroyHUD(player); // MA 0x000d24e0 MAPlayer::DestroyHUD // MA 0x000d24e0
@@ -334,7 +338,7 @@ void App::preloadAllowableMechs(engine::MoeEntityLibrary* library) {
         engine::MoeEntity* vehicle =
             player != nullptr ? library->findInUidMap(static_cast<MAPlayer*>(player)->vehicleUid()) : nullptr;
         if (vehicle != nullptr && vehicle->isKindOf(engine::classId("MAMech")))
-            skin = pending::MAMech_SkinName(vehicle);
+            skin = asMech(vehicle)->skin(); // +0x9ac
     }
     World& world = World::get();
     const std::vector<std::uint32_t> allowed = MARoot::headerOf(root).allowedMechs; // MARoot +0x98

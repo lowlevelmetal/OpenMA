@@ -61,6 +61,10 @@ inline bool isLocal(engine::MoeEntity* p) { // +0xc2
     const MAPlayer* m = asMAPlayer(p);
     return m != nullptr && m->isLocal();
 }
+inline std::uint32_t skinIndex(const engine::MoeEntity* p) { // +0xd8
+    const MAPlayer* m = asMAPlayer(p);
+    return m != nullptr ? m->skinIndex() : 0;
+}
 inline bool canBeIt(engine::MoeEntity* p) { // +0xc3
     const MAPlayer* m = asMAPlayer(p);
     return m != nullptr && m->canBeIt();

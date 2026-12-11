@@ -8,6 +8,7 @@
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/G07Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
 #include "game/player/GameOptions.h"
 #include "game/player/MAPlayer.h"
@@ -241,7 +242,7 @@ bool MechArmor::isVibrationEnabled() const {
     const bool first = pending::Profile_vibrationP1(); // 0x0038637d, read first
     MoeEntity* player = m_owner->parent();
     if (player != nullptr && player->isKindOf(classId("MAPlayer")) &&
-        pending::MAMech_playerRumbleOn(m_owner)) {
+        (asMech(m_owner) == nullptr || asMech(m_owner)->playerRumbleOn())) { // MA 0x000ef5c0
         if (player_access::localIndex(player) > 0) // MA 0x000d2700
             return pending::Profile_vibrationP2(); // 0x00384b0d
     }
@@ -270,7 +271,9 @@ void MechArmor::damageRumble(std::int32_t amount) {
 void MechArmor::detachArm(bool left, SceneNode* parentNode) {
     if (m_owner == nullptr || parentNode == nullptr)
         return;
-    const std::uint32_t templateUid = pending::MAMech_limbTemplate(m_owner, left); // +0x970 / +0x974
+    const MAMech* mech = asMech(m_owner);
+    const std::uint32_t templateUid =
+        mech == nullptr ? 0u : (left ? mech->leftArmLimb() : mech->rightArmLimb()); // +0x970 / +0x974
     if (templateUid == 0)
         return;
     MoeEntity* limb = World::get().spawnTemplate(m_owner->library(), templateUid, true, false, false);
@@ -278,7 +281,7 @@ void MechArmor::detachArm(bool left, SceneNode* parentNode) {
         return;
     (void)limb->isKindOf(classId("MACorporal")); // the original asks and drops the answer
     engine::traversePreOrder(*limb, &applyTemplateCB);
-    pending::MAMech_prepareLimb(m_owner, limb);
+    mech->applySkinToLimb(limb);                            // MA 0x000f5f30
     engine::traversePreOrder(*limb, &MAEntity::activateCB); // MA 0x00104cb0
     limb->setDescription(left ? "Left Arm" : "Right Arm");  // MA 0x00300030 / 0x00300024
     limb->attachTo(m_owner, true);                          // MA 0x00070bc0
@@ -385,7 +388,8 @@ bool MechArmor::damageLocation(std::int32_t amount, std::int32_t location) {
 // rumbleTag is -1. A network game reports the damage (when the front torso
 // had hit points) and, when that destroyed it, the kill.
 void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int32_t rumbleTag) {
-    const std::int32_t port = pending::MAMech_playerPort(m_owner); // MA 0x000ef5f0
+    const MAMech* mech = asMech(m_owner);
+    const std::int32_t port = mech != nullptr ? mech->playerPort() : -1; // MA 0x000ef5f0
     if (amount <= 0)
         return;
     static constexpr std::int32_t kLimbs[4] = {LeftArm, RightArm, LeftLeg, RightLeg};
@@ -409,7 +413,8 @@ void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int
     if (!underPlayer || (GameOptions::get().isMultiplayer() && draw > 1))
         damageLocation(amount, limb);
     const bool vibration = isVibrationEnabled();
-    if (port > -1 && pending::MAMech_playerRumbleOn(m_owner) && vibration && rumbleTag != -1 && amount > 0xa0)
+    if (port > -1 && (mech == nullptr || mech->playerRumbleOn()) && vibration && rumbleTag != -1 &&
+        amount > 0xa0)
         startDamageRumble(port, amount);
     if (!GameOptions::get().isMultiplayer())
         return;
@@ -426,7 +431,7 @@ void MechArmor::applyDamage(std::int32_t amount, std::int32_t attacker, std::int
     }
     if (frontHadHitPoints && m_locations[FrontTorso].hitPoints <= 0) {
         m_owner->setLastAttacker(attacker); // +0x110
-        if (pending::MAMech_type(m_owner) != 0x16)
+        if (mech == nullptr || mech->mechType() != mech_type::Special22) // +0x4bc
             world.netSendKill(m_owner, 0, vehicle, 0);          // MA 0x000c72b0
         world.netSendDestroyed(m_owner, 1, 1, 0, attacker, -1); // MA 0x000c7330
     }

@@ -5,8 +5,8 @@
 #include "engine/moe/MoeEntityReference.h"
 #include "engine/moe/MoeEntitySet.h"
 #include "game/entity/MAEntity.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
-#include "game/mission/triggers/G28Pending.h"
 #include "game/mission/triggers/MATrigger.h"
 #include "game/world/GameClassIds.h"
 #include "moe/PropertyBag.h"
@@ -156,7 +156,7 @@ bool MATriggerDestroyed::isDestroyed(MoeEntity* entity) const {
         return false;
     X87 health = 0.0;
     if (entity->isExactly(class_ids::MAMech())) { // 0x387e8c
-        if (MechArmor* armor = pendingG28::MAMech_armor(*entity)) {
+        if (MechArmor* armor = static_cast<MAMech*>(entity)->armor()) { // +0x1e4
             const auto current = static_cast<float>(armor->hitPoints(0));
             health = static_cast<X87>(current) / static_cast<X87>(armor->maxHitPoints(0));
         }

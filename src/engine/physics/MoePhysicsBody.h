@@ -37,8 +37,11 @@ public:
     // collision response, terrain follow and drive on, every other flag off;
     // no axis limited or locked; no network correction.
     MoePhysicsBody();
-    MoePhysicsBody(const MoePhysicsBody&) = delete;
-    MoePhysicsBody& operator=(const MoePhysicsBody&) = delete;
+    // MA 0x000ef1b0 (emitted with MAMech, unit G05): the copy constructor,
+    // every field after the vtable copied (MAMech::ComputeTorsoLimits steps a
+    // copy of the mech's body).
+    MoePhysicsBody(const MoePhysicsBody&) = default;
+    MoePhysicsBody& operator=(const MoePhysicsBody&) = default;
 
     // --- vtable 0x002fd4b0 ---------------------------------------------------
     // slot 0 (+0x00) MA 0x000f10f0 (scalar deleting), MA 0x00216e70

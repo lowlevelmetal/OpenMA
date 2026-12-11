@@ -9,6 +9,7 @@
 #include "engine/render/VectorOps.h"
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMech.h"
 #include "game/player/ControlMap.h"
 #include "game/player/G03Pending.h"
 
@@ -58,8 +59,10 @@ const char* MechControllerBase::behaviourName() const {
 // MA 0x00197a40 (named MechController::Deactivate)
 void MechControllerBase::deactivate() {
     if (!isTargetDead()) {
-        pending::MAMech_setJumpJets(m_vehicle, false);
-        pending::MAMech_slot56(m_vehicle);
+        if (MAMech* mech = asMech(m_vehicle)) {
+            mech->setJumpJets(false); // slot 55, MA 0x000f0d60
+            mech->clearAirInputs();   // slot 56, MA 0x000ef1a0
+        }
     }
     CorporalController::deactivate();
 }
@@ -68,7 +71,8 @@ void MechControllerBase::deactivate() {
 void MechControllerBase::onJumpJets() {
     if (m_altMode || isTargetDead() || !dirty(action::JumpJets))
         return;
-    pending::MAMech_setJumpJets(m_vehicle, m_events[action::JumpJets].value != 0.0f);
+    if (MAMech* mech = asMech(m_vehicle))
+        mech->setJumpJets(m_events[action::JumpJets].value != 0.0f); // slot 55
 }
 
 // --- MechController --------------------------------------------------------------------------
@@ -82,10 +86,10 @@ MechController::~MechController() = default;
 // MA 0x00184920
 void MechController::deactivate() {
     if (!isTargetDead()) {
-        const MACorporal* mech = asCorporal(m_vehicle);
-        // The legs (MAMech +0x23c when +0x4b0 is set; MA 0x00184860).
-        if (mech->physicsBody() != nullptr && pending::MAMech_hasLegs(m_vehicle))
-            pending::MAMech_setBodyTurn(m_vehicle, 0.0f, 1);
+        MAMech* mech = asMech(m_vehicle);
+        // The torso (MAMech +0x23c when +0x4b0 is set; MA 0x00184860).
+        if (mech != nullptr && mech->physicsBody() != nullptr && mech->hasTorso())
+            mech->setBodyTurn(0.0f, true); // slot 53
     }
     MechControllerBase::deactivate();
 }
@@ -131,28 +135,29 @@ void MechController::onFrameEnd() {
     engine::SceneNode* cameraNode = pending::MACamera_node(m_camera);
     if (cameraNode == nullptr)
         return;
+    MAMech* mech = asMech(m_vehicle);
     engine::MoePhysicsBody* body = asCorporal(m_vehicle)->physicsBody();
-    if (body == nullptr || !pending::MAMech_hasLegs(m_vehicle) || body->steerToAngle())
+    if (body == nullptr || mech == nullptr || !mech->hasTorso() || body->steerToAngle())
         return;
 
     float throttle = 0.0f;
     float lateral = 0.0f;
     float twist = 0.0f;
     readSticks(throttle, lateral, twist);
-    if (dirty(action::JumpJets) && pending::MAMech_slot57(m_vehicle)) {
+    if (dirty(action::JumpJets) && mech->isThrusting()) { // slot 57
         // In the air the sticks steer the jump.
-        pending::MAMech_setJumpThrottle(m_vehicle, throttle);
-        pending::MAMech_setAirLateralInput(m_vehicle, lateral);
+        mech->setJumpThrottle(throttle); // slot 50
+        mech->setAirLateral(lateral);    // slot 52
     }
-    if (pending::MAMech_slot58(m_vehicle)) {
-        pending::MAMech_setBodyTurn(m_vehicle, twist, 1);
+    if (mech->isJumping()) {            // slot 58
+        mech->setBodyTurn(twist, true); // slot 53
         body->state().yawRate = 0.0f;
         body->targetState().yawRate = 0.0f;
         const Vec3 input{lateral, 0.0f, throttle};
-        pending::MAMech_setMoveInput(m_vehicle, pending::MAMech_hasMoveInput(m_vehicle, input));
+        mech->setMoveInput(MAMech::hasMoveInput(input)); // +0x52c, MA 0x000f0b40
         return;
     }
-    pending::MAMech_slot56(m_vehicle);
+    mech->clearAirInputs(); // slot 56
 
     // Camera-relative movement: the stick's direction, in the frame of the
     // camera's up vector, as a heading in degrees.
@@ -168,7 +173,7 @@ void MechController::onFrameEnd() {
     float pitch = 0.0f;
     float roll = 0.0f;
     frame.getEuler(&yaw, &pitch, &roll);
-    const auto current = static_cast<float>(math::wrapDegrees360(pending::MAMech_legsHeading(m_vehicle)));
+    const auto current = static_cast<float>(math::wrapDegrees360(mech->torsoBody().state().heading));
     auto wanted = static_cast<float>(math::wrapDegrees360(
         static_cast<float>(static_cast<X87>(yaw) * static_cast<X87>(kDegreesPerRadian))));
     const auto wanted180 = static_cast<float>(math::wrapDegrees180(wanted));
@@ -188,23 +193,23 @@ void MechController::onFrameEnd() {
             m_turnFactor = static_cast<float>(factor);
     }
 
-    pending::MAMech_setThrottle(m_vehicle, magnitude);
-    const bool turnBlocked = pending::MAMech_turnBlocked(m_vehicle);
+    mech->setGroundThrottle(magnitude);          // slot 49
+    const bool turnBlocked = mech->turnLocked(); // +0x8a6
     if (body->state().getSpeed() == 0.0 && body->targetState().getSpeed() == 0.0) {
         body->state().yawRate = 0.0f;
         body->targetState().yawRate = 0.0f;
-        pending::MAMech_setBodyTurn(m_vehicle, twist, 1);
+        mech->setBodyTurn(twist, true); // slot 53
         return;
     }
     if (turnBlocked)
         return;
     if (wanted == current) {
         // The legs face the wanted heading: the twist turns the whole mech.
-        body->setMaxRotationSpeed(pending::MAMech_turnRate(m_vehicle));
-        const auto rate = static_cast<float>(static_cast<X87>(pending::MAMech_turnRate(m_vehicle)) * twist);
+        body->setMaxRotationSpeed(mech->turnRate()); // +0x228
+        const auto rate = static_cast<float>(static_cast<X87>(mech->turnRate()) * twist);
         body->state().yawRate = rate;
         body->targetState().yawRate = rate;
-        pending::MAMech_clearTurnAims(m_vehicle);
+        mech->clearTorsoTurn(); // +0x2c0, +0x304
         return;
     }
     const float sign =
@@ -216,8 +221,7 @@ void MechController::onFrameEnd() {
                                          static_cast<X87>(sign));
     body->state().yawRate = rate;
     body->targetState().yawRate = rate;
-    pending::MAMech_setTorsoAim(
-        m_vehicle, static_cast<float>(static_cast<X87>(pending::MAMech_turnRate(m_vehicle)) * twist), wanted);
+    mech->setTorsoAim(static_cast<float>(static_cast<X87>(mech->turnRate()) * twist), wanted); // slot 54
 }
 
 } // namespace ma::game

@@ -54,6 +54,9 @@ public:
     std::int32_t type() const { return m_type; }
     void setType(std::int32_t type) { m_type = type; }
     MoeMsgReceiver* sender() const { return m_sender; }
+    // MA 0x00071670 (the folded "+0xc" setter): MAMech::OnDestroyedMsg
+    // makes itself the sender of the message it keeps.
+    void setSender(MoeMsgReceiver* sender) { m_sender = sender; }
     // +0x10, read through the folded "+0x10" getter MA 0x00071680 and
     // written through the folded setter MA 0x00071690 (MAPlayer forwards a
     // camera message to its vehicle with it).

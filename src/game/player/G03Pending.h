@@ -110,41 +110,5 @@ void MAFlyer_slot47Turn(engine::MoeEntity* flyer, float value);
 // scale of the debug drive.
 float MAElemental_field1e8(const engine::MoeEntity* elemental);
 
-// --- G05: MAMech (MA 0x000f3cd0 MAMech::MAMech) ----------------------------------------------
-// slot 49 (+0xc4) MA 0x000f0ec0 MAMech::SetThrottle(magnitude)
-void MAMech_setThrottle(engine::MoeEntity* mech, float magnitude);
-// slot 50 (+0xc8) MA 0x000f0f60 MAMech::SetJumpThrottle(value)
-void MAMech_setJumpThrottle(engine::MoeEntity* mech, float value);
-// slot 52 (+0xd0) MA 0x000ef190 MAMech::SetAirLateralInput(value)
-void MAMech_setAirLateralInput(engine::MoeEntity* mech, float value);
-// slot 53 (+0xd4) MA 0x000f06d0 MAMech::SetBodyTurn(rate, flag)
-void MAMech_setBodyTurn(engine::MoeEntity* mech, float rate, std::int32_t flag);
-// slot 54 (+0xd8) MA 0x000f0fb0 MAMech::SetTorsoAim(rate, heading)
-void MAMech_setTorsoAim(engine::MoeEntity* mech, float rate, float heading);
-// slot 55 (+0xdc) MA 0x000f0d60 MAMech::SetJumpJets(on)
-void MAMech_setJumpJets(engine::MoeEntity* mech, bool on);
-// slot 56 (+0xe0) MA 0x000ef1a0
-void MAMech_slot56(engine::MoeEntity* mech);
-// slot 57 (+0xe4) MA 0x000f41b0: jump-jetting
-bool MAMech_slot57(engine::MoeEntity* mech);
-// slot 58 (+0xe8) MA 0x000f41c0: the special locomotion state
-bool MAMech_slot58(engine::MoeEntity* mech);
-// MA 0x000f0b40: Math::FastLength3 of the vector is not zero.
-bool MAMech_hasMoveInput(engine::MoeEntity* mech, const Vec3& input);
-// Fields: +0x228 the turn rate, +0x2c0 and +0x304 (cleared when the legs
-// hold their heading), +0x23c the legs (present when +0x4b0 is non-zero)
-// and their heading (+0x74), +0x4bc the mech type, +0x52c the move-input
-// byte, +0x59c the heat, +0x8a6 a byte that stops the turn, +0x1e4 the
-// armour.
-float MAMech_turnRate(const engine::MoeEntity* mech);
-void MAMech_clearTurnAims(engine::MoeEntity* mech);
-bool MAMech_hasLegs(const engine::MoeEntity* mech);
-float MAMech_legsHeading(const engine::MoeEntity* mech);
-std::int32_t MAMech_type(const engine::MoeEntity* mech);
-void MAMech_setMoveInput(engine::MoeEntity* mech, bool on);
-std::int32_t MAMech_heat(const engine::MoeEntity* mech);
-bool MAMech_turnBlocked(const engine::MoeEntity* mech);
-MechArmor* MAMech_armor(const engine::MoeEntity* mech);
-
 } // namespace g03_pending
 } // namespace ma::game

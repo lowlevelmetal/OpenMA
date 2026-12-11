@@ -310,7 +310,6 @@ FSIN/FCOS/FPATAN.
 
 ## Pending calls (unit G34Pending)
 
-G05 (MAMech fields: the armour pointer +0x1e4, the jump jets and the heat),
 G08 (the weapon loadout's ammunition), G21 (the powerup icons), G41 (the
 active port mask), and the create functions of the 30 component classes of
 units G35 (MAComponentCheck, Cycle, CycleArrow, CycleMechs, CycleMission,

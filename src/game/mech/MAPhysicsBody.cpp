@@ -13,6 +13,7 @@
 #include "engine/terrain/Terrain.h"
 #include "game/entity/MACorporal.h"
 #include "game/mech/G07Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/player/MAPlayer.h"
 #include "game/world/World.h"
@@ -242,7 +243,7 @@ Vec3& MAPhysicsBody::computeDriveVelocity(Vec3& out, std::uint32_t dtMs) {
                           static_cast<X87>(forward.x) * drive.x;
         if (along < 0.0f)
             speed = static_cast<float>(static_cast<X87>(speed) * kMinusOne);
-        pending::MAMech_applyAnimSpeed(m_owner, speed, forward); // MA 0x000f25f0
+        asMech(m_owner)->applyAnimSpeed(speed, forward); // MA 0x000f25f0
         out = forward;
         return out;
     }
@@ -262,7 +263,7 @@ void MAPhysicsBody::applyCorrectionSpeed(float speed, Vec3& vel) {
                       static_cast<X87>(forward.x) * vel.x;
     if (along < 0.0f)
         speed = static_cast<float>(static_cast<X87>(speed) * kMinusOne);
-    pending::MAMech_applyAnimSpeed(m_owner, speed, forward);
+    asMech(m_owner)->applyAnimSpeed(speed, forward); // MA 0x000f25f0
 }
 
 // --- the ground probe ------------------------------------------------------------------------------
@@ -368,7 +369,7 @@ X87 MAPhysicsBody::groundHeight(const Vec3& pos) {
         auto* e = hit.node ? static_cast<MoeEntity*>(hit.node->owner()) : nullptr;
         if (e != nullptr && e->isKindOf(classId("MACorporal"))) {
             if (hit.distance < fallReach && isOwnerExactly(m_owner, "MAMech"))
-                pending::MAMech_stomp(m_owner, e);
+                asMech(m_owner)->stomp(e); // MA 0x000f15d0
             if (static_cast<MACorporal*>(e)->isBridge())
                 m_onBridge = true;
             else
@@ -528,7 +529,7 @@ void MAPhysicsBody::move(Vec3& pos, Vec3& vel, std::uint32_t dtMs) {
         return;
 
     bool climbingMech = false;
-    if (m_owner->isExactly(classId("MAMech")) && pending::MAMech_animationIndex(m_owner) == 0x15) {
+    if (m_owner->isExactly(classId("MAMech")) && asMech(m_owner)->animationIndex() == 0x15) {
         climbingMech = true;
         const X87 h = pending::MATerrain_getHeight(pos);
         if (h - pos.y > 0.0f && h > m_state.position.y) {
@@ -593,7 +594,7 @@ void MAPhysicsBody::move(Vec3& pos, Vec3& vel, std::uint32_t dtMs) {
         blocked = true;
         slides = true;
     }
-    if (isOwnerExactly(m_owner, "MAMech") && m_steerToAngle && pending::MAMech_slot57(m_owner)) {
+    if (isOwnerExactly(m_owner, "MAMech") && m_steerToAngle && asMech(m_owner)->isThrusting()) {
         MAMover* mover = asMover(m_owner);
         MAAIBrain* ai = mover ? mover->brain() : nullptr; // slot 42
         if (ai != nullptr && pending::MAAIBrain_mode(ai) == 2)

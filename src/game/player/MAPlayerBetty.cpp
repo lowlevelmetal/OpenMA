@@ -7,6 +7,7 @@
 #include "engine/core/GameTimer.h"
 #include "game/audio/ChatterBox.h"
 #include "game/entity/MAEntity.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
 #include "game/player/G03Pending.h"
 #include "game/player/MAPlayer.h"
@@ -82,7 +83,7 @@ X87 MAPlayer::healthFraction() const {
         return fraction;
     fraction = static_cast<float>(static_cast<X87>(e->hitPoints()) / static_cast<X87>(e->maxHitPoints()));
     if (v->isKindOf(classId("MAMech"))) {
-        if (const MechArmor* armor = pending::MAMech_armor(v)) {
+        if (const MechArmor* armor = asMech(v)->armor()) {                // +0x1e4
             const auto current = static_cast<float>(armor->hitPoints(0)); // MA 0x00104eb0 MechArmor::GetCurHP
             return static_cast<X87>(current) /
                    static_cast<X87>(armor->maxHitPoints(0)); // MA 0x00104e70 MechArmor::GetMaxHP
@@ -101,7 +102,7 @@ std::int32_t MAPlayer::heat() const {
         return 0;
     if (!v->isKindOf(classId("MAMech")))
         return 0;
-    return pending::MAMech_heat(v);
+    return asMech(v)->heatPercent(); // +0x59c
 }
 
 // MA 0x000d3d70

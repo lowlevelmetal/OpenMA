@@ -113,6 +113,9 @@ public:
     bool indestructible() const { return m_indestructible; }
     void setIndestructible(bool v) { m_indestructible = v; }
     std::uint8_t byte80() const { return m_byte80; }
+    // +0x81: MAMech::PostDamage (MA 0x000f2a90, unit G05) crushes only a
+    // corporal whose +0x81 is 0.
+    std::uint8_t byte81() const { return m_byte81; }
 
 protected:
     std::int32_t m_shadowCasterType = 0;   // +0x74 ShadowCasterType

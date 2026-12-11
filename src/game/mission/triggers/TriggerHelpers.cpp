@@ -3,7 +3,7 @@
 #include "engine/moe/MoeEntity.h"
 #include "engine/sprite/RenderHelper.h"
 #include "engine/sprite/Sprite2DMgr.h"
-#include "game/mission/triggers/G28Pending.h"
+#include "game/mech/MAMech.h"
 #include "game/player/MAPlayer.h"
 #include "game/player/PlayerAccess.h"
 #include "game/world/GameClassIds.h"
@@ -65,7 +65,7 @@ std::int32_t countAlivePlayerMechs() {
         engine::MoeEntity* player = PlayerList::getPlayer(i, nullptr); // MA 0x000d2770
         engine::MoeEntity* vehicle = player_access::vehicle(player);   // MA 0x000d2880
         if (vehicle != nullptr && vehicle->isKindOf(class_ids::MAMech()) &&
-            pendingG28::MAMech_flag8ec(*vehicle))
+            static_cast<MAMech*>(vehicle)->deathWaitActive()) // +0x8ec
             ++count;
     }
     return count;

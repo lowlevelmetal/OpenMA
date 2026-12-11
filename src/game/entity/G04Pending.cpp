@@ -28,27 +28,7 @@ const void* PlayerTargeting_getTargetList(void* /*hud*/) {
     return nullptr;
 }
 
-// --- G05 -----------------------------------------------------------------------------------------
-
-std::int32_t MAMech_playerIndex(const MoeEntity* /*mech*/) {
-    MA_PENDING(0x000ef620, "FUN_000ef620 (MAMech player index)");
-    return -1;
-}
-
-float MAMech_field500(const MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x500");
-    return 0.0f;
-}
-
-bool MAMech_isDown(const MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x8ac/+0x8ad/+0x8ae");
-    return false;
-}
-
-std::int32_t MAMech_type(const MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x4bc (mech type)");
-    return 0;
-}
+// --- G10 -----------------------------------------------------------------------------------------
 
 bool MATank_field8a5(const MoeEntity* /*tank*/) {
     MA_PENDING(0x001399e0, "MATank +0x8a5");

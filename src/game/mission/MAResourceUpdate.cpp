@@ -4,8 +4,8 @@
 #include "engine/core/GameTimer.h"
 #include "game/entity/MACorporal.h"
 #include "game/entity/MADummyObj.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MechArmor.h"
-#include "game/mission/G27Pending.h"
 #include "moe/PropertyBag.h"
 
 #include <algorithm>
@@ -16,7 +16,6 @@ using engine::classId;
 using engine::MoeEntity;
 using moe::Variant;
 
-namespace pending = g27_pending;
 
 namespace {
 
@@ -163,7 +162,7 @@ bool MAResourceUpdate::loadProperties(const moe::PropertyBag& bag) {
 // MA 0x001789d0 (unnamed)
 void MAResourceUpdate::enter(MoeEntity* entity) {
     if (entity != nullptr && isMech(entity))
-        pending::MAMech_SetResourceZoneFlag(entity, m_resourceType, true); // MA 0x000ef030
+        static_cast<MAMech*>(entity)->setResourceInUse(m_resourceType, true); // MA 0x000ef030
     if (m_occupants == 0) {
         m_available = refillAmount();
         m_lastRefill = engine::gameTimer().gameTimeMs();
@@ -189,14 +188,15 @@ bool MAResourceUpdate::inside(MoeEntity* entity) {
         if (isMech(entity)) {
             // The sum is stored to a float temporary (FST) but compared with 0
             // before rounding; the maximum is compared with the rounded value.
-            const X87 sum = static_cast<X87>(pending::MAMech_Heat(entity)) + static_cast<X87>(rate);
+            MAMech* mech = static_cast<MAMech*>(entity);
+            const X87 sum = static_cast<X87>(mech->heat()) + static_cast<X87>(rate); // +0x598
             float heat = static_cast<float>(sum);
             if (sum < kZero)
                 heat = 0.0f;
-            const float max = pending::MAMech_MaxHeat(entity);
+            const float max = mech->heatMax(); // +0x590
             if (heat > max)
                 heat = max;
-            pending::MAMech_SetHeat(entity, heat); // MA 0x000ef050
+            mech->setHeat(heat); // MA 0x000ef050
         }
         break;
     case Armor:
@@ -204,23 +204,22 @@ bool MAResourceUpdate::inside(MoeEntity* entity) {
             const auto r = static_cast<std::uint32_t>(rate);
             const std::uint32_t sign = rate < 0 ? 0xffffffffu : 0u;
             const auto amount = static_cast<std::int32_t>((r ^ sign) - sign); // CDQ/XOR/SUB
-            // OpenMA: a mech without armour takes nothing (the original's
-            // mechs always have it).
-            if (MechArmor* armor = pending::MAMech_Armor(entity)) // +0x1e4
+            if (MechArmor* armor = static_cast<MAMech*>(entity)->armor())     // +0x1e4
                 armor->applyDamage(amount, -1, -1);               // MA 0x001052f0
         }
         break;
     case JumpJetCharge:
         if (isMech(entity)) {
-            const X87 sum = static_cast<X87>(rate) + pending::MAMech_JumpJetCharge(entity);
+            MAMech* mech = static_cast<MAMech*>(entity);
+            const X87 sum = static_cast<X87>(rate) + mech->fuel(); // +0x50c
             const X87 clamped = sum < kZero ? static_cast<X87>(kZero) : sum;
-            const float max = pending::MAMech_JumpJetMax(entity);
+            const float max = mech->jumpDuration(); // +0x514
             if (!(clamped < max))
-                pending::MAMech_SetJumpJetCharge(entity, max);
+                mech->setFuel(max);
             else if (sum < kZero)
-                pending::MAMech_SetJumpJetCharge(entity, kZero);
+                mech->setFuel(kZero);
             else
-                pending::MAMech_SetJumpJetCharge(entity, static_cast<float>(sum));
+                mech->setFuel(static_cast<float>(sum));
         }
         break;
     default:
@@ -232,7 +231,7 @@ bool MAResourceUpdate::inside(MoeEntity* entity) {
 // MA 0x001782e0 (unnamed)
 void MAResourceUpdate::leave(MoeEntity* entity) {
     if (entity != nullptr && isMech(entity))
-        pending::MAMech_SetResourceZoneFlag(entity, m_resourceType, false);
+        static_cast<MAMech*>(entity)->setResourceInUse(m_resourceType, false); // MA 0x000ef030
     --m_occupants;
 }
 

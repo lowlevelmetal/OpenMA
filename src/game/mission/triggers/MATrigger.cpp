@@ -4,7 +4,6 @@
 #include "engine/moe/MoeEntityLibrary.h"
 #include "game/mission/MissionState.h"
 #include "game/mission/actions/MAAction.h"
-#include "game/mission/triggers/G28Pending.h"
 #include "game/mission/triggers/MAMsg.h"
 #include "game/player/GameOptions.h"
 #include "game/world/GameClassIds.h"

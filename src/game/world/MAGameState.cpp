@@ -4,6 +4,7 @@
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntity.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/world/EntityAccess.h"
 #include "game/world/G02Pending.h"
@@ -177,7 +178,7 @@ bool MAGameState::isCollisionDue(MoeEntity* corporal) {
         return false;
     if (((flags >> 8) & 1u) == 0 && !isNearActiveCamera(corporal, kCollisionCameraRadius))
         return false;
-    if (corporal->isExactly(class_ids::MAMech()) && pending::MAMech_Slot58(corporal))
+    if (corporal->isExactly(class_ids::MAMech()) && static_cast<MAMech*>(corporal)->isJumping()) // slot 58
         return true;
     // Due when the scheduled time is not later than the game time (ordered).
     return static_cast<X87>(entity_access::collisionTime(corporal)) <= engine::gameTimer().gameTime();

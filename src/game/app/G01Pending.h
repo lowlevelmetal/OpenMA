@@ -53,11 +53,6 @@ void StreamIO_EnableOpenLog(bool on);
 void StreamIO_SetOpenLogCallback(void (*callback)(std::uint32_t mode, const char* path), std::uint32_t arg);
 void ContentCache_Clear();
 
-// --- G05: MAMech ------------------------------------------------------------------------------
-const std::string& MAMech_SkinName(MoeEntity* mech);               // +0x9ac
-void MAMech_SetSkinName(MoeEntity* mech, const std::string& skin); // +0x9ac
-void MAMech_GetMultiplayerSkinName(MoeEntity* mech, int index);    // MA 0x000f4eb0
-
 // --- G08: weapons -----------------------------------------------------------------------------
 // The flag 0x384970 MA 0x000c62a0 (MAWeaponLoadout::Update) reads: cleared at the end of a session.
 void MAWeaponLoadout_ClearRefreshFlag();

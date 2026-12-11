@@ -38,20 +38,6 @@ float MAAIBrain_Radius(const MAAIBrain* /*brain*/) {
     return {};
 }
 
-bool MAMech_Slot58(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech slot 58 (+0xe8)");
-    return false;
-}
-
-MechArmor* MAMech_Armor(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x1e4 (the location armour)");
-    return nullptr;
-}
-
-void MAMech_ClearArmFlags(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech +0x8a4/+0x8a5 (the destroyed-arm bytes)");
-}
-
 void* Terrain_RenderObject() {
     MA_PENDING(0x000debc0, "MATerrain (0x387d38)");
     return {};

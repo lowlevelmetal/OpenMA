@@ -7,15 +7,6 @@
 
 namespace ma::game::g01_pending {
 
-namespace {
-
-const std::string& emptyString() {
-    static const std::string s;
-    return s;
-}
-
-} // namespace
-
 // --- E13 ----------------------------------------------------------------------------------------
 
 void* Terrain_Instance() {
@@ -35,21 +26,6 @@ void StreamIO_SetOpenLogCallback(void (* /*callback*/)(std::uint32_t, const char
 
 void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear (vfs)");
-}
-
-// --- G05 ----------------------------------------------------------------------------------------
-
-const std::string& MAMech_SkinName(MoeEntity* /*mech*/) {
-    MA_PENDING(0x000f3cd0, "MAMech (+0x9ac, the skin)");
-    return emptyString();
-}
-
-void MAMech_SetSkinName(MoeEntity* /*mech*/, const std::string& /*skin*/) {
-    MA_PENDING(0x000f3cd0, "MAMech (set +0x9ac)");
-}
-
-void MAMech_GetMultiplayerSkinName(MoeEntity* /*mech*/, int /*index*/) {
-    MA_PENDING(0x000f4eb0, "MAMech::GetMultiplayerSkinName");
 }
 
 // --- G08 ----------------------------------------------------------------------------------------

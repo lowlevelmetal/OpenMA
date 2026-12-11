@@ -6,6 +6,7 @@
 #include "engine/moe/MoeMsg.h"
 #include "engine/physics/MoePhysicsBody.h"
 #include "game/entity/MACorporal.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMover.h"
 #include "game/player/CorporalController.h"
 #include "game/player/G03Pending.h"
@@ -284,7 +285,7 @@ std::unique_ptr<PlayerController> MAPlayer::createVehicleController(MoeEntity* v
     if (v == nullptr || !v->hasFlag(engine::moe_flag::ExecuteEnabled)) {
         controller = std::make_unique<NullController>();
     } else if (v->isKindOf(classId("MAMech"))) {
-        if (pending::MAMech_type(v) == kMechType16)
+        if (asMech(v)->mechType() == kMechType16)
             controller = std::make_unique<MoverController>();
         else
             controller = std::make_unique<MechController>();
@@ -432,7 +433,7 @@ bool MAPlayer::hasMechType16() const {
     MoeEntity* v = vehicle();
     if (v == nullptr || !v->isKindOf(classId("MAMech")))
         return false;
-    return pending::MAMech_type(v) == kMechType16;
+    return asMech(v)->mechType() == kMechType16;
 }
 
 // MA 0x000e5850 MAPlayer::AddStat

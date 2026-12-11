@@ -2,9 +2,8 @@
 // values, the properties, Fire and its messages, each condition class's
 // Update on scripted entity positions, times and states, and the helpers
 // (docs/parity/G28-triggers.md). Each test names the original function whose
-// rule it checks. The calls into units not ported yet answer their neutral
-// values (game/mission/triggers/G28Pending.h): every mission variable is 1,
-// the game is not a network game, the statistics are 0.
+// rule it checks: every mission variable is 1, the game is not a network
+// game, the statistics are 0.
 #include "core/Scalar.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/core/GameTimer.h"
@@ -154,7 +153,7 @@ public:
         return 0;
     }
     std::uint32_t sendSpawnEffect() override { return 0; }
-    std::uint32_t slot9(std::uint32_t, std::int32_t) override { return 0; }
+    std::uint32_t slot9(engine::MoeEntity*, engine::MoeEntity*) override { return 0; }
     std::uint32_t sendKill(MoeEntity*, std::uint16_t, MoeEntity*, std::uint16_t) override { return 0; }
     std::uint32_t announceIt(MoeEntity*, std::uint8_t) override { return 0; }
     std::uint32_t sendDefense(MoeEntity*, std::uint8_t) override { return 0; }
