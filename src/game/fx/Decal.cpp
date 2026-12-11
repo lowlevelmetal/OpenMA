@@ -14,7 +14,7 @@
 #include "engine/spatial/Sphere.h"
 #include "engine/terrain/Terrain.h"
 #include "game/fx/DecalMeshPool.h"
-#include "game/weapons/G09Pending.h"
+#include "game/structures/DecalNode.h"
 
 #include <cstring>
 #include <memory>
@@ -26,8 +26,6 @@ using engine::mgMaterialBase;
 using engine::mgMesh;
 using engine::Object3D;
 using engine::VertexGroup;
-namespace pending = g09_pending;
-
 namespace {
 
 // MA 0x002eba48: pi as a float.
@@ -193,13 +191,11 @@ TerrainDecal::TerrainDecal(engine::Terrain* terrain, engine::SceneMgr* sceneMgr,
     m_mesh = buildMesh(terrain, position, size, angle, material);
     engine::mgD3DRenderer* renderer = engine::mgD3DRenderer::get(); // MA 0x00033620
     // A 0x190-byte block of the "SceneMgr\SceneNode" heap.
-    m_node = pending::DecalNode_create(renderer, this); // MA 0x001a8850
-    if (m_node == nullptr)                              // OpenMA: no node while unit G20 is pending
-        return;
-    m_node->setPosition(position);   // slot 12
-    m_node->setCollidable(false, 1); // MA 0x0004c1c0
-    m_node->addMesh(m_mesh, true);   // MA 0x00055450
-    m_node->attachObserver(this);    // the node's Subject (+0x14) slot 1
+    m_node = new TerrainDecalNode(renderer, this); // MA 0x001a8850
+    m_node->setPosition(position);                 // slot 12
+    m_node->setCollidable(false, 1);               // MA 0x0004c1c0
+    m_node->addMesh(m_mesh, true);                 // MA 0x00055450
+    m_node->attachObserver(this);                  // the node's Subject (+0x14) slot 1
     engine::Sphere sphere;
     sphere.set(position, size); // MA 0x001fac70
     // A 0x24-byte block of the "Math\Volume" heap.

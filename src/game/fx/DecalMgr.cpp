@@ -7,15 +7,14 @@
 #include "engine/terrain/Terrain.h"
 #include "game/entity/MACorporal.h"
 #include "game/fx/Decal.h"
-#include "game/weapons/G09Pending.h"
 #include "game/world/World.h"
+#include "game/world/roads/MARoad.h"
+#include "game/world/terrain/MATerrain.h"
 
 namespace ma::game {
 
 using engine::classId;
 using engine::MoeEntity;
-namespace pending = g09_pending;
-
 namespace {
 
 DecalMgr* g_decalMgr = nullptr; // 0x00387c30
@@ -170,12 +169,12 @@ Decal* DecalMgr::stamp(const Ray& ray, MoeEntity* hit, engine::mgMaterialBase* m
     if (hit == nullptr) // OpenMA: the original assumes an entity
         return nullptr;
     if (hit->isKindOf(classId("MATerrain"))) // 0x00387d30
-        return stampOnTerrain(ray, pending::Terrain_instance(), material, size, angle,
+        return stampOnTerrain(ray, MATerrain::terrain(), material, size, angle,
                               conforming); // 0x00387d38
     if (!hit->hasFlag(engine::moe_flag::ExecuteEnabled))
         return nullptr;
     if (hit->isKindOf(classId("MARoad"))) // 0x00388c18
-        return stampOnNode(ray, pending::MARoad_node(hit), material, size, angle,
+        return stampOnNode(ray, static_cast<MARoad*>(hit)->modelNode(), material, size, angle,
                            conforming);         // MA 0x0011d1c0
     if (hit->isKindOf(classId("MACorporal"))) { // 0x00387df4
         const MACorporal* corporal = asCorporal(hit);

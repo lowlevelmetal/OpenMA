@@ -367,13 +367,12 @@ public:
     float heatMax() const { return m_heatMaxEffective; }         // +0x590
     float heat() const { return m_heat; }                        // +0x598
     std::int32_t heatPercent() const { return m_heatPercent; }   // +0x59c
-    // +0x9a8: a UID no MAMech code writes but the constructor's 0; the
-    // mech's anti-missile barrels hold fire while it is set and a seeking
-    // missile fired at the mech goes for it instead (unit G08's MABarrel),
-    // the projectiles and the effects read it (G09, G21) and a power-up
-    // clears it (G21). Its meaning is not known.
-    std::uint32_t unknown9a8() const { return m_unknown9a8; }
-    void setUnknown9a8(std::uint32_t uid) { m_unknown9a8 = uid; }
+    // +0x9a8: the UID of the anti-missile effect the mech's barrel fired
+    // (unit G09's MAProjectile sets it when it spawns the effect); while it
+    // is set the mech's anti-missile barrels hold fire, and a seeking missile
+    // fired at the mech goes for it instead (unit G08's MABarrel).
+    std::uint32_t antiMissileEffectUid() const { return m_antiMissileEffectUid; }
+    void setAntiMissileEffectUid(std::uint32_t uid) { m_antiMissileEffectUid = uid; }
     bool leftLegGimp() const { return m_leftLegGimp; }   // +0x8a4
     bool rightLegGimp() const { return m_rightLegGimp; } // +0x8a5
     void clearLegGimps() { m_leftLegGimp = m_rightLegGimp = false; }
@@ -542,7 +541,7 @@ private:
     engine::SceneNode* m_rightSteamFx = nullptr; // +0x99c
     std::uint32_t m_rightFootFxEnd = 0;          // +0x9a0
     std::int32_t m_rightFootFxType = -2;         // +0x9a4
-    std::uint32_t m_unknown9a8 = 0;              // +0x9a8 a UID (see unknown9a8())
+    std::uint32_t m_antiMissileEffectUid = 0;    // +0x9a8 (see antiMissileEffectUid())
     std::string m_skin;                          // +0x9ac MechSkin
     std::string m_skinDir;                       // +0x9b8 the skin's directory (LoadSkinIni)
     std::string m_modelDir;                      // +0x9c4 the model's own directory (LoadSkinIni)

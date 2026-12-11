@@ -765,7 +765,7 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
                 shot->setSeeker(false);
             } else if (target != nullptr) {
                 const std::uint32_t decoy = isMissileClass() && target->isExactly(class_ids::MAMech())
-                                                ? static_cast<const MAMech*>(target)->unknown9a8()
+                                                ? static_cast<const MAMech*>(target)->antiMissileEffectUid()
                                                 : 0u;
                 if (decoy != 0) {
                     shot->setTargetUid(decoy);
@@ -1062,7 +1062,7 @@ bool MABarrel::fire(std::uint32_t projectileTemplate, SceneNode* node, bool over
         fireClass = asWpnGrp(m_parent)->fireClass();
     if (m_ownerIsMech && fireClass != kDefensiveClass)
         static_cast<MAMech*>(owner)->setResourceInUse(fireClassToHeatSlot(fireClass), m_triggerHeld);
-    if (m_ownerIsMech && m_antiMissile && static_cast<const MAMech*>(owner)->unknown9a8() != 0)
+    if (m_ownerIsMech && m_antiMissile && static_cast<const MAMech*>(owner)->antiMissileEffectUid() != 0)
         return noShot();
 
     std::uint32_t projectile = projectileTemplate;

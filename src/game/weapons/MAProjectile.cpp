@@ -13,8 +13,12 @@
 #include "engine/scene/SceneMgr.h"
 #include "engine/scene/SceneNode.h"
 #include "engine/scene/SceneQuery.h"
+#include "game/ai/MAAIBrain.h"
+#include "game/fx/MAEffect.h"
+#include "game/mech/MAMech.h"
 #include "game/mech/MAMessages.h"
-#include "game/weapons/G09Pending.h"
+#include "game/weapons/MABarrel.h"
+#include "game/weapons/MAWpnGrp.h"
 #include "game/world/GameRandom.h"
 #include "game/world/MAGameState.h"
 #include "game/world/World.h"
@@ -28,8 +32,6 @@ using engine::classId;
 using engine::MoeEntity;
 using engine::MoePhysicsBody;
 using moe::Variant;
-namespace pending = g09_pending;
-
 namespace {
 
 // MA 0x002f6cc0: radians to degrees.
@@ -99,7 +101,7 @@ public:
             if (owner->uid() == m_shooter->uid())
                 return false;
             if (owner->isExactly(classId("MAEffectShield")) && // 0x00388ddc
-                pending::MAEffectShield_ownerUid(owner) == m_shooter->uid())
+                asEffect(owner)->attachedUid() == m_shooter->uid())
                 return false;
             const MACorporal* shooter = asCorporal(m_shooter);
             if (shooter != nullptr && (shooter->corporalFlags() & corporal_flag::IgnoreCollision) != 0 &&
@@ -361,7 +363,7 @@ void MAProjectile::update(std::uint32_t dtMs) {
         body->setThrottlePercent(100, true); // MA 0x00217690
         body->setTurnPercent(0, 0, 0, true); // MA 0x00217710
         MoeEntity* barrel = m_library != nullptr ? m_library->findByUid(m_barrelUid, true) : nullptr;
-        if (barrel != nullptr && pending::MABarrel_isAntiMissile(barrel)) // +0xd8
+        if (barrel != nullptr && asBarrel(barrel)->antiMissile()) // +0xd8
             body->state().groundHeight =
                 static_cast<float>(body->groundHeight(body->state().position)); // slot 4
     }
@@ -421,7 +423,7 @@ void MAProjectile::notifyTargetBrain() {
         return;
     auto* mover = static_cast<MAMover*>(target);
     if (MAAIBrain* brain = mover->brain(); brain != nullptr) // slot 42, asked twice in the original
-        pending::MAAIBrain_onProjectileHit(brain, this);     // MA 0x0018acf0
+        brain->onProjectileHit(this);                        // MA 0x0018acf0
 }
 
 // --- steering -----------------------------------------------------------------------------------
@@ -443,8 +445,8 @@ void MAProjectile::setFuse(bool fused, float time, std::uint32_t damage) {
 void MAProjectile::setBarrel(MoeEntity* barrel) {
     if (barrel == nullptr)
         return;
-    m_barrelUid = barrel->uid();                                   // +0x28
-    const float range = pending::MABarrel_projectileRange(barrel); // +0xf8
+    m_barrelUid = barrel->uid();                   // +0x28
+    const float range = asBarrel(barrel)->range(); // +0xf8
     m_projectileRange = range;
     if (m_seekDistance == 0.0f || range > m_seekDistance)
         m_seekDistance = static_cast<float>(static_cast<X87>(range) * kRangeMargin);
@@ -659,14 +661,15 @@ bool MAProjectile::updateHoming(bool snap) {
     const float currentHeading = body->state().heading; // +0x74
     const float currentPitch = body->state().pitch;     // +0x78
     const auto headingOff = static_cast<float>(
-        math::abs(static_cast<float>(pending::angleDifference(currentHeading, heading)))); // MA 0x00114070
+        math::abs(static_cast<float>(MAWpnGrp::angleDifference(currentHeading, heading)))); // MA 0x00114070
     const auto direct =
-        static_cast<float>(math::abs(static_cast<float>(pending::angleDifference(currentPitch, pitch))) +
+        static_cast<float>(math::abs(static_cast<float>(MAWpnGrp::angleDifference(currentPitch, pitch))) +
                            static_cast<X87>(headingOff));
     const auto turnedHeadingOff =
-        static_cast<float>(math::abs(static_cast<float>(pending::angleDifference(currentHeading, turned))));
-    const X87 viaTurned = math::abs(static_cast<float>(pending::angleDifference(currentPitch, turnedPitch))) +
-                          static_cast<X87>(turnedHeadingOff);
+        static_cast<float>(math::abs(static_cast<float>(MAWpnGrp::angleDifference(currentHeading, turned))));
+    const X87 viaTurned =
+        math::abs(static_cast<float>(MAWpnGrp::angleDifference(currentPitch, turnedPitch))) +
+        static_cast<X87>(turnedHeadingOff);
     if (viaTurned < direct) {
         heading = turned;
         pitch = turnedPitch;
@@ -808,7 +811,7 @@ void MAProjectile::onImpact(const engine::MoeMsg& msg) {
 void MAProjectile::spawnImpactEffects(const Vec3& point, MoeEntity* hit) {
     bool antiMissile = false;
     MoeEntity* barrel = m_library != nullptr ? m_library->findByUid(m_barrelUid, true) : nullptr;
-    if (barrel != nullptr && pending::MABarrel_isAntiMissile(barrel)) // +0xd8
+    if (barrel != nullptr && asBarrel(barrel)->antiMissile()) // +0xd8
         antiMissile = true;
     const std::int32_t zone = zoneHitEffect(point, hit);
     if (zone > 0)
@@ -821,18 +824,18 @@ void MAProjectile::spawnImpactEffects(const Vec3& point, MoeEntity* hit) {
 std::int32_t MAProjectile::zoneHitEffect(const Vec3& point, MoeEntity* hit) {
     if (hit == nullptr || !hit->isExactly(classId("MATerrain"))) // 0x00387d30
         return 0;
-    void* info = MATerrainInfo::get(); // MA 0x0013b9f0
+    const MATerrainInfo* info = MATerrainInfo::get(); // MA 0x0013b9f0
     if (info == nullptr)
         return 0;
     const auto inZone = [&](std::int32_t zone) {
-        return pending::MATerrainInfo_isInZone(info, 0, zone, point.x, point.z); // MA 0x0013baa0
+        return (info->isInZone(0, zone, point.x, point.z) != 0); // MA 0x0013baa0
     };
     if (inZone(3) || inZone(4) || inZone(5))
-        return pending::MATerrainInfo_zoneEffect(info, 3, m_isLarge); // MA 0x0013ba30
+        return MATerrainInfo::effectTemplate(3, m_isLarge ? 1 : 0); // MA 0x0013ba30
     // Zones 3 and 4 asked again (no longer in them).
     if (inZone(3) || inZone(4))
         return 0;
-    return pending::MATerrainInfo_zoneEffect(info, -1, m_isLarge);
+    return MATerrainInfo::effectTemplate(-1, m_isLarge ? 1 : 0);
 }
 
 // MA 0x00129a50: unless the template is 0, the effect is spawned and
@@ -852,37 +855,36 @@ void MAProjectile::spawnHitEffectAt(const Vec3& point, std::uint32_t templateUid
         return;
     // The original asks whether it is an MAEffect (0x00388de8) and the
     // library for its root, and uses neither answer.
-    if (MoeEntity* terrain = pending::TerrainEntity(); terrain != nullptr) // 0x00387d34
-        effect->attachTo(terrain, true);                                   // MA 0x00070bc0
-    if (m_node != nullptr) {                                               // OpenMA
-        Transform world = m_node->worldTransform();                        // MA 0x0004c220
+    if (MoeEntity* terrain = MATerrain::instance(); terrain != nullptr) // 0x00387d34
+        effect->attachTo(terrain, true);                                // MA 0x00070bc0
+    if (m_node != nullptr) {                                            // OpenMA
+        Transform world = m_node->worldTransform();                     // MA 0x0004c220
         Vec3 placed;
-        pending::placeEntity(placed, point, world, effect); // MA 0x0010a0c0
+        placed = MABarrel::placeProjectile(point, world, effect); // MA 0x0010a0c0
     }
     if (MACorporal* corporal = asCorporal(effect); corporal != nullptr)
         corporal->setCorporalFlags(corporal->corporalFlags() & ~kEffectFlagCleared); // +0x9c
     if (hit != nullptr && (hit->isExactly(classId("MAMech")) || hit->isExactly(classId("MATank")) ||
                            hit->isExactly(classId("MAFlyer")) || hit->isExactly(classId("MAEffectShield")) ||
                            hit->isExactly(classId("MABuilding"))))
-        pending::MAEffect_attachTo(effect, hit, 0); // MA 0x00130d30
+        asEffect(effect)->attachTo(hit, false); // MA 0x00130d30
     if (antiMissile && m_library != nullptr) {
         MoeEntity* barrel = m_library->findByUid(m_barrelUid, true);
         if (barrel != nullptr) {
-            pending::MAEffect_setKillTimer(effect, true,
-                                           pending::MABarrel_antiMissileLifetime(barrel)); // +0xdc
+            asEffect(effect)->setKillTimer(true, asBarrel(barrel)->amsDuration()); // +0xdc
             if (barrel->parent() != nullptr) {
-                MoeEntity* carrier = m_library->findByUid(pending::MABarrel_ownerUid(barrel), true); // +0x98
+                MoeEntity* carrier = m_library->findByUid(asBarrel(barrel)->ownerUid(), true); // +0x98
                 if (carrier != nullptr) {
                     effect->attachTo(carrier, true);
-                    pending::MAMech_setAntiMissileEffect(carrier, effect->uid()); // +0x9a8
+                    static_cast<MAMech*>(carrier)->setAntiMissileEffectUid(effect->uid()); // +0x9a8
                     setPendingDelete(true);
                 }
             }
         }
     }
     if (fused)
-        pending::MAEffect_setDirectDamageTimer(effect, fused, m_fuseTime, m_fuseDamage); // MA 0x00130860
-    pending::MAEffect_setPlayerIndex(effect, m_playerIndex);                             // +0x22c
+        asEffect(effect)->setDirectDamageTimer(fused, m_fuseTime, m_fuseDamage); // MA 0x00130860
+    asEffect(effect)->setPlayerIndex(m_playerIndex);                             // +0x22c
 }
 
 // MA 0x00128be0
@@ -892,16 +894,16 @@ void MAProjectile::spawnDeathEffect(const Vec3& point, std::uint32_t templateUid
     MoeEntity* effect = World::get().spawnTemplate(m_library, templateUid, true, true, true); // MA 0x000cb450
     if (effect == nullptr) // OpenMA: the original assumes the spawn worked
         return;
-    if (MoeEntity* terrain = pending::TerrainEntity(); terrain != nullptr) // 0x00387d34
+    if (MoeEntity* terrain = MATerrain::instance(); terrain != nullptr) // 0x00387d34
         effect->attachTo(terrain, true);
     if (m_node != nullptr) {
         Transform world = m_node->worldTransform(); // MA 0x0004c220
         Vec3 placed;
-        pending::placeEntity(placed, point, world, effect); // MA 0x0010a0c0
+        placed = MABarrel::placeProjectile(point, world, effect); // MA 0x0010a0c0
     }
     if (MACorporal* corporal = asCorporal(effect); corporal != nullptr)
         corporal->setCorporalFlags(corporal->corporalFlags() & ~kEffectFlagCleared);
-    pending::MAEffect_setPlayerIndex(effect, m_playerIndex); // +0x22c
+    asEffect(effect)->setPlayerIndex(m_playerIndex); // +0x22c
 }
 
 } // namespace ma::game
