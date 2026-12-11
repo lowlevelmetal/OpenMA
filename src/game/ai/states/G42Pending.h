@@ -53,8 +53,11 @@ struct MAAIBrainFields {
     bool defending = false;                 // +0xa0 a Defend behaviour applies
     std::uint32_t defendUid = 0;            // +0xa4 the entity defended
     float defendRadius = 0.0f;              // +0xa8 the leash around it
+    float nextDefense = 0.0f;               // +0xb4 when the defensive device may next be used, s
     float slowSince = 0.0f;                 // +0xb8 when the unit last came down to firing speed, s
     bool slow = false;                      // +0xbc at or below firing speed
+    float attackedAt = 0.0f;                // +0xd0 when an attacker last hit the unit, s
+    float hitAt = 0.0f;                     // +0xdc when a projectile last hit the unit, s
     float reactionTime = 0.0f;              // +0xf8 the first shot's earliest time, s (0: not set)
     bool reacted = false;                   // +0xfc the first-shot delay is over
     std::int32_t moveMode = 0;              // +0x100 SetMoveMode's mode
@@ -92,10 +95,14 @@ struct MAAIBrainFields {
     bool restPitchUnset = false;  // +0x1ac the barrel's rest pitch is still to be read
     float restPitch = 0.0f;       // +0x1b0 the barrel's rest pitch, degrees
 
+    // MATankAIBrain
+    std::int32_t tankMode = 0;    // +0x194 MATankAttackState's manoeuvre (0-4)
+    float evadeTime = 0.0f;       // +0x1a8 when the last evasion began, s
+
     // MAVehicleAIBrain
     engine::MoeEntity* vehicle = nullptr; // +0x194 the vehicle driven (the unit itself)
-    Vec3 fleeFrom;                        // +0x198
-    std::uint32_t drivingUntilMs = 0;     // +0x1a4
+    Vec3 fleeFrom;                        // +0x198 the point the vehicle drives away from
+    std::uint32_t fleeUntilMs = 0;        // +0x1a4 driving is suspended until then (game ms)
 };
 
 // The brain's fields; the record is made on first use.
@@ -157,6 +164,15 @@ bool MAWpnGrp_hasLineOfFire(const Vec3& from, const Vec3& to, MACorporal* shoote
                             std::int32_t flags);
 // MA 0x00115200 MAWpnGrp::IsTargetCloaked(shooter, target, attacking)
 bool MAWpnGrp_isTargetCloaked(MACorporal* shooter, MACorporal* target, bool attacking);
+// MA 0x001144d0 (unnamed; OpenMA: IsWithinEvasionArc)(unit, target, degrees)
+bool isWithinEvasionArc(MACorporal* unit, MACorporal* target, float degrees);
+// MA 0x00115300 MAWpnGrp::SelectTarget(unit, probe, a, b, out) (a low
+// confidence name; here a probe of the space along `probe`): true when it
+// hits something, `hitDistance` the record's +0x20.
+bool MAWpnGrp_selectTarget(MACorporal* unit, const Vec3& probe, float a, std::int32_t b, float* hitDistance);
+// MAWpnGrp (constructor MA 0x001132f0) +0xb9: the group fires from the
+// unit's body.
+bool MAWpnGrp_firesFromBody(engine::MoeEntity* group);
 // MA 0x00114730 MAWpnGrp::EvaluateTarget(shooter, toTarget, out): true when
 // the way is blocked (OpenMA reading; the result record is not used here).
 bool MAWpnGrp_evaluateTarget(MACorporal* shooter, const Vec3& toTarget);
@@ -176,6 +192,9 @@ std::int32_t MAWpnGrp_index(engine::MoeEntity* group);
 engine::MoeEntity* MAWeaponLoadout_currentGroup(engine::MoeEntity* loadout);
 // MABarrel (constructor MA 0x0010bde0, unit G08) +0xf8: its range.
 float MABarrel_range(engine::MoeEntity* barrel);
+// MA 0x000c65a0 MAWeaponLoadout::FireClass(aim, cls, a, target, b, scale, c)
+void MAWeaponLoadout_fireClass(engine::MoeEntity* loadout, const Vec3& aim, std::int32_t cls, std::int32_t a,
+                               MACorporal* target, std::int32_t b, float scale, bool c);
 // MA 0x000c66a0 MAWeaponLoadout::SetClassEffects(group, mode, firing, scale)
 void MAWeaponLoadout_setClassEffects(engine::MoeEntity* loadout, std::int32_t group, std::int32_t mode,
                                      bool firing, float scale);
@@ -208,6 +227,27 @@ std::uint32_t MATurret_targetingTimeMs(engine::MoeEntity* turret);      // +0x89
 std::uint32_t MATurret_disengageTimeMs(engine::MoeEntity* turret);      // +0x8a0 Disengage Time
 float MATurret_maxPitch(engine::MoeEntity* turret);                     // +0x8a4 Max Pitch
 float MATurret_minPitch(engine::MoeEntity* turret);                     // +0x8a8 Min Pitch
+
+// MATank (constructor MA 0x001399e0): its turret's and barrel's bodies and
+// nodes and its attributes (names from its GetAttribute, MA 0x00139bd0).
+engine::MoePhysicsBody* MATank_turretBody(engine::MoeEntity* tank); // +0x3b0
+engine::SceneNode* MATank_turretNode(engine::MoeEntity* tank);      // +0x624
+float MATank_turretArc(engine::MoeEntity* tank);                    // +0x628 Turret Arc
+engine::MoePhysicsBody* MATank_barrelBody(engine::MoeEntity* tank); // +0x62c
+engine::SceneNode* MATank_barrelNode(engine::MoeEntity* tank);      // +0x8a0
+float MATank_firingArc(engine::MoeEntity* tank);                    // +0x398 Firing Arc
+bool MATank_slowToFire(engine::MoeEntity* tank);                    // +0x39c Slow To Fire
+float MATank_maxFireSpeed(engine::MoeEntity* tank);                 // +0x3a0 Max Fire Speed (percent)
+float MATank_minTimeAtFireSpeed(engine::MoeEntity* tank);           // +0x3a4 Min Time At Fire Speed
+float MATank_evasionArc(engine::MoeEntity* tank);                   // +0x3a8 Evasion Arc
+bool MATank_evadeOnlyWhenShot(engine::MoeEntity* tank);             // +0x3ac Evade Only When Shot
+
+// --- G05: the target mech ---------------------------------------------------------------------
+// MAMech (constructor MA 0x000f3cd0) +0x4b0 and +0x2b0: when the first is
+// set, the second is added to the mech's heading (its torso's turn, by its
+// use).
+std::int32_t MAMech_field4b0(engine::MoeEntity* mech);
+float MAMech_field2b0(engine::MoeEntity* mech);
 
 // --- G08: the barrel and the loadout's effects -------------------------------------------------
 // MA 0x0010a330 (unnamed; OpenMA: MABarrel::CanFire)(a, b)

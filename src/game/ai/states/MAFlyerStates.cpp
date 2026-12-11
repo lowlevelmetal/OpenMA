@@ -112,7 +112,7 @@ void MAFlyerDefendState::onEnter(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
     MoeAIState::onEnter(machine, brain);
     if (!MAAIBrain_setMoveMode(brain, 2, 3))
         MAAIBrain_setMoveMode(brain, 5, 3);
-    MADefendStateCommon::takeOrders(brain);
+    MADefendStateCommon::takeOrders(brain, brain->m_owner);
 }
 
 // MA 0x001a1550 MAFlyerDefendState::OnUpdate: the defence ends when the

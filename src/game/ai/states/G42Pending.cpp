@@ -129,6 +129,22 @@ bool MAWpnGrp_isTargetCloaked(MACorporal* /*shooter*/, MACorporal* /*target*/, b
     return false;
 }
 
+bool isWithinEvasionArc(MACorporal* /*unit*/, MACorporal* /*target*/, float /*degrees*/) {
+    MA_PENDING(0x001144d0, "FUN_001144d0 (IsWithinEvasionArc)");
+    return false;
+}
+
+bool MAWpnGrp_selectTarget(MACorporal* /*unit*/, const Vec3& /*probe*/, float /*a*/, std::int32_t /*b*/,
+                           float* /*hitDistance*/) {
+    MA_PENDING(0x00115300, "MAWpnGrp::SelectTarget");
+    return false;
+}
+
+bool MAWpnGrp_firesFromBody(MoeEntity* /*group*/) {
+    MA_PENDING(0x001132f0, "MAWpnGrp +0xb9");
+    return false;
+}
+
 bool MAWpnGrp_evaluateTarget(MACorporal* /*shooter*/, const Vec3& /*toTarget*/) {
     MA_PENDING(0x00114730, "MAWpnGrp::EvaluateTarget");
     return false;
@@ -159,6 +175,12 @@ MoeEntity* MAWeaponLoadout_currentGroup(MoeEntity* /*loadout*/) {
 float MABarrel_range(MoeEntity* /*barrel*/) {
     MA_PENDING(0x0010bde0, "MABarrel +0xf8 (its range)");
     return 0.0f;
+}
+
+void MAWeaponLoadout_fireClass(MoeEntity* /*loadout*/, const Vec3& /*aim*/, std::int32_t /*cls*/,
+                               std::int32_t /*a*/, MACorporal* /*target*/, std::int32_t /*b*/, float /*scale*/,
+                               bool /*c*/) {
+    MA_PENDING(0x000c65a0, "MAWeaponLoadout::FireClass");
 }
 
 void MAWeaponLoadout_setClassEffects(MoeEntity* /*loadout*/, std::int32_t /*group*/, std::int32_t /*mode*/,
@@ -265,6 +287,73 @@ float MATurret_maxPitch(MoeEntity* /*turret*/) {
 
 float MATurret_minPitch(MoeEntity* /*turret*/) {
     MA_PENDING(0x001381b0, "MATurret +0x8a8 (Min Pitch)");
+    return 0.0f;
+}
+
+engine::MoePhysicsBody* MATank_turretBody(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x3b0 (the turret's body)");
+    return nullptr;
+}
+
+engine::SceneNode* MATank_turretNode(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x624 (the turret's node)");
+    return nullptr;
+}
+
+float MATank_turretArc(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x628 (Turret Arc)");
+    return 0.0f;
+}
+
+engine::MoePhysicsBody* MATank_barrelBody(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x62c (the barrel's body)");
+    return nullptr;
+}
+
+engine::SceneNode* MATank_barrelNode(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x8a0 (the barrel's node)");
+    return nullptr;
+}
+
+float MATank_firingArc(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x398 (Firing Arc)");
+    return 0.0f;
+}
+
+bool MATank_slowToFire(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x39c (Slow To Fire)");
+    return false;
+}
+
+float MATank_maxFireSpeed(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x3a0 (Max Fire Speed)");
+    return 0.0f;
+}
+
+float MATank_minTimeAtFireSpeed(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x3a4 (Min Time At Fire Speed)");
+    return 0.0f;
+}
+
+float MATank_evasionArc(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x3a8 (Evasion Arc)");
+    return 0.0f;
+}
+
+bool MATank_evadeOnlyWhenShot(MoeEntity* /*tank*/) {
+    MA_PENDING(0x001399e0, "MATank +0x3ac (Evade Only When Shot)");
+    return false;
+}
+
+// --- G05 ---------------------------------------------------------------------------------------
+
+std::int32_t MAMech_field4b0(MoeEntity* /*mech*/) {
+    MA_PENDING(0x000f3cd0, "MAMech +0x4b0");
+    return 0;
+}
+
+float MAMech_field2b0(MoeEntity* /*mech*/) {
+    MA_PENDING(0x000f3cd0, "MAMech +0x2b0");
     return 0.0f;
 }
 

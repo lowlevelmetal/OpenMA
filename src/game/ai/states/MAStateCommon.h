@@ -18,6 +18,8 @@
 // leash's radius, MAFollow the entity to follow and the radius to keep.
 // Parity record: docs/parity/G42-ai-states-2.md.
 
+#include "core/Math.h"
+
 #include <cstdint>
 
 namespace ma::engine {
@@ -46,8 +48,9 @@ struct MADefendStateCommon {
     static bool canRun(engine::MoeAIState& state, engine::MoeAIBrainRoot* brain);
     // The tail of MA 0x001a61a0 (and of MA 0x001a14b0, the Flyer's OnEnter):
     // under an MADefend behaviour whose entity exists, the brain defends it
-    // (+0xa0 set, +0xa4 its UID, +0xa8 the radius).
-    static void takeOrders(engine::MoeAIBrainRoot* brain);
+    // (+0xa0 set, +0xa4 its UID, +0xa8 the radius). The entity is looked up
+    // through `unit`'s library (the brain's owner).
+    static void takeOrders(engine::MoeAIBrainRoot* brain, engine::MoeEntity* unit);
 };
 
 struct MAFollowStateCommon {
@@ -64,8 +67,10 @@ struct MAFollowStateCommon {
     static bool canRun(engine::MoeAIState& state, engine::MoeAIBrainRoot* brain);
     // The tail of MA 0x001a6310 (and of MA 0x001a8120, the Vehicle's
     // OnEnter): under an MAFollow behaviour whose entity exists, the brain
-    // follows it (+0x110 set, +0x114 its UID, +0x118 the radius).
-    static void takeOrders(engine::MoeAIBrainRoot* brain);
+    // follows it (+0x110 set, +0x114 its UID, +0x118 the radius). The entity
+    // is looked up through `unit`'s library (the owner; the Vehicle's: its
+    // vehicle, brain +0x194).
+    static void takeOrders(engine::MoeAIBrainRoot* brain, engine::MoeEntity* unit);
 };
 
 struct MAGroundVehicleStateCommon {
@@ -98,6 +103,18 @@ engine::MoeEntity* findByUid(engine::MoeEntity* unit, std::uint32_t uid);
 // (100) when the squared distance exceeds the squared radius by more than
 // 10000, or when unseen or blocked.
 void followUpdate(engine::MoeAIBrainRoot* brain, MAMover* unit, bool ground);
+
+// MA 0x00387e90 (a byte), 0x00387e9c and 0x00387ea8 (two points): places
+// civilians (MAPersonFleeState::CanRun MA 0x001a0100, unit G12) and vehicles
+// (MAVehicleDrivingState::OnUpdate) keep 20 away from while the byte is
+// set. No writer is known (the analysis finds only these two readers), so in
+// the original they stay zero and the flight never happens.
+struct DangerPoints {
+    bool active = false;
+    Vec3 first;  // 0x00387e9c
+    Vec3 second; // 0x00387ea8
+};
+DangerPoints& dangerPoints();
 
 } // namespace ai_state
 

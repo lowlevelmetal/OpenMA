@@ -27,6 +27,11 @@ MAMover* owner(MoeAIBrainRoot* brain) {
     return asMover(brain->m_owner);
 }
 
+DangerPoints& dangerPoints() {
+    static DangerPoints points;
+    return points;
+}
+
 MoeEntity* findByUid(MoeEntity* unit, std::uint32_t uid) {
     engine::MoeEntityLibrary* library = unit->library();
     return library != nullptr ? library->findByUid(uid, true) : nullptr;
@@ -155,15 +160,15 @@ bool MAPatrolStateCommon::canRun(MoeAIState& state, MoeAIBrainRoot* brain) {
 void MADefendStateCommon::onEnter(MoeAIState& state, MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     state.MoeAIState::onEnter(machine, brain);
     MAAIBrain_setMoveMode(brain, 2, 3);
-    takeOrders(brain);
+    takeOrders(brain, brain->m_owner);
 }
 
-void MADefendStateCommon::takeOrders(MoeAIBrainRoot* brain) {
+void MADefendStateCommon::takeOrders(MoeAIBrainRoot* brain, MoeEntity* unit) {
     MoeEntity* defend = behaviorOfClass(brain, engine::classId("MADefend"));
     if (defend == nullptr)
         return;
     const std::uint32_t uid = MABehavior_entityUid(defend);
-    if (uid == 0 || brain->m_owner == nullptr || ai_state::findByUid(brain->m_owner, uid) == nullptr)
+    if (uid == 0 || unit == nullptr || ai_state::findByUid(unit, uid) == nullptr) // OpenMA: also without a unit
         return;
     MAAIBrainFields& b = MAAIBrain_fields(brain);
     b.defendUid = MABehavior_entityUid(defend);
@@ -182,15 +187,15 @@ bool MADefendStateCommon::canRun(MoeAIState& state, MoeAIBrainRoot* brain) {
 void MAFollowStateCommon::onEnter(MoeAIState& state, MoeAIStateMachine* machine, MoeAIBrainRoot* brain) {
     state.MoeAIState::onEnter(machine, brain);
     MAAIBrain_setMoveMode(brain, 4, 3);
-    takeOrders(brain);
+    takeOrders(brain, brain->m_owner);
 }
 
-void MAFollowStateCommon::takeOrders(MoeAIBrainRoot* brain) {
+void MAFollowStateCommon::takeOrders(MoeAIBrainRoot* brain, MoeEntity* unit) {
     MoeEntity* follow = behaviorOfClass(brain, engine::classId("MAFollow"));
     if (follow == nullptr)
         return;
     const std::uint32_t uid = MABehavior_entityUid(follow);
-    if (uid == 0 || brain->m_owner == nullptr || ai_state::findByUid(brain->m_owner, uid) == nullptr)
+    if (uid == 0 || unit == nullptr || ai_state::findByUid(unit, uid) == nullptr) // OpenMA: also without a unit
         return;
     MAAIBrainFields& b = MAAIBrain_fields(brain);
     b.following = true;
