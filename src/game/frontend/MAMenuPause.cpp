@@ -10,6 +10,7 @@
 #include "game/frontend/G33Pending.h"
 #include "game/frontend/MASingleHUDScreen.h"
 #include "game/frontend/MenuInput.h"
+#include "game/frontend/OpenMAMenus.h"
 #include "game/gui/MAComponentDebugText.h"
 #include "game/gui/MAComponentImage.h"
 #include "game/mission/MissionState.h"
@@ -146,6 +147,8 @@ void MAMenuPause::open() {
             m_liveIcon = m_form != nullptr ? m_form->findComponentByRefId(0x4e) : nullptr;
             m_liveIconOn = true;
         }
+        // OpenMA: its own option screens (VIDEO, KEYBOARD & MOUSE, ADVANCED) after VOLUME.
+        openma_menus::addPauseEntries(m_form);
         MAGoGuiDispatch::open();
         pending::StreamIO_EnableOpenLog(true);
     }

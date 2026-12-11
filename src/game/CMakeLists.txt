@@ -9,4 +9,4 @@ openma_generate_register_units(
     PARAMETER "ma::engine::Registry&"
     INCLUDES "game/bootstrap/RegisterAll.h"
     ROOTS "${PROJECT_SOURCE_DIR}/src/engine" "${PROJECT_SOURCE_DIR}/src/nal" "${PROJECT_SOURCE_DIR}/src/game")
-openma_port_module(game LINKS engine nal SOURCES "${generated}")
+openma_port_module(game LINKS engine nal ui SOURCES "${generated}")

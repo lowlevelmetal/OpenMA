@@ -13,6 +13,9 @@
 // on: 2 (Reject) and 6 (Close Form) pop the back stack, 4 (Game) leaves the
 // front end, any other goes to handleCommand, then processPendingPop.
 
+#include "engine/bootstrap/Registry.h"
+#include "moe/ClassTables.h"
+
 #include <cstdint>
 #include <list>
 #include <memory>
@@ -44,10 +47,21 @@ public:
     // destruction.
     static GoGuiManager* instance();
 
+    // OpenMA: a screen class of OpenMA's own (the settings screens it adds
+    // to the game's Options and pause menus), which the original's class
+    // registry does not have: its RuntimeClass record (parent a registered
+    // dispatch class; it must live as long as the process) and factory.
+    // findOrCreateDispatch makes it as it makes the original's screens, a
+    // button's activatecommand switches to it by its class id, and
+    // RuntimeObj::isKindOf knows its parents (moe::addExtensionClass). False
+    // when the id is taken by another class.
+    static bool registerOpenMADispatch(const moe::ClassInfo& info, RuntimeFactory factory);
+
     // MA 0x00068530 GoGuiManager::FindOrCreateDispatch: the screen of that
     // class, made through the RuntimeClass registry (MA 0x0001d230
-    // ClassRegistry::CreateInstanceById) the first time and kept, with this
-    // manager set in it (+0x18); null when no class makes one. The original
+    // ClassRegistry::CreateInstanceById; OpenMA: or registerOpenMADispatch's
+    // factory) the first time and kept, with this manager set in it (+0x18);
+    // null when no class makes one. The original
     // asks whether the object is a GoGuiDispatch and ignores the answer;
     // OpenMA refuses (and logs) another class.
     GoGuiDispatch* findOrCreateDispatch(std::uint32_t classId);

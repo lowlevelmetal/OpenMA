@@ -20,6 +20,7 @@
 #include "game/frontend/MAMenuSettings.h"
 #include "game/frontend/MAPlayerProfileSelect.h"
 #include "game/frontend/MAPlayerSetup.h"
+#include "game/frontend/OpenMAMenus.h"
 #include "game/frontend/PlayerProfile.h"
 
 namespace ma::game {
@@ -37,6 +38,8 @@ void resetG33ProcessState() {
 
 void registerG33(engine::Registry& registry) {
     resetG33ProcessState();
+    // OpenMA: its own option screens in the Options and pause menus (not in the original's registry).
+    openma_menus::registerScreens();
     // MA 0x002347a0 StaticInit_Register_MACampaignManager (descriptor 0x34aec0, id 0x003839e8)
     registry.setFactory(MACampaignManager::staticClassId(), &MACampaignManager::create);
     // MA 0x002348e0 StaticInit_Register_MAPlayerProfileCampaignSelect (0x34b0cc, 0x00383b80)

@@ -25,7 +25,7 @@ Missing table, original functions or areas nothing ports yet.
 | Pad driver, channel table, rumble, input recorder | [input](input.md) | input | 46 | 40 | 0 | 2 | 1 | 0 | 3 | 11 |
 | Sound banks, volume and rolloff tables, DirectSound 3D, the mixer | [audio](audio.md) | audio | 25 | 8 | 4 | 2 | 9 | 1 | 1 | 4 |
 | Bink movies and the game's movie code | [video](video.md) | video | 26 | 1 | 1 | 0 | 10 | 0 | 14 | 4 |
-| The settings page's defaults (display, sound, controls, game) | [settings](settings.md) | ui | 19 | 7 | 0 | 4 | 2 | 1 | 5 | 5 |
+| OpenMA's options and their defaults (display, sound, controls, game) | [settings](settings.md) | ui | 19 | 7 | 0 | 4 | 2 | 1 | 5 | 5 |
 | Modules of the port, registration, static initialisers, game clock | [B01](B01-bootstrap.md) | engine, game | 20 | 12 | 0 | 2 | 0 | 0 | 6 | 4 |
 | Heaps and allocator, MemPool, debug output, RuntimeObj / SerializeObj / DBNode and the DBNode databases, string table, TIFF helpers | [E01](E01-mgcore.md) | engine | 69 | 54 | 0 | 9 | 2 | 0 | 4 | 2 |
 | mgSound: the sound manager, voices and their pools, sound resources, wave banks, the WAV reader, the wave-bank and WMA streams | [E02](E02-sound.md) | engine | 138 | 113 | 1 | 17 | 1 | 0 | 6 | 1 |
@@ -39,7 +39,7 @@ Missing table, original functions or areas nothing ports yet.
 | mgFX: the effects manager, the effect sequencer that runs .cfx scripts, its clock | [E11](E11-fx-sequencer.md) | engine | 48 | 38 | 0 | 9 | 0 | 0 | 1 | 0 |
 | mgFX library: the controllers, the particle pool, the particle, node and oriented-mesh emitters, the particle shaders, the effect scene node | [E12](E12-mgfx-library.md) | engine | 111 | 96 | 0 | 12 | 0 | 0 | 3 | 2 |
 | The terrain engine: the heightfield and its samplers, the ray casts, the cells and their mesh streaming, the patches, the terrain scene node | [E13](E13-terrain.md) | engine | 80 | 68 | 5 | 5 | 0 | 0 | 2 | 3 |
-| The GoGui framework: the menu stack, screens, forms, dispatch and components | [E14](E14-gogui.md) | engine | 66 | 57 | 0 | 7 | 0 | 0 | 2 | 0 |
+| The GoGui framework: the menu stack, screens, forms, dispatch and components | [E14](E14-gogui.md) | engine | 70 | 57 | 0 | 7 | 0 | 0 | 6 | 0 |
 | The Moe runtime: entities, the tree, the entity library, MoeSystem, messages, sets, references, modifier bases | [E15](E15-moe-runtime.md) | engine | 116 | 103 | 1 | 8 | 0 | 0 | 4 | 3 |
 | The Moe physics: kinematic bodies, motion states, impacts; MoeSubObject, MoeDamageRange | [E16](E16-physics.md) | engine | 73 | 65 | 0 | 6 | 0 | 0 | 2 | 0 |
 | Pathfinding (path graphs, A*) and the AI state machine | [E17](E17-pathfinding-ai.md) | engine | 82 | 68 | 0 | 5 | 2 | 0 | 7 | 1 |
@@ -72,8 +72,8 @@ Missing table, original functions or areas nothing ports yet.
 | The mission triggers: MATrigger and its timer, stat-compare, nation-radius, game-time, height, destroyed, radius and point triggers, the trigger message | [G28](G28-triggers.md) | game | 113 | 85 | 0 | 24 | 0 | 0 | 4 | 1 |
 | The actions of the level scripts: MAAction and its 19 action classes | [G29](G29-actions.md) | game | 127 | 98 | 1 | 25 | 0 | 0 | 3 | 1 |
 | ChatterBox sound events: the ChatterBox and its database objects, event instances and samples, the dynamic music controller, the blob-shadow handler | [G30](G30-chatterbox.md) | game | 90 | 82 | 2 | 4 | 0 | 0 | 2 | 2 |
-| The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 92 | 74 | 2 | 12 | 0 | 1 | 3 | 0 |
-| The campaign and the single-player menus: the campaign runner over campaign.ini, the player profiles and MASave.sav, the profile, set-up, difficulty and keyboard screens, the credits, campaign movies, pause, objectives, attract, options, volume and controller menus, the 'Mech and mission choice and the confirmation dialogs | [G33](G33-campaign-menus.md) | game | 93 | 81 | 1 | 10 | 0 | 0 | 1 | 0 |
+| The front end's core: the screens' base and pad model, the popups and the modal message box, the menu stack and the relaunch state, the title, main, briefing and end-of-mission screens, the in-game HUD screen | [G32](G32-frontend-core.md) | game | 94 | 75 | 2 | 12 | 0 | 1 | 4 | 0 |
+| The campaign and the single-player menus: the campaign runner over campaign.ini, the player profiles and MASave.sav, the profile, set-up, difficulty and keyboard screens, the credits, campaign movies, pause, objectives, attract, options, volume and controller menus, the 'Mech and mission choice and the confirmation dialogs | [G33](G33-campaign-menus.md) | game | 96 | 81 | 1 | 10 | 0 | 0 | 4 | 0 |
 | GoGui component bases: text, image, conditional image, powerup icon, masked image, colour overlay, indicator bar, sprite, movie; the controller monitor | [G34](G34-gogui-components-a.md) | game | 108 | 86 | 1 | 15 | 0 | 0 | 6 | 0 |
 | GoGui components B: the barrels and their selection components and arrows, the slider and its arrow, the list, the check box | [G35](G35-gogui-components-b.md) | game | 130 | 106 | 0 | 19 | 1 | 0 | 4 | 0 |
 | GoGui components C: the button sound, the briefing voice, movie and image, the statistic sprites and swipes, the right HUD band, the 3D model viewer, the frame rate graph | [G36](G36-gogui-components-c.md) | game | 77 | 63 | 1 | 12 | 0 | 0 | 1 | 0 |
@@ -147,7 +147,7 @@ Every source file has one class, listed in the manifest.
   OpenMA-only work.
 - **O**: OpenMA-only, with no counterpart in the original: the platform
   layer, the Vulkan/OpenGL backends, the network transport, game data source
-  detection, the setup screen and settings page, the tools. Replacements of
+  detection, the setup screen and the settings model, the tools. Replacements of
   libraries linked into the executable (Direct3D 8, DirectSound, XInput,
   XNet, Bink, the C runtime) are O code whose behaviour follows the
   library's documented semantics. O code is not audited against the

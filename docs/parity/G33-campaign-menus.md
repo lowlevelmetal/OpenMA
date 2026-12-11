@@ -157,11 +157,14 @@ float 1.5259022e-05f, rounded once by the FSTP of the argument.
 | `barrelOrButtonCommand` | `0x00099aa0 MACampaignMenuMain::OnActivate` (also MAMenuOptions' slot 21) | verified | a barrel's non-zero value, else 0 |
 | `MACampaignMenuMain::open`, `MAMenuOptions::open` | `0x00099b90`, `0x000a3af0` | verified | |
 | `MAMenuOptions::onAccept` | `0x000a3b70 OnAccept` | deviation | tab 3 launched d:\XDemos\Default.xbe; OpenMA logs it (no demo disc) |
+| `openma_menus::addOptionsEntries` (in `MAMenuOptions::open`, after the form's load) | none | openma | VIDEO, KEYBOARD & MOUSE and ADVANCED after GAME DEMOS: copies of the form's first button (its focus sprite and FE_Activate sound), 36 pixels apart, tabs 4-6, each opening its OpenMA screen by class id |
 | Credits boilerplate | `0x000975c0`, `0x00097670`, `0x00097610`, `0x00097700`, `0x00097300`, `0x00097600` | verified | page time 20.0f |
 | `scrollStep` | `0x00097370` (named Helper_97370) | verified | x87 as above; ftol; 480-line pages |
 | `shiftComponents`, `scroll`, `deletePages`, `loadPage`, `loadPages` | `0x000973e0`, `0x00097440`, `0x000974b0`, `0x00097720`, `0x000977c0` (named Helper_* / LoadForms_97720) | verified | components with flag 0x8 move; pages Credits%.2d.ggf from 00 |
 | `MAMenuCredits::update`, `renderUnderlay`, `open`, `close` | `0x00097510`, `0x00097310`, `0x00097850`, `0x000975b0` | verified | 6 at the end or on any button release / pad change; the pages updated in update and drawn in renderUnderlay |
 | MAMenuPause boilerplate | `0x000a17c0`, `0x000a18f0`, `0x000a1810`, `0x000a1980`, `0x000a17b0`, `0x000a1800` | verified | |
+| `openma_menus::addPauseEntries` (in `MAMenuPause::open`, after the variant form's load) | none | openma | VIDEO, KEYBOARD & MOUSE and ADVANCED after VOLUME: copies of it 34 pixels apart; what is below it (QUIT MISSION, the legends) moved down, the pause box grown downwards (the current objective is above it) |
+| `OpenMAMenuSettings` (`OpenMAMenus.h`), `openma_menus::registerScreens` | none (modelled on `0x000a2f40`-`0x000a3190` MAMenuVolume and `0x000a3730`-`0x000a39e0` MAMenuControllerOptions) | openma | OpenMA's option screens (Video, Keyboard & mouse, Key bindings, Advanced; front end and in game): rows of `ui::SettingsModel` as copies of the Volume and Controller Options forms' labels, sliders and barrels and the Options / pause buttons, scrolled; changes applied at once, A on a value accepts and saves, B puts the settings back (MAMenuVolume::Close's rule); the in-game variants as MAMenuInGameVolume (menu device kept, no background, controllers watched) in a copy of p_volume's frame |
 | `MAMenuPause::open` | `0x000a1bc0 Open` | verified | menu device = pausing port + 1; the variant form (and MAGoGuiDispatch::Open) only the first time; the current objective's text; the friends button's state and its disabled colour (0x14, 0x14, 0x14, 0xff; alpha 1.0f) |
 | `findFriendsButton` | `0x000a19a0` (unnamed) | verified | |
 | `MAMenuPause::onActivate`, `update`, `close`, `showVoice` | `0x000a19e0`, `0x000a1df0`, `0x000a1890`, `0x000a1a50` (named ToggleVoice) | verified | renamed ShowVoice; network parts through the pending CD1Net/friends stubs; Close also forgets the form's components (OpenMA) |
@@ -251,4 +254,4 @@ and the U: free space by the save store.
 
 ## Summary
 
-Rows: 93. Verified 81, fixed 1, deviation 10, inferred 0, open 0, openma 1. Missing: 0.
+Rows: 96. Verified 81, fixed 1, deviation 10, inferred 0, open 0, openma 4. Missing: 0.

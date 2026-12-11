@@ -13,7 +13,9 @@ that, OpenMA adds:
   timing, so it plays the same at every frame rate)
 - keyboard and mouse controls, and generic controller support laid out like
   the original Xbox controller
-- a settings page for controls, video, audio and gameplay options
+- OpenMA's options (video, keyboard and mouse, key bindings, sound output and
+  more) in the game's own Options and pause menus, which also work with the
+  mouse
 
 > **Status:** early development. The game itself does not run yet: its
 > own logic (the `game` module) is the next part to port. What exists is the
@@ -26,15 +28,22 @@ What works today:
   of the disc's files directly, including the packed `.mgf` archives, and
   recognises the game by its executable's title id. The setup screen
   accepts either.
-- **The settings page** (F2, or a gamepad's Guide button, over any screen):
-  video (renderer, display mode, frame rate, picture), audio (the original's
-  three volumes plus a master volume, speakers, output device, language),
-  controls, game options (the values a new profile starts with) and
-  development options. It works with the mouse, the keyboard and a gamepad,
-  and changes apply at once.
+- **OpenMA's options in the game's menus**: the front end's Options menu
+  (and, in a mission, the pause menu) has VIDEO (renderer, window and display
+  mode, frame rate, picture), KEYBOARD & MOUSE (ports, the mouse, gamepad
+  vibration, and KEY BINDINGS for keys, mouse buttons and gamepads) and
+  ADVANCED (master volume, speakers, output device, language, OpenMA's game
+  options, what a new profile starts with, development options, the game
+  data) next to the original's own Volume and Controller Options. They are
+  built from the game's own menu components (its fonts, highlights, barrels,
+  sliders and sounds, read from your disc), follow its Volume menu's rules (A
+  accepts, B cancels and puts the settings back) and apply at once. Every
+  menu also works with the mouse: point at a button to highlight it, click to
+  choose it, right-click to go back, turn the wheel to move through a list or
+  change the value under the pointer.
 - **Controls**: four virtual Xbox controllers fed by the keyboard, the mouse
-  and any SDL gamepad, with click-to-rebind bindings, a live drawing of the
-  controller and rumble on the pads (see [docs/controls.md](docs/controls.md)).
+  and any SDL gamepad, with rebindable bindings (KEY BINDINGS) and rumble on
+  the pads (see [docs/controls.md](docs/controls.md)).
 - **Engine foundations ported from the original**: its math library,
   random number streams, game clock, file layer, object model (entity and
   form streams), the input layer, the volume tables and DirectSound
@@ -83,8 +92,8 @@ disc image or a folder of its files) and are skipped without it.
 
 Useful command-line options: `--source <path>` (game data for this run),
 `--backend vulkan|opengl`, `--windowed`/`--fullscreen`, `--setup`; in the
-game F2 opens the settings page, F10 shows the frame rate, F11 toggles full
-screen and F12 saves a screenshot. `openma --help` lists the rest.
+game F10 shows the frame rate, F11 toggles full screen and F12 saves a
+screenshot. `openma --help` lists the rest.
 
 ## License
 

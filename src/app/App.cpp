@@ -12,13 +12,16 @@
 #include "core/Trace.h"
 #include "core/Version.h"
 #include "engine/core/GameClock.h"
-#include "input/ControlsPage.h"
+#include "engine/gogui/GoGuiPointer.h"
+#include "game/frontend/OpenMAMenus.h"
+#include "input/VirtualPad.h"
 #include "platform/Clock.h"
 #include "platform/Dialogs.h"
 #include "platform/ImGuiPlatform.h"
 #include "platform/Input.h"
 #include "platform/Platform.h"
 #include "render/ImageUtil.h"
+#include "render/Projection.h"
 
 #include <SDL3/SDL_events.h>
 #include <imgui.h>
@@ -76,8 +79,8 @@ render::RendererConfig rendererConfig(const render::DisplaySettings& settings) {
     return rc;
 }
 
-// ImGui's SDL side for the window. OpenMA: every gamepad drives ImGui's navigation (the settings page opens
-// from any pad's Guide button), not only the first.
+// ImGui's SDL side for the window. OpenMA: every gamepad drives ImGui's navigation (the setup screen), not
+// only the first.
 void initImGuiPlatform(Context& ctx) {
     platform::imgui::init(ctx.window());
     ImGui_ImplSDL3_SetGamepadMode(ImGui_ImplSDL3_GamepadMode_AutoAll);
@@ -104,8 +107,8 @@ void setupImGui(Context& ctx) {
     ctx.imgui = std::make_unique<render::ImGuiRenderer>(ctx.device());
 }
 
-// OpenMA: replaces the renderer with one made from `settings` (another backend chosen on the settings
-// page), between frames, as rendertest does: the screen, ImGui's renderer and the 2D overlay let go of the
+// OpenMA: replaces the renderer with one made from `settings` (another backend chosen in the Video
+// options), between frames, as rendertest does: the screen, ImGui's renderer and the 2D overlay let go of the
 // device, the window and the device are made again, and they take the new one. False when the screen keeps
 // its device resources (the change then waits for the next start).
 bool replaceRenderer(Context& ctx, Screen& screen, const render::DisplaySettings& settings) {
@@ -138,7 +141,7 @@ bool replaceRenderer(Context& ctx, Screen& screen, const render::DisplaySettings
     return true;
 }
 
-// The settings page's view of the app (ui sits below app, so it gets references and hooks).
+// The settings model's view of the app (ui sits below app, so it gets references and hooks).
 ui::SettingsContext settingsContext(Context& ctx, std::unique_ptr<Screen>& screen) {
     ui::SettingsContext s{.renderer = ctx.renderer,
                           .display = ctx.display,
@@ -148,19 +151,13 @@ ui::SettingsContext settingsContext(Context& ctx, std::unique_ptr<Screen>& scree
                           .showFps = ctx.showFps,
                           .afterFrame = ctx.afterFrame};
     s.input = &ctx.input;
+    s.pads = &ctx.pads;
     s.save = [&ctx] { ctx.saveSettings(); };
     s.replaceRenderer = [&ctx, &screen](const render::DisplaySettings& next) {
         return replaceRenderer(ctx, *screen, next);
     };
     s.gameData.current = [&ctx] { return ctx.gameSource ? ctx.gameSource->describe() : std::string(); };
-    s.gameData.currentPath = [&ctx] {
-        return ctx.gameSource ? str::fromPath(ctx.gameSource->path) : std::string();
-    };
     s.gameData.configured = [&ctx] { return configuredGameSource(ctx.settings); };
-    s.gameData.check = [](const std::string& path) {
-        const SourceCheck c = checkGameSource(str::toPath(path));
-        return ui::GameDataHooks::Check{c.ok, c.message};
-    };
     s.gameData.runSetup = [&ctx] { ctx.nextScreen = makeSetupScreen(ctx); };
     s.audioDevices = ui::audioOutputDevices;
     s.settingsPath = ctx.settingsPath;
@@ -291,6 +288,26 @@ void openAudio(Context& ctx) {
         log::warn("audio: no sound output: {}", error);
 }
 
+// OpenMA: the mouse in the game's menus (engine/gogui/GoGuiPointer.h): its position in the window's pixels
+// mapped to the 640x480 screen the menus are laid out in, as the game's 2D layer is drawn: its back buffer
+// fills the window (the composite stretches the scene target over it), so x * 640 / width, y * 480 /
+// height. Not while a recording plays back (the menus then see only the recorded pads).
+void feedPointer(Context& ctx, bool available, double dt) {
+    const platform::Input& in = ctx.input;
+    const bool playback = ctx.pads.layer().recorder().playbackActive();
+    const platform::Extent px = ctx.window().pixelSize();
+    const render::UiLayout layout =
+        render::computeUiLayout({static_cast<std::uint32_t>(std::max(px.width, 1)),
+                                 static_cast<std::uint32_t>(std::max(px.height, 1))},
+                                render::UiScaleMode::Stretch);
+    const int port = ctx.pads.settings().keyboardPort;
+    engine::GoGuiPointer::feed(
+        available && !playback, layout.toVirtual(in.mousePosition()),
+        in.mouseDown(platform::MouseButton::Left), in.mousePressed(platform::MouseButton::Left),
+        in.mouseDown(platform::MouseButton::Right), in.mousePressed(platform::MouseButton::Right),
+        in.mouseWheel().y, port >= 0 ? port + 1 : 0, dt);
+}
+
 // OpenMA: the master volume as the output's gain, through the game's own volume curve (MA 0x00033570
 // VolumeToMillibels, 10 dB per halving) and the hardware's attenuation steps, so that it lowers everything
 // as the Sound, Music and Speech volumes lower their own sounds.
@@ -351,24 +368,11 @@ int run(const CommandLine& cl) {
     ctx.overlay = std::make_unique<render::Overlay2D>(ctx.device());
 
     useConfiguredSource(ctx);
-    std::unique_ptr<Screen> screen = ctx.gameSource ? makeGameScreen(ctx) : makeSetupScreen(ctx);
-    ctx.settingsPage = std::make_unique<ui::SettingsPage>(settingsContext(ctx, screen));
-    ui::addStandardTabs(*ctx.settingsPage);
-    // The input module's Controls page takes the placeholder's place on the settings page; it has its own
-    // reset to the default bindings.
-    input::ControlsPageState controls;
-    ctx.settingsPage->addTab(
-        "Controls", ui::kControlsTabOrder,
-        [&ctx, &controls](ui::TabContext& t) {
-            input::drawControlsPage(controls, ctx.pads, ctx.input);
-            if (controls.takeChanged())
-                t.changed();
-        },
-        false);
-    // Development aid: OPENMA_DEBUG_SETTINGS=<tab> opens the settings page at the start on that tab (its name
-    // or its number from 1), for pictures of it (with --frames and --screenshot).
-    if (const char* tab = std::getenv("OPENMA_DEBUG_SETTINGS"))
-        ctx.settingsPage->open(tab);
+    // OpenMA's settings: the game's Options and pause menus show them (game/frontend/OpenMAMenus.h).
+    std::unique_ptr<Screen> screen;
+    ctx.settingsModel = std::make_unique<ui::SettingsModel>(settingsContext(ctx, screen));
+    game::openma_menus::setSettings(ctx.settingsModel.get());
+    screen = ctx.gameSource ? makeGameScreen(ctx) : makeSetupScreen(ctx);
 
     openAudio(ctx);
     audio::OutputLayout audioLayout = outputLayout(ctx.audio.speakers);
@@ -445,34 +449,45 @@ int run(const CommandLine& cl) {
         platform::imgui::newFrame();
         ImGui::NewFrame();
         held.forward(ctx.input, ImGui::GetIO().WantTextInput);
-        // OpenMA: F2 or a gamepad's Guide button opens and closes the settings page, over any screen. The
-        // game stands still while it is open, and (an OpenMA option) while another window has the focus.
-        // While the Controls tab waits for a key or button to bind, F2 and Guide are left to it.
-        if (!controls.capturingInput() &&
-            ui::SettingsPage::toggleRequested(ctx.input, screen->bindsKey(platform::Key::F2)))
-            ctx.settingsPage->toggle();
-        ctx.gamePaused = ctx.settingsPage->pausesGame(active);
+        // OpenMA: the game stands still (an OpenMA option) while another window has the focus.
+        ctx.gamePaused = ctx.settingsModel->pausesGame(active);
+        // The capture of a new key binding (the Key Bindings options) takes this frame's devices first; while
+        // it waits, and until what it took is let go, the game sees no key, mouse button or gamepad button.
+        ui::BindingCapture& capture = ctx.settingsModel->capture();
+        capture.poll(ctx.input, clock.elapsed());
+        const bool captured = capture.blocksDevices();
         // The virtual Xbox controllers from this frame's devices; the keys and the mouse stay with Dear ImGui
         // while one of OpenMA's own windows has them.
-        ctx.pads.sample(ctx.input, dt,
-                        {.active = active,
-                         .keyboard = !ImGui::GetIO().WantCaptureKeyboard,
-                         .mouse = !ImGui::GetIO().WantCaptureMouse,
-                         .gameRuns = !ctx.gamePaused});
+        const input::InputFocus focus{.active = active,
+                                      .keyboard = !ImGui::GetIO().WantCaptureKeyboard && !captured,
+                                      .mouse = !ImGui::GetIO().WantCaptureMouse && !captured,
+                                      .gameRuns = !ctx.gamePaused};
+        if (!captured) {
+            ctx.pads.sample(ctx.input, dt, focus);
+        } else {
+            std::vector<platform::GamepadState> idle = ctx.input.gamepads();
+            for (platform::GamepadState& p : idle) {
+                p.buttons.reset();
+                p.pressed.reset();
+                p.axes.fill(0.0f);
+            }
+            ctx.pads.sample(input::KeyboardMouseSample{}, idle, dt, focus);
+        }
+        feedPointer(ctx, active && !captured && !ImGui::GetIO().WantCaptureMouse, dt);
         {
             const timing::Scope t("update");
             screen->update(ctx, dt);
         }
-        ctx.settingsPage->draw();
-        // The [Audio] output as the settings page left it: another mix or device opens the output again.
+        ctx.debugOverlays.draw(ctx.settingsModel->context());
+        // The [Audio] output as the options left it: another mix or device opens the output again.
         if (outputLayout(ctx.audio.speakers) != audioLayout || ctx.audio.device != audioDevice) {
             audioLayout = outputLayout(ctx.audio.speakers);
             audioDevice = ctx.audio.device;
             openAudio(ctx);
         }
         ctx.audioOut.setGain(masterGain(ctx.audio.masterVolume));
-        // The pads' motors stop while the game stands still (the settings page is open, or the window is in
-        // the background) and pick up the game's rumble again when it runs.
+        // The pads' motors stop while the game stands still (the window is in the background) and pick up the
+        // game's rumble again when it runs.
         ctx.pads.applyRumble(ctx.input, active && !ctx.gamePaused);
         // OpenMA: F10 toggles a frame rate counter in the top right corner ([Display] ShowFps; not in MA),
         // averaged over half a second. F11 switches between a window and full screen (desktop). A screen may
@@ -582,7 +597,8 @@ int run(const CommandLine& cl) {
     screen.reset();
     ctx.saveSettings();
     ctx.audioOut.close();
-    ctx.settingsPage.reset();
+    game::openma_menus::setSettings(nullptr);
+    ctx.settingsModel.reset();
     ctx.imgui.reset();
     ctx.overlay.reset();
     if (ImGui::GetIO().BackendPlatformUserData) // not after a failed renderer replacement

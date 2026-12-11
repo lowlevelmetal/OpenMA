@@ -135,7 +135,7 @@ shift; the total pitch is held to a signed 16-bit value in 1/4096 octave
 −3 dB, LFE left out; inferred: the game itself moves LFE-only sounds to the
 front pair when the console has no digital output, `0x001832a0`). Gain
 changes ramp over one output block. `AudioDevice` plays the mixer through
-SDL3 (OpenMA-only) on the device the settings page chose, with the page's
+SDL3 (OpenMA-only) on the device the Advanced options chose, with their
 master volume as its gain; SDL_AUDIO_DRIVER=dummy keeps it off the speakers.
 
 ## Missing

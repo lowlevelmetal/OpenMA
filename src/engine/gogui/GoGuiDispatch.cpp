@@ -146,6 +146,57 @@ bool GoGuiDispatch::focusFirstComponent() {
     return false;
 }
 
+namespace {
+
+// OpenMA: the components of `node`'s subtree under `point` as the form's draw walk reaches them (a
+// component's children only while it is visible), appended in drawing order.
+void collectHits(DBNode* node, const Vec2& point, std::vector<GoGuiComponent*>& out) {
+    for (; node != nullptr; node = node->sibling()) {
+        GoGuiComponent* c = GoGuiComponent::fromNode(node);
+        if (c == nullptr || !c->isVisible())
+            continue;
+        if (c->hitTest(point, false) == GoGuiComponent::kHitInside)
+            out.push_back(c);
+        collectHits(node->child(), point, out);
+    }
+}
+
+void collectFormHits(const GoGuiForm* form, const Vec2& point, std::vector<GoGuiComponent*>& out) {
+    if (form == nullptr || !form->isVisible() || form->root() == nullptr)
+        return;
+    DBNode* root = form->root();
+    GoGuiComponent* c = GoGuiComponent::fromNode(root);
+    if (c != nullptr && !c->isVisible())
+        return;
+    if (c != nullptr && c->hitTest(point, false) == GoGuiComponent::kHitInside)
+        out.push_back(c);
+    collectHits(root->child(), point, out);
+}
+
+} // namespace
+
+std::vector<GoGuiComponent*> GoGuiDispatch::componentsAt(const Vec2& point) const {
+    std::vector<GoGuiComponent*> out;
+    if (m_showBackground)
+        collectFormHits(backgroundForm(), point, out);
+    for (const GoGuiForm* form : m_forms)
+        collectFormHits(form, point, out);
+    return out;
+}
+
+GoGuiComponent* GoGuiDispatch::buttonAt(const Vec2& point) const {
+    std::vector<GoGuiComponent*> hits;
+    for (const GoGuiForm* form : m_forms)
+        if (form->isEnabled())
+            collectFormHits(form, point, hits);
+    for (auto it = hits.rbegin(); it != hits.rend(); ++it) {
+        GoGuiComponent* c = *it;
+        if (c->isButton() && c->isEnabled() && c->state() != GoGuiComponent::kStateDisabled)
+            return c;
+    }
+    return nullptr;
+}
+
 // MA 0x00068ee0 GoGuiDispatch::FindComponentInDirection (assembly read)
 GoGuiComponent* GoGuiDispatch::findComponentInDirection(GoGuiComponent* from, const Vec3& direction) {
     GoGuiComponent* best = nullptr;

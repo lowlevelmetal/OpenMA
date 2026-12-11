@@ -3,10 +3,19 @@
 #include "core/Log.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/gogui/GoGuiDispatch.h"
+#include "moe/ClassRegistry.h"
+
+#include <unordered_map>
 
 namespace ma::engine {
 
 namespace {
+
+// OpenMA's own screen classes, by class id (registerOpenMADispatch).
+std::unordered_map<std::uint32_t, RuntimeFactory>& openmaFactories() {
+    static std::unordered_map<std::uint32_t, RuntimeFactory> factories;
+    return factories;
+}
 
 // The instance (0x003684d8).
 GoGuiManager*& instanceSlot() {
@@ -31,14 +40,26 @@ GoGuiManager* GoGuiManager::instance() {
     return instanceSlot();
 }
 
+bool GoGuiManager::registerOpenMADispatch(const moe::ClassInfo& info, RuntimeFactory factory) {
+    if (!moe::addExtensionClass(info)) {
+        log::error("gogui: {} ({:#010x}) cannot be registered: its id is taken", info.name, info.id);
+        return false;
+    }
+    openmaFactories()[info.id] = factory;
+    return true;
+}
+
 // MA 0x00068530 GoGuiManager::FindOrCreateDispatch
 GoGuiDispatch* GoGuiManager::findOrCreateDispatch(std::uint32_t classId) {
     for (std::size_t i = 0; i < m_dispatches.size(); ++i) {
         if (m_dispatches[i]->classId() == classId) // slot 2
             return m_dispatches[i].get();
     }
-    // MA 0x0001d230 ClassRegistry::CreateInstanceById
-    const RuntimeFactory factory = registry().runtimeFactory(classId);
+    // MA 0x0001d230 ClassRegistry::CreateInstanceById (OpenMA: or one of OpenMA's own screens)
+    RuntimeFactory factory = registry().runtimeFactory(classId);
+    if (factory == nullptr)
+        if (const auto it = openmaFactories().find(classId); it != openmaFactories().end())
+            factory = it->second;
     std::unique_ptr<RuntimeObj> object = factory ? factory() : nullptr;
     if (!object)
         return nullptr;

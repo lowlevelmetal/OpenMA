@@ -26,7 +26,7 @@ virtual Xbox controller.
 
 Devices on one port are merged: buttons by OR, the analog buttons and
 each stick axis by the larger value. A gamepad can be given a fixed port
-(or none) on the Controls tab; the others take the free ports in the order
+(or none) in the KEYBOARD & MOUSE options; the others take the free ports in the order
 they were connected. Two pads of the same model are told apart by their
 connection order. The keyboard and mouse can move to another port or to
 none.
@@ -131,23 +131,30 @@ original's dead zone applies to them as to the Xbox's own sticks.
 The original's rumble mixer sends its motor speeds to a port; OpenMA
 passes them to every SDL gamepad feeding that port (the Xbox controller's
 left, heavy motor to SDL's low-frequency one). The game's own Vibration
-option still decides whether the game starts any rumble; the Controls tab's
-"Vibration on gamepads" switches OpenMA's forwarding off altogether. Rumble
+option still decides whether the game starts any rumble; the KEYBOARD &
+MOUSE options' GAMEPAD VIBRATION switches OpenMA's forwarding off
+altogether. Rumble
 stops while the window is in the background or minimised.
 
-## The Controls tab
+## The KEYBOARD & MOUSE and KEY BINDINGS options
 
-The settings page's Controls tab (`input::drawControlsPage`) shows a
-drawing of the Xbox controller with the chosen port's controls lit as they
-are pressed, and the bindings: two keyboard or mouse columns and one
-gamepad column per control. Click a cell and press the new key, mouse
-button or wheel direction (or, in the gamepad column, a button or a
-trigger); right-click a cell to clear it. A key that another control uses
-is offered to move ("Use it here"), which unbinds it there. The gamepad
-column is cancelled with Escape, any capture after ten seconds or with its
-Cancel button. The tab also sets the ports, the mouse's sensitivity,
-smoothing and Y invert, gamepad vibration, and resets everything to the
-defaults above.
+OpenMA's options are screens of the game's own menus (the front end's
+Options, the pause menu in a mission; `game/frontend/OpenMAMenus.h`).
+KEYBOARD & MOUSE sets the keyboard and mouse's port, the mouse's
+sensitivity, smoothing and Y invert, gamepad vibration and each connected
+gamepad's port, and resets them to the defaults above; as the original's
+Volume menu, A accepts the changes and B puts them back. Its KEY BINDINGS
+row opens the bindings: per control two keyboard or mouse cells and one
+gamepad cell (the stick directions have none). A (or a click) on a cell
+captures the next key, mouse button or wheel turn (in the gamepad cell, a
+button or a trigger), Delete during the capture clears the cell, X clears
+the focused one; a source another control uses is taken only when it is
+pressed again, which unbinds it there. The gamepad cell's capture is
+cancelled with Escape, a keyboard cell's with a gamepad's B or Back, any
+capture after ten seconds. While a capture waits, and until what it took is
+let go, the game sees none of the devices (`ui::BindingCapture`). Each
+binding is kept and saved as it is made; the screen's last row resets them
+all.
 
 ## openma.ini
 

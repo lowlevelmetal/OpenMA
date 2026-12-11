@@ -56,6 +56,8 @@ public:
     const moe::ClassInfo& runtimeClass() const override;
     // slot 5 MA 0x00084510 MASingleHUDScreen::Update (assembly read).
     std::uint32_t update() override;
+    // OpenMA: the HUD takes no pointer (the mouse aims and fires there).
+    bool takesPointer() const override { return false; }
     // slot 7 MA 0x00083020 MASingleHUDScreen::RenderUnderlay (assembly
     // read): the forms, then the scoreboard popup (a network game, while the
     // World's frame byte +0x41 is set), the status popup, the message form,
