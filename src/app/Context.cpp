@@ -11,6 +11,10 @@ void Context::useGameSource(GameSource source) {
     std::string error;
     if (!vfs::mountGameSource(disc, source, &error))
         log::error("game data: {}", error);
+    // The shaders the original embeds in its executable come from the
+    // user's copy.
+    else if (!useGameExecutable(disc, source, &error))
+        log::warn("game data: the game's own vertex programs and pixel shaders are missing: {}", error);
     gameSource = std::move(source);
 }
 

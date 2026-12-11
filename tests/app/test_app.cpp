@@ -1,7 +1,10 @@
 #include "TestData.h"
 #include "app/CommandLine.h"
+#include "app/Context.h"
 #include "app/GameData.h"
 #include "app/Settings.h"
+#include "engine/render/EmbeddedPrograms.h"
+#include "xgfx/XboxD3D.h"
 
 #include <gtest/gtest.h>
 
@@ -112,4 +115,75 @@ TEST(GameData, RetailSourceChecks) {
     MA_REQUIRE_GAME_DATA();
     const SourceCheck r = checkGameSource(test::gameSource()->path);
     EXPECT_TRUE(r.ok) << r.message;
+}
+
+namespace {
+void putU32(std::vector<std::byte>& out, std::size_t offset, std::uint32_t v) {
+    for (std::size_t i = 0; i < 4; ++i)
+        out[offset + i] = static_cast<std::byte>(v >> (8 * i));
+}
+} // namespace
+
+// The game screen's renderer makes the shaders the original passes by
+// address from the source's executable: using a source gives the engine its
+// executable (without it the particles' program is never made and their
+// point sprites draw through the previous FVF, as white squares).
+TEST(GameData, UsingASourceGivesTheEngineItsExecutable) {
+    const test::TempDir dir("gameexe");
+    test::writeMinimalDisc(dir.path());
+    // The minimal disc's executable, with one section holding the particle
+    // point list's declaration at its address (position, size, colour).
+    std::vector<std::byte> xbe = test::makeXbe(vfs::kMechAssaultTitleId, "MechAssault");
+    constexpr std::uint32_t kSectionVa = 0x00345000, kDeclaration = 0x00345d54;
+    const std::size_t raw = xbe.size();
+    xbe.resize(raw + 0x1000);
+    putU32(xbe, 0x11C, 1);               // one section
+    putU32(xbe, 0x120, 0x10000 + 0x400); // its header, in the mapped headers (after the certificate)
+    putU32(xbe, 0x400 + 4, kSectionVa);  // virtual address
+    putU32(xbe, 0x400 + 8, 0x1000);      // virtual size
+    putU32(xbe, 0x400 + 12, static_cast<std::uint32_t>(raw)); // file offset
+    putU32(xbe, 0x400 + 16, 0x1000);                          // file size
+    const std::uint32_t tokens[] = {xgfx::D3DVSD_STREAM(0), xgfx::D3DVSD_REG(0, xgfx::D3DVSDT_FLOAT3),
+                                    xgfx::D3DVSD_REG(1, xgfx::D3DVSDT_FLOAT1),
+                                    xgfx::D3DVSD_REG(2, xgfx::D3DVSDT_D3DCOLOR), xgfx::D3DVSD_END};
+    for (std::size_t i = 0; i < std::size(tokens); ++i)
+        putU32(xbe, raw + (kDeclaration - kSectionVa) + i * 4, tokens[i]);
+    test::writeFile(dir.path() / "default.xbe", xbe);
+
+    SourceCheck r = checkGameSource(dir.path());
+    ASSERT_TRUE(r.ok) << r.message;
+    engine::setGameExecutable(nullptr);
+    {
+        Context ctx;
+        ctx.useGameSource(std::move(*r.source));
+        ASSERT_NE(engine::gameExecutable(), nullptr);
+        const std::uint32_t* declaration = engine::embeddedDeclaration(kDeclaration);
+        ASSERT_NE(declaration, nullptr);
+        EXPECT_EQ(declaration[3], xgfx::D3DVSD_REG(2, xgfx::D3DVSDT_D3DCOLOR));
+    }
+    // An executable that does not parse leaves the engine without one.
+    test::writeFile(dir.path() / "default.xbe", test::makeXbe(vfs::kMechAssaultTitleId, "MechAssault"));
+    SourceCheck bad = checkGameSource(dir.path());
+    ASSERT_TRUE(bad.ok) << bad.message;
+    vfs::Vfs disc;
+    ASSERT_TRUE(vfs::mountGameSource(disc, *bad.source));
+    std::string error;
+    EXPECT_FALSE(useGameExecutable(disc, *bad.source, &error));
+    EXPECT_NE(error.find("default.xbe"), std::string::npos) << error;
+    EXPECT_EQ(engine::gameExecutable(), nullptr);
+}
+
+TEST(GameData, RetailSourceGivesTheEngineTheParticleProgram) {
+    MA_REQUIRE_GAME_DATA();
+    SourceCheck r = checkGameSource(test::gameSource()->path);
+    ASSERT_TRUE(r.ok) << r.message;
+    engine::setGameExecutable(nullptr);
+    {
+        Context ctx;
+        ctx.useGameSource(std::move(*r.source));
+        // MA 0x00041e90 PointSpriteMesh's program and declaration.
+        EXPECT_NE(engine::embeddedVertexProgram(0x00345cb0), nullptr);
+        EXPECT_NE(engine::embeddedDeclaration(0x00345d54), nullptr);
+    }
+    engine::setGameExecutable(nullptr);
 }

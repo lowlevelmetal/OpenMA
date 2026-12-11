@@ -50,7 +50,8 @@ Without a device (unit tests) the calls are skipped and the state cache
 counts what it would have written. The game's embedded vertex programs
 (census 4.12) are read from the user's executable at run time
 (`EmbeddedPrograms.h`); `embeddedVertexProgram(0x00345bf0)` stands where
-the original passes the address 0x00345bf0.
+the original passes the address 0x00345bf0. The application gives the
+engine the game source's executable when it takes the source.
 
 Other units' classes the renderer uses (the material manager and objects
 of unit E05, the texture manager's E05 functions and E05's lights) are
@@ -196,7 +197,7 @@ fence; the pacing is the application's GameClock's.
 | OpenMA | MA | Verdict | Notes |
 | --- | --- | --- | --- |
 | `d3dDevice`, `setD3DDevice` | - | openma | the Xbox's global device: the xgfx::Device mgD3DDevice made |
-| `setGameExecutable`, `embeddedVertexProgram`, `embeddedDeclaration` | - | openma | the programs the original passes by address, read from the user's XBE through xgfx (never kept in OpenMA) |
+| `setGameExecutable`, `embeddedVertexProgram`, `embeddedDeclaration` | - | openma | the programs the original passes by address, read from the user's XBE through xgfx (never kept in OpenMA); the application gives it the game source's executable when it takes the source (`app::useGameExecutable` from `Context::useGameSource`). Without it no program, declaration or DETAIL_BLENDED pixel shader is made and every draw that sets one goes on with the previous vertex shader (black terrain, white point-sprite squares) |
 | `bootStopwatchSeconds` | - | openma | the stopwatch 0x33d8d8 Present reads (running from its initial data, started by B01's static initialiser slot 9) as B01's boot reading and tick source |
 | the accessors, `RenderStateCache::deviceWrites`, `setFileManager` | - | openma | the original reads members directly; the file layer is a singleton there |
 
