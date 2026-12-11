@@ -254,13 +254,15 @@ parents of every class; the targeted behaviours dropping a target that is
 not a corporal; an event registering with its trigger, flagged by an
 MATriggerMsg, its trigger UID remapped; an AI group's initial event, a
 fired event of equal priority taking over, one of lower priority consumed
-and ignored, an event without a behaviour keeping the previous one; the
+and ignored, an event without a behaviour keeping the previous one, the
+priorities compared signed (0xffffffff does not take over from 0); the
 waypoint's two positions, its Jump default and CopyFrom; the waypoint
 group's keys and colour bytes; the routes of every traverse type and the
 collected positions. `test_roads.cpp`: the rotation Variants (Euler, as a
 stream stores it, identity, another type); a road ray placed by a rotation
 and a position against world.md's formula; road pieces joined within 0.1
-and not at 0.1; MARoad's constructor, Validate's message, its keys with and
+and not at 0.1, and not when a difference just below 0.1f rounds to 0.1f
+(on each axis); MARoad's constructor, Validate's message, its keys with and
 without RoadOrientation, CopyFrom; activation without a definition and
 with a missing one; a [Roads] section's nodes and a broken one; the road
 classes' parents.
