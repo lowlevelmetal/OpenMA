@@ -4,6 +4,7 @@
 #include "engine/scene/SceneNode.h"
 #include "game/entity/MACorporal.h"
 #include "game/hud/G14Pending.h"
+#include "game/structures/DecalNode.h"
 
 namespace ma::game {
 
@@ -12,11 +13,6 @@ using engine::MoeEntity;
 
 // The nation every side treats as friendly (MA 0x00197b90, 0x001997e0).
 inline constexpr std::int32_t kNeutralNation = 6;
-
-// MA 0x001a8990 TargetRayFilter::Accept (unit G20) through the filter's slot 0.
-bool TargetRayFilter::accept(engine::SceneNode* node) {
-    return pending::TargetRayFilter_accept(m_shooter, node);
-}
 
 // MA 0x00197b90 ReticleCaster::IsFriendly. OpenMA: a vehicle that is no
 // MAEntity (never the case: the HUD's vehicle is a corporal) counts as none.

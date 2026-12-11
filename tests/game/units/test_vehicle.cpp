@@ -1,6 +1,8 @@
 // Unit G10: MAVehicle without game data: the constructor's values, the
 // property, the 'Mech's kick and its landing. Each test names the original
 // function whose rule it checks.
+#include "core/Random.h"
+#include "core/Vector.h"
 #include "core/X87.h"
 #include "engine/bootstrap/Registry.h"
 #include "engine/moe/MoeEntityLibrary.h"
@@ -79,9 +81,8 @@ TEST(G10Vehicle, PropertyCopyAndFactory) {
 // MA 0x0013b7d0 and MA 0x0013b4d0: a 'Mech's kick keeps the message with the
 // vehicle as its sender, takes the hit points, and throws the vehicle along
 // the 'Mech's velocity times 0.04 of its mass, lifted by 0.03 of the mass
-// times its speed, under a gravity of -100, tumbling. (Vec3::RotateY, a core
-// function not ported yet, leaves the velocity unturned; the game RNG is
-// drawn all the same.)
+// times its speed, under a gravity of -100, tumbling. The velocity is first
+// turned about Y (Vec3::RotateY) by a game RNG draw in [-pi/4, pi/4].
 TEST(G10Vehicle, MechKick) {
     TestVehicle v;
     v.setMaxHitPoints(40);
@@ -92,6 +93,10 @@ TEST(G10Vehicle, MechKick) {
     kicker->state().velocity = Vec3{4.0f, 0.0f, 2.0f};
     kicker->state().speed = 6.0f;
     MADestroyedMsg msg(&v, &mech);
+    // The draw the kick will make, from a copy of the game RNG's state.
+    MTRandom rng = static_cast<const MTRandom&>(GameRandom::get());
+    const auto turn = static_cast<float>(rng.randFloatRange(-0.7853982f, 0.7853982f));
+    const Vec3 turned = rotateY(Vec3{4.0f, 0.0f, 2.0f}, turn);
     v.handleMessage(msg);
     EXPECT_TRUE(v.kicked());
     EXPECT_EQ(v.hitPoints(), 0);
@@ -102,9 +107,10 @@ TEST(G10Vehicle, MechKick) {
     EXPECT_FALSE(body->steerToAngle());
     const X87 share = static_cast<X87>(50.0f) * 0.04f;
     const X87 lift = static_cast<X87>(50.0f) * 0.03f * 6.0;
-    EXPECT_EQ(body->freeState().velocity, (Vec3{static_cast<float>(4.0f * share),
-                                                static_cast<float>(static_cast<float>(0.0 * share) + lift),
-                                                static_cast<float>(2.0f * share)}));
+    EXPECT_EQ(body->freeState().velocity,
+              (Vec3{static_cast<float>(turned.x * share),
+                    static_cast<float>(static_cast<float>(turned.y * share) + lift),
+                    static_cast<float>(turned.z * share)}));
     EXPECT_EQ(body->maxRotationSpeed(), 2000.0f);
     EXPECT_EQ(body->maxRotationAccel(), 4000.0f);
     EXPECT_TRUE(body->axisLocked(0));

@@ -9,6 +9,7 @@
 #include "game/hud/G14Pending.h"
 #include "game/hud/ReticleCaster.h"
 #include "game/mech/MAMover.h"
+#include "game/structures/DecalNode.h"
 #include "game/world/GameClassIds.h"
 #include "game/world/World.h"
 

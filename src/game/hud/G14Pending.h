@@ -151,9 +151,6 @@ bool MACameraThird_setFollowTorso(engine::MoeEntity* camera, bool on);
 void* MATerrain_terrain(engine::MoeEntity* terrain);
 
 // --- G20: the targeting ray filter ---------------------------------------------------------------
-// MA 0x001a8990 TargetRayFilter::Accept (vtable 0x003120f8, `shooter` at +4):
-// false while pending (the ray hits nothing).
-bool TargetRayFilter_accept(engine::MoeEntity* shooter, engine::SceneNode* node);
 
 // --- vfs: missing from the file layer's port (docs/parity/files.md) ------------------------------
 // MA 0x000242f0 StreamIO::EnableOpenLog

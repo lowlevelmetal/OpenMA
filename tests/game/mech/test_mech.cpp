@@ -62,7 +62,7 @@ TEST(G05Mech, Constructor) {
     EXPECT_EQ(m.torsoBody().maxRotationSpeed(), 60.0f);
     EXPECT_EQ(m.torsoBody().maxRotationAccel(), 1000.0f);
     EXPECT_TRUE(m.torsoBody().frozen());
-    EXPECT_EQ(m.brain(), nullptr) << "MAMechAIBrain (unit G11) is pending";
+    EXPECT_NE(m.brain(), nullptr) << "the embedded MAMechAIBrain (unit G11)";
     EXPECT_EQ(m.classInfo()->name, "MAMech");
     EXPECT_STREQ(m.typeName(), "Mech");
     EXPECT_TRUE(m.isKindOf(classId("MAMover")));

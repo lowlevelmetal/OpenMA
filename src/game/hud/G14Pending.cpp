@@ -273,11 +273,6 @@ void* MATerrain_terrain(MoeEntity* /*terrain*/) {
 
 // --- G20: the targeting ray filter -------------------------------------------------------------------------
 
-bool TargetRayFilter_accept(MoeEntity* /*shooter*/, engine::SceneNode* /*node*/) {
-    MA_PENDING(0x001a8990, "TargetRayFilter::Accept");
-    return false;
-}
-
 // --- vfs ---------------------------------------------------------------------------------------------------
 
 void StreamIO_EnableOpenLog(bool /*on*/) {

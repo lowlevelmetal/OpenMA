@@ -20,20 +20,6 @@ namespace ma::game {
 
 class MACorporal;
 
-// The scene filter of the targeting rays (vtable 0x003120f8, one slot; 8
-// bytes: the vtable and the shooter). Its slot is MA 0x001a8990
-// TargetRayFilter::Accept, unit G20's (terrain, and corporals other than the
-// shooter that are collidable and a plain MACorporal, an MABuilding or a
-// mover that is not a projectile).
-class TargetRayFilter final : public engine::SceneQueryFilter {
-public:
-    explicit TargetRayFilter(engine::MoeEntity* shooter) : m_shooter(shooter) {}
-    bool accept(engine::SceneNode* node) override;
-
-private:
-    engine::MoeEntity* m_shooter = nullptr; // +0x04
-};
-
 class ReticleCaster {
 public:
     // MA 0x00197b70 (named ReticleCaster::ReticleCaster; the /OPT:ICF
