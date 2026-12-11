@@ -72,8 +72,8 @@ void copyHeaderStart(MoeEntity* root, MissionHeader& header) {
     GameOptions& options = GameOptions::get();
     options.setMissionNumber(header.missionNumber);
     options.setFeObjectiveCount(header.feObjectiveCount);
-    pending::GameOptions_SetBriefingText(header.briefingText);
-    pending::GameOptions_SetTitleText(header.titleText);
+    options.setBriefingText(header.briefingText); // MA 0x000e50e0
+    options.setTitleText(header.titleText);       // MA 0x000e50f0
     options.setMissionImage(header.missionImage);   // MA 0x000e5640
     options.setMapImage(header.mapImage);           // MA 0x000e5670
     options.setBriefingMovie(header.briefingMovie); // MA 0x000e56a0

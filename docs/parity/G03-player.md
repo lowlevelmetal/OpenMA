@@ -355,8 +355,13 @@ Changes to other units' code at this unit (hand-off):
   0x000e7310) and OnWeaponGroupSelected. GameOptions' string setters
   (0x000e5640, 0x000e5670, 0x000e56a0, 0x000e56d0: STLport assigns the plan
   files as library code) and the allowed mechs' assignment (0x000e99c0) are
-  GameOptions members now. The text setters 0x000e50e0 and 0x000e50f0 stay
-  stubs (unit G15's in the plan).
+  GameOptions members now. The text setters 0x000e50e0 and 0x000e50f0
+  (stores of +0x9c and +0xa0; the second an /OPT:ICF body shared with
+  other classes' +0xa0 setters, both in the camera code's range, which is
+  why the plan gives them to G15) are GameOptions' `setBriefingText` and
+  `setTitleText` since the boot drive after wave 3: without them the loading
+  screen's mission title, description and objectives read text ids 0, 1
+  and 2 ("LOADING", "MECHASSAULT", "MISSION SELECT").
 * G02's stubs that cited this unit's constructor for other owners' data were
   re-cited: the profile's +0x95 and the difficulty to MA 0x00089ac0
   (MACampaignManager::CreateDefaultProfile, G33), and the HUD draw that

@@ -15,14 +15,6 @@ void ContentCache_Clear() {
     MA_PENDING(0x00025d30, "ContentCache::Clear");
 }
 
-void GameOptions_SetBriefingText(std::uint32_t /*textId*/) {
-    MA_PENDING(0x000e50e0, "GameOptions briefing text");
-}
-
-void GameOptions_SetTitleText(std::uint32_t /*textId*/) {
-    MA_PENDING(0x000e50f0, "GameOptions title text");
-}
-
 bool Profile_ExtraMechsUnlocked(int /*profile*/) {
     MA_PENDING(0x00089ac0, "MACampaignManager::CreateDefaultProfile (the profile's +0x95)");
     return false;

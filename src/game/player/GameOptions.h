@@ -134,7 +134,14 @@ public:
     std::uint32_t feObjectiveCount() const { return m_feObjectiveCount; }
     void setFeObjectiveCount(std::uint32_t n) { m_feObjectiveCount = n; }
     std::uint32_t briefingText() const { return m_briefingText; }
+    // MA 0x000e50e0 (named GameOptions::SetBriefingText): the store of +0x9c.
+    // MA 0x000e50f0 (named GameOptions::SetTitleText): the store of +0xa0, a
+    // body /OPT:ICF shares with other classes' +0xa0 setters. Both sit in
+    // the camera code's range (the plan gives them to unit G15); for
+    // GameOptions they are these member stores.
+    void setBriefingText(std::uint32_t textId) { m_briefingText = textId; }
     std::uint32_t titleText() const { return m_titleText; }
+    void setTitleText(std::uint32_t textId) { m_titleText = textId; }
     std::uint32_t fieldA4() const { return m_fieldA4; }
     // The player choices' +0x10 and +0x20 words (zero; no reader found).
     std::uint32_t fieldB8(int player) const { return m_fieldB8[static_cast<std::size_t>(player & 3)]; }

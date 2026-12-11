@@ -66,10 +66,6 @@ void ContentCache_Clear();
 
 // --- E10 scene node types ---------------------------------------------------------------
 
-// --- G15: GameOptions' text setters (MA 0x000e50e0 and 0x000e50f0 are unit
-// G15's in the plan; they write GameOptions +0x9c and +0xa0) -----------------------------
-void GameOptions_SetBriefingText(std::uint32_t textId); // MA 0x000e50e0
-void GameOptions_SetTitleText(std::uint32_t textId);    // MA 0x000e50f0
 // --- G33: the profile blocks 0x386260 / 0x3849f0 (+0x95: the extra mechs
 // unlocked) and the current difficulty 0x386394 (MA 0x00089ac0
 // MACampaignManager::CreateDefaultProfile sets their defaults) ---------------------
