@@ -391,13 +391,13 @@ bool MAPersonAttackState::canRun(engine::MoeAIBrainRoot* brain) {
         engine::MoeEntity* behaviour = pending::MAAIGroup_activeBehavior(group);
         if (behaviour != nullptr && behaviour->isExactly(ai_state::attackClassId())) {
             if (engine::MoeEntity* scripted = pending::MAAIBrain_getScriptedAttackTarget(brain)) {
-                pending::MAAIBrain_weaponRange(brain); // slot 8, its answer unused
+                pending::MAAIBrain_selectFirstWeaponGroup(brain); // slot 8, its answer unused
                 pending::MAAIBrain_setTarget(brain, scripted);
                 return true;
             }
         }
     }
-    pending::MAAIBrain_weaponRange(brain); // slot 8, its answer unused
+    pending::MAAIBrain_selectFirstWeaponGroup(brain); // slot 8, its answer unused
     engine::MoeEntity* const target = pending::MAAIBrain_target(brain);
     if (target == nullptr)
         return false;
@@ -520,7 +520,7 @@ bool MAPersonBuildingAttackState::canRun(engine::MoeAIBrainRoot* brain) {
     engine::MoeEntity* const owner = brain->m_owner;
     if (!inBuilding(owner))
         return false;
-    pending::MAAIBrain_weaponRange(brain); // slot 8, its answer unused
+    pending::MAAIBrain_selectFirstWeaponGroup(brain); // slot 8, its answer unused
     engine::MoeEntity* const target = pending::MAAIBrain_target(brain);
     if (target == nullptr)
         return false;

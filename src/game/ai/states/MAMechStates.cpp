@@ -7,7 +7,6 @@
 #include "game/ai/states/G12Pending.h"
 #include "game/mech/MAMover.h"
 
-#include <bit>
 #include <cstdint>
 
 namespace ma::game {
@@ -158,8 +157,8 @@ void MAMechAttackState::onEnter(engine::MoeAIStateMachine* machine, engine::MoeA
 // MA 0x0019c1e0 MAMechAttackState::CanRun (ai.md 2.5): MoeAIState's, a body,
 // not following; the group's MAAttack behaviour's target when it has one;
 // otherwise a target that is not cloaked against us, inside the Engagement
-// Radius, or (already attacking) the Disengage Radius, with a weapon range
-// (the brain's slot 8) that is not 0.
+// Radius, or (already attacking) the Disengage Radius, with a weapon group
+// selected (the brain's slot 8, which selects the first one).
 bool MAMechAttackState::canRun(engine::MoeAIBrainRoot* brain) {
     if (!MoeAIState::canRun(brain) || pending::MAAIBrain_body(brain) == nullptr)
         return false;
@@ -171,7 +170,7 @@ bool MAMechAttackState::canRun(engine::MoeAIBrainRoot* brain) {
         engine::MoeEntity* behaviour = pending::MAAIGroup_activeBehavior(group);
         if (behaviour != nullptr && behaviour->isExactly(ai_state::attackClassId())) {
             if (engine::MoeEntity* scripted = pending::MAAIBrain_getScriptedAttackTarget(brain)) {
-                pending::MAAIBrain_weaponRange(brain); // slot 8, its answer unused here
+                pending::MAAIBrain_selectFirstWeaponGroup(brain); // slot 8, its answer unused here
                 pending::MAAIBrain_setTarget(brain, scripted);
                 return true;
             }
@@ -186,12 +185,11 @@ bool MAMechAttackState::canRun(engine::MoeAIBrainRoot* brain) {
     MAMover* const mover = ai_state::asMover(owner);
     const float engage = mover != nullptr ? mover->engageRadius() : 0.0f;       // +0x1a0
     const float disengage = mover != nullptr ? mover->disengageRadius() : 0.0f; // +0x1a4
-    // The weapon range's bits are tested, as the original tests EAX.
     if (pending::AI_withinRange(target, owner, engage, false) &&
-        std::bit_cast<std::uint32_t>(pending::MAAIBrain_weaponRange(brain)) != 0)
+        pending::MAAIBrain_selectFirstWeaponGroup(brain) != nullptr)
         return true;
     return engaged && pending::AI_withinRange(target, owner, disengage, false) &&
-           std::bit_cast<std::uint32_t>(pending::MAAIBrain_weaponRange(brain)) != 0;
+           pending::MAAIBrain_selectFirstWeaponGroup(brain) != nullptr;
 }
 
 } // namespace ma::game

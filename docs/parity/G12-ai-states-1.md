@@ -149,7 +149,7 @@ maybe negated, then overwritten).
 | `MAMechAttackState::MAMechAttackState` | `0x0019c130` | verified | |
 | `MAMechAttackState::~MAMechAttackState` | `0x0019c150`, `0x0019c0a0` | verified | |
 | `MAMechAttackState::onEnter` | `0x0019c170` | verified | the owner read before SetMoveMode; +20 (`0x2e9aa8`), +2 (`0x2eaa64`) |
-| `MAMechAttackState::canRun` | `0x0019c1e0` | verified | slot 8's answer (the weapon range) tested by its bits, as EAX; slot 8 called before the scripted target is stored |
+| `MAMechAttackState::canRun` | `0x0019c1e0` | fixed | slot 8 (MA 0x0018a000) selects the owner's first weapon group and returns the selected group (MAWeaponLoadout +0x98), null without a loadout: the test is that pointer against null. Review fix: the port took slot 8's answer for the weapon's range and tested a float's bits; slot 8 called before the scripted target is stored |
 | `MAMechAttackState::onUpdate` | `0x0019c7a0` | deviation | ai.md 2.5; x87 above (every store checked; Atan2 and RotateY's SinCos ulp-level). The mode decision, the six modes and the leash as the listing (the decision order: no sight or way or a blocked muzzle 4; out of preferred range 0; slow to fire at no fire speed 3; infantry or unarmed 0; retreat 2; evade a 'Mech or a tank 1; else 3). Review fix: the Reposition mode's free-space search starts at 62 (the immediate at 0x0019d882), not 60. The leash's anchor when the defended entity has gone is a stack slot only the Strafe mode writes; elsewhere the original reads it uninitialised (OpenMA: zero) |
 | `decideJump` (in MAMechAttackState.cpp) | `0x0019c7a0` (modes 0 and 1: the same code twice) | verified | the dodge's test on the double game time, its others on the FST'd float; draws only when the damage passes; retries 0.5 s and 1 s |
 | `MAPersonWalkingState::MAPersonWalkingState` | `0x0019fd00` | verified | |
@@ -183,7 +183,7 @@ maybe negated, then overwritten).
 | `MAPersonAttackState::~MAPersonAttackState` | `0x001a02f0`, `0x0019ff30` | verified | |
 | `MAPersonAttackState::onEnter` | `0x0019ff40` | verified | RandMod(4) on stream B before SetMoveMode |
 | `MAPersonAttackState::onUpdate` | `0x001a0310` | verified | the scatter `(RandMod(3) - 1) * spread` unsigned (a draw of 0 with a spread adds about 2^32: the listing's); FireClass(aim, group +0xa8, 3, 0, 0, 1.0f, 1) without a model; the leash's fallback anchor is the stack slot the listing reuses (the node-frame direction, or own - target) |
-| `MAPersonAttackState::canRun` | `0x001a0930` | verified | the road node (type 2, 100) searched while none; slot 8 called and its answer unused |
+| `MAPersonAttackState::canRun` | `0x001a0930` | verified | the road node (type 2, 100) searched while none; slot 8 (select the first weapon group) called and its answer unused |
 | `MAPersonBuildingAttackState::MAPersonBuildingAttackState` | `0x001a0ad0` | verified | |
 | `MAPersonBuildingAttackState::~MAPersonBuildingAttackState` | `0x001a0af0`, `0x0019ff80` | verified | |
 | `MAPersonBuildingAttackState::onEnter` | `0x001a0b10` | verified | move mode 7 |
@@ -208,7 +208,10 @@ are jumps to MoeAIState::OnEnter and the shared `ret 8`; the low-confidence
 state slots (0x19fd30, 0x19fd50, 0x19fe00, 0x19fe30, 0x19fea0, 0x19ff40,
 0x1a0080, 0x1a0100, 0x1a0310, 0x1a0b10, 0x1a0b50, 0x1a0f50) are confirmed
 by the vtables. Outside the unit, as the calls show them: `0x0018a000` is
-MAAIBrain slot 8, the selected weapon's range (`0x00189fa0` Attach uses the
+MAAIBrain slot 8, SelectFirstWeaponGroup: with a weapon loadout holding any
+MAWpnGrp it makes the first one the selected group (0x000c5120 counts the
+groups, 0x000c51d0 finds the first, 0x000c5150 sets +0x98) and returns the
+selected group, null without a loadout (`0x00189fa0` Attach uses the
 steering); `0x00114310` WithinRange(a, b, radius, flat); `0x00114070`
 AngleDifference; `0x00114100` HeadingOf; `0x001144d0`/`0x00114600`
 CanEvadeMech/CanEvadeTank; `0x00115270` ToNodeFrame; `0x00113630`
@@ -266,6 +269,6 @@ its slots (OnEnter and OnExit).
 
 ## Summary
 
-verified 74, fixed 0, deviation 1, inferred 1, open 0, openma 4 (80 rows
+verified 73, fixed 1, deviation 1, inferred 1, open 0, openma 4 (80 rows
 covering the 71 functions of the unit and Vec3::RotateY); not ported 0;
 missing 1.

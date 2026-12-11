@@ -144,10 +144,11 @@ bool MAAIBrain_fireAtTarget(engine::MoeAIBrainRoot* brain, const Vec3& from, con
                             engine::MoeEntity* group, engine::MoeEntity* target);
 // MA 0x0018b990 MAAIBrain::GetScriptedAttackTarget: null while pending.
 engine::MoeEntity* MAAIBrain_getScriptedAttackTarget(engine::MoeAIBrainRoot* brain);
-// MAAIBrain slot 8 (+0x20) MA 0x0018a000: the owner's selected weapon's
-// range (the float's bits; the callers test them against 0); 0 while
-// pending.
-float MAAIBrain_weaponRange(engine::MoeAIBrainRoot* brain);
+// MAAIBrain slot 8 (+0x20) MA 0x0018a000: when the owner has a weapon
+// loadout (+0xbc) holding any MAWpnGrp, the first one is made the selected
+// group (MAWeaponLoadout +0x98); returns the selected group, null without a
+// loadout; null while pending.
+engine::MoeEntity* MAAIBrain_selectFirstWeaponGroup(engine::MoeAIBrainRoot* brain);
 
 // --- G11: MAMechAIBrain (constructor MA 0x00189220) ----------------------------------------------
 // +0x1a9: the strafe side.

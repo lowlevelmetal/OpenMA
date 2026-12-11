@@ -227,9 +227,9 @@ engine::MoeEntity* MAAIBrain_getScriptedAttackTarget(engine::MoeAIBrainRoot* /*b
     return nullptr;
 }
 
-float MAAIBrain_weaponRange(engine::MoeAIBrainRoot* /*brain*/) {
-    MA_PENDING(0x0018a000, "MAAIBrain slot 8 (weapon range)");
-    return 0.0f;
+engine::MoeEntity* MAAIBrain_selectFirstWeaponGroup(engine::MoeAIBrainRoot* /*brain*/) {
+    MA_PENDING(0x0018a000, "MAAIBrain slot 8 (select the first weapon group)");
+    return nullptr;
 }
 
 // --- G11: MAMechAIBrain ----------------------------------------------------------------------------
