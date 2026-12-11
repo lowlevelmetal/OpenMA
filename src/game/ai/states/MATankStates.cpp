@@ -33,37 +33,37 @@ float f(X87 v) {
 }
 
 // The constants of MATankAttackState::OnUpdate.
-constexpr float kPercent = 0.01f;                                 // MA 0x002f5c84
-constexpr float kStopped = std::bit_cast<float>(0x3951b717u);     // 2.0e-4f, MA 0x002eba28
-constexpr float kInRange = 0.9f;                                  // MA 0x002fc334
-constexpr float kHalf = 0.5f;                                     // MA 0x002e9e64
-constexpr float kMinusHalf = -0.5f;                               // MA 0x002ea0dc
-constexpr float kRadToDeg = 57.29578f;                            // MA 0x002f6cc0
-constexpr float kMinusRadToDeg = -57.29578f;                      // MA 0x00312d6c
-constexpr float kMaxPitch = 30.0f;                                // MA 0x002e9550
-constexpr float kMinPitch = -30.0f;                               // MA 0x00312d68
-constexpr float kMaxClose = 25.0f;                                // MA 0x002fd4d8
-constexpr float kRecentHit = 8.0f;                                // MA 0x0030c064
-constexpr float kDefenseDelayMin = 2.0f;                          // push 0x40000000
-constexpr float kDefenseDelayMax = 6.0f;                          // push 0x40c00000
-constexpr float kBroadside = 0.8f;                                // MA 0x002fcba8
-constexpr float kHeadOn = 0.95f;                                  // MA 0x002fda10
-constexpr double kHeadOnRetreat = 0.95;                           // MA 0x00312d60 (a double)
-constexpr float kStandOff = 0.7f;                                 // MA 0x002eba1c
-constexpr float kPathRange = 0.8f;                                // MA 0x002fcba8
-constexpr float kDegToRad = 0.017453292f;                         // MA 0x002ea128
-constexpr float kTwoTo32 = 4294967296.0f;                         // MA 0x002e98bc
-constexpr float kQuarterPi = std::bit_cast<float>(0x3f490fdbu);   // MA 0x00312d58
+constexpr float kPercent = 0.01f;                                    // MA 0x002f5c84
+constexpr float kStopped = std::bit_cast<float>(0x3951b717u);        // 2.0e-4f, MA 0x002eba28
+constexpr float kInRange = 0.9f;                                     // MA 0x002fc334
+constexpr float kHalf = 0.5f;                                        // MA 0x002e9e64
+constexpr float kMinusHalf = -0.5f;                                  // MA 0x002ea0dc
+constexpr float kRadToDeg = 57.29578f;                               // MA 0x002f6cc0
+constexpr float kMinusRadToDeg = -57.29578f;                         // MA 0x00312d6c
+constexpr float kMaxPitch = 30.0f;                                   // MA 0x002e9550
+constexpr float kMinPitch = -30.0f;                                  // MA 0x00312d68
+constexpr float kMaxClose = 25.0f;                                   // MA 0x002fd4d8
+constexpr float kRecentHit = 8.0f;                                   // MA 0x0030c064
+constexpr float kDefenseDelayMin = 2.0f;                             // push 0x40000000
+constexpr float kDefenseDelayMax = 6.0f;                             // push 0x40c00000
+constexpr float kBroadside = 0.8f;                                   // MA 0x002fcba8
+constexpr float kHeadOn = 0.95f;                                     // MA 0x002fda10
+constexpr double kHeadOnRetreat = 0.95;                              // MA 0x00312d60 (a double)
+constexpr float kStandOff = 0.7f;                                    // MA 0x002eba1c
+constexpr float kPathRange = 0.8f;                                   // MA 0x002fcba8
+constexpr float kDegToRad = 0.017453292f;                            // MA 0x002ea128
+constexpr float kTwoTo32 = 4294967296.0f;                            // MA 0x002e98bc
+constexpr float kQuarterPi = std::bit_cast<float>(0x3f490fdbu);      // MA 0x00312d58
 constexpr float kMinusQuarterPi = std::bit_cast<float>(0xbf490fdbu); // MA 0x00312d54
-constexpr float kProbeReach = 65.0f;                              // MA 0x00312d50
-constexpr float kProbeClear = 32.0f;                              // MA 0x00312d4c
-constexpr float kAligned = 1.0f;                                  // MA 0x002e8dc0
-constexpr float kEvadeEvery = 5.0f;                               // MA 0x002e9de8
-constexpr float kReactionMin = 50.0f;                             // push 0x42480000
-constexpr float kReactionMax = 100.0f;                            // push 0x42c80000
-constexpr float kReactionScale = 1.5f;                            // MA 0x002ebfac
-constexpr float kNodeRadius = 30.0f;                              // push 0x41f00000
-constexpr float kPathBudgetMs = 2.0f;                             // push 0x40000000
+constexpr float kProbeReach = 65.0f;                                 // MA 0x00312d50
+constexpr float kProbeClear = 32.0f;                                 // MA 0x00312d4c
+constexpr float kAligned = 1.0f;                                     // MA 0x002e8dc0
+constexpr float kEvadeEvery = 5.0f;                                  // MA 0x002e9de8
+constexpr float kReactionMin = 50.0f;                                // push 0x42480000
+constexpr float kReactionMax = 100.0f;                               // push 0x42c80000
+constexpr float kReactionScale = 1.5f;                               // MA 0x002ebfac
+constexpr float kNodeRadius = 30.0f;                                 // push 0x41f00000
+constexpr float kPathBudgetMs = 2.0f;                                // push 0x40000000
 
 X87 gameTime() {
     return engine::gameTimer().gameTime(); // 0x364610
@@ -282,9 +282,9 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
         const Vec3 inFrame = scratch;
 
         const bool targetIsMech = target->isKindOf(engine::classId("MAMech")); // [esp+0x5b]
-        Vec3 aim;                                                             // [esp+0x70]
-        target->getTargetPoint(aim);                                          // slot 36
-        const bool targetUnarmed = target->weaponLoadout() == nullptr;        // [esp+0x3f]
+        Vec3 aim;                                                              // [esp+0x70]
+        target->getTargetPoint(aim);                                           // slot 36
+        const bool targetUnarmed = target->weaponLoadout() == nullptr;         // [esp+0x3f]
 
         // The barrel's pitch to the aim point, within 30 degrees.
         float pitchTarget = 0.0f; // [esp+0x24]
@@ -360,7 +360,8 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
                             lineOfFire = false;
                         } else if (!b.reacted) {
                             if (b.reactionTime == 0.0f) {
-                                const X87 delay = engine::statics::randomB().randFloatRange(kReactionMin, kReactionMax);
+                                const X87 delay =
+                                    engine::statics::randomB().randFloatRange(kReactionMin, kReactionMax);
                                 b.reactionTime = f(delay * kPercent * kReactionScale + gameTime());
                             } else if (gameTime() > b.reactionTime) {
                                 b.reacted = true;
@@ -467,7 +468,8 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
                     MAAIBrain_setMoveMode(brain, 4, 3);
             } else if (b.pathDb != nullptr) {
                 if (engine::MoePathGraph* graph = MAPathDB_getGraph(b.pathDb, 0); graph != nullptr) {
-                    engine::MoePathNode* start = graph->findNearestNode(b.body->state().position, 0, kNodeRadius);
+                    engine::MoePathNode* start =
+                        graph->findNearestNode(b.body->state().position, 0, kNodeRadius);
                     engine::MoePathNode* goal = graph->findNearestNode(tp, 0, kNodeRadius);
                     b.pathGraph = graph;
                     b.path.compute(start, goal, kPathBudgetMs);
@@ -534,9 +536,9 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
             engine::vec3RotateY(probes[3], f(X87(otherSign) * kMinusQuarterPi), probes[5]);
             probes[6] = negated(toward);
 
-            Vec3 best = motion;        // [esp+0x4c]
+            Vec3 best = motion;          // [esp+0x4c]
             std::int32_t bestIndex = -1; // [esp+0x10]
-            float farthest = 0.0f;      // [esp+0x38]
+            float farthest = 0.0f;       // [esp+0x38]
             bool found = false;
             for (std::int32_t i = 0; i < 7; ++i) {
                 const Vec3 probe{f(X87(probes[i].x) * kProbeReach), f(X87(probes[i].y) * kProbeReach),
@@ -628,7 +630,8 @@ bool MATankAttackState::canRun(MoeAIBrainRoot* brain) {
     const bool attacking = brain->currentSubState() == this;
     if (MAWpnGrp_isTargetCloaked(owner, b.target, attacking))
         return false;
-    if (isWithinRange(b.target, owner, owner->engageRadius(), false) && MAAIBrain_weaponGroup(brain) != nullptr)
+    if (isWithinRange(b.target, owner, owner->engageRadius(), false) &&
+        MAAIBrain_weaponGroup(brain) != nullptr)
         return true;
     return attacking && isWithinRange(b.target, owner, owner->disengageRadius(), false) &&
            MAAIBrain_weaponGroup(brain) != nullptr;

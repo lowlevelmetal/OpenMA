@@ -43,14 +43,14 @@ float f(X87 v) {
     return static_cast<float>(v);
 }
 
-constexpr float kEyeHeight = 8.0f;          // MA 0x0030c064
-constexpr float kApproach = 0.6f;           // MA 0x00302a58
-constexpr float kNodeRadius = 30.0f;        // push 0x41f00000
-constexpr float kPathBudgetMs = 2.0f;       // push 0x40000000
-constexpr float kLastSeenNear = 5.0f;       // MA 0x002e9de8
-constexpr float kFarBeyond = 10000.0f;      // MA 0x00312894
-constexpr float kFullSpeed = 100.0f;        // 0x42c80000
-constexpr float kStandStill = 5.0f;         // MA 0x002e9de8
+constexpr float kEyeHeight = 8.0f;     // MA 0x0030c064
+constexpr float kApproach = 0.6f;      // MA 0x00302a58
+constexpr float kNodeRadius = 30.0f;   // push 0x41f00000
+constexpr float kPathBudgetMs = 2.0f;  // push 0x40000000
+constexpr float kLastSeenNear = 5.0f;  // MA 0x002e9de8
+constexpr float kFarBeyond = 10000.0f; // MA 0x00312894
+constexpr float kFullSpeed = 100.0f;   // 0x42c80000
+constexpr float kStandStill = 5.0f;    // MA 0x002e9de8
 
 } // namespace
 
@@ -168,7 +168,8 @@ void MADefendStateCommon::takeOrders(MoeAIBrainRoot* brain, MoeEntity* unit) {
     if (defend == nullptr)
         return;
     const std::uint32_t uid = MABehavior_entityUid(defend);
-    if (uid == 0 || unit == nullptr || ai_state::findByUid(unit, uid) == nullptr) // OpenMA: also without a unit
+    if (uid == 0 || unit == nullptr ||
+        ai_state::findByUid(unit, uid) == nullptr) // OpenMA: also without a unit
         return;
     MAAIBrainFields& b = MAAIBrain_fields(brain);
     b.defendUid = MABehavior_entityUid(defend);
@@ -195,7 +196,8 @@ void MAFollowStateCommon::takeOrders(MoeAIBrainRoot* brain, MoeEntity* unit) {
     if (follow == nullptr)
         return;
     const std::uint32_t uid = MABehavior_entityUid(follow);
-    if (uid == 0 || unit == nullptr || ai_state::findByUid(unit, uid) == nullptr) // OpenMA: also without a unit
+    if (uid == 0 || unit == nullptr ||
+        ai_state::findByUid(unit, uid) == nullptr) // OpenMA: also without a unit
         return;
     MAAIBrainFields& b = MAAIBrain_fields(brain);
     b.following = true;

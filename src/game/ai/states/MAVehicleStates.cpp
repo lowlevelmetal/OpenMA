@@ -63,7 +63,8 @@ void MAVehicleDrivingState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot*
                 b.body->setThrottlePercent(0, true);
                 return;
             }
-            if (engine::MoePhysicsBody* body = other->physicsBody(); body != nullptr) // OpenMA: the original reads it without asking
+            if (engine::MoePhysicsBody* body = other->physicsBody();
+                body != nullptr) // OpenMA: the original reads it without asking
                 b.fleeFrom = body->state().position;
             return;
         }

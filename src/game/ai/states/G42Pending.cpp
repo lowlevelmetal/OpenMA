@@ -178,8 +178,8 @@ float MABarrel_range(MoeEntity* /*barrel*/) {
 }
 
 void MAWeaponLoadout_fireClass(MoeEntity* /*loadout*/, const Vec3& /*aim*/, std::int32_t /*cls*/,
-                               std::int32_t /*a*/, MACorporal* /*target*/, std::int32_t /*b*/, float /*scale*/,
-                               bool /*c*/) {
+                               std::int32_t /*a*/, MACorporal* /*target*/, std::int32_t /*b*/,
+                               float /*scale*/, bool /*c*/) {
     MA_PENDING(0x000c65a0, "MAWeaponLoadout::FireClass");
 }
 

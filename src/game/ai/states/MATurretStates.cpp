@@ -28,15 +28,15 @@ float f(X87 v) {
     return static_cast<float>(v);
 }
 
-constexpr float kRadToDeg = 57.29578f;    // MA 0x002f6cc0
-constexpr float kHalf = 0.5f;             // MA 0x002e9e64
-constexpr float kWideBarrelArc = 180.0f;  // MA 0x002fd4dc
-constexpr float kOnTarget = 1.0f;         // MA 0x002e8dc0
-constexpr float kPercent = 0.01f;         // MA 0x002f5c84
-constexpr float kReactionScale = 1.5f;    // MA 0x002ebfac
-constexpr float kReactionMin = 50.0f;     // push 0x42480000
-constexpr float kReactionMax = 100.0f;    // push 0x42c80000
-constexpr std::int32_t kFullTurn = 100;   // push 0x64
+constexpr float kRadToDeg = 57.29578f;   // MA 0x002f6cc0
+constexpr float kHalf = 0.5f;            // MA 0x002e9e64
+constexpr float kWideBarrelArc = 180.0f; // MA 0x002fd4dc
+constexpr float kOnTarget = 1.0f;        // MA 0x002e8dc0
+constexpr float kPercent = 0.01f;        // MA 0x002f5c84
+constexpr float kReactionScale = 1.5f;   // MA 0x002ebfac
+constexpr float kReactionMin = 50.0f;    // push 0x42480000
+constexpr float kReactionMax = 100.0f;   // push 0x42c80000
+constexpr std::int32_t kFullTurn = 100;  // push 0x64
 
 // The original asks MoeEntity::IsKindOf(MATurret) (MA 0x0006d630) and drops
 // the answer.
@@ -222,7 +222,7 @@ void MATurretAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* b
     const Vec3& tp = tb->state().position;
     const Vec3 toTarget{f(X87(tp.x) - op.x), f(X87(tp.y) - op.y), f(X87(tp.z) - op.z)}; // [esp+0x24]
     const TrackingFrames frames = trackingFrames(owner, toTarget, b.lockedDir);
-    Vec3 aim; // [esp+0x60]
+    Vec3 aim;                    // [esp+0x60]
     target->getTargetPoint(aim); // slot 36
 
     // The barrel's pitch to the aim point, within Min and Max Pitch, above
@@ -273,7 +273,8 @@ void MATurretAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* b
     // The first shot's delay.
     if (!b.reacted) {
         if (b.reactionTime == 0.0f) {
-            const X87 delay = engine::statics::randomB().randFloatRange(kReactionMin, kReactionMax); // MA 0x001f7110
+            const X87 delay =
+                engine::statics::randomB().randFloatRange(kReactionMin, kReactionMax); // MA 0x001f7110
             b.reactionTime = f(delay * kPercent * kReactionScale + gameTime());
         } else if (gameTime() > b.reactionTime) {
             b.reacted = true;
@@ -417,8 +418,7 @@ void MATurretSpotlightState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot
     }
 
     const float targetingArc = MATurret_targetingArc(owner);
-    const X87 offLock =
-        math::abs(f(math::atan2(frames.lockedInFrame.x, frames.lockedInFrame.z) * kRadToDeg));
+    const X87 offLock = math::abs(f(math::atan2(frames.lockedInFrame.x, frames.lockedInFrame.z) * kRadToDeg));
     if (!(X87(targetingArc) * kHalf >= offLock)) {
         b.aiming = false;
         b.locked = false;

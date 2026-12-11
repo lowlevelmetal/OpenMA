@@ -30,24 +30,24 @@ float f(X87 v) {
 }
 
 // The constants of MAFlyerAttackState::OnUpdate.
-constexpr float kPercent = 0.01f;                                // MA 0x002f5c84
-constexpr float kStopped = std::bit_cast<float>(0x3951b717u);    // 2.0e-4f, MA 0x002eba28
-constexpr float kInRange = 0.9f;                                 // MA 0x002fc334
-constexpr float kRadToDeg = 57.29578f;                           // MA 0x002f6cc0
-constexpr float kFiringArc = 30.0f;                              // MA 0x002e9550
-constexpr float kMaxEngage = 300.0f;                             // MA 0x00304730
-constexpr float kPassRange = 0.8f;                               // MA 0x002fcba8
-constexpr float kOvershoot = 0.7f;                               // MA 0x002eba1c
-constexpr float kAbove = 25.0f;                                  // MA 0x002fd4d8
-constexpr float kHighAbove = 40.0f;                              // MA 0x002fc344
-constexpr float kPastAlignment = 0.85f;                          // MA 0x0031289c
-constexpr float kCircleRange = 150.0f;                           // MA 0x00312b60
-constexpr float kFacingTarget = 0.95f;                           // MA 0x002fda10
-constexpr float kCircleSeconds = 6.0f;                           // MA 0x0034e18c
-constexpr float kHalfPi = std::bit_cast<float>(0x3fc90fdbu);     // MA 0x002ebc70
+constexpr float kPercent = 0.01f;                                 // MA 0x002f5c84
+constexpr float kStopped = std::bit_cast<float>(0x3951b717u);     // 2.0e-4f, MA 0x002eba28
+constexpr float kInRange = 0.9f;                                  // MA 0x002fc334
+constexpr float kRadToDeg = 57.29578f;                            // MA 0x002f6cc0
+constexpr float kFiringArc = 30.0f;                               // MA 0x002e9550
+constexpr float kMaxEngage = 300.0f;                              // MA 0x00304730
+constexpr float kPassRange = 0.8f;                                // MA 0x002fcba8
+constexpr float kOvershoot = 0.7f;                                // MA 0x002eba1c
+constexpr float kAbove = 25.0f;                                   // MA 0x002fd4d8
+constexpr float kHighAbove = 40.0f;                               // MA 0x002fc344
+constexpr float kPastAlignment = 0.85f;                           // MA 0x0031289c
+constexpr float kCircleRange = 150.0f;                            // MA 0x00312b60
+constexpr float kFacingTarget = 0.95f;                            // MA 0x002fda10
+constexpr float kCircleSeconds = 6.0f;                            // MA 0x0034e18c
+constexpr float kHalfPi = std::bit_cast<float>(0x3fc90fdbu);      // MA 0x002ebc70
 constexpr float kMinusHalfPi = std::bit_cast<float>(0xbfc90fdbu); // MA 0x002f89d8
-constexpr float kLandedEffects = 2.0f;                           // MA 0x002eaa64
-constexpr float kTakeOffAltitude = 500.0f;                       // push 0x43fa0000
+constexpr float kLandedEffects = 2.0f;                            // MA 0x002eaa64
+constexpr float kTakeOffAltitude = 500.0f;                        // push 0x43fa0000
 constexpr float kLandAltitude = -1500.0f;                         // push 0xc4bb8000
 
 X87 gameTime() {
@@ -239,7 +239,7 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
         const Vec3 inParent = toNodeFrame(toTarget, node != nullptr ? node->parent() : nullptr);
         const Vec3 inNode = toNodeFrame(toTarget, node);
         scratch = inNode;
-        Vec3 aim; // [esp+0x78]
+        Vec3 aim;                    // [esp+0x78]
         target->getTargetPoint(aim); // slot 36
         ob->setTargetFromDirection(0, inParent, true, 1.0f);
 
@@ -329,8 +329,8 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
             (void)sincePass.normalize();
             scratch = v;
             (void)scratch.normalize();
-            const X87 along = (X87(sincePass.z) * scratch.z + X87(sincePass.y) * scratch.y) +
-                              X87(sincePass.x) * scratch.x;
+            const X87 along =
+                (X87(sincePass.z) * scratch.z + X87(sincePass.y) * scratch.y) + X87(sincePass.x) * scratch.x;
             if (along > kPastAlignment) {
                 // Still on the pass: fly on beyond the target.
                 Ray ray;
@@ -357,7 +357,7 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
                     ob->getForward(scratch);
                     b.passTarget = scratch;
                     b.circleLeft = (engine::statics::randomB().next() & 1u) != 0; // MA 0x001f6fa0, 0x5254c8
-                    const float side = b.circleLeft ? 1.0f : -1.0f;              // MA 0x002e8dc0, 0x002e8dc4
+                    const float side = b.circleLeft ? 1.0f : -1.0f;               // MA 0x002e8dc0, 0x002e8dc4
                     scratch = Vec3{f(X87(scratch.x) * engage), f(X87(scratch.y) * engage),
                                    f(X87(scratch.z) * engage)};
                     engine::vec3RotateY(scratch, f(X87(side) * kHalfPi), scratch);
@@ -382,8 +382,7 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
             (void)scratch.normalize();
             Vec3 nose; // [esp+0xd8]
             ob->getForward(nose);
-            const X87 facing =
-                (X87(scratch.z) * nose.z + X87(scratch.y) * nose.y) + X87(scratch.x) * nose.x;
+            const X87 facing = (X87(scratch.z) * nose.z + X87(scratch.y) * nose.y) + X87(scratch.x) * nose.x;
             if (facing > kFacingTarget || X87(kCircleSeconds) + b.modeTime < gameTime()) {
                 // Out of the circle: 35 from the target on the flyer's side.
                 b.attackMode = 0;
@@ -394,8 +393,8 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
                 b.moveGoal = ray.pointAt(35.0f);
             } else if (b.circleTurning) {
                 ob->getForward(scratch);
-                scratch = Vec3{f(X87(scratch.x) * engage), f(X87(scratch.y) * engage),
-                               f(X87(scratch.z) * engage)};
+                scratch =
+                    Vec3{f(X87(scratch.x) * engage), f(X87(scratch.y) * engage), f(X87(scratch.z) * engage)};
                 engine::vec3RotateY(scratch, f(X87(side) * kMinusHalfPi), scratch);
                 const Vec3& bp = b.body->state().position;
                 b.moveGoal =
@@ -499,7 +498,8 @@ bool MAFlyerAttackState::canRun(MoeAIBrainRoot* brain) {
     const bool attacking = brain->currentSubState() == this;
     if (MAWpnGrp_isTargetCloaked(owner, b.target, attacking))
         return false;
-    if (isWithinRange(b.target, owner, owner->engageRadius(), true) && MAAIBrain_weaponGroup(brain) != nullptr)
+    if (isWithinRange(b.target, owner, owner->engageRadius(), true) &&
+        MAAIBrain_weaponGroup(brain) != nullptr)
         return true;
     return attacking && isWithinRange(b.target, owner, owner->disengageRadius(), false) &&
            MAAIBrain_weaponGroup(brain) != nullptr;
@@ -541,7 +541,7 @@ void MAFlyerDropshipLandingState::onUpdate(MoeAIStateMachine* machine, MoeAIBrai
     askIsFlyer(owner);
     MoePhysicsBody* ob = owner->physicsBody();
     MoeEntity* loadout = owner->weaponLoadout(); // +0xbc
-    if (ob != nullptr) { // OpenMA: the original reads the body without asking
+    if (ob != nullptr) {                         // OpenMA: the original reads the body without asking
         if (!ob->isAirborne(ob->state())) {
             if (loadout != nullptr) {
                 if (ob->isAirborne(ob->prevState()))

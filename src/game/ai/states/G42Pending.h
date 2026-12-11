@@ -45,28 +45,28 @@ namespace ma::game::g42_pending {
 // is of one class only, so the subclasses' fields, which overlap in the
 // original, are kept apart here.
 struct MAAIBrainFields {
-    engine::MoePhysicsBody* body = nullptr; // +0x24 the unit's body
-    std::uint32_t timeMs = 0;               // +0x28 the game time of the brain's update, ms
-    std::uint32_t unknown80 = 0;            // +0x80 (nonzero: the flyer keeps its altitude)
-    MACorporal* target = nullptr;           // +0x88 the current target
-    Vec3 lastSeen;                          // +0x94 where the followed unit or target was last seen
-    bool defending = false;                 // +0xa0 a Defend behaviour applies
-    std::uint32_t defendUid = 0;            // +0xa4 the entity defended
-    float defendRadius = 0.0f;              // +0xa8 the leash around it
-    float nextDefense = 0.0f;               // +0xb4 when the defensive device may next be used, s
-    float slowSince = 0.0f;                 // +0xb8 when the unit last came down to firing speed, s
-    bool slow = false;                      // +0xbc at or below firing speed
-    float attackedAt = 0.0f;                // +0xd0 when an attacker last hit the unit, s
-    float hitAt = 0.0f;                     // +0xdc when a projectile last hit the unit, s
-    float reactionTime = 0.0f;              // +0xf8 the first shot's earliest time, s (0: not set)
-    bool reacted = false;                   // +0xfc the first-shot delay is over
-    std::int32_t moveMode = 0;              // +0x100 SetMoveMode's mode
-    Vec3 moveGoal;                          // +0x104 where the locomotion steers
-    bool following = false;                 // +0x110 a Follow behaviour applies
-    std::uint32_t followUid = 0;            // +0x114 the entity followed
-    float followRadius = 0.0f;              // +0x118
-    engine::MoeEntity* pathDb = nullptr;    // +0x11c the level's MAPathDB
-    engine::MoePath path;                   // +0x120
+    engine::MoePhysicsBody* body = nullptr;    // +0x24 the unit's body
+    std::uint32_t timeMs = 0;                  // +0x28 the game time of the brain's update, ms
+    std::uint32_t unknown80 = 0;               // +0x80 (nonzero: the flyer keeps its altitude)
+    MACorporal* target = nullptr;              // +0x88 the current target
+    Vec3 lastSeen;                             // +0x94 where the followed unit or target was last seen
+    bool defending = false;                    // +0xa0 a Defend behaviour applies
+    std::uint32_t defendUid = 0;               // +0xa4 the entity defended
+    float defendRadius = 0.0f;                 // +0xa8 the leash around it
+    float nextDefense = 0.0f;                  // +0xb4 when the defensive device may next be used, s
+    float slowSince = 0.0f;                    // +0xb8 when the unit last came down to firing speed, s
+    bool slow = false;                         // +0xbc at or below firing speed
+    float attackedAt = 0.0f;                   // +0xd0 when an attacker last hit the unit, s
+    float hitAt = 0.0f;                        // +0xdc when a projectile last hit the unit, s
+    float reactionTime = 0.0f;                 // +0xf8 the first shot's earliest time, s (0: not set)
+    bool reacted = false;                      // +0xfc the first-shot delay is over
+    std::int32_t moveMode = 0;                 // +0x100 SetMoveMode's mode
+    Vec3 moveGoal;                             // +0x104 where the locomotion steers
+    bool following = false;                    // +0x110 a Follow behaviour applies
+    std::uint32_t followUid = 0;               // +0x114 the entity followed
+    float followRadius = 0.0f;                 // +0x118
+    engine::MoeEntity* pathDb = nullptr;       // +0x11c the level's MAPathDB
+    engine::MoePath path;                      // +0x120
     engine::MoePathGraph* pathGraph = nullptr; // +0x13c (the path's +0x1c) the graph `path` was computed in
     MADummyObj* waypoint = nullptr;            // +0x140 the current MAWaypoint
     bool unknown158 = false;                   // +0x158
@@ -74,30 +74,30 @@ struct MAAIBrainFields {
     engine::MoeEntity* group = nullptr;        // +0x174 the unit's MAAIGroup
 
     // MAFlyerAIBrain
-    Vec3 passStart;               // +0x194 where an attack pass started
-    Vec3 passTarget;              // +0x1a0 the target's position then (the heading while circling)
-    float altitude = 0.0f;        // +0x1ac the altitude SetAltitude keeps
-    std::int32_t attackMode = 0;  // +0x1b4 MAFlyerAttackState's manoeuvre (0-5)
-    bool unknown1b8 = false;      // +0x1b8
-    float modeTime = 0.0f;        // +0x1bc when the manoeuvre (or the landing) began, s
-    bool circleLeft = false;      // +0x1c0 the circling side
-    bool circleTurning = false;   // +0x1c2 the circle's turn has begun
-    bool thrustersOn = false;     // +0x1c3 the dropship's thruster effects
+    Vec3 passStart;              // +0x194 where an attack pass started
+    Vec3 passTarget;             // +0x1a0 the target's position then (the heading while circling)
+    float altitude = 0.0f;       // +0x1ac the altitude SetAltitude keeps
+    std::int32_t attackMode = 0; // +0x1b4 MAFlyerAttackState's manoeuvre (0-5)
+    bool unknown1b8 = false;     // +0x1b8
+    float modeTime = 0.0f;       // +0x1bc when the manoeuvre (or the landing) began, s
+    bool circleLeft = false;     // +0x1c0 the circling side
+    bool circleTurning = false;  // +0x1c2 the circle's turn has begun
+    bool thrustersOn = false;    // +0x1c3 the dropship's thruster effects
 
     // MATurretAIBrain
-    bool aiming = false;          // +0x194 the target has been in range for the Targeting Time
-    bool locked = false;          // +0x195 the turret faces the target
-    bool engaged = false;         // +0x196 the attack goes on
-    bool inRange = false;         // +0x197 the target was in range last update
-    Vec3 lockedDir;               // +0x198 the direction to the target when it locked
-    std::uint32_t lostAtMs = 0;   // +0x1a4 when the target was last in range
+    bool aiming = false;            // +0x194 the target has been in range for the Targeting Time
+    bool locked = false;            // +0x195 the turret faces the target
+    bool engaged = false;           // +0x196 the attack goes on
+    bool inRange = false;           // +0x197 the target was in range last update
+    Vec3 lockedDir;                 // +0x198 the direction to the target when it locked
+    std::uint32_t lostAtMs = 0;     // +0x1a4 when the target was last in range
     std::uint32_t acquiredAtMs = 0; // +0x1a8 when the target came (back) in range
-    bool restPitchUnset = false;  // +0x1ac the barrel's rest pitch is still to be read
-    float restPitch = 0.0f;       // +0x1b0 the barrel's rest pitch, degrees
+    bool restPitchUnset = false;    // +0x1ac the barrel's rest pitch is still to be read
+    float restPitch = 0.0f;         // +0x1b0 the barrel's rest pitch, degrees
 
     // MATankAIBrain
-    std::int32_t tankMode = 0;    // +0x194 MATankAttackState's manoeuvre (0-4)
-    float evadeTime = 0.0f;       // +0x1a8 when the last evasion began, s
+    std::int32_t tankMode = 0; // +0x194 MATankAttackState's manoeuvre (0-4)
+    float evadeTime = 0.0f;    // +0x1a8 when the last evasion began, s
 
     // MAVehicleAIBrain
     engine::MoeEntity* vehicle = nullptr; // +0x194 the vehicle driven (the unit itself)
@@ -203,14 +203,14 @@ void MAWeaponLoadout_setClassEffects(engine::MoeEntity* loadout, std::int32_t gr
 // MAFlyer (constructor MA 0x001115f0). The attribute names are those of its
 // schema (MA 0x00111400, "Flyer AI"); their offsets follow the schema's order
 // and their use (inferred until unit G10 lands).
-float MAFlyer_defaultHeight(engine::MoeEntity* flyer);    // +0x3c8 Default Height
-bool MAFlyer_isDropShip(engine::MoeEntity* flyer);        // +0x3cc Is DropShip
-bool MAFlyer_slowToFire(engine::MoeEntity* flyer);        // +0x3ce Slow To Fire
-float MAFlyer_maxFireSpeed(engine::MoeEntity* flyer);     // +0x3d0 Max Fire Speed (percent)
+float MAFlyer_defaultHeight(engine::MoeEntity* flyer);      // +0x3c8 Default Height
+bool MAFlyer_isDropShip(engine::MoeEntity* flyer);          // +0x3cc Is DropShip
+bool MAFlyer_slowToFire(engine::MoeEntity* flyer);          // +0x3ce Slow To Fire
+float MAFlyer_maxFireSpeed(engine::MoeEntity* flyer);       // +0x3d0 Max Fire Speed (percent)
 float MAFlyer_minTimeAtFireSpeed(engine::MoeEntity* flyer); // +0x3d4 Min Time At Fire Speed
-bool MAFlyer_field445(engine::MoeEntity* flyer);          // +0x445
-bool MAFlyer_field446(engine::MoeEntity* flyer);          // +0x446
-bool MAFlyer_field447(engine::MoeEntity* flyer);          // +0x447
+bool MAFlyer_field445(engine::MoeEntity* flyer);            // +0x445
+bool MAFlyer_field446(engine::MoeEntity* flyer);            // +0x446
+bool MAFlyer_field447(engine::MoeEntity* flyer);            // +0x447
 
 // MATurret (constructor MA 0x001381b0): its two embedded bodies, the
 // turret's (yaw) and the barrel's (pitch), their nodes and its attributes
