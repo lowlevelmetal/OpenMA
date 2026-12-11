@@ -305,8 +305,7 @@ void MAMechAIBrain::updateJumpJet() {
     Vec3 v{0.0f, 0.0f, m_jumpSide};
     const float heading = m_body->state().heading;      // +0x74
     const X87 twist = pending::MAMech_torsoTwist(mech); // MA 0x000f09f0
-    engine::vec3RotateY(v, static_cast<float>((twist + heading) * 0.017453292f),
-                        v); // MA 0x002ea128, 0x00037d00
+    v = rotateY(v, static_cast<float>((twist + heading) * 0.017453292f)); // MA 0x002ea128, 0x00037d00
     const Vec3& jet = m_jumpDirection;
     const float forward = static_cast<float>((static_cast<X87>(v.z) * jet.z + static_cast<X87>(v.y) * jet.y) +
                                              static_cast<X87>(v.x) * jet.x);

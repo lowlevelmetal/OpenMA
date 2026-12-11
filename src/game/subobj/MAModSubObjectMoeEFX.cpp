@@ -263,7 +263,7 @@ void MAModSubObjectMoeEFX::spawnEffectEntity(std::uint32_t templateUid, const Ve
     MACorporal* corporal = asCorporal(spawned);
     engine::MoePhysicsBody* body = corporal != nullptr ? corporal->physicsBody() : nullptr; // MA 0x000e5e30
     const float heading = targetHeading(target());                                          // MA 0x002139d0
-    m_offsetDelta = pending::Vec3_rotateY(m_offsetDelta, static_cast<float>(X87(heading) * X87(kDegToRad)));
+    m_offsetDelta = rotateY(m_offsetDelta, static_cast<float>(X87(heading) * X87(kDegToRad)));
     m_orientation = static_cast<float>(X87(heading) + X87(m_orientation));
     // OpenMA: a spawn that is no corporal, or has no body, is not placed (the
     // original writes through the body unchecked).
@@ -301,7 +301,7 @@ void MAModSubObjectMoeEFX::placeEffectEntity() {
     }
     if (!MoeEntityLibrary::editorMode()) {
         const float heading = targetHeading(target()); // MA 0x002139d0, MA 0x000e5e30
-        m_offsetDelta = pending::Vec3_rotateY(m_offsetDelta, static_cast<float>(X87(heading) * X87(kDegToRad)));
+        m_offsetDelta = rotateY(m_offsetDelta, static_cast<float>(X87(heading) * X87(kDegToRad)));
         m_orientation = static_cast<float>(X87(heading) + X87(m_orientation));
     }
     Vec3 at = bound->worldPosition(); // MA 0x0004c900

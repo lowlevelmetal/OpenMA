@@ -95,7 +95,7 @@ void jitter(Vec3& dir) {
     X87 degrees = static_cast<X87>(steps);
     if (steps < 0)
         degrees += kTwoTo32;
-    engine::vec3RotateY(dir, f(degrees * kDegToRad), dir);
+    dir = rotateY(dir, f(degrees * kDegToRad));
 }
 
 } // namespace
@@ -505,7 +505,7 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
             if (MAMech_field4b0(target) != 0)
                 heading += MAMech_field2b0(target);
             Vec3 aimDir{0.0f, 0.0f, 1.0f}; // [esp+0x14]
-            engine::vec3RotateY(aimDir, f(heading * kDegToRad), aimDir);
+            aimDir = rotateY(aimDir, f(heading * kDegToRad));
             // (The original also asks the target's body for its forward
             // vector and drops it.)
             Vec3 motion = ob->state().velocity; // [esp+0x28]
@@ -532,12 +532,12 @@ void MATankAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* bra
             const float sign = right ? 1.0f : -1.0f;
             probes[0] = Vec3{f(X87(minusTowardZ) * sign), f(X87(0.0f) * sign), f(X87(sign) * towardX)};
             const float turnSign = right ? 1.0f : -1.0f;
-            engine::vec3RotateY(probes[0], f(X87(turnSign) * kQuarterPi), probes[1]);
-            engine::vec3RotateY(probes[0], f(X87(turnSign) * kMinusQuarterPi), probes[2]);
+            probes[1] = rotateY(probes[0], f(X87(turnSign) * kQuarterPi));
+            probes[2] = rotateY(probes[0], f(X87(turnSign) * kMinusQuarterPi));
             probes[3] = negated(probes[0]);
             const float otherSign = right ? -1.0f : 1.0f;
-            engine::vec3RotateY(probes[3], f(X87(otherSign) * kQuarterPi), probes[4]);
-            engine::vec3RotateY(probes[3], f(X87(otherSign) * kMinusQuarterPi), probes[5]);
+            probes[4] = rotateY(probes[3], f(X87(otherSign) * kQuarterPi));
+            probes[5] = rotateY(probes[3], f(X87(otherSign) * kMinusQuarterPi));
             probes[6] = negated(toward);
 
             Vec3 best = motion;          // [esp+0x4c]

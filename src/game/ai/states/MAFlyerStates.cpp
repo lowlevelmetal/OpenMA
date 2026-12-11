@@ -364,7 +364,7 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
                     const float side = b.circleLeft ? 1.0f : -1.0f;               // MA 0x002e8dc0, 0x002e8dc4
                     scratch = Vec3{f(X87(scratch.x) * engage), f(X87(scratch.y) * engage),
                                    f(X87(scratch.z) * engage)};
-                    engine::vec3RotateY(scratch, f(X87(side) * kHalfPi), scratch);
+                    scratch = rotateY(scratch, f(X87(side) * kHalfPi));
                     const Vec3& bp = b.body->state().position;
                     b.moveGoal =
                         Vec3{f(X87(scratch.x) + bp.x), f(X87(scratch.y) + bp.y), f(X87(scratch.z) + bp.z)};
@@ -399,7 +399,7 @@ void MAFlyerAttackState::onUpdate(MoeAIStateMachine* machine, MoeAIBrainRoot* br
                 ob->getForward(scratch);
                 scratch =
                     Vec3{f(X87(scratch.x) * engage), f(X87(scratch.y) * engage), f(X87(scratch.z) * engage)};
-                engine::vec3RotateY(scratch, f(X87(side) * kMinusHalfPi), scratch);
+                scratch = rotateY(scratch, f(X87(side) * kMinusHalfPi));
                 const Vec3& bp = b.body->state().position;
                 b.moveGoal =
                     Vec3{f(X87(scratch.x) + bp.x), f(X87(scratch.y) + bp.y), f(X87(scratch.z) + bp.z)};

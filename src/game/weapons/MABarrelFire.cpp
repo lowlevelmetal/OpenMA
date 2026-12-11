@@ -800,7 +800,7 @@ bool MABarrel::spawnProjectile(std::uint32_t projectileTemplate, const Vec3& muz
                          static_cast<float>(static_cast<X87>(dest.z) - origin.z)};
             Vec3 dir = d;
             const float yaw = static_cast<float>(randomizeInaccuracyArc(m_yawArc, heat));
-            engine::vec3RotateY(dir, yaw, dir); // MA 0x00037d00
+            dir = rotateY(dir, yaw); // MA 0x00037d00
             m_yawArc = yaw;
             const float pitch = static_cast<float>(randomizeInaccuracyArc(m_pitchArc, heat));
             engine::vec3RotateX(dir, pitch, dir); // MA 0x00037cb0

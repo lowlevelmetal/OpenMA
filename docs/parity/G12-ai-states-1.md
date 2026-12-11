@@ -22,7 +22,6 @@ read or write of their fields, goes through `G12Pending.cpp`.
 | `src/game/ai/states/AIStateSupport.h/.cpp` | 66 / 147 | M | the Follow update both units share, the danger points; OpenMA glue (clock, class ids, casts) |
 | `src/game/ai/states/RegisterG12.cpp`, `G12.regunit` | 11 / 1 | O | the registration (nothing to attach) |
 | `src/game/ai/states/G12Pending.h/.cpp` | 332 / 648 | O | the stubs of G12's calls into code not ported yet |
-| `src/engine/render/VectorOps.h/.cpp` (`vec3RotateY`) | | P | MA 0x00037d00 Vec3::RotateY, a core function in the plan, added beside E03's RotateX |
 | `src/game/entity/MACorporal.h` (`modelNode`) | | O | an accessor for MACorporal +0xac (unit G04) |
 | `tests/game/ai/*` | 474 | O | unit tests (no retail data: the brains are unit G11's) |
 
@@ -192,7 +191,7 @@ maybe negated, then overwritten).
 | `ai_state::updateFollow` | `0x0019c300`, `0x001a0f50` (their common part) | verified | the two bodies are identical from FindByUID on; a missing followed entity ends the update (the original reads its body: OpenMA) |
 | `ai_state::dangerPoints` | the globals `0x00387e90`, `0x00387e9c`, `0x00387ea8` | inferred | no writer in the executable (search_bytes and xrefs find only the two readers, 0x1a0100 and 0x1a81e0): static zeroes, the Flee's point branch dead in retail |
 | `ai_state::gameTime`, `gameTimeMs`, class ids, `bodyOf`, `physicsOf`, `asMover`, `findByUid` | | openma | the globals 0x364610, 0x364608, 0x388b78, 0x388e60, 0x388d58; the casts guard stand-ins |
-| `engine::vec3RotateY` | `0x00037d00 Vec3::RotateY` | verified | a core function in the plan, missing from core; added beside E03's `vec3RotateX` |
+| `ma::rotateY` (core) | `0x00037d00 Vec3::RotateY` | verified | a core function in the plan; the unit's copy in engine/render/VectorOps gave way to core's `ma::rotateY` at the wave-4 merge (units G15 and G43 had added it to core) |
 | `MACorporal::modelNode` | | openma | +0xac (unit G04's member) |
 | `registerG12` | | openma | |
 | `g12_pending::*` | | openma | the stubs |

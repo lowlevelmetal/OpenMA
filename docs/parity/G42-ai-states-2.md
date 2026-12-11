@@ -22,7 +22,6 @@ slots; the brains of unit G11 build them.
 | `src/game/ai/states/UnpackVertex.h/.cpp` | 28 / 21 | P | 0x1a2d90, a vertex helper of the building damage code (unit G20) that lies in this unit's range |
 | `src/game/ai/states/G42Pending.h/.cpp` | 262 / 372 | O | the pending stubs into G05, G08, G10, G11, G13, G43; the brain's fields (below) |
 | `src/game/ai/states/RegisterG42.cpp`, `G42.regunit` | 11 / 1 | O | the registration (nothing to register) |
-| `src/engine/render/VectorOps.h/.cpp` (`vec3RotateY`) | | P | 0x37d00 Vec3::RotateY, a core-owned helper no unit had ported, added beside RotateX |
 | `src/game/entity/MACorporal.h` (`respondActivating`, `respondRequested`) | | O | accessors of +0x178 and +0x17c for the turret's attack |
 | `tests/game/ai/test_g42_states.cpp` | 349 | O | unit tests |
 
@@ -193,7 +192,7 @@ RandMod(5)) and the flyer's circling side (Next) draw from MT stream B
 | `MAVehicleFollowState::onUpdate` | `0x001a8400` | deviation | `followUpdate` with the vehicle (+0x194) for the unit |
 | `MAVehicleFollowState::onExit`, `canRun` | `0x001a15f0`, `0x001a63a0` | verified | the common bodies |
 | `unpackVertex` | `0x001a2d90` (unnamed; OpenMA: UnpackVertex) | verified | the words copied: position, normal (0x2), first pair (0x3000), second pair (0x2000); its callers are G20's 0x1a4450 and 0x1a4ae0 |
-| `engine::vec3RotateY` | `0x00037d00 Vec3::RotateY` | verified | core-owned, ported here: SinCos (thunk 0x1f5dc0), `(s*z + c*x, y, c*z - s*x)`, every read before the first write |
+| `ma::rotateY` (core) | `0x00037d00 Vec3::RotateY` | verified | core-owned: SinCos (thunk 0x1f5dc0), `(s*z + c*x, y, c*z - s*x)`, every read before the first write; the unit's copy in engine/render/VectorOps gave way to core's `ma::rotateY` at the wave-4 merge (units G15 and G43 had added it to core) |
 | `registerG42` | (none) | openma | the states are made by the brains (G11); nothing to register |
 | `MACorporal::respondActivating`, `respondRequested` | (fields +0x178, +0x17c) | openma | accessors |
 

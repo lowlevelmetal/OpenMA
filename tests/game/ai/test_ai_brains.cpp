@@ -587,16 +587,3 @@ TEST(G11TankBrain, AttachAndMove) {
     EXPECT_EQ(brain.selectWeaponGroup(), nullptr) << "no loadout";
 }
 
-// MA 0x00037d00 Vec3::RotateY (engine's VectorOps): the angle's SinCos
-// rounded, x' = s z + c x, z' = c z - s x.
-TEST(G11VectorOps, RotateY) {
-    Vec3 v{0.0f, 2.0f, 1.0f};
-    engine::vec3RotateY(v, 1.5707964f, v);
-    float s = 0.0f;
-    float c = 0.0f;
-    math::sinCos(1.5707964f, &s, &c);
-    EXPECT_EQ(v.x, static_cast<float>(static_cast<X87>(s) * 1.0f + static_cast<X87>(c) * 0.0f));
-    EXPECT_EQ(v.y, 2.0f);
-    EXPECT_EQ(v.z, static_cast<float>(static_cast<X87>(c) * 1.0f - static_cast<X87>(s) * 0.0f));
-    EXPECT_NEAR(v.x, 1.0f, 1e-6f);
-}

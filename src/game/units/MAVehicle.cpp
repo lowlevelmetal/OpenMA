@@ -187,7 +187,7 @@ void MAVehicle::onDestroyedMessage(const engine::MoeMsg& msg) {
     Vec3 push = kicker->state().velocity;
     const auto turn =
         static_cast<float>(GameRandom::get().randFloatRange(kKickTurnMin, kKickTurnMax)); // MA 0x001f7110
-    push = pending::Vec3_rotateY(push, turn);                                             // MA 0x00037d00
+    push = rotateY(push, turn);                                             // MA 0x00037d00
     const float mass = kicker->mass();                                                    // body +0x13c
     const X87 lift = static_cast<X87>(mass) * kLiftShare * kicker->state().getSpeed();
     const X87 share = static_cast<X87>(mass) * kPushShare;

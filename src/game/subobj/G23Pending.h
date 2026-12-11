@@ -97,11 +97,5 @@ void ConformingTerrainDecal_setPosition(ConformingTerrainDecal* decal, const Vec
 void ConformingTerrainDecal_setSize(ConformingTerrainDecal* decal, float size);
 X87 ConformingTerrainDecal_size(ConformingTerrainDecal* decal);
 
-// --- core (foundation): not ported yet -----------------------------------------------
-// MA 0x00037d00 Vec3::RotateY(in, radians, out): the vector turned about Y.
-// A foundation function core does not have yet (units.json foundation_owned
-// F:core); neutral: the vector unchanged.
-Vec3 Vec3_rotateY(const Vec3& v, float radians);
-
 } // namespace pendingG23
 } // namespace ma::game

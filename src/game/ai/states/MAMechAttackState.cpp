@@ -403,7 +403,7 @@ void MAMechAttackState::onUpdate(engine::MoeAIStateMachine* machine, engine::Moe
             if (engine::MoePhysicsBody* torso = pending::MAMech_torsoBody(target))
                 heading = heading + torso->state().heading; // +0x2b0
         Vec3 facing;
-        engine::vec3RotateY(Vec3{0.0f, 0.0f, 1.0f}, static_cast<float>(heading * 0.017453292f), facing);
+        facing = rotateY(Vec3{0.0f, 0.0f, 1.0f}, static_cast<float>(heading * 0.017453292f));
         // (the target body's forward is taken and dropped)
         Vec3 forward;
         ownBody->getForward(forward);

@@ -20,7 +20,6 @@ unit), which the shot's arc walk calls.
 | `src/game/weapons/MABarrelFire.cpp` | 1172 | P | MABarrel's firing, charge, effects, burst, rumble, heat, charge table |
 | `src/game/weapons/MAWeaponLoadout.h/.cpp` | 217 / 623 | P | MAWeaponLoadout (0xb8 bytes, 24 slots) |
 | `src/game/weapons/CorporalFlag19.cpp` | 14 | P | MACorporal::SetFlag19 (declared in G04's `MACorporal.h`) |
-| `src/engine/render/VectorOps.h/.cpp` (one function) | — | P | Vec3::RotateY |
 | `src/game/weapons/RegisterG08.cpp`, `G08.regunit` | 17 / 1 | P | the two factories |
 | `src/game/weapons/G08Pending.h/.cpp` | 144 / 217 | O | the stubs of G08's calls into code not ported yet |
 | `tests/game/weapons/*` | 764 | O | unit tests and retail tests |
@@ -138,7 +137,7 @@ constructor (0 here); +0x100 and +0x1b8 have no reader.
 | `MABarrel::ownerPlayerIsLocal`, `ownerPlayer`, `ownerPlayerPort` | `0x00109c30`, `0x00109c90`, `0x00109ce0` | verified | a mech owner whose parent is an executing MAPlayer: +0xc2, the player, its port; else true, null, -1 |
 | `MABarrel::fireClassToHeatSlot` | `0x001091f0` (named maybe_FireClassToHeatSlot) | verified | 0-3 → 3-6, else 0 |
 | `MABarrel::resetPlayerCharges`, `findOwner`, `asBarrel` | — | openma | the table emptied; FindByUID(+0x98) on the library; the class cast |
-| `engine::vec3RotateY` | `0x00037d00 Vec3::RotateY` | verified | Math::SinCos (rounded), (c*x + s*z, y, c*z - s*x); in place safe. In no unit (between E03's ranges); its other 15 callers are cameras, MAWpnGrp, AI and effects |
+| `ma::rotateY` (core) | `0x00037d00 Vec3::RotateY` | verified | Math::SinCos (rounded), (c*x + s*z, y, c*z - s*x); in place safe. In no unit (between E03's ranges); its other 15 callers are cameras, MAWpnGrp, AI and effects; the unit's copy in engine/render/VectorOps gave way to core's `ma::rotateY` at the wave-4 merge (units G15 and G43 had added it to core) |
 | `registerG08` | `0x002351e0`, `0x00235550` (StaticInit_Register_*) | verified | the factories; the registrations are the registry's (slots 136, 163) |
 | (MAEntity's) | `0x00103ff0`, `0x00126800` | verified | ported by G04 (`src/game/entity/MAEntity.cpp`): LoadProperties, and the jump to SaveProperties |
 

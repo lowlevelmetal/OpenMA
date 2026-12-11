@@ -142,7 +142,7 @@ is pending) and reaches it through stubs.
 | `MAVehicleAIBrain::MAVehicleAIBrain` / `~` | `0x00190e90`, `0x00190fe0`, `0x00190e30` | verified | driving (0), follow (MAFollow) |
 | `MAVehicleAIBrain::attach` | `0x00190e40` (unnamed) | verified | |
 | `MAVehicleAIBrain::moveTo` | `0x00191000` (unnamed) | verified | ftol; 30 or 60, a third beyond 45 or 90 degrees (0x002fb20c, 0x00311a5c, 0x002eea64) |
-| `engine::vec3RotateY` | `0x00037d00 Vec3::RotateY` | verified | foundation-owned (core) but missing; ported next to RotateX in engine/render/VectorOps |
+| `ma::rotateY` (core) | `0x00037d00 Vec3::RotateY` | verified | foundation-owned (core); the unit's copy in engine/render/VectorOps gave way to core's `ma::rotateY` at the wave-4 merge (units G15 and G43 had added it to core) |
 
 ## Already ported elsewhere
 

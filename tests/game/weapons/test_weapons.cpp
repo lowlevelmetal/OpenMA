@@ -411,15 +411,6 @@ TEST(G08Barrel, InaccuracyArc) {
     }
 }
 
-// MA 0x00037d00 Vec3::RotateY: a quarter turn takes +Z to +X; in place.
-TEST(G08Barrel, RotateY) {
-    Vec3 v{0.0f, 2.0f, 1.0f};
-    engine::vec3RotateY(v, 1.5707964f, v);
-    EXPECT_NEAR(v.x, 1.0f, 1e-6f);
-    EXPECT_EQ(v.y, 2.0f);
-    EXPECT_NEAR(v.z, 0.0f, 1e-6f);
-}
-
 // MA 0x00109b00 / 0x00109b30: the charge table answers 0 for an index
 // outside the player list.
 TEST(G08Barrel, PlayerChargeTable) {

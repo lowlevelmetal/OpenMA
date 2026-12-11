@@ -334,16 +334,3 @@ TEST_F(G42States, UnpackVertex) {
     EXPECT_EQ(w.uv1, Vec2{});
 }
 
-// MA 0x00037d00 Vec3::RotateY (added for the flyer and tank states): out =
-// (s*z + c*x, y, c*z - s*x) with Math::SinCos's rounded s and c; out may be
-// in.
-TEST_F(G42States, RotateY) {
-    Vec3 v{1.0f, 2.0f, 0.0f};
-    engine::vec3RotateY(v, static_cast<float>(std::numbers::pi / 2.0), v);
-    float s = 0.0f;
-    float c = 0.0f;
-    math::sinCos(static_cast<float>(std::numbers::pi / 2.0), &s, &c);
-    EXPECT_EQ(v.x, c);
-    EXPECT_EQ(v.y, 2.0f);
-    EXPECT_EQ(v.z, -s);
-}

@@ -128,7 +128,7 @@ original's.
 | `MAModSubObjectMoeEFX::preActivate` | `0x0014b600 MAModSubObjectMoeEFX::Preload` | verified | assembly read: the two error texts (0x308e84, 0x308ec0) through World::ReportError, the UIDs printed signed (%d) |
 | `MAModSubObjectMoeEFX::copyFrom`, `classInfo`, `targetLabel`, `helpText` | `0x0014ad50`, `0x0014aa40`, `0x0014ad20`, `0x0014aa80` | verified | CopyFrom copies the spawned UID and the current scale too |
 | `MAModSubObjectMoeEFX::isActiveNow` | `0x0014b790 MAModSubObjectMoeEFX::Update`, `0x0014aa90` and `0x0014ad30 TickCallback` (the editor's traversal callbacks) | verified | assembly read: StepClamp with MinScale.x as every axis's minimum (subobj.md 10.4, kept); the spawn's body heading = Orientation each frame |
-| `MAModSubObjectMoeEFX::spawnEffectEntity` | `0x0014b4f0 SpawnEffectEntity` | verified | assembly read: the offset turned by Vec3::RotateY (core's, missing: pending, the offset unchanged), Orientation += heading, position x = p.x + o.x, y = o.y + p.y, z = o.z + p.z, heading = the target's, pitch and roll the arguments (0), flag 0x1000 cleared. The terrain entity (G17) is pending: the spawn stays unattached |
+| `MAModSubObjectMoeEFX::spawnEffectEntity` | `0x0014b4f0 SpawnEffectEntity` | verified | assembly read: the offset turned by Vec3::RotateY (core's `ma::rotateY`, called directly since the wave-4 merge), Orientation += heading, position x = p.x + o.x, y = o.y + p.y, z = o.z + p.z, heading = the target's, pitch and roll the arguments (0), flag 0x1000 cleared. The terrain entity (G17) is pending: the spawn stays unattached |
 | `MAModSubObjectMoeEFX::placeEffectEntity` | `0x0014af20 PlaceEffectEntity` | verified | the editor's; assembly read |
 | `MAModSubObjectMoeEFX::save/loadProperties` | `0x0014b990`, `0x0014be40` | verified | MAEffectID (uint32), Min/Max/ScaleDelta/OffsetDelta (vec3), Orientation (float) |
 | `MAModSubObjectDecalStamp` ctor, `create`, dtor | `0x00147d90`, `0x00147f40`, `0x00147ff0` scalar deleting, `0x00147ed0` dtor, `0x00147ec0` listener | deviation | defaults from the listing and 0x34fff0. OpenMA: the destructor releases a material or decal OnRemove did not |
@@ -172,7 +172,6 @@ original's.
 
 | Original | What porting it needs |
 | --- | --- |
-| `0x00037d00 Vec3::RotateY` | a core foundation function (units.json foundation_owned F:core) not in core yet; MoeEFX calls it through a pending stub that leaves the offset unturned |
 | The editor's attribute functions (DeclareAttributes, Set/GetAttribute of each class) | editor only; not in the unit's list |
 
 ## Pending stubs (G23Pending)
@@ -181,8 +180,8 @@ CameraManager::Get, its camera list, FindCameraByUID, MACamera +0xba / +0x9c
 (G15); the profiles' vibration bytes 0x38637d / 0x384b0d (G33);
 MACorporal::SetFlag19 (G08); MAEffectShield +0x238 / +0x23c (G21); the
 terrain entity 0x387d34 and MATerrain::GetHeightXZ (G17); DecalMgr::Get,
-StampConforming and the ConformingTerrainDecal slots (G09); Vec3::RotateY
-(core).
+StampConforming and the ConformingTerrainDecal slots (G09). (Vec3::RotateY
+is core's since the wave-4 merge, called directly.)
 
 ## Summary
 

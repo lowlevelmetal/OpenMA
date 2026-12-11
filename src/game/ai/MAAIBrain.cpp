@@ -377,7 +377,7 @@ Vec3 MAAIBrain::computeAimPoint(MoeEntity* target, const Vec3& from, const Vec3&
         float yaw = static_cast<float>(random.randFloatRange(nearAngle, farAngle));
         if ((roll & 1) != 0)
             yaw = static_cast<float>(static_cast<X87>(yaw) * -1.0f); // MA 0x002e8dc4
-        engine::vec3RotateY(d, yaw, d);                              // MA 0x00037d00
+        d = rotateY(d, yaw);                              // MA 0x00037d00
         return {static_cast<float>(static_cast<X87>(d.x) + from.x),
                 static_cast<float>(static_cast<X87>(d.y) + from.y),
                 static_cast<float>(static_cast<X87>(d.z) + from.z)};
@@ -390,7 +390,7 @@ Vec3 MAAIBrain::computeAimPoint(MoeEntity* target, const Vec3& from, const Vec3&
         corporal && corporal->physicsBody() ? corporal->physicsBody()->state().heading : 0.0f; // body +0x74
     const float angle =
         static_cast<float>((random.randFloatRange(-20.0f, 20.0f) + heading) * 0.017453292f); // MA 0x002ea128
-    engine::vec3RotateY(offset, angle, offset);
+    offset = rotateY(offset, angle);
     return {static_cast<float>(static_cast<X87>(aim.x) + offset.x),
             static_cast<float>(static_cast<X87>(offset.y) + aim.y),
             static_cast<float>(static_cast<X87>(aim.z) + offset.z)};

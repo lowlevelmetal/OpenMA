@@ -299,19 +299,3 @@ TEST(G12Steering, SteerJumpOnlyForMechs) {
     EXPECT_EQ(out, (Vec3{0.0f, 0.0f, static_cast<float>(mul(1.0f, len))})) << "level, at the input's length";
 }
 
-// MA 0x00037d00 Vec3::RotateY (added to engine/render/VectorOps beside
-// RotateX): x' = s z + c x, z' = c z - s x with SinCos's floats.
-TEST(G12Steering, RotateY) {
-    float s = 0.0f;
-    float c = 0.0f;
-    math::sinCos(0.5f, &s, &c);
-    Vec3 out;
-    engine::vec3RotateY(Vec3{2.0f, 7.0f, 3.0f}, 0.5f, out);
-    EXPECT_EQ(out.x, static_cast<float>(mul(s, 3.0f) + mul(c, 2.0f)));
-    EXPECT_EQ(out.y, 7.0f);
-    EXPECT_EQ(out.z, static_cast<float>(mul(c, 3.0f) - mul(s, 2.0f)));
-    Vec3 v{0.0f, 0.0f, 1.0f};
-    engine::vec3RotateY(v, math::kHalfPiF, v);
-    EXPECT_NEAR(v.x, 1.0f, 1e-6f);
-    EXPECT_NEAR(v.z, 0.0f, 1e-6f);
-}

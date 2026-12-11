@@ -141,12 +141,4 @@ X87 ConformingTerrainDecal_size(ConformingTerrainDecal* decal) {
     return 0.0;
 }
 
-// --- core --------------------------------------------------------------------------
-
-Vec3 Vec3_rotateY(const Vec3& v, float radians) {
-    (void)radians;
-    MA_PENDING(0x00037d00, "Vec3::RotateY");
-    return v;
-}
-
 } // namespace ma::game::pendingG23
