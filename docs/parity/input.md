@@ -104,8 +104,10 @@ in the frame whose clock precedes it. The first entry is a clock.
 The original ran one recorded frame per presented picture; OpenMA's game
 screen does the same while a recording plays back (its GameClock in
 lockstep, B01, G01), and the game's GetTickCount reads the recording's clock
-then (`game::World::tickCount`, G02), so a playback plays the same game at
-every run and on either backend.
+then (`game::World::tickCount`, G02), as does Bink's clock, which paces the
+movies (`engine::BinkMovie::setClockOverride`, E06), so a playback plays the
+same game, and shows the same movie frames, at every run and on either
+backend.
 
 The recording replaces device 1's channels only in `Input::Update(1)` once
 the mode is 3, and stores only the channels that change. The game also polls

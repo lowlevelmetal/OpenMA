@@ -9,6 +9,8 @@
 
 #include <gtest/gtest.h>
 
+#include <optional>
+
 using namespace ma;
 using namespace ma::engine;
 
@@ -150,6 +152,30 @@ TEST(BinkMovieTest, ClosedMovie) {
     EXPECT_FALSE(movie.setSourceRect(0, 0, 0, 0));
     EXPECT_EQ(movie.duration(), 0.0);
     EXPECT_TRUE(movie.close());
+}
+
+// OpenMA: Bink's clock (RADTimerRead's place, MA 0x002cde80) is the steady
+// clock unless an override gives a reading (the game screen's: an input
+// recording's frame clock while one plays back).
+TEST(BinkMovieTest, ClockOverride) {
+    struct Clear {
+        ~Clear() { BinkMovie::setClockOverride({}); }
+    } clear;
+    bool overridden = true;
+    const double a = BinkMovie::clockSeconds(&overridden);
+    EXPECT_FALSE(overridden);
+    EXPECT_GE(BinkMovie::clockSeconds(), a) << "the steady clock";
+    std::optional<double> reading = 12.5;
+    BinkMovie::setClockOverride([&] { return reading; });
+    EXPECT_EQ(BinkMovie::clockSeconds(&overridden), 12.5);
+    EXPECT_TRUE(overridden);
+    reading.reset();
+    EXPECT_GE(BinkMovie::clockSeconds(&overridden), a);
+    EXPECT_FALSE(overridden);
+    BinkMovie::setClockOverride({});
+    reading = 3.0;
+    EXPECT_NE(BinkMovie::clockSeconds(&overridden), 3.0);
+    EXPECT_FALSE(overridden);
 }
 
 // MA 0x00206500, the list, and the descriptor loader on a missing file.

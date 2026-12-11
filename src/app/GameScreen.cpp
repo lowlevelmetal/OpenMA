@@ -22,6 +22,7 @@
 #include "engine/core/GameClock.h"
 #include "engine/core/GameTimer.h"
 #include "engine/moe/MoeEntityLibrary.h"
+#include "engine/movie/Movie.h"
 #include "game/app/App.h"
 #include "game/app/AppHost.h"
 #include "game/app/FrameLog.h"
@@ -46,6 +47,7 @@
 #include <format>
 #include <fstream>
 #include <memory>
+#include <optional>
 #include <utility>
 
 namespace ma::app {
@@ -116,6 +118,14 @@ public:
         game::World::setInputLayer(&ctx.pads.layer());
         game::World::setGameLanguage(ctx.audio.language);
         game::World::setSoundOutput(ctx.mixer);
+        // A recording playing back is the movies' clock too (Bink's,
+        // engine::BinkMovie::setClockOverride), as it is GetTickCount's.
+        engine::BinkMovie::setClockOverride([&layer = ctx.pads.layer()]() -> std::optional<double> {
+            const input::InputRecorder& recorder = layer.recorder();
+            if (recorder.playbackActive())
+                return recorder.frameTime();
+            return std::nullopt;
+        });
         // The command line the original reads from its launch data's "cmd".
         game::launch::store().setString("cmd", ctx.commandLine.gameArguments());
         m_clock.setMode(ctx.display.frameCap == 30 ? engine::GameClock::Mode::Original
@@ -125,6 +135,7 @@ public:
 
     ~GameScreen() override {
         m_main.reset();
+        engine::BinkMovie::setClockOverride({});
         game::World::setFileManager(nullptr);
         game::World::setInputLayer(nullptr);
     }

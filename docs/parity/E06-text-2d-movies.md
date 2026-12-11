@@ -19,7 +19,7 @@ glue (MovieManager, BinkMovie on the video module's player, SpriteMovie).
 | `src/engine/sprite/Sprite2DMgr.h/.cpp` | 249 / 540 | P | 0x00047890, 0x00047a20-0x00048e50 |
 | `src/engine/sprite/RenderHelper.h/.cpp` | 206 / 655 | P | 0x00048ec0-0x0004aea0 |
 | `src/engine/sprite/ProcShape.h/.cpp` | 116 / 128 | P | 0x0004af50-0x0004b5b1, vtables 0x2eba30-0x2eba64 |
-| `src/engine/movie/Movie.h/.cpp` | 306 / 823 | M | 0x00206800-0x00206eb0, 0x00207620-0x00208330, vtables 0x31ad00, 0x31adc8, 0x31aec8 (the copy into the texture and Bink's clock are OpenMA's) |
+| `src/engine/movie/Movie.h/.cpp` | 333 / 855 | M | 0x00206800-0x00206eb0, 0x00207620-0x00208330, vtables 0x31ad00, 0x31adc8, 0x31aec8 (the copy into the texture and Bink's clock are OpenMA's) |
 | `src/engine/movie/MovieManager.h/.cpp` | 85 / 118 | P | 0x002063f0-0x00206640, 0x002066b0 |
 | `tests/engine/text/test_text.cpp`, `test_retail_text.cpp` | 453 / 141 | O | unit tests; every language's tables and fonts of text.mgf (gated on `OPENMA_GAME_DATA`) |
 | `tests/engine/sprite/test_sprite2d.cpp`, `test_render_helper.cpp` | 180 / 184 | O | unit tests |
@@ -116,7 +116,10 @@ in game frames: called again in a drawn frame between two game frames it
 changes nothing (the time is below the next frame's), so its frames change
 on the original's cadence and nothing drawn feeds back. Its frames are
 discrete images, so there is nothing to blend. Bink movies play on real
-time (BinkWait's clock), as in the original.
+time (BinkWait's clock), as in the original, except while an input recording
+plays back: then they play on the recording's frame clock (see
+`BinkMovie::setClockOverride` below), so that a playback shows the same movie
+frames at the same game frames in every run and on every backend.
 
 ## Functions
 
@@ -250,14 +253,15 @@ time (BinkWait's clock), as in the original.
 | `BinkMovie::load` | `0x002078b0 BinkMovie::Load` | verified | the source path must exist; opened 0x41 |
 | `BinkMovie::open`, `copyFormatFor` | `0x00207630 BinkMovie::Open` | deviation | assembly read: the flags, copy formats, BinkSetFrameRate(ftol(1000.0 / period), 1000) and the 29.97 fps rule (MulDiv(rate, 100, div) == 2997 with DisplaySettings +0x13, unit E03's `vsync`) as the original; the movie opens on `video::Movie` |
 | `BinkMovie::setupAudioTracks` | `0x00206eb0` | verified | the track ids and mix bins per AudioType; the centre and back channels lowered unless the output is digital (SoundMgr +0x98) |
-| `BinkMovie::close` | `0x00206e40` | verified | |
+| `BinkMovie::close` | `0x00206e40` | verified | OpenMA: Bink's clock of the last update is forgotten too, so a movie opened again on the object starts from no time, as a new Bink handle does |
 | `BinkMovie::fitRect` | `0x002068f0` | verified | assembly read: aspect unrounded, ftol, centred |
 | `BinkMovie::play`, `pause`, `resume`, `stop`, `gotoFrame` | `0x00206b10`, `0x00206b50`, `0x00206b80`, `0x00206bb0`, `0x00206bd0` | verified | Bink's frames from 1: `gotoFrame(n)` is the player's n-1; the last frame cannot be asked for |
 | getters, `setRect`, `setColor`, `setBlend`, `setSourceRect` | `0x00206830`-`0x002068b0`, `0x00206c10`, `0x00206af0`, `0x0021b0c0`, `0x00207620` | verified | |
 | `0x00206c0c` | | verified | padding before 0x00206c10 (Ghidra shows 0x00206c10's body) |
 | `BinkMovie::setVolume` | `0x00206c40 BinkMovie::SetVolume` | verified | MulDiv by the speech master volume, then each track's, halved |
-| `BinkMovie::update` | `0x00206d90 BinkMovie::Update` | deviation | BinkWait/BinkDoFrame/BinkNextFrame are the player's `advance` on the real time since the last update (or one frame per update for the 29.97 fps rule); the copy into the texture (BinkCopyToBuffer) writes the picture in the texture's layout (inferred from the copy formats' names); a movie that is not looping stops at its end |
+| `BinkMovie::update` | `0x00206d90 BinkMovie::Update` | deviation | BinkWait/BinkDoFrame/BinkNextFrame are the player's `advance` on Bink's clock since the last update (`clockSeconds`; or one frame per update for the 29.97 fps rule), never back, and no time over an update in which the clock read changes; the copy into the texture (BinkCopyToBuffer) writes the picture in the texture's layout (inferred from the copy formats' names); a movie that is not looping stops at its end |
 | `BinkMovie::draw` | `0x00206cd0 BinkMovie::Draw` | verified | |
+| `BinkMovie::clockSeconds`, `setClockOverride` | `0x002cde80` (RADTimerRead, Bink's, which BinkWait 0x002cb180 reads) | openma | Bink's clock. The original's is the console's performance counter in whole milliseconds (QueryPerformanceCounter, kept in step with GetTickCount, never stepping back), the counter the game's `Clock::Seconds` (0x0001f070, behind FrameClock::Now 0x0001c5f0) reads too. OpenMA's is the steady clock in normal play; while the override gives a reading, that. The game screen (src/app) sets one that gives the input recorder's frame clock (`InputRecorder::frameTime`) while a recording plays back or is about to (`playbackActive`), as `game::World::tickCount` gives GetTickCount the recording's clock: a development aid, so that a playback shows the same movie frames and ends its movies at the same game frames in every run (the front end's background, FE_bkg.bik, 30 frames a second, so on BinkWait's clock, showed different frames on Vulkan and OpenGL). The original's Bink went on reading the counter during a /Si playback. |
 | `SpriteMovie::SpriteMovie`, `~SpriteMovie` | `0x00207d30`, `0x002081f0`, `0x00208330` | verified | |
 | `SpriteMovie::load`, `loadFrames` | `0x00208250 SpriteMovie::Load`, `0x00208080 SpriteMovie::LoadFrames`, `0x00207ce0` | verified | the frames by FindTexture (slot 16); the first frame's size unless `size` (both values, assembly) |
 | `SpriteMovie::freeFrames`, `unload` | `0x00207bd0`, `0x00207e20` | verified | |

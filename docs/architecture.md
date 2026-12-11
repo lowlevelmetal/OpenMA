@@ -173,11 +173,13 @@ game frame at the same drawn frame on any machine and backend, however slowly
 the frames are drawn (screenshots being saved, a slower backend), and the
 game's other clocks
 follow the recording too: GetTickCount (`game::World::tickCount`, which
-seeds the game RNG) reads the recording's clock while one plays back.
-`OPENMA_DEBUG_GAME_TRACE` writes the game state of each game frame to compare
-two runs. What still follows real time in a playback is what followed it on
-the console: the sounds' playback (a sound event whose sample has ended starts
-its next one) and the movies. Under a synthetic display schedule
+seeds the game RNG) and Bink's clock, which decides when a movie's next frame
+is due (`engine::BinkMovie::setClockOverride`; on the console both read the
+performance counter behind the game's own clock), read the recording's clock
+while one plays back. `OPENMA_DEBUG_GAME_TRACE` writes the game state of each
+game frame to compare two runs. What still follows real time in a playback is
+the sounds' playback (a sound event whose sample has ended starts its next
+one), as it did on the console. Under a synthetic display schedule
 (`OPENMA_DEBUG_DISPLAY_RATE`, [framerate.md](framerate.md)) a playback does
 not run in lockstep: the schedule's frame times are the same in every run, so
 the game frames come at the same drawn frames all the same, and the
