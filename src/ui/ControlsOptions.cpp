@@ -18,7 +18,7 @@ void addControlsOptions(OptionList& list, input::ControlSettings& settings, std:
 
     list.section("Mouse");
     list.choice(
-        "mouseaim", "Mouse aim", {"Direct", "As the right stick"}, [&m] { return static_cast<int>(m.aim); },
+        "mouseaim", "Mouse aim", {"Direct", "Right stick"}, [&m] { return static_cast<int>(m.aim); },
         [&m, notify](int v) {
             m.aim = static_cast<input::MouseAimMode>(v);
             notify();
@@ -57,18 +57,17 @@ void addControlsOptions(OptionList& list, input::ControlSettings& settings, std:
     slider("mousescaley", "Up and down", 0.1f, 4.0f, 0.1f, "x %.2f", m.scaleY, defaults.scaleY,
            "The sensitivity's share for looking up and down.");
     list.choice(
-            "mousey", "Mouse forward", {"Looks up", "Looks down", "As the game's Invert Y"},
+            "mousey", "Mouse forward", {"Looks up", "Looks down", "Game's Invert Y"},
             [&m] { return static_cast<int>(m.lookY); },
             [&m, notify](int v) {
                 m.lookY = static_cast<input::MouseLookY>(v);
                 notify();
             },
             static_cast<int>(defaults.lookY),
-            "Direct aim: what pushing the mouse away does. As the game's Invert Y: the right stick pushed "
-            "up, "
+            "Direct aim: what pushing the mouse away does. Game's Invert Y: as the right stick pushed up, "
             "turned by the profile's Invert Y.")
         .enabled = direct;
-    toggle("mouseslowdown", "Aim slow-down over targets", m.slowDown, defaults.slowDown,
+    toggle("mouseslowdown", "Aim slow-down", m.slowDown, defaults.slowDown,
            "Direct aim: the game's slow-down of the right stick (to 0.3) while a target is under the reticle "
            "slows the mouse too.")
         .enabled = direct;

@@ -200,14 +200,14 @@ unchanged, bit for bit, so a controller plays exactly the original.
 
 The game's aim slow-down (the HUD's input scale, 0.3 while it has targets
 under the reticle, camera.md 12) is the stick's aim assist; it scales the
-mouse too only with "Aim slow-down over targets" (off by default: a mouse
+mouse too only with "Aim slow-down" (off by default: a mouse
 aims precisely, and a slow-down would make the same hand motion turn by
 different angles). Direct aim drives the 'Mech's twist (the MechController,
 the only controller of the campaign's player) and every vehicle's look
 pitch; the other vehicles' twist (MA 0x00184780, unused by the campaign)
 reads only the stick.
 
-OpenMA deviations, all off with "Mouse aim: As the right stick" or without
+OpenMA deviations, all off with "Mouse aim: Right stick" or without
 a mouse: the angles' path into ReadSticks' twist and OnLookPitch's value
 (after the original's curve, scale, smoothing and invert), the rate cap at
 a full deflection with the stick's share, the quarter second of backlog,
@@ -216,7 +216,7 @@ and the dropping of what a frame does not use. The original's own limits
 
 ### The mouse as the right stick (OpenMA, an option)
 
-"Mouse aim: As the right stick" keeps the earlier way: the mouse drives
+"Mouse aim: Right stick" keeps the earlier way: the mouse drives
 the stick by its speed, and the game's curve and smoothing apply to it as
 to a real stick:
 
