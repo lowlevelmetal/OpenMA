@@ -1,5 +1,11 @@
 # OpenMA
 
+> **Work in progress: OpenMA is not complete.** It is under active
+> development and not ready for general use. Expect missing features,
+> bugs, crashes and visual differences from the original game. Multiplayer
+> (system link and the network game modes) is not ported yet, and
+> single-player is still being tested and corrected against the original.
+
 OpenMA is an open source reimplementation of **MechAssault** (Day 1 Studios /
 Microsoft Game Studios, Xbox, 2002) for 64-bit Linux and Windows.
 
@@ -17,10 +23,12 @@ that, OpenMA adds:
   more) in the game's own Options and pause menus, which also work with the
   mouse
 
-> **Status:** early development. The game itself does not run yet: its
-> own logic (the `game` module) is the next part to port. What exists is the
-> foundation it will run on, each part checked against the original
-> executable and the retail data (see [docs/parity](docs/parity/README.md)).
+> **Status:** work in progress. The original game's own code for the single
+> player game (front end, campaign, missions, 'Mechs, weapons, AI, HUD) is
+> ported and runs from your disc, and is being tested and corrected; the
+> network code (system link and multiplayer modes) is still to be ported.
+> Each part is checked against the original executable and the retail data
+> (see [docs/parity](docs/parity/README.md)).
 
 What works today:
 
